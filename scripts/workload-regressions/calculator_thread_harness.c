@@ -2236,6 +2236,7 @@ static void offDisplayText(void) {
 }
 static void offPickedFileName(void) { (void)r47_picked_file_name(); }
 static void offRequestAndroidFile(void) { (void)requestAndroidFile(0, "x.p47", 1); }
+static void offOpenNamedFile(void) { (void)r47_upcall_open_named_file("x.p47", 1); }
 static void offPcKeyHandle(void) { r47_pc_key_handle('a', 0, true, false); }
 static void offPcKeyCancel(void) { r47_pc_key_cancel(PC_SHIFT_L, false); }
 static void offKeypadPublishAtRest(void) { r47_keypad_publish_at_rest(); }
@@ -2271,6 +2272,7 @@ static void caseACoreCallOffItsThreadAborts(void) {
       {"r47_display_text", offDisplayText},
       {"r47_picked_file_name", offPickedFileName},
       {"requestAndroidFile", offRequestAndroidFile},
+      {"r47_upcall_open_named_file", offOpenNamedFile},
       {"r47_pc_key_handle", offPcKeyHandle},
       {"r47_pc_key_cancel", offPcKeyCancel},
       {"r47_keypad_publish_at_rest", offKeypadPublishAtRest},

@@ -3,6 +3,7 @@
 // and method ids are bound once in JNI_OnLoad, which runs on a thread whose class
 // loader sees the app's classes.
 #include "jni_bridge.h"
+#include "host_services.h"
 
 JavaVM *g_jvm = NULL;
 static jclass g_engineClass = NULL;
@@ -81,8 +82,11 @@ bool r47_upcall_request_file(bool isSave, const char *defaultName,
 
 // Return a descriptor of the work directory's document named name in the folder for
 // fileType, which the caller owns, or -1. No picker opens: the call returns once the
-// provider and the copy have answered.
+// provider and the copy have answered. Like requestAndroidFile, it starts a file
+// request, so it runs on the calculator thread: from the main thread its provider
+// calls would hold the screen.
 int r47_upcall_open_named_file(const char *name, int fileType) {
+  R47_CALCULATOR_THREAD_ONLY();
   if (!g_engineClass) {
     return -1;
   }

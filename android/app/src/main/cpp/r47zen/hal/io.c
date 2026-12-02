@@ -286,9 +286,9 @@ static bool fileNameInX(char *out, size_t size, const char *ext) {
     return false;
   }
   const char *glyphs = REGISTER_STRING_DATA(REGISTER_X);
-  // stringToUtf8 writes a glyph of two bytes as up to three and a glyph of one byte as
-  // one, and its last write reaches two bytes past them, room the extension and its
-  // zero take.
+  // stringToUtf8 writes a glyph of one byte as one byte and a glyph of two as at most
+  // three, each followed by a zero the next glyph writes over. Three for every glyph of
+  // two bounds what it writes, and the extension then takes the place of its last zero.
   size_t needed = 0;
   size_t at = 0;
   while (glyphs[at] != '\0') {
