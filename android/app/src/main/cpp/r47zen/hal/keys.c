@@ -510,7 +510,8 @@ static void answered(void) { atomic_store(&lastAnswerUs, monotonicUs()); }
 
 // A program's SOLVE or INT runs its function as a nested engine, which upstream never
 // lets poll, so no key stops it: this is how long the calculator has run with no poll.
-// A wait for the host, or for a picker, is no silence.
+// A wait for the host, or for a picker, is no silence. A running program's read of the
+// file X names is: no key stops a provider that does not answer it.
 int64_t r47_keys_unanswered_ms(void) {
   const int64_t last = atomic_load(&lastAnswerUs);
   if (last == 0 || atomic_load(&waitingForHost) ||

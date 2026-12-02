@@ -22,7 +22,7 @@ contract-to-regression map that proves these loops.
 | packed LCD row decode | each accepted LCD update copies every packed row, decodes the flagged ones to the bitmap, and requests one redraw of the overlay | `ReplicaOverlay.kt`, `jni_display.c`, `hal/lcd.c` | this runs on the UI thread and touches the LCD bitmap path directly | forced full-snapshot redraws on passive lifecycle edges or transport-metadata coupling create visible regressions |
 | keypad scene apply | scene changes update all live key views, invalidate per-key specs, and may request layout | `ReplicaOverlayController.kt`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `KeyRenderSpec.kt` | keypad labels, render specs, and layout are the largest recurring view updates outside the LCD | bypassing the refresh gate or forcing layout or invalidation on unchanged scenes creates churn |
 | lifecycle save and explicit refresh | `onStop` queues a save, and waits up to `SAVE_FENCE_MILLIS` only for an idle calculator; explicit redraw remains opt-in for real state changes | `CalculatorEngine.kt`, `MainActivity.kt`, `host_services.c`, `jni_lifecycle.c` | lifecycle callbacks are easy places to hide destructive redraw work | synthetic redraws during a passive save or resume mutate the LCD without a real calculator transition |
-| SAF I/O boundary | a file request saves, then parks the calculator thread on `fileCond` until Kotlin answers | `jni_storage.c`, `hal/io.c`, `android_runtime.c` | this is the one place the calculator thread waits on Android | a request nobody answers parks the calculator for good, with keys and requests piling up behind it |
+| SAF I/O boundary | a file request saves, then parks the calculator thread on `fileCond` until Kotlin answers; a running program's `READP` or `IMPORTr` instead waits in the `openNamedFile` up-call for the provider and the copy | `jni_storage.c`, `jni_upcalls.c`, `hal/io.c`, `android_runtime.c`, `StorageAccessCoordinator.kt`, `DocumentTransfer.kt` | these are the two places the calculator thread waits on another thread on Android | a request nobody answers parks the calculator for good, with keys and requests piling up behind it; a provider that never answers a read by name holds it until the watchdog's restart |
 
 ## Runtime Loop Graph
 
@@ -154,7 +154,7 @@ thread is doing:
 | in a long operation (`FACTORS`, the solver, the grapher) | its `exitKeyWaiting()` poll | stops the operation | wipes the FIFO and upstream's ring buffer (`key_pop_all()`, `clearKeyBuffer()`), so the key does nothing; `key_pop_all()` keeps `R/S` and `EXIT`, and a release behind them |
 | in a running program | the outermost `runProgram`, when `getUptimeMs() >> 7` changes | sets `PGM_WAITING` and stops | taken, and recorded with `setLastKeyCode()` |
 | in a program's `PSE` | `fnPause`, through `key_pop()` | stops a running program | ends the pause, except the `f` key |
-| parked in a file request, or in a core loop with no poll | nothing yet | waits in the FIFO | waits in the FIFO |
+| parked in a file request, waiting for a running program's read by name, or in a core loop with no poll | nothing yet | waits in the FIFO | waits in the FIFO |
 
 - `key_pop()` runs no calculator function, which is what keeps a computation from
   being re-entered, with upstream's one exception: a PC Ctrl command, a copy or a
@@ -481,6 +481,12 @@ moved into the per-frame LCD path.
   once. It cannot
   release a provider call stuck behind the worker
   ([04](04-native-core-and-jni.md#file-io-boundary)).
+- A running program's `READP` and `IMPORTr` do not park. `hal/io.c` asks the
+  `openNamedFile` up-call for the document X names, and the calculator thread waits in
+  it for the provider's listing and the transfer worker's copy, behind any transfer
+  queued before it, with no save first. `isCoreBlockingForIo` stays false, so the
+  watchdog counts the wait as silence and offers its restart after 10 s; no gate and no
+  key ends it sooner ([04](04-native-core-and-jni.md#file-io-boundary)).
 
 This is the place to inspect first when the app appears hung in a save or load
 operation.

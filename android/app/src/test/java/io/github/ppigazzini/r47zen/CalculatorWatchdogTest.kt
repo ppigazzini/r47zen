@@ -21,7 +21,8 @@ class CalculatorWatchdogTest {
         assertEquals(0, offers)
     }
 
-    // A program's SOLVE or INT that never converges, which nothing stops.
+    // A program's SOLVE or INT that never converges, or a provider that never answers
+    // a running program's read, which no key stops.
     @Test
     fun aCalculatorSilentPastTheThreshold_isOfferedARestartOnce() {
         unansweredMs = 10_000L

@@ -3,8 +3,10 @@ package io.github.ppigazzini.r47zen
 /**
  * Offers a way out of a calculator that no key can stop. Upstream runs the function a
  * program's SOLVE or INT calls as a nested engine, which never polls, so EXIT and R/S do
- * nothing and only the process's end stops it. When the calculator has run with no poll
- * for [thresholdMs], [offerRestart] asks the user, once per such silence. The main thread.
+ * nothing and only the process's end stops it. A running program's READP or IMPORTr of
+ * the file X names polls nothing either while it waits for the provider. When the
+ * calculator has run with no poll for [thresholdMs], [offerRestart] asks the user, once
+ * per such silence. The main thread.
  */
 internal class CalculatorWatchdog(
     private val unansweredMs: () -> Long,

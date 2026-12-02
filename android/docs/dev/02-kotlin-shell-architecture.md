@@ -200,7 +200,10 @@ up-calls.
   `unansweredMsNative()`, how long the calculator has run with no poll, 0 while it
   waits for a key, a sleep, or a picker. A program's SOLVE or INT runs its function
   as a nested engine that upstream never lets poll, so no key stops one that does
-  not converge. After 10 s the watchdog offers a restart, once per such silence. The
+  not converge, and none stops a running program's `READP` or `IMPORTr` waiting for a
+  provider that does not answer
+  ([04](04-native-core-and-jni.md#file-io-boundary)). After 10 s the watchdog offers
+  a restart, once per such silence, and its message names both. The
   restart starts the Activity again in a new process from the last save and saves
   nothing from the stuck run. `MainActivity`
   is exported, so a second instance can sit on the first, and on a large screen or in

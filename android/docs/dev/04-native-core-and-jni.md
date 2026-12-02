@@ -684,8 +684,12 @@ none rather than a guess (`TreeDocumentFolder.find`). The host build's `open` is
 case-sensitive as its file system.
 
 The calculator thread waits for the provider and the copy with no progress shown, and
-nothing cancels the wait: `NativeFileRequestGate` never sees this read, so the app
-stopping does not release the thread, which waits until the provider answers.
+no key ends the wait: the run polls no key until the read returns, and
+`NativeFileRequestGate` never sees the read. `isCoreBlockingForIo` stays false, so
+`CalculatorWatchdog` counts the wait as silence, as it counts a SOLVE that never
+converges, and after 10 s offers its restart, which ends a provider that never answers
+at the cost of what changed since the last save
+([02](02-kotlin-shell-architecture.md#lifecycle-contract)).
 
 The state file is the one private file that holds the user's work, so it is replaced
 whole: `ioFileOpen(ioPathBackup, ioModeWrite)` opens `<file>.tmp` and `ioFileClose()`
