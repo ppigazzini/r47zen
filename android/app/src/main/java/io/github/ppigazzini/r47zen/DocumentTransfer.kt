@@ -16,8 +16,10 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.SyncFailedException
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
 
 /**
  * Move a document between a provider and native file I/O on one worker thread.
@@ -64,6 +66,35 @@ internal class DocumentTransfer(
                     reportFailure(R.string.file_read_failed)
                     onFailed()
                 }
+        }
+    }
+
+    /**
+     * Copy the document as [load] does, after every transfer queued before it, and return
+     * a seekable descriptor of the copy, or null when it cannot be read. The caller reports
+     * a failure itself, so none is shown here. It waits for the copy through an interrupt,
+     * which it then restores, since a copy it gave up on would hold a descriptor nobody
+     * closes.
+     */
+    fun loadNow(uri: Uri): Int? {
+        val copy = FutureTask { readIntoPrivateFile(uri) }
+        worker.execute(copy)
+        var interrupted = false
+        try {
+            while (true) {
+                try {
+                    return copy.get()
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                } catch (error: ExecutionException) {
+                    Log.e(TAG, "Failed to read the named document", error.cause)
+                    return null
+                }
+            }
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt()
+            }
         }
     }
 

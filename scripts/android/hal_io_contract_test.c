@@ -12,8 +12,12 @@
 // so every case goes through the base-path branch: the autosave file is made a
 // symbolic link to the device under test. Built and run on the Linux host by
 // run_hal_io_contract.sh; no emulator or device is required.
+//
+// The base-path branch also gives a running program's READP and IMPORTr the file X
+// names, in the base path's PROGRAMS or DATA, which this holds too.
 
 #include "c47.h"
+#include "hal_io_core_stand_in.h"
 #include "host_services.h"
 
 #include <dirent.h>
@@ -269,6 +273,63 @@ static int check_state_file_replacement(void) {
   return result;
 }
 
+// Open path for reading with X holding x while the program is in state run, and
+// fail unless the result is want and the file read holds text.
+static int expect_named_read(ioFilePath_t path, const char *x, uint8_t run, int want,
+                             const char *text) {
+  setX(x);
+  programRunStop = run;
+  char got[64] = "";
+  const int result = ioFileOpen(path, ioModeRead);
+  if (result == FILE_OK) {
+    got[ioFileRead(got, sizeof(got) - 1)] = '\0';
+  }
+  ioFileClose();
+  programRunStop = PGM_STOPPED;
+  if (result != want || strcmp(got, text) != 0) {
+    fprintf(stderr,
+            "FAIL: path %d with X '%s' in run state %d: result %d holding '%s'; "
+            "want %d holding '%s'\n",
+            path, x, run, result, got, want, text);
+    return 1;
+  }
+  return 0;
+}
+
+// The host workloads stage a program as program.p47, which a READP from the keys
+// reads; a running program's reads the file X names beside it.
+static int check_file_named_in_x(void) {
+  char named[PATH_MAX];
+  char namedData[PATH_MAX];
+  char picked[PATH_MAX];
+  snprintf(named, sizeof(named), "%s/%s/PRIME%s", base, PROGRAMS_DIR, PRGM_EXT);
+  snprintf(namedData, sizeof(namedData), "%s/%s/PRIME%s", base, DATA_DIR, DATA_EXT);
+  snprintf(picked, sizeof(picked), "%s/%s/program%s", base, PROGRAMS_DIR, PRGM_EXT);
+  write_text(named, "the program X names");
+  write_text(namedData, "the data X names");
+  write_text(picked, "the staged program");
+
+  int failures = expect_named_read(ioPathLoadProgram, "PRIME", PGM_RUNNING, FILE_OK,
+                                   "the program X names");
+  failures |= expect_named_read(ioPathRegImport, "PRIME", PGM_RUNNING, FILE_OK,
+                                "the data X names");
+  failures |= expect_named_read(ioPathLoadProgram, "MISSING", PGM_RUNNING, FILE_ERROR,
+                                "");
+  // The path this names exists; the '/' that reaches it is what is refused.
+  failures |= expect_named_read(ioPathLoadProgram, "../" PROGRAMS_DIR "/PRIME",
+                                PGM_RUNNING, FILE_ERROR, "");
+  failures |= expect_named_read(ioPathLoadProgram, "PRIME", PGM_STOPPED, FILE_OK,
+                                "the staged program");
+  if (failures == 0) {
+    printf("OK: a running program reads the file X names from PROGRAMS and DATA, "
+           "and a READP from the keys the staged program\n");
+  }
+  unlink(named);
+  unlink(namedData);
+  unlink(picked);
+  return failures;
+}
+
 int main(void) {
   snprintf(base, sizeof(base), "/tmp/r47-hal-io-contract-%ld", (long)getpid());
   mkdir(base, 0700);
@@ -298,6 +359,7 @@ int main(void) {
             getcwd(cwd, sizeof(cwd)) ? cwd : "?", data_dir);
     failures |= 1;
   }
+  failures |= check_file_named_in_x();
 
   point_autosave_at(NULL);
   failures |= expect_reports("a write the disk takes is not reported",

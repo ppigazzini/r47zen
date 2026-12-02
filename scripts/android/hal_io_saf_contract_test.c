@@ -6,13 +6,20 @@
 // whatever the answer the private file is gone and the next SNAP has a name. A SNAP
 // here is what clipboard_overflow_harness.c measures fnSNAP doing on the real core.
 //
+// And it holds a running program's READP and IMPORTr to the file X names: asked of
+// the work directory by name with no picker, and refused with no request when X
+// names no file.
+//
 // Built without HOST_TOOL_BUILD, so ioFileOpen takes the branch the app takes;
-// requestAndroidFile stands in for the picker. Built and run on the Linux host by
+// requestAndroidFile stands in for the picker and r47_upcall_open_named_file for
+// WorkDirectory.kt's lookup. Built and run on the Linux host by
 // run_hal_io_contract.sh; no emulator or device is required.
 
 #include "c47.h"
+#include "hal_io_core_stand_in.h"
 
 #include <errno.h>
+#include <limits.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +65,18 @@ int requestAndroidFile(int isSave, const char *defaultName, int fileType) {
   snprintf(requestName, sizeof(requestName), "%s", defaultName);
   requestCategory = fileType;
   return requestAnswer;
+}
+
+static char lookupName[NAME_MAX + 2];
+static int lookupCategory;
+static int lookupAnswer = -1;
+static int lookups = 0;
+
+int r47_upcall_open_named_file(const char *name, int fileType) {
+  lookups++;
+  snprintf(lookupName, sizeof(lookupName), "%s", name);
+  lookupCategory = fileType;
+  return lookupAnswer;
 }
 
 static int failures = 0;
@@ -298,8 +317,131 @@ static void check_snap(void) {
   rmdir(base);
 }
 
+// Open path with X holding x (NULL: a real number) while the program is in state run.
+static int open_with_x(ioFilePath_t path, const char *x, uint8_t run) {
+  setX(x);
+  programRunStop = run;
+  requests = 0;
+  lookups = 0;
+  lookupName[0] = '\0';
+  lookupCategory = -1;
+  snprintf(fileNameSelected, sizeof(fileNameSelected), "%s", "stale");
+  const int result = ioFileOpen(path, ioModeRead);
+  ioFileClose();
+  programRunStop = PGM_STOPPED;
+  return result;
+}
+
+// A running program's READP and IMPORTr ask the work directory for the file X names,
+// in its folder, with no picker, and a found one opens with its name recorded, the
+// last 19 bytes of it, as a picked one's is.
+static void expect_named_in_x(ioFilePath_t path, const char *x, const char *name,
+                              int category, const char *recorded) {
+  lookupAnswer = open("/dev/null", O_RDONLY);
+  const int result = open_with_x(path, x, PGM_RUNNING);
+  lookupAnswer = -1;
+  if (result != FILE_OK || requests != 0 || lookups != 1 ||
+      strcmp(lookupName, name) != 0 || lookupCategory != category ||
+      strcmp(fileNameSelected, recorded) != 0) {
+    fprintf(stderr,
+            "FAIL: path %d with X '%s': result %d, %d picker(s), %d lookup(s) of "
+            "'%s' in folder %d, recorded '%s'; want FILE_OK, none, one of '%s' in "
+            "folder %d, recorded '%s'\n",
+            path, x, result, requests, lookups, lookupName, lookupCategory,
+            fileNameSelected, name, category, recorded);
+    failures++;
+  } else {
+    printf("OK: a running program's path %d opens '%s' in folder %d\n", path, name,
+           category);
+  }
+}
+
+// X that names no file is FILE_ERROR, which the core reports as a file it cannot
+// read, before any lookup or picker.
+static void expect_x_refused(ioFilePath_t path, const char *what, const char *x) {
+  const int result = open_with_x(path, x, PGM_RUNNING);
+  if (result != FILE_ERROR || requests != 0 || lookups != 0) {
+    fprintf(stderr,
+            "FAIL: path %d with %s: result %d after %d picker(s) and %d lookup(s); "
+            "want FILE_ERROR and neither\n",
+            path, what, result, requests, lookups);
+    failures++;
+  } else {
+    printf("OK: a running program's path %d refuses %s\n", path, what);
+  }
+}
+
+static void check_file_named_in_x(void) {
+  expect_named_in_x(ioPathLoadProgram, "PRIME", "PRIME.p47", 1, "PRIME.p47");
+  expect_named_in_x(ioPathRegImport, "PRIME", "PRIME.d47", 4, "PRIME.d47");
+  expect_named_in_x(ioPathLoadProgram, "a-long-program-name",
+                    "a-long-program-name.p47", 1, "ng-program-name.p47");
+
+  // The longest name a folder holds, NAME_MAX bytes with the extension, is asked for;
+  // one byte more is refused.
+  char longest[NAME_MAX + 2];
+  memset(longest, 'A', sizeof(longest));
+  longest[NAME_MAX - strlen(PRGM_EXT)] = '\0';
+  char longestFile[NAME_MAX + 2];
+  snprintf(longestFile, sizeof(longestFile), "%s%s", longest, PRGM_EXT);
+  expect_named_in_x(ioPathLoadProgram, longest, longestFile, 1,
+                    "AAAAAAAAAAAAAAA.p47");
+  longest[NAME_MAX - strlen(PRGM_EXT)] = 'A';
+  longest[NAME_MAX - strlen(PRGM_EXT) + 1] = '\0';
+  expect_x_refused(ioPathLoadProgram, "a name past NAME_MAX", longest);
+
+  expect_x_refused(ioPathLoadProgram, "a real number in X", NULL);
+  expect_x_refused(ioPathRegImport, "a real number in X", NULL);
+  expect_x_refused(ioPathLoadProgram, "an empty string", "");
+  expect_x_refused(ioPathLoadProgram, "a string cut inside a glyph", "AB\x80");
+  expect_x_refused(ioPathLoadProgram, "a '/', which leaves the folder", "../PRIME");
+  expect_x_refused(ioPathRegImport, "a '/', which leaves the folder", "DATA/PRIME");
+
+  // A name the work directory does not hold is the core's file it cannot read.
+  const int missing = open_with_x(ioPathLoadProgram, "MISSING", PGM_RUNNING);
+  if (missing != FILE_ERROR || lookups != 1 || requests != 0) {
+    fprintf(stderr,
+            "FAIL: a name the work directory lacks: result %d after %d lookup(s) "
+            "and %d picker(s); want FILE_ERROR, one, and none\n",
+            missing, lookups, requests);
+    failures++;
+  } else {
+    printf("OK: a name the work directory lacks is FILE_ERROR\n");
+  }
+
+  // Only a running program names its file: a READP from the keys, a paused or a
+  // stopped program's, asks the picker as before, and so does every other file a
+  // running program opens.
+  const int failuresBefore = failures;
+  static const uint8_t notRunning[] = {PGM_STOPPED, PGM_PAUSED, PGM_WAITING,
+                                       PGM_SINGLE_STEP};
+  for (size_t i = 0; i < sizeof(notRunning) / sizeof(notRunning[0]); i++) {
+    const int result = open_with_x(ioPathLoadProgram, "PRIME", notRunning[i]);
+    if (result != FILE_CANCEL || requests != 1 || lookups != 0) {
+      fprintf(stderr,
+              "FAIL: READP in run state %d: result %d after %d picker(s) and %d "
+              "lookup(s); want the picker alone\n",
+              notRunning[i], result, requests, lookups);
+      failures++;
+    }
+  }
+  const int state = open_with_x(ioPathLoadStateFile, "PRIME", PGM_RUNNING);
+  if (state != FILE_CANCEL || requests != 1 || lookups != 0) {
+    fprintf(stderr,
+            "FAIL: a running program's state file load: result %d after %d "
+            "picker(s) and %d lookup(s); want the picker alone\n",
+            state, requests, lookups);
+    failures++;
+  }
+  if (failures == failuresBefore) {
+    printf("OK: READP outside a run, and a running program's other files, ask the "
+           "picker\n");
+  }
+}
+
 int main(void) {
   check_snap();
+  check_file_named_in_x();
 
   expect_request(ioPathRegExport, ioModeWrite, "", "data.d47", 4);
   expect_request(ioPathRegImport, ioModeRead, "", "data.d47", 4);

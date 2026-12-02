@@ -50,6 +50,7 @@ mapfile -t ANDROID_BRIDGE_SOURCES < <(r47_glue_sources "$TRACKED_CPP_DIR")
     -fno-omit-frame-pointer \
     -D_GNU_SOURCE -D_DEFAULT_SOURCE \
     -DANDROID_BUILD -DHOST_TOOL_BUILD -DPC_BUILD -DLINUX -DOS64BIT -DCALCMODEL=USER_R47 \
+    -DR47_UPSTREAM_RES_DIR="\"$PROJECT_ROOT/res\"" \
     -I"$JDK_HOME/include" \
     -I"$JDK_HOME/include/linux" \
     -I"$TRACKED_CPP_DIR/r47zen/stubs" \

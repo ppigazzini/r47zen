@@ -185,6 +185,37 @@ class WorkDirectoryProviderTest {
         assertEquals(listOf("DATA"), documents.created)
     }
 
+    private fun programsFolder() = TreeDocumentFolder.open(resolver, treeUri.toString(), fileType = 1, create = false)
+
+    // A running program's READP names its file in X: the document is the one whose whole
+    // name the provider shows, case and extension as they are.
+    @Test
+    fun aRunningProgramsFileIsFoundByItsWholeName() {
+        grantTree()
+        documents.children += "PROGRAMS" to "root/PROGRAMS"
+        documents.children += "PRIME.p47" to "root/PROGRAMS/prime"
+
+        val folder = checkNotNull(programsFolder())
+
+        assertEquals(
+            DocumentsContract.buildDocumentUriUsingTree(treeUri, "root/PROGRAMS/prime"),
+            folder.find("PRIME.p47"),
+        )
+        assertNull(folder.find("prime.p47"))
+        assertNull(folder.find("PRIME"))
+        assertTrue(documents.created.isEmpty())
+    }
+
+    // A read finds nothing to read in a folder that is not there, so it makes none.
+    @Test
+    fun aMissingProgramsFolderIsNotMade_forARunningProgramsRead() {
+        grantTree()
+        documents.children += "STATE" to "root/STATE"
+
+        assertNull(programsFolder())
+        assertTrue(documents.created.isEmpty())
+    }
+
     @Test
     fun noDataFolderWithoutAWorkDirectoryTheAppCanWrite() {
         assertNull(dataFolder())

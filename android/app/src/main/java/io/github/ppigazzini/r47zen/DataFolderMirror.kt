@@ -148,6 +148,9 @@ internal class TreeDocumentFolder(
 ) : DocumentFolder {
     private val existing: Map<String, Uri> by lazy(::listChildren)
 
+    /** Return the document named [name], the whole name matched as it is, or null when there is none. */
+    fun find(name: String): Uri? = existing[name]
+
     override fun write(name: String, source: File) {
         val uri = existing[name]
             ?: DocumentsContract.createDocument(resolver, folderUri, OCTET_STREAM, name)
@@ -182,13 +185,19 @@ internal class TreeDocumentFolder(
         private const val OCTET_STREAM = "application/octet-stream"
 
         /**
-         * Return the work directory's folder for [fileType], made if missing, or null
-         * when there is no work directory the app can write, or no such folder in it.
+         * Return the work directory's folder for [fileType], made if missing unless
+         * [create] is false, or null when there is no work directory the app can write,
+         * or no such folder in it.
          */
-        fun open(resolver: ContentResolver, treeUriString: String?, fileType: Int): DocumentFolder? {
+        fun open(
+            resolver: ContentResolver,
+            treeUriString: String?,
+            fileType: Int,
+            create: Boolean = true,
+        ): TreeDocumentFolder? {
             val treeUri = treeUriString?.takeIf { WorkDirectory.isAccessible(resolver, it) }?.toUri()
             return treeUri?.let { tree ->
-                WorkDirectory.resolveSubfolder(resolver, treeUriString, fileType)
+                WorkDirectory.resolveSubfolder(resolver, treeUriString, fileType, create = create)
                     ?.let { folder -> TreeDocumentFolder(resolver, tree, folder) }
             }
         }

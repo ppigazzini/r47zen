@@ -68,11 +68,17 @@ static bool openedFileSeekFailed = false;
 // Whether a write failed since r47_io_take_write_failure last asked: a save reads it
 // to tell a state file it wrote from one the disk refused.
 static bool writeFailed = false;
-// The folder WorkDirectory.kt starts the save picker in, for a screen capture.
+// Folders of the work directory, by the numbers WorkDirectory.kt resolves: where the
+// picker starts, and where a running program's READP and IMPORTr find their file.
+#define FILE_CATEGORY_STATE 0
+#define FILE_CATEGORY_PROGRAMS 1
+#define FILE_CATEGORY_SAVFILES 2
 #define FILE_CATEGORY_SCREENS 3
+#define FILE_CATEGORY_DATA 4
 extern void r47_upcall_warning(const char *text);
 extern int requestAndroidFile(int isSave, const char *defaultName,
                               int fileType);
+extern int r47_upcall_open_named_file(const char *name, int fileType);
 extern void r47_report_file_write_failure(void);
 extern const char *r47_picked_file_name(void);
 
@@ -259,11 +265,93 @@ static void recordFileNameRead(const char *path) {
   r47_format(fileNameSelected, stateFileNameVarLength, "%s", path + start);
 }
 
+// Upstream's DMCP and DMCP5 HALs, the firmware's, give a running program's READP and
+// IMPORTr the file X names, <X>.p47 in PROGRAMS or <X>.d47 in DATA, with no picker, so
+// a program loads what it names with nobody at the keys; GTK's does too, but looks for
+// IMPORTr's in the folder its last data file came from. This follows the firmware. A
+// picker here would wait for a user in the middle of the run, and open whatever file
+// the user picked.
+static bool runningProgramNamesFile(ioFilePath_t path, ioFileMode_t mode) {
+  return mode == ioModeRead && programRunStop == PGM_RUNNING &&
+         (path == ioPathLoadProgram || path == ioPathRegImport);
+}
+
+// Write X as the UTF-8 name of a file with extension ext, or return false when X holds
+// no string, an empty one, one cut inside a glyph, one too long for out, or one with a
+// '/', which would name a file outside the folder. Upstream pastes X's bytes into the
+// path, but they are the core's glyph encoding: a provider's document name is Unicode,
+// and NewStringUTF takes UTF-8 alone, so the name is stringToUtf8's.
+static bool fileNameInX(char *out, size_t size, const char *ext) {
+  if (getRegisterDataType(REGISTER_X) != dtString) {
+    return false;
+  }
+  const char *glyphs = REGISTER_STRING_DATA(REGISTER_X);
+  // stringToUtf8 writes a glyph of two bytes as up to three and a glyph of one byte as
+  // one, and its last write reaches two bytes past them, room the extension and its
+  // zero take.
+  size_t needed = 0;
+  size_t at = 0;
+  while (glyphs[at] != '\0') {
+    if ((glyphs[at] & 0x80) == 0) {
+      needed += 1;
+      at += 1;
+    } else if (glyphs[at + 1] != '\0') {
+      needed += 3;
+      at += 2;
+    } else {
+      return false;
+    }
+  }
+  const size_t extLength = strlen(ext);
+  if (needed == 0 || needed + extLength + 1 > size) {
+    return false;
+  }
+  stringToUtf8(glyphs, (uint8_t *)out);
+  if (strchr(out, '/') != NULL) {
+    return false;
+  }
+  memcpy(out + strlen(out), ext, extLength + 1);
+  return true;
+}
+
+// Open the file X names for a running program, or return FILE_ERROR, which the core
+// reports as a file it cannot read, as GTK's fopen of a missing file does. The host
+// build reads <base>/PROGRAMS or <base>/DATA; the app asks CalculatorEngine.openNamedFile
+// for the work directory's document of that name, which it copies as it copies a
+// picked one.
+static int openFileNamedInX(ioFilePath_t path) {
+  const bool program = path == ioPathLoadProgram;
+  char name[NAME_MAX + 1];
+  if (!fileNameInX(name, sizeof(name), program ? PRGM_EXT : DATA_EXT)) {
+    return FILE_ERROR;
+  }
+#if defined(HOST_TOOL_BUILD)
+  char fullpath[1024];
+  if (!has_android_base_path() ||
+      !r47_format(fullpath, sizeof(fullpath), "%s/%s/%s", android_base_path,
+                  program ? PROGRAMS_DIR : DATA_DIR, name)) {
+    return FILE_ERROR;
+  }
+  const int fd = open(fullpath, O_RDONLY | O_CLOEXEC);
+#else
+  const int fd = r47_upcall_open_named_file(
+      name, program ? FILE_CATEGORY_PROGRAMS : FILE_CATEGORY_DATA);
+#endif
+  if (fd < 0 || !openPickedFile(fd, false)) {
+    return FILE_ERROR;
+  }
+  recordFileNameRead(name);
+  return FILE_OK;
+}
+
 int ioFileOpen(ioFilePath_t path, ioFileMode_t mode) {
   if (openedFile) {
     ioFileClose();
   }
   fileNameSelected[0] = '\0'; // as GTK's, a write records no name
+  if (runningProgramNamesFile(path, mode)) {
+    return openFileNamedInX(path);
+  }
 
 #if !defined(HOST_TOOL_BUILD)
   // WRXPall, upstream's bulk export for developers, writes a file per program: here
@@ -325,13 +413,13 @@ int ioFileOpen(ioFilePath_t path, ioFileMode_t mode) {
     LOGI("ioFileOpen SAF: path=%d, isSave=%d, defaultName=%s", path, isSave,
          defaultName);
 
-    int category = 1; // Default to PROGRAMS
+    int category = FILE_CATEGORY_PROGRAMS;
     if (path == ioPathSaveStateFile || path == ioPathLoadStateFile) {
-      category = 0; // STATE
+      category = FILE_CATEGORY_STATE;
     } else if (path == ioPathManualSave) {
-      category = 2; // SAVFILES
+      category = FILE_CATEGORY_SAVFILES;
     } else if (path == ioPathRegExport || path == ioPathRegImport) {
-      category = 4; // DATA
+      category = FILE_CATEGORY_DATA;
     }
 
     int fd = requestAndroidFile(isSave, defaultName, category);

@@ -201,6 +201,7 @@ void r47_keypad_mark_input(void);
 bool r47_upcalls_bind(JNIEnv *env, jclass engineClass);
 bool r47_upcall_request_file(bool isSave, const char *defaultName,
                              int fileType);
+int r47_upcall_open_named_file(const char *name, int fileType);
 void r47_upcall_play_tone(int milliHz, int durationMs);
 void r47_upcall_tones_clear(void);
 void r47_tones_at_rest(void);

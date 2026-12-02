@@ -23,8 +23,8 @@ verification surfaces.
 | service requests | `pasteNumberNative()`, `graphGestureNative()`, `resetGraphNative()`, `copyRegistersNative()`, `describeDisplayNative()`, `saveStateNative()` | `jni_input.c`, `jni_clipboard.c`, `jni_lifecycle.c`, and `host_services.c` | `processKeyAction(...)`, `showSoftmenu(...)`, `fnEqSolvGraph(...)`, `saveCalc()`, `restoreCalc()` | queued apart from the keys, run from `sys_sleep` at rest, and answered through an up-call; a full queue refuses |
 | LCD and keypad snapshot export | `getPackedDisplayGeneration()`, `getPackedDisplayBuffer()`, `getKeypadSnapshotGeneration()`, `copyKeypadSnapshotNative()` | `jni_display.c`, `keypad_scene.c`, and `hal/lcd.c` | `packedDisplayGeneration`, packed LCD rows, `publishedKeypadGeneration`, visible key tables, label resolvers | the generation checks short-circuit unchanged LCD and keypad work; both copies read only what the calculator thread published, and exit early before `r47_runtime_ready()` and when their mutex is busy |
 | instrumentation-only runtime probes | `ProgramLoadTestBridge.forceRefresh()`, `saveBackgroundStateForTest()`, `captureDisplayHash()`, `beginSimFunction()`, `beginMainActivityKeySequence()`, `snapshotState()` | `jni_program_load_test.c` | `r47_force_refresh()`, `r47_save_settled()`, packed LCD snapshot state, READP or RUN | everything that touches core state runs on the calculator thread at rest, through `r47_run_at_rest`; lifecycle snapshot hashes ignore packed-row transport metadata so assertions compare visible LCD bytes only |
-| native to Kotlin up-calls | `requestFile()`, `playTone()`, `clearTones()`, `onFileWriteFailed()`, `onCalculatorOff()`, `onClipboardText()`, `setClipboardText()`, `onPasteResult()`, `onWarning()`, `onDisplayText()` | `jni_upcalls.c`, bound once in `JNI_OnLoad()` | `ioFileOpen(...)`, `_Buzz(...)`, `mainLoop()`, `guiSetClipboardText(...)`, `show_warning(...)` | static methods of `CalculatorEngine`, which outlives each Activity; the bound signatures and Kotlin methods must stay aligned (`test_jni_registration_contract.py`) |
-| storage boundary | `StorageAccessCoordinator` and `DocumentTransfer` return a pipe, or a private file with the name the provider shows, through `onFileSelectedNative()`, or cancel through `onFileCanceledNative()` | `jni_storage.c` plus `android_runtime.c` | `ioFileOpen(...)` | the calculator thread saves, then parks on `fileCond` until the answer |
+| native to Kotlin up-calls | `requestFile()`, `openNamedFile()`, `playTone()`, `clearTones()`, `onFileWriteFailed()`, `onCalculatorOff()`, `onClipboardText()`, `setClipboardText()`, `onPasteResult()`, `onWarning()`, `onDisplayText()` | `jni_upcalls.c`, bound once in `JNI_OnLoad()` | `ioFileOpen(...)`, `_Buzz(...)`, `mainLoop()`, `guiSetClipboardText(...)`, `show_warning(...)` | static methods of `CalculatorEngine`, which outlives each Activity; the bound signatures and Kotlin methods must stay aligned (`test_jni_registration_contract.py`) |
+| storage boundary | `StorageAccessCoordinator` and `DocumentTransfer` return a pipe, or a private file with the name the provider shows, through `onFileSelectedNative()`, or cancel through `onFileCanceledNative()` | `jni_storage.c` plus `android_runtime.c` | `ioFileOpen(...)` | the calculator thread saves, then parks on `fileCond` until the answer; a running program's `READP` and `IMPORTr` wait in `openNamedFile()` instead, with no picker and no save |
 
 ## Bridge Flow
 
@@ -355,7 +355,14 @@ that lost one to R8 fails `check_jni_surface.sh`.
 
 - `hal/io.c::ioFileOpen(...)` intercepts state, program, RTF-export, register
   data export and import, and manual save paths into `requestAndroidFile(...)`
-  when the Android build is active.
+  when the Android build is active. While `programRunStop` is `PGM_RUNNING`, a
+  program load or register import, upstream's `READP` and `IMPORTr`, goes instead
+  to the `openNamedFile` up-call for the document X names, as upstream's own HALs
+  open `<X>.p47` and `<X>.d47` with no picker
+  ([04](04-native-core-and-jni.md#file-io-boundary)). A change upstream to which
+  paths or run states take X's name compiles clean here; the provenance ledger
+  reports a move of upstream's GTK `hal/io.c`, and that move is the cue to re-read
+  its `ioFileOpen`.
 - `hal/io.c::r47_offer_snap()` reaches `requestAndroidFile(...)` from
   `r47_services_run()`, at rest, for the capture upstream's `fnScreenDump` wrote to
   `_ioFileNameOverride`. That function clearing the name is the signal, so a change

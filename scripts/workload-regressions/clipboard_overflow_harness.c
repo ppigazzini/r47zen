@@ -4,8 +4,8 @@
 //
 // It holds the copies whole: the statistical sums of an all-registers copy, matrices
 // to 60x60 with every value and whole UTF-8, and registers of 2^60000 (18062
-// digits) whose copies no fixed cap may cut. It also holds paste, SNAP, and the file
-// answer to the live core (see each check).
+// digits) whose copies no fixed cap may cut. It also holds paste, SNAP, the file
+// answer, and the file a running program names in X to the live core (see each check).
 
 #include "jni_bridge.h"
 #include "keypad_fixture_bridge.h"
@@ -824,6 +824,132 @@ static int check_matrix_copies_are_whole(void) {
   return failures;
 }
 
+// Put a string of the core's glyphs in X, as the core makes one.
+static void set_x_string(const char *glyphs) {
+  const size_t bytes = strlen(glyphs) + 1;
+  reallocateRegister(REGISTER_X, dtString, TO_BLOCKS(bytes), amNone);
+  memcpy(REGISTER_STRING_DATA(REGISTER_X), glyphs, bytes);
+}
+
+static bool copy_file(const char *from, const char *to) {
+  FILE *in = fopen(from, "rb");
+  FILE *out = in != NULL ? fopen(to, "wb") : NULL;
+  bool copied = out != NULL;
+  char buffer[4096];
+  size_t count;
+  while (copied && (count = fread(buffer, 1, sizeof(buffer), in)) > 0) {
+    copied = fwrite(buffer, 1, count, out) == count;
+  }
+  copied = copied && !ferror(in);
+  if (out != NULL && fclose(out) != 0) {
+    copied = false;
+  }
+  if (in != NULL) {
+    fclose(in);
+  }
+  return copied;
+}
+
+// Run fn as a running program's step, with X holding glyphs (NULL: a real number),
+// and return the error it left.
+static uint8_t run_step_with_x(void (*fn)(uint16_t), const char *glyphs) {
+  if (glyphs != NULL) {
+    set_x_string(glyphs);
+  } else {
+    convertDoubleToReal34Register(1.0, REGISTER_X);
+  }
+  lastErrorCode = ERROR_NONE;
+  temporaryInformation = TI_NO_INFO;
+  programRunStop = PGM_RUNNING;
+  fn(NOPARAM);
+  programRunStop = PGM_STOPPED;
+  return lastErrorCode;
+}
+
+// A running program's READP and IMPORTr read the file X names, which hal/io.c gives
+// them in UTF-8 through the live core's stringToUtf8: a name with a two-byte glyph,
+// and one of three-byte glyphs as long as hal/io.c takes, under AddressSanitizer.
+// Upstream's FactIt.p47 is the program, and the data file is one the core exports.
+static int check_file_named_in_x(const char *runtime_dir) {
+  int failures = 0;
+  char path[PATH_MAX];
+
+  // "Fact" and a Greek small alpha, U+03B1, which is two bytes in UTF-8.
+  static const char program[] = "Fact" STD_alpha;
+  static const char programFile[] = "Fact\xce\xb1.p47";
+  snprintf(path, sizeof(path), "%s/%s/%s", runtime_dir, PROGRAMS_DIR, programFile);
+  if (!copy_file(R47_UPSTREAM_RES_DIR "/PROGRAMS/FactIt.p47", path)) {
+    fprintf(stderr, "FATAL: cannot stage FactIt.p47 as %s\n", path);
+    return 1;
+  }
+  const uint8_t loadError = run_step_with_x(fnLoadProgram, program);
+  if (loadError != ERROR_NONE || temporaryInformation != TI_PROGRAM_LOADED ||
+      findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ||
+      strcmp(fileNameSelected, programFile) != 0) {
+    fprintf(stderr,
+            "FAIL: READP in a program with X 'Fact<alpha>' left error %u, loaded "
+            "%s, recorded '%s'\n",
+            loadError,
+            findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ? "nothing"
+                                                                     : "FactIt",
+            fileNameSelected);
+    failures++;
+  }
+  unlink(path);
+
+  if (run_step_with_x(fnLoadProgram, NULL) != ERROR_CANNOT_READ_FILE) {
+    fprintf(stderr, "FAIL: READP in a program with a number in X read a file\n");
+    failures++;
+  }
+
+  // R11 as a long integer, exported to the file the host build writes, then a real
+  // number, which the import by name makes a long integer again.
+  longInteger_t value;
+  longIntegerInit(value);
+  uInt32ToLongInteger(47, value);
+  convertLongIntegerToLongIntegerRegister(value, 11);
+  longIntegerFree(value);
+  fnSaveRegister(11);
+  char exported[PATH_MAX];
+  snprintf(exported, sizeof(exported), "%s/default.dat", runtime_dir);
+
+  // "AB" and 83 em spaces, U+2003, three bytes each: 251 bytes, and the extension
+  // makes it NAME_MAX, the longest name hal/io.c takes. One em space more is
+  // refused, and the conversion must not have run past the name's buffer to say so.
+  char data[2 + 84 * 2 + 1] = "AB";
+  char dataFile[NAME_MAX + 1] = "AB";
+  for (int glyph = 0; glyph < 83; glyph++) {
+    strcat(data, STD_SPACE_EM);
+    strcat(dataFile, "\xe2\x80\x83");
+  }
+  strcat(dataFile, ".d47");
+  snprintf(path, sizeof(path), "%s/%s/%s", runtime_dir, DATA_DIR, dataFile);
+  if (rename(exported, path) != 0) {
+    fprintf(stderr, "FATAL: EXPreg wrote no %s to rename\n", exported);
+    return failures + 1;
+  }
+  convertDoubleToReal34Register(0.0, 11);
+  const uint8_t importError = run_step_with_x(fnLoadRegisters, data);
+  if (importError != ERROR_NONE || getRegisterDataType(11) != dtLongInteger) {
+    fprintf(stderr,
+            "FAIL: IMPORTr in a program with X of NAME_MAX bytes left error %u and "
+            "R11 of type %u\n",
+            importError, getRegisterDataType(11));
+    failures++;
+  }
+  unlink(path);
+  strcat(data, STD_SPACE_EM);
+  if (run_step_with_x(fnLoadRegisters, data) != ERROR_CANNOT_READ_FILE) {
+    fprintf(stderr, "FAIL: IMPORTr in a program read a file X names past NAME_MAX\n");
+    failures++;
+  }
+  if (failures == 0) {
+    fprintf(stderr, "OK: a running program's READP and IMPORTr read the file X "
+                    "names, in UTF-8\n");
+  }
+  return failures;
+}
+
 int main(void) {
   // A fresh directory each run: init restores the state file a run saves, and
   // the sums check counts one Sigma+ on a fresh start.
@@ -841,6 +967,7 @@ int main(void) {
   failures += check_snap(runtime_dir);
   failures += check_file_answer_with_no_request();
   failures += check_file_answer_name();
+  failures += check_file_named_in_x(runtime_dir);
   failures += check_string_fallback_after_out_of_memory();
   failures += check_display_copy_makes_no_call_in_critical();
   failures += check_matrix_copies_are_whole();

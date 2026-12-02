@@ -5,6 +5,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -16,6 +17,9 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 @RunWith(RobolectricTestRunner::class)
 class DocumentTransferTest {
@@ -195,6 +199,78 @@ class DocumentTransferTest {
         assertEquals(PRIVATE_FD, selected)
         assertEquals(DocumentTransfer.MAX_LOAD_BYTES, copied)
         assertEquals(emptyList<Int>(), failures)
+    }
+
+    // A worker the test drives: each task waits in the queue until the test runs it. It
+    // takes a task as an executor does, whether the caller is interrupted or not.
+    private val queued = LinkedBlockingQueue<Runnable>()
+
+    private fun queuedTransfer(openInput: (Uri) -> InputStream?, opened: MutableList<String>) = DocumentTransfer(
+        provider = FakeDocumentProvider(input = {
+            opened += "load"
+            openInput(it)
+        }),
+        tempDir = temp.root,
+        worker = { queued.add(it) },
+        reportFailure = { failures.add(it) },
+        openPrivateFile = { PRIVATE_FD },
+    )
+
+    // Run the next task the worker was given; fail if none comes.
+    private fun runQueued() = checkNotNull(queued.poll(5, TimeUnit.SECONDS)) { "the worker was given nothing" }.run()
+
+    // A running program's READP may read the document a save just queued, so its copy
+    // runs on the worker, after the save.
+    @Test
+    fun loadNow_copiesOnTheWorkerAfterTheTransfersBeforeIt() {
+        val order = mutableListOf<String>()
+        val transfer = queuedTransfer({ ByteArrayInputStream(byteArrayOf(1)) }, order)
+        queued.put(Runnable { order += "save" })
+        var loaded: Int? = null
+        val caller = thread { loaded = transfer.loadNow(uri) }
+
+        runQueued()
+        runQueued()
+        caller.join(5_000)
+
+        assertEquals(listOf("save", "load"), order)
+        assertEquals(PRIVATE_FD, loaded)
+        assertEquals(emptyList<Any>(), tempFiles())
+    }
+
+    // The caller says the read failed in its own words, the core's file it cannot read.
+    @Test
+    fun loadNow_answersNothingAndShowsNothingWhenTheProviderFails() {
+        val failingInputs = listOf<(Uri) -> InputStream?>(
+            { null },
+            { throw SecurityException("the grant is gone") },
+        )
+
+        failingInputs.forEach { openInput ->
+            assertNull(transfer(openInput = openInput).loadNow(uri))
+            assertEquals(emptyList<Int>(), failures)
+            assertEquals(emptyList<Any>(), tempFiles())
+        }
+    }
+
+    // A copy given up on would hold a descriptor nobody closes, so an interrupt does not
+    // end the wait; the caller finds it set again after.
+    @Test
+    fun loadNow_waitsForTheCopyThroughAnInterruptAndRestoresIt() {
+        val transfer = queuedTransfer({ ByteArrayInputStream(byteArrayOf(1)) }, mutableListOf())
+        var loaded: Int? = null
+        var interruptedAfter = false
+        val caller = thread {
+            Thread.currentThread().interrupt()
+            loaded = transfer.loadNow(uri)
+            interruptedAfter = Thread.interrupted()
+        }
+
+        runQueued()
+        caller.join(5_000)
+
+        assertEquals(PRIVATE_FD, loaded)
+        assertTrue(interruptedAfter)
     }
 
     @Test

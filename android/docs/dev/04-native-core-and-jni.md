@@ -512,7 +512,7 @@ runtime smoke script reuses the recreation probe on a connected 16 KB target.
 ### Up-call bindings
 
 Native code reaches Kotlin through `g_jvm` and the class reference and method IDs in
-`jni_upcalls.c`: `g_engineClass`, `g_requestFileId`, `g_playToneId`, `g_tonesClearId`,
+`jni_upcalls.c`: `g_engineClass`, `g_requestFileId`, `g_openNamedFileId`, `g_playToneId`, `g_tonesClearId`,
 `g_fileWriteFailedId`, `g_quitId`, `g_clipboardTextId`, `g_setClipboardId`,
 `g_pasteResultId`, `g_warningId`, and `g_displayTextId`. This table, with
 `CalculatorEngine.host` behind them, is their state inventory for the checks in
@@ -521,7 +521,7 @@ Native code reaches Kotlin through `g_jvm` and the class reference and method ID
 | access | function | thread |
 |---|---|---|
 | write | `JNI_OnLoad` and `r47_upcalls_bind`, once, inside `System.loadLibrary` | the thread that first touches `CalculatorEngine`, before the calculator thread starts |
-| read | `r47_upcall_*`, from `requestAndroidFile`, `_Buzz`, `r47_report_file_write_failure`, `show_warning`, `guiSetClipboardText`, `runService`, and `r47_calculator_main` | calculator |
+| read | `r47_upcall_*`, from `requestAndroidFile`, `ioFileOpen`, `_Buzz`, `r47_report_file_write_failure`, `show_warning`, `guiSetClipboardText`, `runService`, and `r47_calculator_main` | calculator |
 | write `CalculatorHostSlot.current` | `attachHost`, `detachHost`, and `onHostStopped` through `stop` | main |
 | read `CalculatorHostSlot.current` | the `@Keep` up-calls `onCalculatorOff`, `onClipboardText`, `setClipboardText`, and `onPasteResult` | calculator |
 | read `CalculatorHostSlot.current` | `onHostStopped`, `hasHost`, and what `onDisplayText`, `onWarning`, and `fileRequestGate`'s launch and `onLost` post | main |
@@ -619,7 +619,8 @@ path can prove that calculator state really changed.
   (`EXPreg` and its family, `IMPORTr`), and related user-facing file operations.
   `WRXPall`, upstream's bulk export for developers, is refused with `FILE_ERROR`,
   as the hardware refuses the item: it would open the picker twice for each
-  program, and a cancel would not stop it
+  program, and a cancel would not stop it. A running program's `READP` and
+  `IMPORTr` open no picker; they read the document X names, below
 
 The SAF path works as follows:
 
@@ -647,6 +648,36 @@ run state. While the
 thread is parked, keys pile up in the FIFO, service requests in their queue, and
 `onStop()`'s save, which the picker itself triggers, gives up after its grace period
 and stays pending.
+
+A running program's `READP` and `IMPORTr` read the file X names, with no picker.
+Upstream made both programmable, `READP` in 98665605a and `IMPORTr` in 1fcff4241,
+and the firmware's DMCP and DMCP5 `ioFileOpen` give them, while `programRunStop` is
+`PGM_RUNNING`, `<X>.p47` in PROGRAMS or `<X>.d47` in DATA. GTK's does too, but looks
+for `IMPORTr`'s in the folder its last data file came from; `hal/io.c` follows the
+firmware. A picker would wait for a user in the middle of the run, and load whatever
+the user picked. `hal/io.c` asks
+`CalculatorEngine.openNamedFile` through `r47_upcall_open_named_file`:
+`NamedDocumentOpener` finds the work directory's folder for the category, never
+making it, and in it the document whose whole name the provider shows, and
+`DocumentTransfer.loadNow` copies it as a picked load is copied. The host build opens
+`<base>/PROGRAMS/<X>.p47` or `<base>/DATA/<X>.d47`. X holding no string, a name the
+folder lacks, and a copy that fails each answer `FILE_ERROR`, which the core reports
+as `ERROR_CANNOT_READ_FILE`, as GTK's failed `fopen` does. No state save runs first
+and nothing parks on `fileCond`. A paused, waiting, or single-stepped program's
+`READP` still opens the picker, since upstream tests `PGM_RUNNING` alone.
+
+Two choices on that path are this repo's, not upstream's. Upstream pastes X's bytes
+into the path, but they are the core's glyph encoding, a byte with the high bit set
+leading each glyph past ASCII, and `NewStringUTF` takes modified UTF-8 alone and
+aborts under CheckJNI on what is not, so the name is `stringToUtf8`'s: X of `Fact`
+and an alpha names the document `Fact` followed by U+03B1 and `.p47`. And a name
+with a `/` is refused, since it would reach a file outside the folder; so are an
+empty string, one cut inside a glyph, and a name past `NAME_MAX` bytes with its
+extension. The name must match a document's display name whole, case included:
+X of `prime` does not find `PRIME.p47`. The calculator thread waits for the provider
+and the copy with no progress shown, and nothing cancels the wait:
+`NativeFileRequestGate` never sees this read, so the app stopping does not release
+the thread, which waits until the provider answers.
 
 The state file is the one private file that holds the user's work, so it is replaced
 whole: `ioFileOpen(ioPathBackup, ioModeWrite)` opens `<file>.tmp` and `ioFileClose()`
@@ -736,6 +767,12 @@ thread, so a load picked right after a save reads the finished document.
   a stuck provider call is not implemented: `NativeFileRequestGate` can release the
   calculator thread when the app stops, but the worker stays blocked until the provider
   returns, and later transfers queue behind it.
+- **Load by name:** `loadNow`, for a running program's `READP` or `IMPORTr`, queues the
+  same copy and waits for it on the calculator thread, so it reads what a save queued
+  before it wrote. It returns the descriptor, or nothing when the copy fails, and
+  shows nothing, since the core reports the file it cannot read. It waits through an
+  interrupt, which it then restores, since a copy it gave up on would hold a
+  descriptor nobody closes.
 - **An answer with no request:** a process killed behind the picker comes back with
   the answer in a fresh `NativeFileRequestGate`, which never launched that picker, so
   the gate never hands it to native: the new calculator thread may already wait in
@@ -746,11 +783,14 @@ thread, so a load picked right after a save reads the finished document.
   ends a save's pipe with nothing written, and `file_request_lost` tells the user.
 
 `DocumentTransferTest.kt` and `NativeFileRequestGateTest.kt` hold the transfer, the
-name it hands on, and its one answer per request. `scripts/android/run_hal_io_contract.sh`
+name it hands on, and its one answer per request; `NamedDocumentOpenerTest.kt` and
+`WorkDirectoryProviderTest.kt` hold the read by name. `scripts/android/run_hal_io_contract.sh`
 holds the native side: each file path's name and folder, the name a read records,
-and a save through a pipe arriving whole with nothing reported.
-`clipboard_overflow_harness.c` holds the refused answer and the name an answer
-leaves native.
+a save through a pipe arriving whole with nothing reported, and the file a running
+program names in X with each refusal. `clipboard_overflow_harness.c` holds the
+refused answer and the name an answer leaves native, and runs a running program's
+`READP` and `IMPORTr` of a file X names through the live core's `stringToUtf8`,
+under AddressSanitizer.
 None of them runs a real cloud provider; whether a given provider accepts `wt` is a
 device question.
 
@@ -816,7 +856,8 @@ data organized through SAF.
 For host workload runs, `HOST_TOOL_BUILD` bypasses the Android SAF interception
 in `hal/io.c` and uses the runtime base path directly so canonical upstream
 program files can be staged and loaded without an Android document-provider
-round trip.
+round trip. A running program's `READP` and `IMPORTr` read `<base>/PROGRAMS/<X>.p47`
+and `<base>/DATA/<X>.d47` there.
 
 ## JNI change checklist
 

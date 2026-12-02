@@ -1,14 +1,17 @@
 #!/bin/bash
 
 # Build and run the host contract tests for hal/io.c on Linux. Each links hal/io.c
-# alone; no emulator or device is required.
+# alone, with hal_io_core_stand_in.h for the core state it reads; no emulator or
+# device is required.
 #
 # scripts/android/hal_io_contract_test.c, with the host build flag that compiles
 # out the SAF branch: a write the file system did not take is reported once per
-# file at ioFileClose, and nothing else is.
+# file at ioFileClose, and nothing else is, and a running program's READP and
+# IMPORTr read the file X names from the base path.
 #
 # scripts/android/hal_io_saf_contract_test.c, with that branch compiled in: each
-# file path asks for the name and folder it should, a save through a pipe arrives
+# file path asks for the name and folder it should, a running program's READP and
+# IMPORTr ask for the file X names with no picker, a save through a pipe arrives
 # whole with nothing reported, and a finished SNAP goes to the picker once and
 # leaves the next one a name.
 

@@ -169,3 +169,44 @@ internal class PickerStart(
         }
     }
 }
+
+/**
+ * Open the work directory's document of a name, in the folder for a file type, with no
+ * picker: `hal/io.c` asks for the file a running program's READP or IMPORTr names in X,
+ * as upstream's HALs read it. The folder is only found, never made, and the name must be
+ * a document's whole name as its provider shows it. The copy is [DocumentTransfer.loadNow]'s,
+ * so it reads what a save queued before it wrote. Every call asks a provider, so it never
+ * runs on the main thread.
+ */
+internal class NamedDocumentOpener(
+    private val find: (fileType: Int, name: String) -> Uri?,
+    private val load: (Uri) -> Int?,
+) {
+    /** Return a descriptor of the document for native to own, or [NO_DESCRIPTOR]. */
+    fun open(name: String, fileType: Int): Int {
+        val document = runCatching { find(fileType, name) }
+            .onFailure { error -> Log.w(TAG, "The work directory cannot be read", error) }
+            .getOrNull()
+        return document?.let(load) ?: NO_DESCRIPTOR
+    }
+
+    companion object {
+        const val NO_DESCRIPTOR = -1
+        private const val TAG = "R47NamedDocument"
+
+        fun of(context: Context): NamedDocumentOpener {
+            val resolver = context.contentResolver
+            return NamedDocumentOpener(
+                find = { fileType, name ->
+                    TreeDocumentFolder.open(
+                        resolver,
+                        WorkDirectory.readTreeUriString(context),
+                        fileType,
+                        create = false,
+                    )?.find(name)
+                },
+                load = DocumentTransfer.shared(context)::loadNow,
+            )
+        }
+    }
+}

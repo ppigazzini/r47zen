@@ -7,6 +7,7 @@
 JavaVM *g_jvm = NULL;
 static jclass g_engineClass = NULL;
 static jmethodID g_requestFileId = NULL;
+static jmethodID g_openNamedFileId = NULL;
 static jmethodID g_playToneId = NULL;
 static jmethodID g_tonesClearId = NULL;
 static jmethodID g_fileWriteFailedId = NULL;
@@ -33,6 +34,8 @@ bool r47_upcalls_bind(JNIEnv *env, jclass engineClass) {
   }
   g_requestFileId =
       bindMethod(env, engineClass, "requestFile", "(ZLjava/lang/String;I)V");
+  g_openNamedFileId =
+      bindMethod(env, engineClass, "openNamedFile", "(Ljava/lang/String;I)I");
   g_playToneId = bindMethod(env, engineClass, "playTone", "(II)V");
   g_tonesClearId = bindMethod(env, engineClass, "clearTones", "()V");
   g_fileWriteFailedId =
@@ -47,9 +50,10 @@ bool r47_upcalls_bind(JNIEnv *env, jclass engineClass) {
       bindMethod(env, engineClass, "onWarning", "(Ljava/lang/String;)V");
   g_displayTextId =
       bindMethod(env, engineClass, "onDisplayText", "(ZLjava/lang/String;)V");
-  return g_requestFileId && g_playToneId && g_tonesClearId &&
-         g_fileWriteFailedId && g_quitId && g_clipboardTextId &&
-         g_setClipboardId && g_pasteResultId && g_warningId && g_displayTextId;
+  return g_requestFileId && g_openNamedFileId && g_playToneId &&
+         g_tonesClearId && g_fileWriteFailedId && g_quitId &&
+         g_clipboardTextId && g_setClipboardId && g_pasteResultId &&
+         g_warningId && g_displayTextId;
 }
 
 bool r47_upcall_request_file(bool isSave, const char *defaultName,
@@ -73,6 +77,33 @@ bool r47_upcall_request_file(bool isSave, const char *defaultName,
   }
   jni_release_env(&scope, "r47_upcall_request_file");
   return ok;
+}
+
+// Return a descriptor of the work directory's document named name in the folder for
+// fileType, which the caller owns, or -1. No picker opens: the call returns once the
+// provider and the copy have answered.
+int r47_upcall_open_named_file(const char *name, int fileType) {
+  if (!g_engineClass) {
+    return -1;
+  }
+  jni_env_scope_t scope;
+  if (!jni_acquire_env(&scope, "r47_upcall_open_named_file")) {
+    return -1;
+  }
+  JNIEnv *env = scope.env;
+  jstring jname = jni_new_string_utf(env, name, NULL,
+                                     "r47_upcall_open_named_file NewStringUTF");
+  jint fd = -1;
+  if (jname != NULL) {
+    fd = (*env)->CallStaticIntMethod(env, g_engineClass, g_openNamedFileId,
+                                     jname, (jint)fileType);
+    if (jni_check_and_clear_exception(env, "r47_upcall_open_named_file")) {
+      fd = -1;
+    }
+    (*env)->DeleteLocalRef(env, jname);
+  }
+  jni_release_env(&scope, "r47_upcall_open_named_file");
+  return fd;
 }
 
 void r47_upcall_play_tone(int milliHz, int durationMs) {

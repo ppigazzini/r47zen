@@ -243,6 +243,19 @@ internal object CalculatorEngine {
         fileRequestGate.request(isSave, defaultName, fileType)
     }
 
+    /**
+     * Return a descriptor of the work directory's document [name] in the folder for [fileType],
+     * or -1, with no picker, for the file a running program names in X. Arrives on the calculator
+     * thread, which waits for the answer, so the provider calls and the copy run on that thread
+     * and the transfer worker.
+     */
+    @JvmStatic
+    @Keep
+    fun openNamedFile(name: String, fileType: Int): Int {
+        val context = appContext ?: return NamedDocumentOpener.NO_DESCRIPTOR
+        return NamedDocumentOpener.of(context).open(name, fileType)
+    }
+
     @JvmStatic
     @Keep
     fun playTone(milliHz: Int, durationMs: Int) {
