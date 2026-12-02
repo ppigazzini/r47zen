@@ -658,13 +658,14 @@ firmware. A picker would wait for a user in the middle of the run, and load what
 the user picked. `hal/io.c` asks
 `CalculatorEngine.openNamedFile` through `r47_upcall_open_named_file`:
 `NamedDocumentOpener` finds the work directory's folder for the category, never
-making it, and in it the document whose whole name the provider shows, and
+making it, and in it the one document of the name, below, and
 `DocumentTransfer.loadNow` copies it as a picked load is copied. The host build opens
-`<base>/PROGRAMS/<X>.p47` or `<base>/DATA/<X>.d47`. X holding no string, a name the
-folder lacks, and a copy that fails each answer `FILE_ERROR`, which the core reports
-as `ERROR_CANNOT_READ_FILE`, as GTK's failed `fopen` does. No state save runs first
-and nothing parks on `fileCond`. A paused, waiting, or single-stepped program's
-`READP` still opens the picker, since upstream tests `PGM_RUNNING` alone.
+`<base>/PROGRAMS/<X>.p47` or `<base>/DATA/<X>.d47`. X holding no string, a name that
+matches no document in the folder or more than one, and a copy that fails each answer
+`FILE_ERROR`, which the core reports as `ERROR_CANNOT_READ_FILE`, as GTK's failed
+`fopen` does. No state save runs first and nothing parks on `fileCond`. A paused,
+waiting, or single-stepped program's `READP` still opens the picker, since upstream
+tests `PGM_RUNNING` alone.
 
 Two choices on that path are this repo's, not upstream's. Upstream pastes X's bytes
 into the path, but they are the core's glyph encoding, a byte with the high bit set
@@ -673,11 +674,18 @@ aborts under CheckJNI on what is not, so the name is `stringToUtf8`'s: X of `Fac
 and an alpha names the document `Fact` followed by U+03B1 and `.p47`. And a name
 with a `/` is refused, since it would reach a file outside the folder; so are an
 empty string, one cut inside a glyph, and a name past `NAME_MAX` bytes with its
-extension. The name must match a document's display name whole, case included:
-X of `prime` does not find `PRIME.p47`. The calculator thread waits for the provider
-and the copy with no progress shown, and nothing cancels the wait:
-`NativeFileRequestGate` never sees this read, so the app stopping does not release
-the thread, which waits until the provider answers.
+extension.
+
+The name matches a document's whole display name whatever its case, as the firmware's
+FAT disk matches one: X of `prime` finds `PRIME.p47`. A document of exactly that name
+comes first, so a provider that tells case apart reads the one X spells. A name that
+more than one document matches, which FAT never holds and a cloud provider can, finds
+none rather than a guess (`TreeDocumentFolder.find`). The host build's `open` is as
+case-sensitive as its file system.
+
+The calculator thread waits for the provider and the copy with no progress shown, and
+nothing cancels the wait: `NativeFileRequestGate` never sees this read, so the app
+stopping does not release the thread, which waits until the provider answers.
 
 The state file is the one private file that holds the user's work, so it is replaced
 whole: `ioFileOpen(ioPathBackup, ioModeWrite)` opens `<file>.tmp` and `ioFileClose()`

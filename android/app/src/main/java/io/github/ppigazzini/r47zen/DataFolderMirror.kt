@@ -146,10 +146,21 @@ internal class TreeDocumentFolder(
     private val treeUri: Uri,
     private val folderUri: Uri,
 ) : DocumentFolder {
-    private val existing: Map<String, Uri> by lazy(::listChildren)
+    private val children: List<Pair<String, Uri>> by lazy(::listChildren)
 
-    /** Return the document named [name], the whole name matched as it is, or null when there is none. */
-    fun find(name: String): Uri? = existing[name]
+    // A provider may list two documents of one name: a write replaces the last.
+    private val existing: Map<String, Uri> by lazy { children.toMap() }
+
+    /**
+     * Return the one document named [name], or null when none is or more than one is. A
+     * document of exactly that name comes first; with none, the name matches whatever its
+     * case, as the firmware's FAT disk matches it.
+     */
+    fun find(name: String): Uri? {
+        val exact = children.filter { (shown, _) -> shown == name }
+        val matches = exact.ifEmpty { children.filter { (shown, _) -> shown.equals(name, ignoreCase = true) } }
+        return matches.singleOrNull()?.second
+    }
 
     override fun write(name: String, source: File) {
         val uri = existing[name]
@@ -161,21 +172,23 @@ internal class TreeDocumentFolder(
             .use { output -> source.inputStream().use { input -> input.copyTo(output) } }
     }
 
-    private fun listChildren(): Map<String, Uri> {
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+    // A row with no name names nothing a caller can ask for, so it is left out.
+    private fun listChildren(): List<Pair<String, Uri>> {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
             treeUri,
             DocumentsContract.getDocumentId(folderUri),
         )
-        val found = mutableMapOf<String, Uri>()
+        val found = mutableListOf<Pair<String, Uri>>()
         resolver.query(
-            children,
+            childrenUri,
             arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_DOCUMENT_ID),
             null,
             null,
             null,
         )?.use { cursor ->
             while (cursor.moveToNext()) {
-                found[cursor.getString(0)] = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(1))
+                val name = cursor.getString(0) ?: continue
+                found += name to DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(1))
             }
         }
         return found

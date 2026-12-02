@@ -679,8 +679,9 @@ source is missing from this page:
   unless the caller makes none, as a load does; a
   print reaches the DATA folder as a new `application/octet-stream` document written
   whole, replaces one already there, and with no writable work directory has no
-  folder at all; the file a running program names is found by its whole name, case
-  included, and no PROGRAMS folder is made to look for it
+  folder at all; the file a running program names is found by its whole name
+  whatever its case, the one of exactly that case first, a name two documents match
+  finds neither, and no PROGRAMS folder is made to look for it
 - `DataFolderMirrorTest.kt`: locks that a print is copied whole and an unchanged one
   not again, that one which grew is copied again whole, that a failed copy is made at
   the next stop, that a print goes to DATA and an unnamed capture to SCREENS, that with
@@ -1381,14 +1382,14 @@ Android compatibility layer.
   `PhysicalKeyboardInput.kt`, `GraphGestureFlusher.kt`, `KeypadSnapshot.kt`,
   `LcdThemePolicy.kt`, `GraphGestureAccumulator.kt`, `PackedLcdRaster.kt`,
   `PasteNumber.kt`, `NativeFileRequestGate.kt`, `DocumentTransfer.kt`,
-  `DataFolderMirror.kt`, `SavedManual.kt`, and `CalculatorKeyView.kt`'s ASSIGN gate,
-  and asserts each
+  `DataFolderMirror.kt` with its `TreeDocumentFolder` lookup of a name, `SavedManual.kt`,
+  and `CalculatorKeyView.kt`'s ASSIGN gate, and asserts each
   is killed by the matching JVM test (`PcKeysTest`,
   `GraphGestureFlusherTest`, `KeypadSnapshotDecoderTest`, `LcdThemePolicyTest`,
   `GraphGestureAccumulatorTest`, `PackedLcdRasterTest`,
   `ReplicaOverlayLcdOrderTest`, `PasteNumberTest`, `NativeFileRequestGateTest`,
-  `DocumentTransferTest`, `DataFolderMirrorTest`, `SavedManualTest`,
-  `ReplicaKeypadLayoutHapticsTest`).
+  `DocumentTransferTest`, `DataFolderMirrorTest`, `WorkDirectoryProviderTest`,
+  `SavedManualTest`, `ReplicaKeypadLayoutHapticsTest`).
   This script mutates no native glue; `native_mutation_spot_check.sh`, below,
   does. A surviving mutant marks an assertion
   gap and fails the run. The `android-tests` job in `android-ci.yml` runs it on

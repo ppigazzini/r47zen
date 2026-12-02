@@ -3,7 +3,8 @@
 # Mutation spot-check for the hardened seams: the physical-key ids and
 # shortcuts, the graph-gesture flusher and accumulator, the keypad decoder, the LCD theme and
 # raster, Paste Number's tokens, the native file-request gate, the document
-# transfer, the saved manual's grant, and the f-key ASSIGN gate.
+# transfer, the work directory's lookup of a name, the saved manual's grant, and
+# the f-key ASSIGN gate.
 # It applies a small set of compile-clean semantic mutations to those seams and
 # asserts each one is KILLED by the JVM unit tests: an empirical measure of
 # assertion strength -- do the tests actually fail when the production logic is
@@ -48,6 +49,7 @@ PASTE_TEST="io.github.ppigazzini.r47zen.PasteNumberTest"
 GATE_TEST="io.github.ppigazzini.r47zen.NativeFileRequestGateTest"
 TRANSFER_TEST="io.github.ppigazzini.r47zen.DocumentTransferTest"
 MIRROR_TEST="io.github.ppigazzini.r47zen.DataFolderMirrorTest"
+PROVIDER_TEST="io.github.ppigazzini.r47zen.WorkDirectoryProviderTest"
 MANUAL_TEST="io.github.ppigazzini.r47zen.SavedManualTest"
 ASSIGN_TEST="io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest"
 
@@ -83,6 +85,8 @@ MUT_FILES=(
     "$TRANSFER_FILE"
     "$TRANSFER_FILE"
     "$MIRROR_FILE"
+    "$MIRROR_FILE"
+    "$MIRROR_FILE"
     "$MANUAL_FILE"
     "$KEY_VIEW_FILE"
 )
@@ -116,6 +120,8 @@ MUT_OLD=(
     ".onSuccess { fd -> onLoaded(fd, nameOf(uri)) }"
     "CompletableFuture.supplyAsync({ readIntoPrivateFile(uri) }, worker).join()"
     ".onSuccess { copies.edit { putString(COPIED + file.name, stamp) } }"
+    "val matches = exact.ifEmpty { children.filter { (shown, _) -> shown.equals(name, ignoreCase = true) } }"
+    "return matches.singleOrNull()?.second"
     "if (previous != null && previous != uri) {"
     "isEnabled = enabled || isPressed || (isFnKey && calcMode == KeypadSceneContract.CALC_MODE_ASSIGN)"
 )
@@ -149,6 +155,8 @@ MUT_NEW=(
     ".onSuccess { fd -> onLoaded(fd, null) }"
     "CompletableFuture.supplyAsync({ readIntoPrivateFile(uri) }, worker).get()"
     ".also { copies.edit { putString(COPIED + file.name, stamp) } }"
+    "val matches = exact"
+    "return matches.firstOrNull()?.second"
     "if (previous != null && previous == uri) {"
     "isEnabled = enabled || isPressed"
 )
@@ -182,6 +190,8 @@ MUT_TESTS=(
     "$TRANSFER_TEST"
     "$TRANSFER_TEST"
     "$MIRROR_TEST"
+    "$PROVIDER_TEST"
+    "$PROVIDER_TEST"
     "$MANUAL_TEST"
     "$ASSIGN_TEST"
 )
@@ -215,6 +225,8 @@ MUT_DESC=(
     "DocumentTransfer: a load hands native no name"
     "DocumentTransfer: an interrupt ends a load by name's wait for its copy"
     "DataFolderMirror: record a copy that failed as made"
+    "TreeDocumentFolder: a name finds no document of another case"
+    "TreeDocumentFolder: a name two documents match finds the first"
     "SavedManual: release the new grant on a repick, keep the old one on a change"
     "CalculatorKeyView: a disabled f-key takes no press in ASSIGN"
 )

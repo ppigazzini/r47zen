@@ -187,23 +187,50 @@ class WorkDirectoryProviderTest {
 
     private fun programsFolder() = TreeDocumentFolder.open(resolver, treeUri.toString(), fileType = 1, create = false)
 
+    private fun document(id: String) = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+
     // A running program's READP names its file in X: the document is the one whose whole
-    // name the provider shows, case and extension as they are.
+    // name the provider shows, whatever its case, as the firmware's FAT disk finds it.
     @Test
-    fun aRunningProgramsFileIsFoundByItsWholeName() {
+    fun aRunningProgramsFileIsFoundByItsWholeName_whateverItsCase() {
         grantTree()
         documents.children += "PROGRAMS" to "root/PROGRAMS"
         documents.children += "PRIME.p47" to "root/PROGRAMS/prime"
 
         val folder = checkNotNull(programsFolder())
 
-        assertEquals(
-            DocumentsContract.buildDocumentUriUsingTree(treeUri, "root/PROGRAMS/prime"),
-            folder.find("PRIME.p47"),
-        )
-        assertNull(folder.find("prime.p47"))
+        assertEquals(document("root/PROGRAMS/prime"), folder.find("PRIME.p47"))
+        assertEquals(document("root/PROGRAMS/prime"), folder.find("prime.P47"))
         assertNull(folder.find("PRIME"))
         assertTrue(documents.created.isEmpty())
+    }
+
+    // A provider that tells case apart may hold both: the name of exactly that case wins,
+    // and a third case, which both match, finds neither rather than a guess.
+    @Test
+    fun aNameOfExactlyThatCase_isFoundBeforeOneOfAnotherCase() {
+        grantTree()
+        documents.children += "PROGRAMS" to "root/PROGRAMS"
+        documents.children += "PRIME.p47" to "root/PROGRAMS/upper"
+        documents.children += "prime.p47" to "root/PROGRAMS/lower"
+
+        val folder = checkNotNull(programsFolder())
+
+        assertEquals(document("root/PROGRAMS/upper"), folder.find("PRIME.p47"))
+        assertEquals(document("root/PROGRAMS/lower"), folder.find("prime.p47"))
+        assertNull(folder.find("Prime.p47"))
+    }
+
+    // A cloud provider may hold two documents of one name, which FAT never does: READP
+    // reads neither, since either could be the wrong program.
+    @Test
+    fun aNameTwoDocumentsShare_findsNeither() {
+        grantTree()
+        documents.children += "PROGRAMS" to "root/PROGRAMS"
+        documents.children += "PRIME.p47" to "root/PROGRAMS/first"
+        documents.children += "PRIME.p47" to "root/PROGRAMS/second"
+
+        assertNull(checkNotNull(programsFolder()).find("PRIME.p47"))
     }
 
     // A read finds nothing to read in a folder that is not there, so it makes none.
