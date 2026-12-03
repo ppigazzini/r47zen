@@ -94,4 +94,30 @@ internal object KeyRenderPainter {
             paint,
         )
     }
+
+    fun drawLines(
+        canvas: Canvas,
+        lines: LinesAdornmentSpec,
+        paint: Paint,
+    ) {
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.BUTT
+        paint.strokeWidth = lines.strokeWidth
+        paint.color = lines.color
+        for (line in lines.lines) {
+            canvas.drawLine(line.start.x, line.start.y, line.end.x, line.end.y, paint)
+        }
+    }
+
+    fun drawDots(
+        canvas: Canvas,
+        dots: DotsAdornmentSpec,
+        paint: Paint,
+    ) {
+        paint.style = Paint.Style.FILL
+        paint.color = dots.color
+        for (center in dots.centers) {
+            canvas.drawCircle(center.x, center.y, dots.radius, paint)
+        }
+    }
 }

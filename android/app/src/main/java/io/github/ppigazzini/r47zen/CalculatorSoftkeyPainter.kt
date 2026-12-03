@@ -41,9 +41,22 @@ internal class CalculatorSoftkeyPainter(
     private val softkeyDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+
+    // Upstream's tick, hatch, rivets, and divider: each draw sets its width, cap, and
+    // style here, so it leaves the paints above, which SoftkeyOverlayPainter takes as
+    // set up, as they were.
+    private val softkeyMarkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Flags an empty slot may carry and stay empty: upstream draws ASSIGN's rivets over
+    // an empty MyAlpha slot an item can go to.
     private val emptySoftkeyDecorationFlags =
         KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET or
-            KeypadSceneContract.SCENE_FLAG_DOTTED_ROW
+            KeypadSceneContract.SCENE_FLAG_DOTTED_ROW or
+            KeypadSceneContract.SCENE_FLAG_TICK or
+            KeypadSceneContract.SCENE_FLAG_HATCH or
+            KeypadSceneContract.SCENE_FLAG_RIVETS or
+            KeypadSceneContract.SCENE_FLAG_PAIR_LEFT or
+            KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT or
+            KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER
     private var cachedRenderSpecKey: SoftkeyRenderSpecCacheKey? = null
     private var cachedRenderSpec: KeyRenderSpec? = null
 
@@ -281,40 +294,13 @@ internal class CalculatorSoftkeyPainter(
             )?.let(labels::add)
         }
 
-        if (keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH)) {
-            adornments += LineAdornmentSpec(
-                id = SoftkeyAdornmentSlot.STRIKE_THROUGH.id,
-                line = LineSpec(
-                    start = PointSpec(
-                        softkeyBounds.left + KeyVisualPolicy.SOFTKEY_STRIKE_SIDE_INSET,
-                        softkeyBounds.centerY,
-                    ),
-                    end = PointSpec(
-                        softkeyBounds.right - KeyVisualPolicy.SOFTKEY_STRIKE_SIDE_INSET,
-                        softkeyBounds.centerY,
-                    ),
-                ),
-                color = decorColor,
-                strokeWidth = KeyVisualPolicy.SOFTKEY_DECOR_STROKE_WIDTH,
-            )
-        }
-        if (keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT)) {
-            adornments += LineAdornmentSpec(
-                id = SoftkeyAdornmentSlot.STRIKE_OUT.id,
-                line = LineSpec(
-                    start = PointSpec(
-                        softkeyBounds.left + KeyVisualPolicy.SOFTKEY_STRIKE_OUT_SIDE_INSET,
-                        softkeyBounds.bottom - KeyVisualPolicy.SOFTKEY_STRIKE_OUT_VERTICAL_INSET,
-                    ),
-                    end = PointSpec(
-                        softkeyBounds.right - KeyVisualPolicy.SOFTKEY_STRIKE_OUT_SIDE_INSET,
-                        softkeyBounds.top + KeyVisualPolicy.SOFTKEY_STRIKE_OUT_VERTICAL_INSET,
-                    ),
-                ),
-                color = decorColor,
-                strokeWidth = KeyVisualPolicy.SOFTKEY_DECOR_STROKE_WIDTH,
-            )
-        }
+        adornments += SoftkeyMarks.specs(
+            keyState = keyState,
+            bounds = softkeyBounds,
+            em = R47LabelLayoutPolicy.DEFAULT_PRIMARY_LEGEND_TEXT_SIZE * softkeySurfaceScale,
+            textColor = decorColor,
+            fillColor = fillColor,
+        )
 
         return KeyRenderSpec(
             chrome = chrome,
@@ -551,16 +537,7 @@ internal class CalculatorSoftkeyPainter(
             KeyRenderPainter.drawLabel(canvas, auxLabel, softkeyAuxPaint)
         }
 
-        renderSpec.adornment(SoftkeyAdornmentSlot.STRIKE_THROUGH)?.let { strike ->
-            if (strike is LineAdornmentSpec) {
-                KeyRenderPainter.drawLine(canvas, strike, softkeyDecorPaint)
-            }
-        }
-        renderSpec.adornment(SoftkeyAdornmentSlot.STRIKE_OUT)?.let { strike ->
-            if (strike is LineAdornmentSpec) {
-                KeyRenderPainter.drawLine(canvas, strike, softkeyDecorPaint)
-            }
-        }
+        SoftkeyMarks.draw(canvas, renderSpec, strikePaint = softkeyDecorPaint, markPaint = softkeyMarkPaint)
     }
 
     private fun formatSoftkeyValue(showValue: Int): String {

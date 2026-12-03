@@ -145,6 +145,7 @@ class ReplicaOverlayControllerLabelModeTest {
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_VALUE))
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB))
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
+        assertEquals(upstreamMarkFlags, keyState.sceneFlags and upstreamMarkFlags)
         assertEquals(KeypadSceneContract.OVERLAY_CB_TRUE, keyState.overlayState)
         assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.showValue)
     }
@@ -170,6 +171,7 @@ class ReplicaOverlayControllerLabelModeTest {
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET))
+        assertEquals(0, keyState.sceneFlags and upstreamMarkFlags)
         assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.overlayState)
         assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.showValue)
     }
@@ -355,7 +357,8 @@ class ReplicaOverlayControllerLabelModeTest {
                     KeypadSceneContract.SCENE_FLAG_SHOW_CB or
                     KeypadSceneContract.SCENE_FLAG_STRIKE_OUT or
                     KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH or
-                    KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET
+                    KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET or
+                    upstreamMarkFlags
             this[META_OVERLAY_STATE_OFFSET + 37] = KeypadSceneContract.OVERLAY_CB_TRUE
             this[META_SHOW_VALUE_OFFSET + 37] = 12
         }
@@ -387,6 +390,13 @@ class ReplicaOverlayControllerLabelModeTest {
     }
 
     private companion object {
+        // Every mark upstream draws on a softkey besides its text and its check box.
+        val upstreamMarkFlags = KeypadSceneContract.SCENE_FLAG_TICK or
+            KeypadSceneContract.SCENE_FLAG_HATCH or
+            KeypadSceneContract.SCENE_FLAG_RIVETS or
+            KeypadSceneContract.SCENE_FLAG_PAIR_LEFT or
+            KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER or
+            KeypadSceneContract.SCENE_FLAG_STRIKE_LIGHT_INK
         private const val META_USER_MODE = 3
         private const val META_KEY_ENABLED_OFFSET = 13
         private const val META_CONTRACT_VERSION = META_KEY_ENABLED_OFFSET + KeypadSnapshot.KEY_COUNT

@@ -100,6 +100,10 @@ internal enum class SoftkeyAdornmentSlot(override val id: String) : KeyRenderAdo
     OVERLAY_UNDERLINE("overlay-underline"),
     STRIKE_THROUGH("strike-through"),
     STRIKE_OUT("strike-out"),
+    TICK("tick"),
+    HATCH("hatch"),
+    RIVETS("rivets"),
+    DIVIDER("divider"),
     PRESSED_HIGHLIGHT("pressed-highlight"),
     PRESSED_SHADOW("pressed-shadow"),
 }
@@ -110,6 +114,22 @@ internal data class LineAdornmentSpec(
     val color: Int,
     val strokeWidth: Float,
     val strokeCap: Paint.Cap = Paint.Cap.ROUND,
+) : AdornmentSpec
+
+// Several lines of one color and width, such as a hatch.
+internal data class LinesAdornmentSpec(
+    val id: String,
+    val lines: List<LineSpec>,
+    val color: Int,
+    val strokeWidth: Float,
+) : AdornmentSpec
+
+// Filled circles of one radius and color, such as ASSIGN's rivets.
+internal data class DotsAdornmentSpec(
+    val id: String,
+    val centers: List<PointSpec>,
+    val radius: Float,
+    val color: Int,
 ) : AdornmentSpec
 
 // The mark that says an f or g label opens a menu: a vector shape in the
@@ -200,6 +220,8 @@ internal fun KeyRenderSpec.adornment(id: String): AdornmentSpec? {
     return adornments.firstOrNull { adornment ->
         when (adornment) {
             is LineAdornmentSpec -> adornment.id == id
+            is LinesAdornmentSpec -> adornment.id == id
+            is DotsAdornmentSpec -> adornment.id == id
             is SoftkeyOverlayAdornmentSpec -> adornment.id == id
             is MenuLabelMarkerSpec -> adornment.id == id
         }

@@ -85,6 +85,20 @@ internal object KeypadSceneContract {
     const val SCENE_FLAG_PREVIEW_TARGET = 1 shl 10
     const val SCENE_FLAG_DOTTED_ROW = 1 shl 11
 
+    // What upstream drew on a softkey besides its text and mark, as keypad_fixture_bridge.h
+    // names it: the tick over a key whose double press is blocked or on the stopwatch's
+    // top row, the diagonal hatch of diagonalsOnTop, ASSIGN's corner rivets, the half of a
+    // conversion pair the key is, and a configured pair's double divider.
+    const val SCENE_FLAG_TICK = 1 shl 12
+    const val SCENE_FLAG_HATCH = 1 shl 13
+    const val SCENE_FLAG_RIVETS = 1 shl 14
+    const val SCENE_FLAG_PAIR_LEFT = 1 shl 15
+    const val SCENE_FLAG_PAIR_RIGHT = 1 shl 16
+    const val SCENE_FLAG_DOUBLE_DIVIDER = 1 shl 17
+
+    // The key's strikes are in the LCD's light ink, not its dark ink.
+    const val SCENE_FLAG_STRIKE_LIGHT_INK = 1 shl 18
+
     const val OVERLAY_RB_FALSE = 0
     const val OVERLAY_RB_TRUE = 1
     const val OVERLAY_CB_FALSE = 2
@@ -172,7 +186,7 @@ internal data class KeypadSnapshot(
     companion object {
         internal const val KEY_COUNT = 43
         internal const val LABELS_PER_KEY = 5
-        internal const val SCENE_CONTRACT_VERSION = 5
+        internal const val SCENE_CONTRACT_VERSION = 6
 
         // Slots 0 to 4, the shift, mode, and alpha state, are read by
         // KeyboardStateSnapshot.fromMeta.

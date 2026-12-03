@@ -122,20 +122,19 @@ static const class_info_t CLASSES[CLASS_COUNT] = {
     [CLASS_MARK_KIND] = {"mark-kind", true,
                          "both draw a mark, of different kinds"},
     [CLASS_STRIKE] = {"strike", true,
-                      "same text, different strike-through or strike-out, on "
-                      "a key upstream does not hatch"},
-    [CLASS_TICK] = {"tick", false,
-                    "upstream draws the blocked-double-press tick, the keypad "
-                    "has none"},
-    [CLASS_HATCH] = {"hatch", false,
-                     "upstream hatches a key that does nothing in this mode, "
-                     "the keypad has no hatch"},
-    [CLASS_RIVETS] = {"rivets", false,
-                      "upstream draws the ASSIGN corner rivets, the keypad has "
-                      "none"},
-    [CLASS_PAIR] = {"pair", false,
-                    "upstream draws the key as half of a conversion pair, the "
-                    "keypad has no pair"},
+                      "same text, different strike-through, strike-out, or "
+                      "strike ink, on a key upstream does not hatch"},
+    [CLASS_TICK] = {"tick", true,
+                    "upstream draws the tick of a blocked double press or of "
+                    "the stopwatch's top row on one side only"},
+    [CLASS_HATCH] = {"hatch", true,
+                     "upstream draws diagonalsOnTop's hatch on one side only"},
+    [CLASS_RIVETS] = {"rivets", true,
+                      "upstream draws the ASSIGN corner rivets on one side "
+                      "only"},
+    [CLASS_PAIR] = {"pair", true,
+                    "the key's half of a conversion pair, or the pair's double "
+                    "divider, differs"},
     [CLASS_DOTTED] = {"dotted", true,
                       "on a page upstream draws labels on, the dotted row "
                       "differs"},
@@ -233,6 +232,7 @@ static strike_t strikes[ROWS][SLOTS];
 static bool tickOf[ROWS][SLOTS];
 static int rivetsOf[ROWS][SLOTS];
 static bool pairOf[ROWS][SLOTS];
+static bool pairLeftOf[ROWS][SLOTS];
 // The lines of each pair's divider, and drawnCount when each row's last pair
 // was closed.
 static int dividersOf[ROWS][SLOTS];
@@ -464,6 +464,7 @@ static void closePair(int row) {
   }
   pairOf[row][left] = true;
   pairOf[row][left + 1] = true;
+  pairLeftOf[row][left] = true;
   dividersOf[row][left] = 1;
   dividersOf[row][left + 1] = 1;
   pairClosedAt[row] = drawnCount;
@@ -685,6 +686,7 @@ static void startCapture(void) {
   memset(tickOf, 0, sizeof(tickOf));
   memset(rivetsOf, 0, sizeof(rivetsOf));
   memset(pairOf, 0, sizeof(pairOf));
+  memset(pairLeftOf, 0, sizeof(pairLeftOf));
   memset(hatchOf, 0, sizeof(hatchOf));
   memset(dividersOf, 0, sizeof(dividersOf));
   memset(pairClosedAt, 0, sizeof(pairClosedAt));
@@ -1322,20 +1324,38 @@ static void comparePage(int state, int m, const char *menu, int first) {
       }
       // The hatch sets pixels in a strike's columns too, so a hatched key's
       // strike is not told apart, as in captureDiffers.
+      strike_kind_t upStrike = upstreamStrike(row, slot);
+      bool upLightInk =
+          upStrike != STRIKE_NONE &&
+          (strikes[row][slot].ink & R47_SOFTKEY_CAPTURE_INK_WHITE) != 0;
+      bool ourLightInk = keypadStrike(flags) != STRIKE_NONE &&
+                         (flags & R47_KEYPAD_SCENE_FLAG_STRIKE_LIGHT_INK);
       if (sameText && hatchOf[row][slot] == 0 &&
-          upstreamStrike(row, slot) != keypadStrike(flags)) {
+          (upStrike != keypadStrike(flags) || upLightInk != ourLightInk)) {
         count(state, CLASS_STRIKE, menu, first, row, slot, up, ours);
       }
-      if (tickOf[row][slot]) {
+      if (tickOf[row][slot] != ((flags & R47_KEYPAD_SCENE_FLAG_TICK) != 0)) {
         count(state, CLASS_TICK, menu, first, row, slot, up, ours);
       }
-      if (hatchOf[row][slot] > 0) {
+      if ((hatchOf[row][slot] > 0) !=
+          ((flags & R47_KEYPAD_SCENE_FLAG_HATCH) != 0)) {
         count(state, CLASS_HATCH, menu, first, row, slot, up, ours);
       }
-      if (rivetsOf[row][slot] > 0) {
+      if ((rivetsOf[row][slot] > 0) !=
+          ((flags & R47_KEYPAD_SCENE_FLAG_RIVETS) != 0)) {
         count(state, CLASS_RIVETS, menu, first, row, slot, up, ours);
       }
+      int32_t upPair = 0;
       if (pairOf[row][slot]) {
+        upPair = pairLeftOf[row][slot] ? R47_KEYPAD_SCENE_FLAG_PAIR_LEFT
+                                       : R47_KEYPAD_SCENE_FLAG_PAIR_RIGHT;
+      }
+      if (dividersOf[row][slot] > 1) {
+        upPair |= R47_KEYPAD_SCENE_FLAG_DOUBLE_DIVIDER;
+      }
+      if (upPair != (flags & (R47_KEYPAD_SCENE_FLAG_PAIR_LEFT |
+                              R47_KEYPAD_SCENE_FLAG_PAIR_RIGHT |
+                              R47_KEYPAD_SCENE_FLAG_DOUBLE_DIVIDER))) {
         count(state, CLASS_PAIR, menu, first, row, slot, up, ours);
       }
       bool ourEnabled =

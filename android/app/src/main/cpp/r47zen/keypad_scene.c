@@ -820,12 +820,13 @@ static uint32_t softkeyFallbacks;
 uint32_t r47_keypad_softkey_fallbacks(void) { return softkeyFallbacks; }
 
 // A softkey shows what upstream last drew over it on the LCD row that shift
-// selects, as softkey_capture.c recorded it: its strings, their video, its mark
-// and its strikes. A key upstream drew nothing on is blank, and not enabled,
-// which the painter draws as an empty slot. Enabled gates no press:
+// selects, as softkey_capture.c recorded it: its strings, their video, its
+// mark, its strikes and their ink, its tick, hatch, and rivets, and the half of
+// a conversion pair it is. A key upstream drew nothing on is blank, and not
+// enabled, which the painter draws as an empty slot. Enabled gates no press:
 // CalculatorKeyView sends every softkey's press to the core, as the GTK
-// simulator does. The menu's entries name only what a key opens, and stand in for the draw
-// where the capture cannot give it: in a build without
+// simulator does. The menu's entries name only what a key opens, and stand in
+// for the draw where the capture cannot give it: in a build without
 // softkey_capture_redirect.h, and after a draw it missed.
 static void resolveSoftkeyScene(int16_t fnKeyIndex,
                                 keypadSoftkeyScene_t *scene) {
@@ -859,6 +860,25 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
   if (!key->shown) {
     return;
   }
+  // Marks first, since upstream draws some on a key with no text: in ASSIGN,
+  // the rivets over an empty MyAlpha slot an item can go to.
+  if (key->tick) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_TICK;
+  }
+  if (key->hatch != 0) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_HATCH;
+  }
+  if (key->rivets != 0) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_RIVETS;
+  }
+  if (key->pair == R47_SOFTKEY_CAPTURE_PAIR_LEFT) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_PAIR_LEFT;
+  } else if (key->pair == R47_SOFTKEY_CAPTURE_PAIR_RIGHT) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_PAIR_RIGHT;
+  }
+  if (key->doubleDivider) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_DOUBLE_DIVIDER;
+  }
   int video = copyCapturedKeyText(row, fnKeyIndex - 1, scene->primaryLabel,
                                   sizeof(scene->primaryLabel));
   if (scene->primaryLabel[0] == 0) {
@@ -879,6 +899,11 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
   }
   if (key->strikeOut != 0) {
     scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_OUT;
+  }
+  // Upstream inks both strikes of one item alike: dark for a function, light
+  // for a menu (softmenus.c strokeStrike).
+  if ((key->strikeThrough | key->strikeOut) & R47_SOFTKEY_CAPTURE_INK_WHITE) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_LIGHT_INK;
   }
 }
 

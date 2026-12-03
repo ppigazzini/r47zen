@@ -143,10 +143,12 @@ class CalculatorSoftkeyPainterCanvasTest {
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO or
                     KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET or
                     KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH or
-                    KeypadSceneContract.SCENE_FLAG_STRIKE_OUT,
+                    KeypadSceneContract.SCENE_FLAG_STRIKE_OUT or
+                    KeypadSceneContract.SCENE_FLAG_STRIKE_LIGHT_INK,
             ),
         )
 
+        // A reverse key's strikes show in the light ink upstream strikes a menu with.
         assertRegionContainsColor(bitmap, 20, 20, Color.rgb(96, 96, 96), tolerance = 4)
         assertRegionContainsColor(bitmap, 96, 138, Color.rgb(229, 171, 90), tolerance = 10)
         assertRegionContainsColor(bitmap, 96, 72, Color.WHITE, tolerance = 28)
@@ -158,7 +160,8 @@ class CalculatorSoftkeyPainterCanvasTest {
         val bitmap = render(
             KeypadKeySnapshot.EMPTY.copy(
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO or
-                    KeypadSceneContract.SCENE_FLAG_STRIKE_OUT,
+                    KeypadSceneContract.SCENE_FLAG_STRIKE_OUT or
+                    KeypadSceneContract.SCENE_FLAG_STRIKE_LIGHT_INK,
             ),
         )
 
@@ -205,6 +208,165 @@ class CalculatorSoftkeyPainterCanvasTest {
 
         assertRegionContainsColor(bitmap, 180, 125, Color.WHITE, tolerance = 28)
         assertRegionContainsColor(bitmap, 183, 134, Color.WHITE, tolerance = 28)
+    }
+
+    @Test
+    fun upstreamMarksSitWhereTheLcdPutsThem_inEmOfTheLabel() {
+        val spec = buildSpec(
+            KeypadSceneContract.SCENE_FLAG_TICK or
+                KeypadSceneContract.SCENE_FLAG_HATCH or
+                KeypadSceneContract.SCENE_FLAG_RIVETS or
+                KeypadSceneContract.SCENE_FLAG_PAIR_LEFT or
+                KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER,
+        )
+        val bounds = (spec.geometry as SoftkeyGeometrySpec).bodyBounds
+        val em = R47LabelLayoutPolicy.DEFAULT_PRIMARY_LEGEND_TEXT_SIZE
+        val pixel = em / 20f
+
+        val tick = spec.adornment(SoftkeyAdornmentSlot.TICK) as LineAdornmentSpec
+        assertEquals(PointSpec(bounds.right - 6 * pixel, bounds.top + 2 * pixel), tick.line.start)
+        assertEquals(PointSpec(bounds.right - 2 * pixel, bounds.top + 8 * pixel), tick.line.end)
+        assertEquals(pixel, tick.strokeWidth, 0.001f)
+        assertEquals(Color.WHITE, tick.color)
+
+        val hatch = spec.adornment(SoftkeyAdornmentSlot.HATCH) as LinesAdornmentSpec
+        assertTrue(hatch.lines.size > 3)
+        for (line in hatch.lines) {
+            assertEquals(line.end.x - line.start.x, line.end.y - line.start.y, 0.01f)
+            for (point in listOf(line.start, line.end)) {
+                assertTrue(point.x >= bounds.left + 3 * pixel - 0.01f && point.x <= bounds.right - 3 * pixel + 0.01f)
+                assertTrue(point.y >= bounds.top + 3 * pixel - 0.01f && point.y <= bounds.bottom - 3 * pixel + 0.01f)
+            }
+        }
+        val rowOffsets = hatch.lines.map { it.start.x - it.start.y }.sorted()
+        rowOffsets.zipWithNext { a, b -> assertEquals(6 * pixel, b - a, 0.01f) }
+        assertEquals(Color.WHITE, hatch.color)
+
+        val rivets = spec.adornment(SoftkeyAdornmentSlot.RIVETS) as DotsAdornmentSpec
+        assertEquals(
+            listOf(
+                PointSpec(bounds.left + 4 * pixel, bounds.top + 2 * pixel),
+                PointSpec(bounds.right - 4 * pixel, bounds.top + 2 * pixel),
+                PointSpec(bounds.left + 4 * pixel, bounds.bottom - 2 * pixel),
+                PointSpec(bounds.right - 4 * pixel, bounds.bottom - 2 * pixel),
+            ),
+            rivets.centers,
+        )
+        assertEquals(1.25f * pixel, rivets.radius, 0.001f)
+
+        val divider = spec.adornment(SoftkeyAdornmentSlot.DIVIDER) as LineAdornmentSpec
+        assertEquals(bounds.right - pixel, divider.line.start.x, 0.001f)
+        assertEquals(bounds.top + 5 * pixel, divider.line.start.y, 0.001f)
+        assertEquals(bounds.bottom - 5 * pixel, divider.line.end.y, 0.001f)
+    }
+
+    @Test
+    fun upstreamMarksScaleWithTheKey() {
+        val flags = KeypadSceneContract.SCENE_FLAG_TICK
+        val small = buildSpec(flags).adornment(SoftkeyAdornmentSlot.TICK) as LineAdornmentSpec
+        val large = buildSpec(flags, width = WIDTH * 2, height = HEIGHT * 2)
+            .adornment(SoftkeyAdornmentSlot.TICK) as LineAdornmentSpec
+
+        assertEquals(2 * (small.line.end.y - small.line.start.y), large.line.end.y - large.line.start.y, 0.01f)
+        assertEquals(2 * small.strokeWidth, large.strokeWidth, 0.001f)
+    }
+
+    @Test
+    fun noUpstreamMarkWithoutItsFlag_andAPlainPairDrawsNoDivider() {
+        val plain = buildSpec(KeypadSceneContract.SCENE_FLAG_PAIR_LEFT or KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT)
+        for (slot in listOf(
+            SoftkeyAdornmentSlot.TICK,
+            SoftkeyAdornmentSlot.HATCH,
+            SoftkeyAdornmentSlot.RIVETS,
+            SoftkeyAdornmentSlot.DIVIDER,
+        )) {
+            assertEquals(slot.id, null, plain.adornment(slot))
+        }
+        val rightKey = buildSpec(
+            KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT or KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER,
+        )
+        val bounds = (rightKey.geometry as SoftkeyGeometrySpec).bodyBounds
+        val divider = rightKey.adornment(SoftkeyAdornmentSlot.DIVIDER) as LineAdornmentSpec
+        // One LCD pixel at the reference key: a 20-pixel line is the label's em.
+        val lcdPixel = R47LabelLayoutPolicy.DEFAULT_PRIMARY_LEGEND_TEXT_SIZE / 20f
+        assertEquals(bounds.left + lcdPixel, divider.line.start.x, 0.001f)
+    }
+
+    @Test
+    fun aMarkInTheKeysOwnBackgroundInkTakesTheFill() {
+        val normalFill = Color.rgb(64, 64, 64)
+        val reverseFill = Color.rgb(96, 96, 96)
+        val reverseText = Color.parseColor("#F4F7F9")
+        val strike = KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH
+        val light = KeypadSceneContract.SCENE_FLAG_STRIKE_LIGHT_INK
+        val reverse = KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO
+
+        assertEquals(Color.WHITE, strikeColor(buildSpec(strike)))
+        assertEquals(normalFill, strikeColor(buildSpec(strike or light)))
+        assertEquals(reverseText, strikeColor(buildSpec(strike or light or reverse)))
+        assertEquals(reverseFill, strikeColor(buildSpec(strike or reverse)))
+        val reverseTick = buildSpec(KeypadSceneContract.SCENE_FLAG_TICK or reverse)
+            .adornment(SoftkeyAdornmentSlot.TICK) as LineAdornmentSpec
+        assertEquals(reverseFill, reverseTick.color)
+    }
+
+    @Test
+    fun anEmptySlotKeepsItsFill_underTheRivetsAssignDrawsOnIt() {
+        val spec = softkeyPainter().buildRenderSpec(
+            keyState = KeypadKeySnapshot.EMPTY.copy(
+                sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY or KeypadSceneContract.SCENE_FLAG_RIVETS,
+            ),
+            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            width = WIDTH,
+            height = HEIGHT,
+            isPressed = false,
+        )
+
+        assertEquals(Color.rgb(32, 32, 32), spec.chrome?.fillColor)
+        assertEquals(4, (spec.adornment(SoftkeyAdornmentSlot.RIVETS) as DotsAdornmentSpec).centers.size)
+    }
+
+    @Test
+    fun drawRendersTheHatchAndTheRivets() {
+        val keyState = KeypadKeySnapshot.EMPTY.copy(
+            isEnabled = true,
+            primaryLabel = "",
+            sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY or
+                KeypadSceneContract.SCENE_FLAG_HATCH or
+                KeypadSceneContract.SCENE_FLAG_RIVETS,
+        )
+        val spec = softkeyPainter().buildRenderSpec(
+            keyState,
+            KeypadFontSet(standard = null, numeric = null, tiny = null),
+            WIDTH,
+            HEIGHT,
+            isPressed = false,
+        )
+        val bitmap = render(keyState)
+        val line = (spec.adornment(SoftkeyAdornmentSlot.HATCH) as LinesAdornmentSpec).lines[2]
+        val middle = PointSpec((line.start.x + line.end.x) / 2, (line.start.y + line.end.y) / 2)
+        val rivet = (spec.adornment(SoftkeyAdornmentSlot.RIVETS) as DotsAdornmentSpec).centers[0]
+
+        assertRegionContainsColor(bitmap, middle.x.toInt(), middle.y.toInt(), Color.WHITE, radius = 1, tolerance = 40)
+        assertRegionContainsColor(bitmap, rivet.x.toInt(), rivet.y.toInt(), Color.WHITE, radius = 1, tolerance = 40)
+    }
+
+    private fun buildSpec(flags: Int, width: Int = WIDTH, height: Int = HEIGHT): KeyRenderSpec {
+        return softkeyPainter().buildRenderSpec(
+            keyState = KeypadKeySnapshot.EMPTY.copy(
+                isEnabled = true,
+                primaryLabel = "KEY",
+                sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY or flags,
+            ),
+            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            width = width,
+            height = height,
+            isPressed = false,
+        )
+    }
+
+    private fun strikeColor(spec: KeyRenderSpec): Int {
+        return (spec.adornment(SoftkeyAdornmentSlot.STRIKE_THROUGH) as LineAdornmentSpec).color
     }
 
     private fun render(keyState: KeypadKeySnapshot): Bitmap {

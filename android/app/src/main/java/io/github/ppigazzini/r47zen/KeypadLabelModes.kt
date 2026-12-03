@@ -127,6 +127,13 @@ private fun KeypadKeySnapshot.withSoftkeyDynamicMode(mode: SoftkeyDynamicMode): 
                 KeypadSceneContract.SCENE_FLAG_SHOW_CB.inv() and
                 KeypadSceneContract.SCENE_FLAG_STRIKE_OUT.inv() and
                 KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH.inv() and
+                KeypadSceneContract.SCENE_FLAG_STRIKE_LIGHT_INK.inv() and
+                KeypadSceneContract.SCENE_FLAG_TICK.inv() and
+                KeypadSceneContract.SCENE_FLAG_HATCH.inv() and
+                KeypadSceneContract.SCENE_FLAG_RIVETS.inv() and
+                KeypadSceneContract.SCENE_FLAG_PAIR_LEFT.inv() and
+                KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT.inv() and
+                KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER.inv() and
                 KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET.inv(),
             overlayState = KeypadKeySnapshot.NO_VALUE,
             showValue = KeypadKeySnapshot.NO_VALUE,

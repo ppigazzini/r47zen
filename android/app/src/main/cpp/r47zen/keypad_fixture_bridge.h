@@ -15,7 +15,7 @@ enum {
   R47_KEYPAD_LABEL_AUX = 4,
   R47_KEYPAD_LABELS_PER_KEY = 5,
   R47_KEYPAD_KEY_COUNT = 43,
-  R47_KEYPAD_SCENE_CONTRACT_VERSION = 5,
+  R47_KEYPAD_SCENE_CONTRACT_VERSION = 6,
   R47_KEYPAD_META_SHIFT_F = 0,
   R47_KEYPAD_META_SHIFT_G = 1,
   R47_KEYPAD_META_CALC_MODE = 2,
@@ -71,6 +71,19 @@ enum {
   R47_KEYPAD_SCENE_FLAG_MENU = 1 << 9,
   R47_KEYPAD_SCENE_FLAG_PREVIEW_TARGET = 1 << 10,
   R47_KEYPAD_SCENE_FLAG_DOTTED_ROW = 1 << 11,
+  // What upstream drew on a softkey besides its text and mark, as
+  // softkey_capture.h records it: the tick over a key whose double press is
+  // blocked or on the stopwatch's top row, the diagonal hatch of
+  // diagonalsOnTop, ASSIGN's corner rivets, the half of a conversion pair the
+  // key is, and the double divider of a configured pair.
+  R47_KEYPAD_SCENE_FLAG_TICK = 1 << 12,
+  R47_KEYPAD_SCENE_FLAG_HATCH = 1 << 13,
+  R47_KEYPAD_SCENE_FLAG_RIVETS = 1 << 14,
+  R47_KEYPAD_SCENE_FLAG_PAIR_LEFT = 1 << 15,
+  R47_KEYPAD_SCENE_FLAG_PAIR_RIGHT = 1 << 16,
+  R47_KEYPAD_SCENE_FLAG_DOUBLE_DIVIDER = 1 << 17,
+  // Upstream drew the key's strikes in the LCD's light ink, not its dark ink.
+  R47_KEYPAD_SCENE_FLAG_STRIKE_LIGHT_INK = 1 << 18,
 };
 
 void r47_native_preinit_path(const char *path);

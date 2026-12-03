@@ -10,6 +10,7 @@ _KOTLIN_KEY_VIEW_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorKeyView.kt"
 _KOTLIN_KEY_RENDER_SPEC_PATH = KOTLIN_R47ZEN_ROOT / "KeyRenderSpec.kt"
 _KOTLIN_KEY_RENDER_PAINTER_PATH = KOTLIN_R47ZEN_ROOT / "KeyRenderPainter.kt"
 _KOTLIN_SOFTKEY_PAINTER_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorSoftkeyPainter.kt"
+_KOTLIN_SOFTKEY_MARKS_PATH = KOTLIN_R47ZEN_ROOT / "SoftkeyMarks.kt"
 _KOTLIN_GEOMETRY_PATH = KOTLIN_R47ZEN_ROOT / "R47Geometry.kt"
 _KOTLIN_KEYPAD_POLICY_PATH = KOTLIN_R47ZEN_ROOT / "R47KeypadPolicy.kt"
 
@@ -66,6 +67,9 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             encoding="utf-8",
         )
         cls.softkey_painter_source = _KOTLIN_SOFTKEY_PAINTER_PATH.read_text(
+            encoding="utf-8",
+        )
+        cls.softkey_marks_source = _KOTLIN_SOFTKEY_MARKS_PATH.read_text(
             encoding="utf-8",
         )
         cls.key_view: dict[str, float] = parse_kotlin_const_values_from_paths(
@@ -547,7 +551,12 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
         )
         _assert_contains(
             self.softkey_painter_source,
-            "KeyRenderPainter.drawLine(canvas, strike, softkeyDecorPaint)",
+            "strikePaint = softkeyDecorPaint",
+            name="softkey strike paint handed to SoftkeyMarks",
+        )
+        _assert_contains(
+            self.softkey_marks_source,
+            "KeyRenderPainter.drawLine(canvas, it, strikePaint)",
             name="softkey strike shared line painter usage",
         )
 

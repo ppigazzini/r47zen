@@ -46,7 +46,7 @@ flowchart TD
 | softkeys against what upstream's softkey code draws, and whether a press acts | the staged `softmenus.c`, `keypad_scene.c`, `softkey_capture.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
 | the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
-| rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `C47TypefacePolicy.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `C47TypefacePolicy.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | physical keyboard: Android events to X11 keysyms, GTK's handler on the calculator thread, and first-key shell focus routing | `PhysicalKeyboardInput.kt`, `PhysicalKeyboardInputController.kt`, `pc_keyboard.c`, `hal/keys.c`, `ReplicaOverlay.kt` | `PcKeysTest.kt`, `test_physical_keyboard_contract.py`, the PC cases of `calculator_thread_harness.c`, `ReplicaOverlayVisualPolicyTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PcKeysTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayVisualPolicyTest`; `bash ./scripts/r47_contracts/run_contract_suite.sh`; `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh` |
 | calculator thread, key buffer, service queue, and display loop | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_lifecycle.c`, `jni_display.c`, `hal/keys.c`, `host_services.c`, `keypad_scene.c` | `build_calculator_thread_harness.sh`, `scripts/workload-regressions/build_bridge_tsan_harness.sh`, `NativeDisplayRefreshLoopTest.kt`, `NativeKeypadSnapshotStoreTest.kt`, `GraphRedrawInstrumentedTest.kt`, `KeypadTouchInstrumentedTest.kt`, `run_workload_regressions.sh` | the two harnesses first, then the focused JVM tests, then the host workload lane when long runs moved |
 | what `hal/keys.c` assumes about who sleeps (upstream's `sys_sleep` callers against `calculatorAtRest`) | `hal/keys.c`, upstream `src/c47/c47.c` and `src/c47/programming/input.c` | `run_upstream_hal_contract.sh` | `bash ./scripts/android/run_upstream_hal_contract.sh "$PWD/src"` after an upstream sync |
@@ -542,8 +542,11 @@ source is missing from this page:
   `CalculatorSoftkeyPainterCanvasTest.kt`: lock softkey content-description,
   overlay, preview, strike rendering rules, the gray-32 empty-slot versus
   gray-64 populated-slot fill split, including dotted-row and preview-target
-  decorations on native empty slots, an empty slot that shows its press, a
-  blank softkey spoken as "blank", the lower-left to upper-right barred
+  decorations on native empty slots, an empty slot that shows its press and
+  keeps its fill under ASSIGN's rivets, a blank softkey spoken as "blank",
+  upstream's tick, hatch, rivets, and pair divider at their LCD places in em of
+  the label, scaling with the key and absent without their flag, a mark in the
+  key's background ink drawn in its fill, the lower-left to upper-right barred
   strike-out slash, the shared softkey text-paint antialias bit, and the
   spec-layer value-field and overlay geometry seam
 - `SoftkeyTextContrastTest.kt`: locks each softkey text color, the primary and
@@ -620,6 +623,8 @@ source is missing from this page:
   the app-facing whole-snapshot export, the single-snapshot USER-mode
   contract that keeps printed main-key legends, the Virtuoso blank-keycap
   composition, and the Kotlin-side softkey `graphic` and `off` scene masks,
+  `off` dropping upstream's tick, hatch, rivets, pair, and strike-ink flags and
+  `graphic` keeping them,
   including the requirement that those masks keep enabled blank capsules
   distinct from native empty-slot scenes, plus runtime non-null snapshot
   refresh normalization so selected softkey mode does not regress back to
@@ -1329,7 +1334,8 @@ Android compatibility layer.
   `showString` and `showStringEnhanced`; the radio, check, and macro marks;
   strikes and the dotted row, as single pixels at `bitblt24`; a conversion
   pair's divider and the ASSIGN corner rivets, as fills; and the
-  blocked-double-press tick, at `plotline1`. It compares that with what
+  tick of a blocked double press or of the stopwatch's top row, at
+  `plotline1`. It compares that with what
   `r47_get_keypad_meta` and `r47_get_keypad_labels` export, and presses each
   softkey in a child process, on a copy of the state. A press acts when its own
   item explains an effect: it ran an item, changed the command-line argument or
@@ -1346,13 +1352,13 @@ Android compatibility layer.
   holds what the menu draw writes, not whether a screen refresh calls it.
   The keypad's softkeys read the capture
   ([05](05-ui-rendering-and-gtk-mapping.md#softkey-scene-states)), so the
-  text, video, mark, and strike classes are enforced, with `empty-slot`, which
+  text, video, mark, strike, tick, hatch, rivets, and pair classes are
+  enforced, the strike's ink and the pair's side and double divider included,
+  with `empty-slot`, which
   fails a key the scene marks blank while upstream labels it, or labeled while
   upstream leaves it blank, and `fallback`, which fails a page whose export
   showed the menu's entries for a draw the capture missed. A hatched key's
-  strike is not compared, since the hatch sets pixels in a strike's columns;
-  the measured classes `hatch`, `tick`, `rivets`, and `pair` count what the
-  scene does not carry.
+  strike is not compared, since the hatch sets pixels in a strike's columns.
   It holds the softkey capture to the same draw
   ([03](03-upstream-interface-surfaces.md#softkey-capture)): it wraps the
   capture's `r47_capture_*` forwarders too, and after each draw three enforced

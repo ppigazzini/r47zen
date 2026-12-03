@@ -232,14 +232,16 @@ Render split:
   Physical `F1` to `F6` send their press the same way; the Picture in Picture
   window takes no input
 - `CalculatorSoftkeyPainter` owns softkey value-field bounds, overlay center,
-  preview accents, reverse-video states, strike marks, and the final softkey
-  `KeyRenderSpec`. Each text color it draws meets the 4.5:1 that Android's core
-  app quality asks of small text on every fill it is drawn on: the value has its
-  own `#FFD699`, since the amber the pressed highlight tints with is 3.72:1 on a
-  reverse softkey. Two limits stand. The check and radio marks are raw pixels
-  that do not grow with the key, and the replica scales to fit its window with no
-  minimum, so its touch targets fall under 48 dp in a window under about 609 dp
-  tall, such as a small split-screen pane: a minimum would cut those panes off
+  preview accents, reverse-video states, and the final softkey `KeyRenderSpec`;
+  `SoftkeyMarks.kt` builds and draws its strike marks and upstream's tick,
+  hatch, rivets, and pair divider. Each text color it draws meets the 4.5:1 that
+  Android's core app quality asks of small text on every fill it is drawn on:
+  the value has its own `#FFD699`, since the amber the pressed highlight tints
+  with is 3.72:1 on a reverse softkey. Two limits stand. The check and radio
+  marks are raw pixels that do not grow with the key, and the replica scales to
+  fit its window with no minimum, so its touch targets fall under 48 dp in a
+  window under about 609 dp tall, such as a small split-screen pane: a minimum
+  would cut those panes off
 - `CalculatorSoftkeyPainter` caches that softkey spec by snapshot, font set,
   size, and pressed state, then routes shared chrome,
   label, and line stages through `KeyRenderPainter` while delegating overlay-
@@ -539,7 +541,14 @@ capture ([03](03-upstream-interface-surfaces.md#softkey-capture)):
 - reverse video, from the strings' video
 - the checkbox, radio-button, or macro mark, as `SCENE_FLAG_SHOW_CB` and the
   overlay state
-- strike-through and strike-out
+- strike-through and strike-out, and their ink (`SCENE_FLAG_STRIKE_LIGHT_INK`)
+- the tick over a key whose double press is blocked or on the stopwatch's top
+  row, the diagonal hatch of `diagonalsOnTop`, which upstream draws over the
+  stopwatch's g-row key hints, and ASSIGN's corner rivets (`SCENE_FLAG_TICK`,
+  `SCENE_FLAG_HATCH`, `SCENE_FLAG_RIVETS`)
+- the half of a conversion pair the key is, and a configured pair's double
+  divider (`SCENE_FLAG_PAIR_LEFT`, `SCENE_FLAG_PAIR_RIGHT`,
+  `SCENE_FLAG_DOUBLE_DIVIDER`)
 
 A key upstream drew nothing on is blank: in a browser, on the blank base menu,
 in SHOW. The menu's entries set only `SCENE_FLAG_MENU`, on a key whose entry
@@ -547,16 +556,31 @@ opens a menu, and stand in for the draw in two cases: a build of the glue
 without the capture, and a draw that filled the rows but left no string in the
 capture, which logs once and fails the parity lane's `fallback` class.
 `run_softkey_parity_contract.sh` holds the export to upstream's draw in every
-state it walks; its text, video, mark, strike, and `empty-slot` classes are
-enforced. The scene also carries function-preview targeting and the dotted
-row.
+state it walks; its text, video, mark, strike, tick, hatch, rivets, pair, and
+`empty-slot` classes are enforced. The scene also carries function-preview
+targeting and the dotted row.
 
-Missing from the scene: the hatch upstream draws over a key that does nothing
-in the mode, the blocked-double-press tick, the ASSIGN rivets, and a conversion
-pair's divider. The lane counts each, so the keypad shows those keys' text
-without the mark that tells what the key does. The painter keeps a value field
-and an auxiliary label (`SCENE_FLAG_SHOW_VALUE`, `SCENE_FLAG_SHOW_TEXT`) that
-the scene no longer sets on a softkey.
+Upstream draws some marks on a key with no text: in ASSIGN with an item chosen,
+the rivets over each empty MyAlpha slot the item can go to. The scene carries a
+key's marks whatever its text, and the painter keeps such a slot's empty fill
+under them.
+
+`SoftkeyMarks.kt` builds the strikes, at the keypad's own insets, and places
+the tick, hatch, rivets, and divider where
+`showSoftmenuCurrentPart` places them on the LCD, sized in em of the softkey
+label: upstream's standard font is a 20-pixel line, so p LCD pixels are p / 20
+em, and each mark keeps its size against the text on every screen. The rivets
+are circles. A pair's single divider is the gap between its two keys; a double
+divider is a line on each key at the edge the two share. The keypad's colors
+are not the LCD's, so the painter maps ink, not color: the LCD ink of a key's
+text draws in the key's text color, the other ink in its fill, so a mark in
+the background's ink shows only where it crosses the text, on the keypad as on
+the LCD. The tick is always dark ink, a strike dark or light as
+`SCENE_FLAG_STRIKE_LIGHT_INK` says, and the hatch, rivets, and divider take the
+key's video. The `OFF` softkey mode drops every one of these flags; `graphic`
+keeps them. The painter keeps a value field and an auxiliary label
+(`SCENE_FLAG_SHOW_VALUE`, `SCENE_FLAG_SHOW_TEXT`) that the scene no longer sets
+on a softkey.
 
 The native snapshot also preserves top-line, bottom-line, menu, and dotted-row
 flags. The current `CalculatorKeyView` softkey renderer does not draw those
@@ -593,9 +617,9 @@ hardcoding one text style for all keys. In practice that means:
   holders for text, paint, and test inspection through
   `MainKeyLabelMirrors.kt`; runtime geometry, accessibility, and raster output
   start from the resolved `KeyRenderSpec`
-- `CalculatorSoftkeyPainter` owns softkey chrome, overlays, preview marks, and
-  strike lines, and it reuses the same text-paint helper as the main-key path
-  rather than carrying a separate text-paint policy
+- `CalculatorSoftkeyPainter` owns softkey chrome, overlays, and preview marks,
+  `SoftkeyMarks.kt` the strike lines, and the painter reuses the same text-paint
+  helper as the main-key path rather than carrying a separate text-paint policy
 - `C47TextRenderer` resolves fitted-label size and final bounds through one
   internal resolved-metrics helper, so a fitted label reaches its final geometry
   without a second label-spec builder
