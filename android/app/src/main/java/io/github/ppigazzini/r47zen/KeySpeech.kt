@@ -7,8 +7,11 @@ package io.github.ppigazzini.r47zen
  * engine reads the code point's own name: x squared is "x" and U+2162 ROMAN NUMERAL
  * THREE. The core spells each such glyph through a define in fonts.h, named after
  * what it draws, which is the word here; a label the keypad shows whole is spoken as
- * its function, and any other character above ASCII as a word. KeySpeechTest holds
- * every label of every exported keypad scene to words alone.
+ * its function. A glyph with no word of its own here is spoken as that define, which
+ * the build reads from fonts.h into [UpstreamGlyphNames]: x with a bar, U+0378 in
+ * the font, is "x BAR". Any space, the narrow ones upstream sets in softkey labels
+ * among them, is a space. KeySpeechTest holds every label of every exported keypad
+ * scene, and every softkey label upstream draws, to words alone.
  */
 internal object KeySpeech {
     private val wholeLabels = mapOf(
@@ -63,12 +66,32 @@ internal object KeySpeech {
 
     private val spaces = Regex("\\s+")
 
+    // Each glyph's fonts.h define as words: STD_SUB_p is "subscript p", STD_x_BAR "x BAR".
+    private val upstreamNames: Map<Int, String> by lazy {
+        UpstreamGlyphNames.TABLE.lineSequence().associate { line ->
+            val (codePoint, define) = line.split(' ', limit = 2)
+            codePoint.toInt(HEX) to define.removePrefix(DEFINE_PREFIX).split('_')
+                .filter(String::isNotEmpty)
+                .joinToString(" ") { part -> defineParts[part] ?: part }
+        }
+    }
+
+    private val defineParts = mapOf("SUB" to "subscript", "SUP" to "superscript")
+
+    private const val DEFINE_PREFIX = "STD_"
+    private const val HEX = 16
+    private const val LAST_ASCII = 0x7F
+
     /** [label] as words: a whole label the keypad shows, else each symbol as a word. */
     fun spoken(label: String): String {
         wholeLabels[label]?.let { return it }
         return buildString {
             for (character in label) {
-                val word = characters[character]
+                val word = when {
+                    character.isWhitespace() || Character.isSpaceChar(character) -> " "
+                    character.code <= LAST_ASCII -> null
+                    else -> characters[character] ?: upstreamNames[character.code]
+                }
                 if (word == null) append(character) else append(' ').append(word).append(' ')
             }
         }.replace(spaces, " ").trim()

@@ -645,7 +645,9 @@ source is missing from this page:
   Alt, or Meta: with the platform's, deleting the Ctrl strip passes
 - `KeySpeechTest.kt`: every label of every exported keypad scene is spoken in
   printable ASCII words, the R47 glyphs by function (`x\u2162` is "x squared"),
-  every rendered key a scene enables with labels has a name in words and the
+  and so is every softkey label in `upstream-labels.txt`, a glyph with no word
+  of its own by its `fonts.h` define (`\u0378` is "x BAR"): without those
+  names, 1,031 of the labels kept a character no word names; every rendered key a scene enables with labels has a name in words and the
   Button class, Zen keeps every main key's name, and a rendered f or g label is
   named a menu ("f DISP menu") exactly when its scene role says it opens one
 - `LcdAccessibilityNodeTest.kt`: the LCD's node lies over the LCD as a polite

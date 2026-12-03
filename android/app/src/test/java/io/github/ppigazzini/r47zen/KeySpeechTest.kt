@@ -28,6 +28,32 @@ class KeySpeechTest {
     }
 
     @Test
+    fun everySoftkeyLabelUpstreamDraws_isSpokenInWordsAlone() {
+        val labels = SoftkeyLabelCorpus.labels
+        val unspoken = labels.filter { label ->
+            val words = KeySpeech.softkey(label, null)
+            !words.isPrintableAscii() || words == "blank"
+        }
+
+        assertTrue("${labels.size} labels", labels.size > 2000)
+        assertTrue("softkey labels with a character no word names: $unspoken", unspoken.isEmpty())
+    }
+
+    @Test
+    fun aGlyphWithNoWordOfItsOwn_isSpokenAsItsUpstreamDefine() {
+        val expected = mapOf(
+            "\u0378" to "x BAR", // STD_x_BAR: the font draws x with a bar at U+0378
+            "Binom\u24AB" to "Binom subscript p", // STD_SUB_p
+            "\u2399#" to "PRINTER #", // STD_PRINTER
+            "FV\u2004\u2080" to "FV subscript 0", // a three-per-em space is a space
+            "STO\u24DC N" to "STO subscript M N", // STD_SUB_M
+        )
+        for ((label, words) in expected) {
+            assertEquals(label, words, KeySpeech.spoken(label))
+        }
+    }
+
+    @Test
     fun theR47GlyphsSpeakTheirFunction() {
         val expected = mapOf(
             "xⅢ" to "x squared",

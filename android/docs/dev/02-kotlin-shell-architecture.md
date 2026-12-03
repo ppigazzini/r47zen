@@ -294,8 +294,11 @@ The Kotlin shell accepts input from five paths:
 - on-screen keys built by `ReplicaKeypadLayout`
 - accessibility click activation on those same key views once they hold focus,
   each announced as a button with a name in words: `KeySpeech` speaks the R47
-  fonts' private glyphs by function (x squared, not ROMAN NUMERAL THREE), and Zen
-  or hidden softkey labels keep the name of the labels they hide
+  fonts' private glyphs by function (x squared, not ROMAN NUMERAL THREE), any
+  other glyph by the define in upstream's `src/c47/fonts.h` that spells it
+  (U+0378 is `STD_x_BAR`, "x BAR"), from a table the build's
+  `generateUpstreamGlyphNames` writes from that file, and Zen or hidden
+  softkey labels keep the name of the labels they hide
 - physical keyboard events, which `PhysicalKeyboardInputController` sends as PC
   keys in `PcKeys`' X11 terms
 - the projected top-bezel main-menu button coordinated by
