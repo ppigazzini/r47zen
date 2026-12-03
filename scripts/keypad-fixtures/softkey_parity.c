@@ -80,6 +80,7 @@ typedef enum {
   CLASS_MARK_KIND,
   CLASS_STRIKE,
   CLASS_TICK,
+  CLASS_HATCH,
   CLASS_RIVETS,
   CLASS_PAIR,
   CLASS_DOTTED,
@@ -91,6 +92,8 @@ typedef enum {
   CLASS_UNCAPTURED,
   CLASS_UNRECORDED,
   CLASS_EQUATION,
+  CLASS_EMPTY_SLOT,
+  CLASS_FALLBACK,
   CLASS_COUNT,
 } diff_class_t;
 
@@ -103,32 +106,36 @@ typedef struct {
 // The enforced classes hold today in every state; each other class is a known
 // way the keypad departs from upstream, measured here until it is fixed.
 static const class_info_t CLASSES[CLASS_COUNT] = {
-    [CLASS_TEXT_DIFFERS] = {"text-differs", false,
+    [CLASS_TEXT_DIFFERS] = {"text-differs", true,
                             "both draw a label, with different text"},
-    [CLASS_TEXT_EXTRA] = {"text-extra", false,
+    [CLASS_TEXT_EXTRA] = {"text-extra", true,
                           "upstream draws no label, the keypad one"},
-    [CLASS_TEXT_MISSING] = {"text-missing", false,
+    [CLASS_TEXT_MISSING] = {"text-missing", true,
                             "upstream draws a label, the keypad none"},
-    [CLASS_VIDEO] = {"video", false,
+    [CLASS_VIDEO] = {"video", true,
                      "same text, reverse video on one side only"},
     [CLASS_MARK_MISSING] =
-        {"mark-missing", false,
+        {"mark-missing", true,
          "same text, upstream draws a mark, the keypad none"},
     [CLASS_MARK_EXTRA] = {"mark-extra", true,
                           "same text, the keypad draws a mark, upstream none"},
     [CLASS_MARK_KIND] = {"mark-kind", true,
                          "both draw a mark, of different kinds"},
     [CLASS_STRIKE] = {"strike", true,
-                      "same text, different strike-through or strike-out"},
+                      "same text, different strike-through or strike-out, on "
+                      "a key upstream does not hatch"},
     [CLASS_TICK] = {"tick", false,
                     "upstream draws the blocked-double-press tick, the keypad "
                     "has none"},
+    [CLASS_HATCH] = {"hatch", false,
+                     "upstream hatches a key that does nothing in this mode, "
+                     "the keypad has no hatch"},
     [CLASS_RIVETS] = {"rivets", false,
                       "upstream draws the ASSIGN corner rivets, the keypad has "
                       "none"},
     [CLASS_PAIR] = {"pair", false,
                     "upstream draws the key as half of a conversion pair, the "
-                    "keypad does not"},
+                    "keypad has no pair"},
     [CLASS_DOTTED] = {"dotted", true,
                       "on a page upstream draws labels on, the dotted row "
                       "differs"},
@@ -156,6 +163,13 @@ static const class_info_t CLASSES[CLASS_COUNT] = {
     [CLASS_EQUATION] = {"equation", false,
                         "upstream draws the equation over the softkey rows "
                         "during the softkey draw"},
+    [CLASS_EMPTY_SLOT] = {"empty-slot", true,
+                          "the keypad draws an empty slot where upstream "
+                          "labels the key, or a key where upstream leaves "
+                          "it blank"},
+    [CLASS_FALLBACK] = {"fallback", true,
+                        "the keypad showed menu entries for a draw whose "
+                        "strings the capture missed"},
 };
 
 // The states an enforced class does not hold in today, each for a known way the
@@ -1253,6 +1267,7 @@ static void checkCapture(int state, const char *menu, int first,
 }
 
 static void comparePage(int state, int m, const char *menu, int first) {
+  uint32_t fallbacks = r47_keypad_softkey_fallbacks();
   exportRow(0);
   int ourDotted = meta[R47_KEYPAD_META_SOFTMENU_DOTTED_ROW];
   bool upstreamDrew = false;
@@ -1305,17 +1320,28 @@ static void comparePage(int state, int m, const char *menu, int first) {
       if (upMark >= 0 && ourMark >= 0 && upMark != ourMark) {
         count(state, CLASS_MARK_KIND, menu, first, row, slot, up, ours);
       }
-      if (sameText && upstreamStrike(row, slot) != keypadStrike(flags)) {
+      // The hatch sets pixels in a strike's columns too, so a hatched key's
+      // strike is not told apart, as in captureDiffers.
+      if (sameText && hatchOf[row][slot] == 0 &&
+          upstreamStrike(row, slot) != keypadStrike(flags)) {
         count(state, CLASS_STRIKE, menu, first, row, slot, up, ours);
       }
       if (tickOf[row][slot]) {
         count(state, CLASS_TICK, menu, first, row, slot, up, ours);
       }
+      if (hatchOf[row][slot] > 0) {
+        count(state, CLASS_HATCH, menu, first, row, slot, up, ours);
+      }
       if (rivetsOf[row][slot] > 0) {
         count(state, CLASS_RIVETS, menu, first, row, slot, up, ours);
       }
-      if (pairOf[row][slot] && !sameText) {
+      if (pairOf[row][slot]) {
         count(state, CLASS_PAIR, menu, first, row, slot, up, ours);
+      }
+      bool ourEnabled =
+          meta[R47_KEYPAD_META_KEY_ENABLED_OFFSET + keyCode - 1] != 0;
+      if (ourEnabled != (up[0] != 0)) {
+        count(state, CLASS_EMPTY_SLOT, menu, first, row, slot, up, ours);
       }
       if (actedHow >= 0 && ours[0] != 0 && !acted) {
         count(state, CLASS_PRESS_LABEL_DEAD, menu, first, row, slot, up, ours);
@@ -1348,6 +1374,10 @@ static void comparePage(int state, int m, const char *menu, int first) {
     snprintf(up, sizeof(up), "row %d", dottedRow);
     snprintf(ours, sizeof(ours), "row %d", ourDotted);
     count(state, CLASS_DOTTED, menu, first, -1, -1, up, ours);
+  }
+  if (r47_keypad_softkey_fallbacks() != fallbacks) {
+    countPage(state, CLASS_FALLBACK, menu, first,
+              "the keypad showed the menu's entries");
   }
 }
 
@@ -1500,6 +1530,63 @@ static void checkStaleness(void) {
   }
 }
 
+// ---- the fallback -----------------------------------------------------------
+
+// Whether row 0 of the export shows text on every key that holds some, and
+// enables exactly those.
+static bool exportRowShows(bool text) {
+  exportRow(0);
+  bool any = false;
+  for (int slot = 0; slot < SLOTS; slot++) {
+    int keyCode = 38 + slot;
+    const char *label = labels[(keyCode - 1) * R47_KEYPAD_LABELS_PER_KEY +
+                               R47_KEYPAD_LABEL_PRIMARY];
+    bool enabled = meta[R47_KEYPAD_META_KEY_ENABLED_OFFSET + keyCode - 1] != 0;
+    if (enabled != (label[0] != 0) || (!text && label[0] != 0)) {
+      return false;
+    }
+    any |= label[0] != 0;
+  }
+  return any == text;
+}
+
+// The export shows the menu's entries only for a draw that put a menu on the
+// rows and left no string in the capture: the capture is edited into each
+// case, a missed draw and a draw that left the menu off.
+static void checkFallback(void) {
+  r47_init_runtime();
+  showSoftmenuCurrentPart();
+  r47_softkey_capture_t *c = (r47_softkey_capture_t *)r47_softkey_capture();
+  uint32_t fallbacks = r47_keypad_softkey_fallbacks();
+  if (!c->filledRows || !exportRowShows(true) ||
+      r47_keypad_softkey_fallbacks() != fallbacks) {
+    fault("fallback: the home menu's draw did not export as drawn");
+    return;
+  }
+  for (int row = 0; row < ROWS; row++) {
+    c->rows[row].runCount = 0;
+  }
+  // The fallback logs once, on stderr: expected here.
+  int saved = dup(STDERR_FILENO);
+  if (freopen("/dev/null", "w", stderr) == NULL) {
+    fault("fallback: stderr");
+    return;
+  }
+  bool shownEntries = exportRowShows(true);
+  fflush(stderr);
+  dup2(saved, STDERR_FILENO);
+  close(saved);
+  if (!shownEntries || r47_keypad_softkey_fallbacks() == fallbacks) {
+    fault("fallback: a draw the capture missed did not export the menu's "
+          "entries, counted");
+  }
+  fallbacks = r47_keypad_softkey_fallbacks();
+  c->filledRows = false;
+  if (!exportRowShows(false) || r47_keypad_softkey_fallbacks() != fallbacks) {
+    fault("fallback: a draw that left the menu off did not export blank keys");
+  }
+}
+
 int main(int argc, char **argv) {
   const char *tsvPath = NULL;
   const char *only = NULL;
@@ -1557,6 +1644,7 @@ int main(int argc, char **argv) {
   if (stalenessPid == 0) {
     alarm(MENU_CHILD_SECONDS);
     checkStaleness();
+    checkFallback();
     fflush(NULL);
     _exit(0);
   }
@@ -1607,7 +1695,8 @@ int main(int argc, char **argv) {
     }
   }
   if (shared->faults > 0) {
-    fprintf(out, "FAULT: %ld checks died or did not finish\n", shared->faults);
+    fprintf(out, "FAULT: %ld checks failed, died, or did not finish\n",
+            shared->faults);
     for (int e = 0; e < shared->faults && e < EXAMPLES; e++) {
       fprintf(out, "    %s\n", shared->fault[e]);
     }

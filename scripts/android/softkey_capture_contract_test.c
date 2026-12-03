@@ -447,6 +447,35 @@ static void checkStaleness(void) {
   CHECK(allShown(false));
 }
 
+// ---- a draw that leaves the menu off ----------------------------------------
+
+static void drawNothing(void) {}
+
+// _selectiveClearScreen's two fills, and no string after them.
+static void drawClearOnly(void) {
+  lcd_fill_rect(0, 171, 158, 69, 0);
+  lcd_fill_rect(158, 171, 242, 69, 0);
+}
+
+static void drawAboveRows(void) {
+  lcd_fill_rect(0, 0, SCREEN_WIDTH, (uint32_t)top(2), 0);
+}
+
+static void checkFilledRows(void) {
+  draw(drawClearOnly);
+  CHECK(capture()->filledRows && capture()->rows[0].runCount == 0);
+  draw(drawNothing);
+  CHECK(!capture()->filledRows);
+  draw(drawAboveRows);
+  CHECK(!capture()->filledRows);
+  draw(drawClearOnly);
+  draw(drawStrings);
+  CHECK(!capture()->filledRows);
+  // A fill outside a draw is not the draw's.
+  r47_softkey_capture_note_fill(0, 171, SCREEN_WIDTH, 69);
+  CHECK(!capture()->filledRows);
+}
+
 // ---- a draw inside a draw ---------------------------------------------------
 
 static int nested;
@@ -476,6 +505,7 @@ int main(void) {
   checkPixels();
   checkOverflow();
   checkStaleness();
+  checkFilledRows();
   checkNested();
   if (failures > 0) {
     fprintf(stderr, "FAILED: %d checks\n", failures);
@@ -483,6 +513,6 @@ int main(void) {
   }
   printf("OK: the softkey capture records strings, pairs, marks, ticks, "
          "rivets, strikes, hatch, and the dotted line; overflows count; "
-         "fills outside a draw clear keys\n");
+         "fills outside a draw clear keys, and fills during one mark it\n");
   return 0;
 }

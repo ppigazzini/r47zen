@@ -377,14 +377,14 @@ What each rule rests on:
 ## Keypad Snapshot State Inventory
 
 One keypad scene lives in five copies between the core and the views, and the softkey
-capture records the softkeys beside them, though nothing between the core and the
-views reads it yet. This table is the state inventory the first check in
+capture records the softkey rows upstream drew, which the softkeys of the first copy
+are read from. This table is the state inventory the first check in
 [11-reviewing-a-change.md](11-reviewing-a-change.md#the-four-checks) starts from.
 
 | copy | owner | written by (thread) | read by (thread) | change signal |
 |---|---|---|---|---|
 | core state | the upstream core | key dispatch, timers, computations (calculator) | `fillAppKeypadSnapshot` (calculator) | `keypadDirty`, set by `LCD_write_line`, a popped key, and a service run |
-| softkey capture | `softkey_capture.c` | the `r47_capture_*` forwarders inside `showSoftmenuCurrentPart`, and `r47_softkey_capture_note_fill` from the fills of `hal/lcd.c` (calculator) | nothing in the app; the softkey parity lane, on one thread | its `generation`, moved by each softkey draw |
+| softkey capture | `softkey_capture.c` | the `r47_capture_*` forwarders inside `showSoftmenuCurrentPart`, and `r47_softkey_capture_note_fill` from the fills of `hal/lcd.c` (calculator) | `fillAppKeypadSnapshot`, through `resolveSoftkeyScene` (calculator); the softkey parity lane, on one thread | its `generation`, moved by each softkey draw, which writes the LCD and so marks the keypad dirty |
 | `backKeypad` | `keypad_scene.c` | `publishKeypad` (calculator) | the compare in `publishKeypad` (calculator) | none |
 | `frontKeypad` | `keypad_scene.c`, under `publishedKeypadMutex` | the swap in `publishKeypad` (calculator) | `r47_try_copy_app_keypad_snapshot`, with a trylock (main) | `publishedKeypadGeneration` |
 | `metaBuffer`, `labelBuffer` | `NativeKeypadSnapshotStore` | `copyKeypadSnapshotNative` (main) | `KeypadSnapshot.fromNative` (main) | the copy returned true |
@@ -575,7 +575,7 @@ regression surface.
   instead of steady-state `onDraw()`.
 - Keep redraw work tied to real pixel, scene, or layout changes.
 - Keep the softkey capture's forwarders to a record and a call, and
-  `r47_softkey_capture_note_fill` to an early return during a draw: both run on the
+  `r47_softkey_capture_note_fill` to a flag and a return during a draw: both run on the
   calculator thread for every softkey draw and every fill.
 - Keep `sys_sleep()` cheap, and add no wake the main loop did not ask for: it runs before
   every key.

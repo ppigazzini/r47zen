@@ -88,19 +88,18 @@ class CalculatorSoftkeyPainterCanvasTest {
     }
 
     @Test
-    fun buildRenderSpecUsesDarkerFillForNativeEmptySoftkeySlot() {
-        val renderSpec = softkeyPainter().buildRenderSpec(
-            keyState = KeypadKeySnapshot.EMPTY.copy(
-                sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
-            ),
-            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
-            width = WIDTH,
-            height = HEIGHT,
-            isPressed = true,
+    fun buildRenderSpecUsesDarkerFillForNativeEmptySoftkeySlot_untilPressed() {
+        val keyState = KeypadKeySnapshot.EMPTY.copy(
+            sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
         )
+        val fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null)
+        val released = softkeyPainter().buildRenderSpec(keyState, fontSet, WIDTH, HEIGHT, isPressed = false)
+        val pressed = softkeyPainter().buildRenderSpec(keyState, fontSet, WIDTH, HEIGHT, isPressed = true)
 
-        assertEquals(Color.rgb(32, 32, 32), renderSpec.chrome?.fillColor)
-        assertTrue(renderSpec.chrome?.pressedAccents?.isEmpty() == true)
+        assertEquals(Color.rgb(32, 32, 32), released.chrome?.fillColor)
+        assertTrue(released.chrome?.pressedAccents?.isEmpty() == true)
+        assertEquals(Color.parseColor("#744A2E"), pressed.chrome?.fillColor)
+        assertTrue(pressed.chrome?.pressedAccents?.isNotEmpty() == true)
     }
 
     @Test
@@ -114,7 +113,7 @@ class CalculatorSoftkeyPainterCanvasTest {
             fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
             width = WIDTH,
             height = HEIGHT,
-            isPressed = true,
+            isPressed = false,
         )
 
         assertEquals(Color.rgb(32, 32, 32), renderSpec.chrome?.fillColor)

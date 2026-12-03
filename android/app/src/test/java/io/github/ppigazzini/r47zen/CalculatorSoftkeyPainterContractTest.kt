@@ -45,7 +45,7 @@ class CalculatorSoftkeyPainterContractTest {
     }
 
     @Test
-    fun blankSoftkeyContentDescriptionStaysEmpty() {
+    fun blankSoftkeyIsNamedBlank() {
         val view = createSoftkeyView(40)
         val snapshot = snapshotWith(
             40 to KeypadKeySnapshot.EMPTY.copy(
@@ -59,7 +59,7 @@ class CalculatorSoftkeyPainterContractTest {
 
         view.updateLabels(snapshot)
 
-        assertEquals("", view.contentDescription.toString())
+        assertEquals("blank", view.contentDescription.toString())
     }
 
     private fun createSoftkeyView(code: Int): CalculatorKeyView {

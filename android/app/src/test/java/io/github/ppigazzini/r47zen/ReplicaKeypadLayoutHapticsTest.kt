@@ -20,6 +20,7 @@ class ReplicaKeypadLayoutHapticsTest {
         const val BLANK_SOFTKEY = 38
         const val CM_NORMAL = 0
         const val CM_PEM = 3
+        const val CM_ASSIGN = 4
     }
 
 
@@ -87,17 +88,10 @@ class ReplicaKeypadLayoutHapticsTest {
     }
 
     @Test
-    fun blankSoftkey_inAssign_sendsItsPress() {
-        assertEquals(
-            listOf(BLANK_SOFTKEY, 0),
-            keyEventsPressingBlankSoftkey(calcMode = KeypadSceneContract.CALC_MODE_ASSIGN),
-        )
-    }
-
-    @Test
-    fun blankSoftkey_outsideAssign_swallowsItsPress() {
-        assertEquals(emptyList<Int>(), keyEventsPressingBlankSoftkey(calcMode = CM_NORMAL))
-        assertEquals(emptyList<Int>(), keyEventsPressingBlankSoftkey(calcMode = CM_PEM))
+    fun blankSoftkey_sendsItsPress_inEveryMode() {
+        for (calcMode in listOf(CM_NORMAL, CM_PEM, CM_ASSIGN)) {
+            assertEquals("calcMode $calcMode", listOf(BLANK_SOFTKEY, 0), keyEventsPressingBlankSoftkey(calcMode))
+        }
     }
 
     @Test
@@ -120,7 +114,7 @@ class ReplicaKeypadLayoutHapticsTest {
 
         assertEquals(listOf(BLANK_SOFTKEY, 0), keyEvents)
         keyView.updateLabels(keypadSnapshotWith(BLANK_SOFTKEY to KeypadKeySnapshot.EMPTY))
-        assertEquals(false, keyView.isEnabled)
+        assertEquals(true, keyView.isEnabled)
     }
 
     private fun keyEventsPressingBlankSoftkey(calcMode: Int): List<Int> {

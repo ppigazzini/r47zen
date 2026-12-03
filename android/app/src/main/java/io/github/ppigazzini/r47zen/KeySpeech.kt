@@ -101,9 +101,14 @@ internal object KeySpeech {
 
     private const val MENU = " menu"
 
-    /** A softkey: its label and the text it shows beside it. */
+    /**
+     * A softkey: its label and the text it shows beside it, or [BLANK] for one with
+     * neither, which still takes the press.
+     */
     fun softkey(primary: String, aux: String?): String = buildString {
         append(spoken(primary))
         if (!aux.isNullOrBlank()) append(", ").append(spoken(aux))
-    }
+    }.ifBlank { BLANK }
+
+    private const val BLANK = "blank"
 }

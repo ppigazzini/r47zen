@@ -54,7 +54,11 @@ typedef struct {
 
 typedef struct {
   r47_softkey_row_t rows[R47_SOFTKEY_CAPTURE_ROWS]; // 0 unshifted, 1 f, 2 g
-  int8_t dottedRow;    // the row upstream drew a dotted top line over, or -1
+  int8_t dottedRow; // the row upstream drew a dotted top line over, or -1
+  // The last softkey draw filled on the rows. Upstream clears them before it
+  // draws a menu there; a draw that leaves the menu off, in a browser, on the
+  // blank base menu, or in SHOW, fills nothing there.
+  bool filledRows;
   uint32_t generation; // counts the softkey draws
   // Strings the capture could not hold, cut or dropped, since startup.
   // run_softkey_parity_contract.sh fails if upstream's softkeys make one.

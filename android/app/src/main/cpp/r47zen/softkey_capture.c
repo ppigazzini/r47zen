@@ -29,7 +29,10 @@
 //
 // A key stays shown until fills outside a softkey draw, a browser's screen
 // clear for one, cover its full height over all its columns: the LCD then no
-// longer shows what was captured there.
+// longer shows what was captured there. Any fill on the rows during a draw,
+// the clear upstream makes before it draws a menu above all, sets filledRows,
+// so keypad_scene.c can tell a draw that left the menu off from one whose
+// strings the capture missed.
 //
 // It runs on the calculator thread, inside the core's draw, and allocates
 // nothing.
@@ -331,6 +334,11 @@ bool r47_softkey_capture_linked(void) {
 void r47_softkey_capture_note_fill(uint32_t x, uint32_t y, uint32_t dx,
                                    uint32_t dy) {
   if (drawing()) {
+    // A fill of the draw's own clears nothing, but it marks a draw that put
+    // a menu on the rows.
+    if (dx > 0 && (int)(y + dy) > rowTop(ROWS - 1) && (int)y < SCREEN_HEIGHT) {
+      capture.filledRows = true;
+    }
     return;
   }
   for (int row = 0; row < ROWS; row++) {

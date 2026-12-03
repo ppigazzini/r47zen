@@ -123,8 +123,9 @@ internal class CalculatorSoftkeyPainter(
             bottom = height - KeyVisualPolicy.SOFTKEY_OUTER_INSET,
         )
 
+        // A blank softkey takes the press like any other, so it shows it.
         val fillColor = when {
-            emptySoftkeySlot -> softkeyEmptyColor
+            emptySoftkeySlot && !isPressed -> softkeyEmptyColor
             reverseVideo && isPressed -> softkeyReversePressedColor
             reverseVideo -> softkeyReverseColor
             isPressed -> mainKeyPressedColor
@@ -144,7 +145,7 @@ internal class CalculatorSoftkeyPainter(
             bounds = softkeyBounds,
             fillColor = fillColor,
             cornerRadius = cornerRadius,
-            pressedAccents = if (isPressed && !emptySoftkeySlot) {
+            pressedAccents = if (isPressed) {
                 buildPressedAccentSpecs(
                     bounds = softkeyBounds,
                     width = width,

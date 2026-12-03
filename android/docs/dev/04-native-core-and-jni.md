@@ -204,8 +204,9 @@ appears below; `run_docs_lint.sh` fails when one does not:
 - `jni_display.c` for packed LCD generations and pixels and keypad snapshot
   generations and copies
 - `keypad_scene.c` for the keypad scene those copies carry: every key's labels,
-  roles, and flags from the core's keyboard, shift, mode, and softmenu state, and
-  the published copy of it. It makes no JNI call, so the keypad fixture exporter and
+  roles, and flags from the core's keyboard, shift, mode, and softmenu state, the
+  softkeys' from what the softkey capture recorded of upstream's draw, and the
+  published copy of it. It makes no JNI call, so the keypad fixture exporter and
   the TSan harness run it as the app does
 - `jni_clipboard.c` for clipboard-export text for X, stack, and all-register
   payloads, and for `describeDisplayNative` and `r47_display_text`, what a screen

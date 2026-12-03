@@ -90,6 +90,10 @@ void r47_get_keypad_labels(
     char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
                [R47_KEYPAD_LABEL_CAPACITY],
     bool isDynamic);
+// Softkeys that showed their menu entry since startup because a draw put a
+// menu on the rows and the softkey capture recorded no string of it;
+// run_softkey_parity_contract.sh fails on any. Calculator thread only.
+uint32_t r47_keypad_softkey_fallbacks(void);
 // Copy the packed LCD snapshot into dst, SCREEN_HEIGHT * LCD_ROW_SIZE_BYTES
 // bytes, and clear its row flags; false before r47_runtime_ready() or while the
 // core holds the snapshot lock. getPackedDisplayBuffer's whole native half.

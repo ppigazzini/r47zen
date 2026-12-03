@@ -4,7 +4,7 @@
 # shortcuts, the graph-gesture flusher and accumulator, the keypad decoder, the LCD theme and
 # raster, Paste Number's tokens, the native file-request gate, the document
 # transfer, the work directory's lookup of a name, the saved manual's grant, and
-# the f-key ASSIGN gate.
+# softkeys' press path.
 # It applies a small set of compile-clean semantic mutations to those seams and
 # asserts each one is KILLED by the JVM unit tests: an empirical measure of
 # assertion strength -- do the tests actually fail when the production logic is
@@ -51,7 +51,7 @@ TRANSFER_TEST="io.github.ppigazzini.r47zen.DocumentTransferTest"
 MIRROR_TEST="io.github.ppigazzini.r47zen.DataFolderMirrorTest"
 PROVIDER_TEST="io.github.ppigazzini.r47zen.WorkDirectoryProviderTest"
 MANUAL_TEST="io.github.ppigazzini.r47zen.SavedManualTest"
-ASSIGN_TEST="io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest"
+SOFTKEY_PRESS_TEST="io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest"
 
 # Parallel mutation records: file, exact unique old text, mutated text, the test
 # class that must catch it, and a human description.
@@ -123,7 +123,7 @@ MUT_OLD=(
     "val matches = exact.ifEmpty { children.filter { (shown, _) -> shown.equals(name, ignoreCase = true) } }"
     "return matches.singleOrNull()?.second"
     "if (previous != null && previous != uri) {"
-    "isEnabled = enabled || isPressed || (isFnKey && calcMode == KeypadSceneContract.CALC_MODE_ASSIGN)"
+    "isEnabled = isFnKey || enabled || isPressed"
 )
 MUT_NEW=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state or own else state and own.inv()"
@@ -193,7 +193,7 @@ MUT_TESTS=(
     "$PROVIDER_TEST"
     "$PROVIDER_TEST"
     "$MANUAL_TEST"
-    "$ASSIGN_TEST"
+    "$SOFTKEY_PRESS_TEST"
 )
 MUT_DESC=(
     "PcKeys: a modifier's own bit goes with its press, not its release"
@@ -228,7 +228,7 @@ MUT_DESC=(
     "TreeDocumentFolder: a name finds no document of another case"
     "TreeDocumentFolder: a name two documents match finds the first"
     "SavedManual: release the new grant on a repick, keep the old one on a change"
-    "CalculatorKeyView: a disabled f-key takes no press in ASSIGN"
+    "CalculatorKeyView: a blank softkey takes no press"
 )
 
 fail() {

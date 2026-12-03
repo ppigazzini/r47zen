@@ -219,13 +219,18 @@ Render split:
   text sit behind `MainKeyLabelMirrors.kt`, so `CalculatorKeyView` keeps the
   render-spec and painter ownership while the mirror bridge stays one explicitly
   disposable compatibility seam
-- a touch on a softkey the scene marks disabled, a blank slot or a struck-through
-  item, reaches the core only in `ASSIGN`, which fills that slot. This departs from
-  the GTK simulator, which sends every press: there a blank press runs `NOP`, which
-  adds a program step in program entry, ends a number being typed, and consumes a
-  shift. A key the core has pressed always gets its release, even if it turned
-  disabled while held. Physical `F1` to `F6` skip this gate; the Picture in
-  Picture window takes no input
+- every softkey sends its press to the core, as the GTK simulator does, and
+  the core answers it: a key upstream drew a label on, struck through or not,
+  shows the function's name, then runs it or says why not. A blank key's press
+  acts too: on the blank base menu it runs `NOP`, which adds a program step in
+  program entry, ends a number being typed, and consumes a shift; in SHOW it
+  closes the screen; in `ASSIGN` it fills that slot. A pressed blank key shows
+  the press like any other. On a softkey the scene's enabled flag gates no press:
+  it says upstream drew a label there, and the painter draws an empty slot where
+  it did not, which the parity lane's `empty-slot` class holds. A key the core
+  has pressed always gets its release, even if it turned disabled while held.
+  Physical `F1` to `F6` send their press the same way; the Picture in Picture
+  window takes no input
 - `CalculatorSoftkeyPainter` owns softkey value-field bounds, overlay center,
   preview accents, reverse-video states, strike marks, and the final softkey
   `KeyRenderSpec`. Each text color it draws meets the 4.5:1 that Android's core
@@ -524,13 +529,34 @@ diverges from the measured key body rather than from the full cell bounds.
 
 ## Softkey scene states
 
-The softkey row can carry more than text:
+A softkey shows what upstream last drew on the LCD's softkey row that shift
+selects. `resolveSoftkeyScene` in `keypad_scene.c` reads it from the softkey
+capture ([03](03-upstream-interface-surfaces.md#softkey-capture)):
 
-- reverse video
-- checkbox, radio-button, or memory-bank overlays
-- `showText` and `showValue`
-- function-preview targeting
-- strike-out and strike-through states
+- the key's strings, left to right and one space apart, as upstream composed
+  them: a setting's value or a flag's state in the label, a catalog's symbol, a
+  conversion key's unit and its arrow, which the right key of a pair draws first
+- reverse video, from the strings' video
+- the checkbox, radio-button, or macro mark, as `SCENE_FLAG_SHOW_CB` and the
+  overlay state
+- strike-through and strike-out
+
+A key upstream drew nothing on is blank: in a browser, on the blank base menu,
+in SHOW. The menu's entries set only `SCENE_FLAG_MENU`, on a key whose entry
+opens a menu, and stand in for the draw in two cases: a build of the glue
+without the capture, and a draw that filled the rows but left no string in the
+capture, which logs once and fails the parity lane's `fallback` class.
+`run_softkey_parity_contract.sh` holds the export to upstream's draw in every
+state it walks; its text, video, mark, strike, and `empty-slot` classes are
+enforced. The scene also carries function-preview targeting and the dotted
+row.
+
+Missing from the scene: the hatch upstream draws over a key that does nothing
+in the mode, the blocked-double-press tick, the ASSIGN rivets, and a conversion
+pair's divider. The lane counts each, so the keypad shows those keys' text
+without the mark that tells what the key does. The painter keeps a value field
+and an auxiliary label (`SCENE_FLAG_SHOW_VALUE`, `SCENE_FLAG_SHOW_TEXT`) that
+the scene no longer sets on a softkey.
 
 The native snapshot also preserves top-line, bottom-line, menu, and dotted-row
 flags. The current `CalculatorKeyView` softkey renderer does not draw those

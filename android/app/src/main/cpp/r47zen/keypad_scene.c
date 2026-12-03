@@ -1,13 +1,16 @@
 // The keypad scene resolver: from the core's keyboard, shift, mode, and
 // softmenu state, the labels, roles, and flags of every key the overlay draws,
-// plus the C entry points that publish and read a whole scene. It makes
-// no JNI call, so the keypad fixture exporter and the TSan harness run the same
-// code the app does; jni_display.c turns a scene into Java arrays.
+// the six softkeys' from what upstream drew on the LCD's softkey rows
+// (softkey_capture.c), plus the C entry points that publish and read a whole
+// scene. It makes no JNI call, so the keypad fixture exporter and the TSan
+// harness run the same code the app does; jni_display.c turns a scene into Java
+// arrays.
 #include "jni_bridge.h"
 #include "host_services.h"
 #include <pthread.h>
 
 #include "core_label.h"
+#include "softkey_capture.h"
 
 #include "hal/lcd.h"
 #include "keyboard.h"
@@ -16,9 +19,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-_Static_assert(CM_ASSIGN == 4,
-               "KeypadSceneContract.CALC_MODE_ASSIGN mirrors CM_ASSIGN");
 
 enum {
   KEYPAD_LABEL_PRIMARY = R47_KEYPAD_LABEL_PRIMARY,
@@ -90,22 +90,7 @@ enum {
   KEYPAD_LAYOUT_CLASS_SOFTKEY = 7,
 };
 
-// Upstream's softkey-label resolver changeSoftKey() is file-local static, so the
-// Android keypad overlay cannot link it. resolveSoftkeyMeta() below reproduces
-// the parts the softkey scene needs from the public item API: the reverse-video
-// menu flag, the callback and show-value badges, and the plain item label. The
-// upstream inline formatting that depends on other static helpers
-// (placeSubscript subscripts, changeDotAndIJ glyph rewrites, catalog-name
-// substitution) is not reproduced; those softkeys render the plain item label
-// without inline text.
 extern bool_t isFunctionItemAMenu(int16_t item);
-extern int8_t fnCbIsSet(int16_t item);
-extern int16_t fnItemShowValue(int16_t item);
-extern char *figlabel(const char *label, const char *showText,
-                      int16_t showValue);
-extern bool_t itemNotAvail(int16_t itemNr);
-extern void itemToBeCoded(uint16_t unusedButMandatoryParameter);
-extern bool_t savedspace(int16_t itemNr);
 
 typedef struct {
   const char *name;
@@ -135,13 +120,16 @@ static int16_t findSoftmenuIndexByItem(int16_t item);
 static void fillStaticSoftkeyMenuLabel(int16_t item, char *label,
                                        size_t labelSize);
 
+// A softkey's label is a core-encoded string, which encodeUtf8Label turns into
+// UTF-8 without a bound: a two-byte glyph takes three bytes at most.
+_Static_assert(R47_SOFTKEY_CAPTURE_TEXT_BYTES / 2 * 3 + 1 <=
+                   R47_KEYPAD_LABEL_CAPACITY,
+               "a softkey label's UTF-8 overflows the exported label");
 typedef struct {
-  char primaryLabel[64];
-  char auxLabel[32];
+  char primaryLabel[R47_SOFTKEY_CAPTURE_TEXT_BYTES];
   bool_t enabled;
   jint sceneFlags;
   jint overlayState;
-  jint showValue;
 } keypadSoftkeyScene_t;
 
 static int16_t calculateKeyLogicalId(int16_t keyId) {
@@ -640,26 +628,6 @@ resolveMainLayoutClass(jint keyCode,
   }
 }
 
-static bool_t isSoftkeyStrikeOut(int16_t itemNr) {
-  if (itemNr == -MNU_HOME || itemNr == -MNU_PFN) {
-    return false;
-  }
-
-  if (itemNr > 0) {
-    return indexOfItems[itemNr % 10000].func == itemToBeCoded ||
-           savedspace(itemNr);
-  }
-
-  if (itemNr < 0) {
-    int16_t menu = findSoftmenuIndexByItem(itemNr % 10000);
-    if (menu >= 0 && menu >= NUMBER_OF_DYNAMIC_SOFTMENUS) {
-      return (softmenu[menu].numItems == 0) || savedspace(itemNr);
-    }
-  }
-
-  return false;
-}
-
 static int16_t getSoftmenuDottedRow(int16_t softmenuId, int16_t itemCount,
                                     int16_t firstItem) {
   if (softmenuId < 0) {
@@ -717,85 +685,148 @@ static void clearSoftkeyScene(keypadSoftkeyScene_t *scene) {
   memset(scene, 0, sizeof(*scene));
   scene->enabled = false;
   scene->overlayState = NOVAL;
-  scene->showValue = NOVAL;
   scene->sceneFlags = R47_KEYPAD_SCENE_FLAG_SOFTKEY;
 }
 
-static bool_t usesSplitSoftkeyLayout(int16_t menuItem) {
-  switch (menuItem) {
-  case -MNU_CONVS:
-  case -MNU_CONVANG:
-  case -MNU_CONVE:
-  case -MNU_CONVP:
-  case -MNU_CONVFP:
-  case -MNU_CONVM:
-  case -MNU_CONVX:
-  case -MNU_CONVV:
-  case -MNU_CONVA:
-  case -MNU_UNITCONV:
-  case -MNU_MISC:
-  case -MNU_CONVHUM:
-  case -MNU_CONVYMMV:
-  case -MNU_CONVCHEF:
-  case -MNU_CONVTEMP:
+// The entry a softkey of the row shift selects holds in the shown menu, named
+// as the menu tables name it, into entry: its label, reverse video for one
+// that opens a menu, and SCENE_FLAG_MENU. Indexed as the core's press looks a
+// key up (keyboard.c determineFunctionKeyItem): the first item shown, plus
+// six a row, plus the key. Return false where the page holds no entry.
+static bool_t resolveSoftkeyEntry(int16_t fnKeyIndex,
+                                  keypadSoftkeyScene_t *entry) {
+  int16_t softmenuId = softmenuStack[0].softmenuId;
+  int16_t numberOfItems = getCurrentSoftmenuItemCount(softmenuId);
+  int16_t absoluteIndex = softmenuStack[0].firstItem +
+                          getVisibleSoftkeyRowOffset() * 6 + (fnKeyIndex - 1);
+  const jint menuFlags =
+      R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
+
+  if (softmenuId < 0 || absoluteIndex < 0 || absoluteIndex >= numberOfItems) {
+    return false;
+  }
+
+  if (softmenuId < NUMBER_OF_DYNAMIC_SOFTMENUS) {
+    const char *name =
+        dynamicSoftmenu[softmenuId].menuContent
+            ? (const char *)getNthString(
+                  dynamicSoftmenu[softmenuId].menuContent, absoluteIndex)
+            : NULL;
+    if (!name || name[0] == 0) {
+      return false;
+    }
+    r47_copy_core_label(entry->primaryLabel, sizeof(entry->primaryLabel), name);
+
+    int16_t item = 0;
+    switch (-softmenu[softmenuId].menuItem) {
+    case MNU_MENU:
+    case MNU_MENUS:
+      entry->sceneFlags |= menuFlags;
+      return true;
+    case MNU_MyMenu:
+      item = userMenuItems[absoluteIndex].item;
+      break;
+    case MNU_MyAlpha:
+      item = userAlphaItems[absoluteIndex].item;
+      break;
+    case MNU_DYNAMIC:
+      item = userMenus[currentUserMenu].menuItem[absoluteIndex].item;
+      break;
+    default:
+      return true;
+    }
+    if (item < 0) {
+      entry->sceneFlags |= menuFlags;
+    } else if (item > 0 && isFunctionItemAMenu((int16_t)(item % 10000))) {
+      entry->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
+    }
     return true;
-  default:
+  }
+
+  if (!softmenu[softmenuId].softkeyItem) {
     return false;
+  }
+  int16_t item = softmenu[softmenuId].softkeyItem[absoluteIndex];
+  if (item < 0) {
+    fillStaticSoftkeyMenuLabel(item, entry->primaryLabel,
+                               sizeof(entry->primaryLabel));
+    entry->sceneFlags |= menuFlags;
+  } else if (item > 0) {
+    int16_t functionItem = (int16_t)(item % 10000);
+    r47_copy_core_label(entry->primaryLabel, sizeof(entry->primaryLabel),
+                        indexOfItems[functionItem].itemSoftmenuName);
+    if (isFunctionItemAMenu(functionItem)) {
+      entry->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
+    }
+  }
+  return entry->primaryLabel[0] != 0;
+}
+
+_Static_assert(R47_SOFTKEY_CAPTURE_ROW_RUNS <= 32,
+               "copyCapturedKeyText marks the runs it copied in 32 bits");
+
+// Copy the strings upstream drew on one key into label, left to right and one
+// space apart, as the LCD reads them: a conversion key draws its unit and its
+// arrow as two strings, and the right key of a pair draws its arrow first.
+// Return the rightmost string's video, or -1 when the key holds none.
+static int copyCapturedKeyText(const r47_softkey_row_t *row, int slot,
+                               char *label, size_t size) {
+  uint32_t copied = 0;
+  size_t length = 0;
+  int video = -1;
+  label[0] = 0;
+  for (;;) {
+    int next = -1;
+    for (int run = 0; run < row->runCount; run++) {
+      if (!(copied & (1u << run)) && row->runs[run].slot == slot &&
+          (next < 0 || row->runs[run].x < row->runs[next].x)) {
+        next = run;
+      }
+    }
+    if (next < 0) {
+      return video;
+    }
+    copied |= 1u << next;
+    if (length > 0 && length + 1 < size) {
+      label[length++] = ' ';
+      label[length] = 0;
+    }
+    r47_copy_core_label(label + length, size - length, row->runs[next].text);
+    length += strlen(label + length);
+    video = row->runs[next].video;
   }
 }
 
-static bool_t shouldComposeSoftkeyLabel(int16_t menuItem, const char *showText,
-                                        int16_t showValue) {
-  return !usesSplitSoftkeyLayout(menuItem) &&
-         (showText[0] != 0 || showValue != NOVAL);
-}
-
-static bool_t composeSoftkeyInlineLabel(keypadSoftkeyScene_t *scene,
-                                        const char *label, const char *showText,
-                                        int16_t showValue) {
-  const char *composed =
-      figlabel(label ? label : "", showText ? showText : "", showValue);
-  if (!composed || composed[0] == 0) {
+// A draw put a menu on the rows, so it cleared them, but no string reached the
+// capture: an upstream move the capture does not follow, such as a draw call
+// softkey_capture_redirect.h does not rename. run_softkey_parity_contract.sh
+// fails on it.
+static bool_t softkeyCaptureMissed(const r47_softkey_capture_t *capture) {
+  if (!capture->filledRows) {
     return false;
   }
-
-  r47_copy_core_label(scene->primaryLabel, sizeof(scene->primaryLabel),
-                      composed);
+  for (int row = 0; row < R47_SOFTKEY_CAPTURE_ROWS; row++) {
+    if (capture->rows[row].runCount > 0) {
+      return false;
+    }
+  }
   return true;
 }
 
-// Repo-owned replacement for the now-static upstream changeSoftKey(). Resolves a
-// softkey function item's display label, video mode, and badges using only the
-// public item API. itemNr follows the upstream convention: negative for a menu
-// item, positive for a function item, with the low four decimal digits selecting
-// the entry in indexOfItems.
-static void resolveSoftkeyMeta(int16_t itemNr, char *itemName,
-                               size_t itemNameSize, videoMode_t *vm,
-                               int8_t *showCb, int16_t *showValue,
-                               char *showText) {
-  int16_t functionItem = (int16_t)(abs(itemNr) % 10000);
+// Keys that showed their menu entry because the capture missed a draw, since
+// startup; the calculator thread alone counts and reads it.
+static uint32_t softkeyFallbacks;
 
-  *vm = (itemNr < 0) || isFunctionItemAMenu((int16_t)(itemNr % 10000))
-            ? vmReverse
-            : vmNormal;
-  *showCb = NOVAL;
-  *showValue = NOVAL;
-  showText[0] = 0;
+uint32_t r47_keypad_softkey_fallbacks(void) { return softkeyFallbacks; }
 
-  if (itemNr == 0) {
-    itemName[0] = 0;
-    return;
-  }
-
-  if (itemNr > 0) {
-    *showCb = fnCbIsSet(functionItem);
-    *showValue = fnItemShowValue(functionItem);
-  }
-
-  r47_copy_core_label(itemName, itemNameSize,
-                      indexOfItems[functionItem].itemSoftmenuName);
-}
-
+// A softkey shows what upstream last drew over it on the LCD row that shift
+// selects, as softkey_capture.c recorded it: its strings, their video, its mark
+// and its strikes. A key upstream drew nothing on is blank, and not enabled,
+// which the painter draws as an empty slot. Enabled gates no press:
+// CalculatorKeyView sends every softkey's press to the core, as the GTK
+// simulator does. The menu's entries name only what a key opens, and stand in for the draw
+// where the capture cannot give it: in a build without
+// softkey_capture_redirect.h, and after a draw it missed.
 static void resolveSoftkeyScene(int16_t fnKeyIndex,
                                 keypadSoftkeyScene_t *scene) {
   clearSoftkeyScene(scene);
@@ -804,179 +835,50 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
     return;
   }
 
-  int16_t softmenuId = softmenuStack[0].softmenuId;
-  int16_t numberOfItems = getCurrentSoftmenuItemCount(softmenuId);
-  int16_t firstItem = softmenuStack[0].firstItem;
-  int16_t visibleRowOffset = getVisibleSoftkeyRowOffset() * 6;
-  int16_t absoluteIndex = firstItem + visibleRowOffset + (fnKeyIndex - 1);
-  int16_t visibleIndex = visibleRowOffset + (fnKeyIndex - 1);
+  keypadSoftkeyScene_t entry;
+  clearSoftkeyScene(&entry);
+  bool_t hasEntry = resolveSoftkeyEntry(fnKeyIndex, &entry);
+  const r47_softkey_capture_t *capture = r47_softkey_capture();
+  bool_t linked = r47_softkey_capture_linked();
 
-  if (softmenuId < 0 || numberOfItems <= 0 || absoluteIndex < 0 ||
-      absoluteIndex >= numberOfItems) {
+  if (!linked || softkeyCaptureMissed(capture)) {
+    if (!hasEntry) {
+      return;
+    }
+    if (linked && softkeyFallbacks++ == 0) {
+      LOGE("a softkey draw recorded no label; the softkeys show their menu "
+           "entries");
+    }
+    *scene = entry;
+    scene->enabled = true;
     return;
   }
 
-  int16_t sceneItem = 0;
-
-  if (softmenuId < NUMBER_OF_DYNAMIC_SOFTMENUS) {
-    if (!dynamicSoftmenu[softmenuId].menuContent) {
-      return;
-    }
-
-    char *labelName = (char *)getNthString(
-        dynamicSoftmenu[softmenuId].menuContent, absoluteIndex);
-    if (!labelName || labelName[0] == 0) {
-      return;
-    }
-
-    r47_copy_core_label(scene->primaryLabel, sizeof(scene->primaryLabel),
-                        labelName);
-    scene->enabled = true;
-    videoMode_t videoMode = vmNormal;
-    int8_t showCb = NOVAL;
-    int16_t showValue = NOVAL;
-    char showText[16] = {0};
-    char itemName[32] = {0};
-
-    switch (-softmenu[softmenuId].menuItem) {
-    case MNU_MENU:
-    case MNU_MENUS:
-      scene->sceneFlags |=
-          R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
-      break;
-    case MNU_MyMenu:
-      sceneItem = userMenuItems[visibleIndex].item;
-      if (sceneItem < 0) {
-        scene->sceneFlags |=
-            R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
-      } else if (userMenuItems[visibleIndex].argumentName[0] == 0) {
-        resolveSoftkeyMeta(sceneItem, itemName, sizeof(itemName), &videoMode,
-                           &showCb, &showValue, showText);
-        if (shouldComposeSoftkeyLabel(softmenu[softmenuId].menuItem, showText,
-                                      showValue) &&
-            composeSoftkeyInlineLabel(scene, itemName, showText, showValue)) {
-          showText[0] = 0;
-          showValue = NOVAL;
-        } else {
-          r47_copy_core_label(scene->primaryLabel, sizeof(scene->primaryLabel),
-                              itemName);
-        }
-      }
-      break;
-    case MNU_MyAlpha:
-      sceneItem = userAlphaItems[visibleIndex].item;
-      if (sceneItem < 0) {
-        scene->sceneFlags |=
-            R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
-      }
-      break;
-    case MNU_DYNAMIC:
-      sceneItem = userMenus[currentUserMenu].menuItem[visibleIndex].item;
-      if (sceneItem < 0) {
-        scene->sceneFlags |=
-            R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
-      } else if (userMenus[currentUserMenu]
-                     .menuItem[visibleIndex]
-                     .argumentName[0] == 0) {
-        resolveSoftkeyMeta(sceneItem, itemName, sizeof(itemName), &videoMode,
-                           &showCb, &showValue, showText);
-        if (shouldComposeSoftkeyLabel(softmenu[softmenuId].menuItem, showText,
-                                      showValue) &&
-            composeSoftkeyInlineLabel(scene, itemName, showText, showValue)) {
-          showText[0] = 0;
-          showValue = NOVAL;
-        } else {
-          r47_copy_core_label(scene->primaryLabel, sizeof(scene->primaryLabel),
-                              itemName);
-        }
-      }
-      break;
-    default:
-      break;
-    }
-
-    if (videoMode == vmReverse) {
-      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
-    }
-    if (showCb != NOVAL) {
-      scene->overlayState = showCb;
-      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_CB;
-    }
-    if (showValue != NOVAL) {
-      scene->showValue = showValue;
-      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_VALUE;
-    }
-    if (showText[0] != 0) {
-      r47_copy_core_label(scene->auxLabel, sizeof(scene->auxLabel), showText);
-      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_TEXT;
-    }
-  } else {
-    if (!softmenu[softmenuId].softkeyItem) {
-      return;
-    }
-
-    int16_t item = softmenu[softmenuId].softkeyItem[absoluteIndex];
-    if (item == 0) {
-      return;
-    }
-
-    sceneItem = item;
-    if (item < 0) {
-      fillStaticSoftkeyMenuLabel(item, scene->primaryLabel,
-                                 sizeof(scene->primaryLabel));
-      scene->sceneFlags |=
-          R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
-    } else {
-      videoMode_t videoMode = vmNormal;
-      int8_t showCb = NOVAL;
-      int16_t showValue = NOVAL;
-      char showText[16] = {0};
-      char itemName[32] = {0};
-
-      resolveSoftkeyMeta(item, itemName, sizeof(itemName), &videoMode, &showCb,
-                         &showValue, showText);
-      if (shouldComposeSoftkeyLabel(softmenu[softmenuId].menuItem, showText,
-                                    showValue) &&
-          composeSoftkeyInlineLabel(scene, itemName, showText, showValue)) {
-        showText[0] = 0;
-        showValue = NOVAL;
-      } else {
-        r47_copy_core_label(scene->primaryLabel, sizeof(scene->primaryLabel),
-                            itemName);
-      }
-
-      if (videoMode == vmReverse) {
-        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
-      }
-      if (showCb != NOVAL) {
-        scene->overlayState = showCb;
-        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_CB;
-      }
-      if (showValue != NOVAL) {
-        scene->showValue = showValue;
-        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_VALUE;
-      }
-      if (showText[0] != 0) {
-        r47_copy_core_label(scene->auxLabel, sizeof(scene->auxLabel), showText);
-        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_TEXT;
-      }
-    }
-
-    scene->enabled = scene->primaryLabel[0] != 0;
+  const r47_softkey_row_t *row = &capture->rows[getVisibleSoftkeyRowOffset()];
+  const r47_softkey_key_t *key = &row->keys[fnKeyIndex - 1];
+  if (!key->shown) {
+    return;
+  }
+  int video = copyCapturedKeyText(row, fnKeyIndex - 1, scene->primaryLabel,
+                                  sizeof(scene->primaryLabel));
+  if (scene->primaryLabel[0] == 0) {
+    return;
   }
 
-  int16_t strikeItem = sceneItem > 0 ? sceneItem % 10000 : sceneItem;
-  if (sceneItem != 0 && isSoftkeyStrikeOut(sceneItem)) {
-    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_OUT;
+  scene->enabled = true;
+  scene->sceneFlags |= entry.sceneFlags & R47_KEYPAD_SCENE_FLAG_MENU;
+  if (video == vmReverse) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
   }
-  if (strikeItem != 0 && itemNotAvail(strikeItem)) {
+  if (key->mark != R47_SOFTKEY_CAPTURE_NO_MARK) {
+    scene->overlayState = key->mark;
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_CB;
+  }
+  if (key->strikeThrough != 0) {
     scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_THROUGH;
-    scene->enabled = false;
   }
-
-  if (scene->primaryLabel[0] != 0 && scene->enabled == false &&
-      strikeItem <= 0) {
-    scene->enabled = true;
+  if (key->strikeOut != 0) {
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_OUT;
   }
 }
 
@@ -1312,17 +1214,13 @@ static void fillKeypadMetaForPresentation(
     fill[keypadMetaIndex(KEYPAD_META_STYLE_ROLE_OFFSET, keyCode)] =
         KEYPAD_STYLE_SOFTKEY;
     fill[keypadMetaIndex(KEYPAD_META_LABEL_ROLE_OFFSET, keyCode)] =
-        packLabelRole(KEYPAD_LABEL_PRIMARY, KEYPAD_TEXT_ROLE_SOFTKEY) |
-        (scene.auxLabel[0] != 0
-             ? packLabelRole(KEYPAD_LABEL_AUX, KEYPAD_TEXT_ROLE_SOFTKEY)
-             : 0);
+        packLabelRole(KEYPAD_LABEL_PRIMARY, KEYPAD_TEXT_ROLE_SOFTKEY);
     fill[keypadMetaIndex(KEYPAD_META_LAYOUT_CLASS_OFFSET, keyCode)] =
         KEYPAD_LAYOUT_CLASS_SOFTKEY;
     fill[keypadMetaIndex(KEYPAD_META_SCENE_FLAGS_OFFSET, keyCode)] = sceneFlags;
     fill[keypadMetaIndex(KEYPAD_META_OVERLAY_STATE_OFFSET, keyCode)] =
         scene.overlayState;
-    fill[keypadMetaIndex(KEYPAD_META_SHOW_VALUE_OFFSET, keyCode)] =
-        scene.showValue;
+    fill[keypadMetaIndex(KEYPAD_META_SHOW_VALUE_OFFSET, keyCode)] = NOVAL;
   }
 }
 
@@ -1383,7 +1281,6 @@ static void fillExportedKeypadLabelsForPresentation(
     resolveSoftkeyScene(fnKeyIndex, &scene);
     setExportedKeypadLabel(labels, keyCode, KEYPAD_LABEL_PRIMARY,
                            scene.primaryLabel);
-    setExportedKeypadLabel(labels, keyCode, KEYPAD_LABEL_AUX, scene.auxLabel);
   }
 }
 
@@ -1508,7 +1405,6 @@ void r47_get_keypad_labels(
     resolveSoftkeyScene(fnKeyIndex, &scene);
     setExportedKeypadLabel(labels, keyCode, KEYPAD_LABEL_PRIMARY,
                            scene.primaryLabel);
-    setExportedKeypadLabel(labels, keyCode, KEYPAD_LABEL_AUX, scene.auxLabel);
   }
 }
 
