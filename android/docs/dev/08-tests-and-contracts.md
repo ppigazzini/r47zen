@@ -46,7 +46,7 @@ flowchart TD
 | softkeys against what upstream's softkey code draws, and whether a press acts | the staged `softmenus.c`, `keypad_scene.c`, `softkey_capture.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
 | the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
-| rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `C47TypefacePolicy.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `C47TypefacePolicy.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyLabelCorpusTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | physical keyboard: Android events to X11 keysyms, GTK's handler on the calculator thread, and first-key shell focus routing | `PhysicalKeyboardInput.kt`, `PhysicalKeyboardInputController.kt`, `pc_keyboard.c`, `hal/keys.c`, `ReplicaOverlay.kt` | `PcKeysTest.kt`, `test_physical_keyboard_contract.py`, the PC cases of `calculator_thread_harness.c`, `ReplicaOverlayVisualPolicyTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PcKeysTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayVisualPolicyTest`; `bash ./scripts/r47_contracts/run_contract_suite.sh`; `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh` |
 | calculator thread, key buffer, service queue, and display loop | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_lifecycle.c`, `jni_display.c`, `hal/keys.c`, `host_services.c`, `keypad_scene.c` | `build_calculator_thread_harness.sh`, `scripts/workload-regressions/build_bridge_tsan_harness.sh`, `NativeDisplayRefreshLoopTest.kt`, `NativeKeypadSnapshotStoreTest.kt`, `GraphRedrawInstrumentedTest.kt`, `KeypadTouchInstrumentedTest.kt`, `run_workload_regressions.sh` | the two harnesses first, then the focused JVM tests, then the host workload lane when long runs moved |
 | what `hal/keys.c` assumes about who sleeps (upstream's `sys_sleep` callers against `calculatorAtRest`) | `hal/keys.c`, upstream `src/c47/c47.c` and `src/c47/programming/input.c` | `run_upstream_hal_contract.sh` | `bash ./scripts/android/run_upstream_hal_contract.sh "$PWD/src"` after an upstream sync |
@@ -549,6 +549,11 @@ source is missing from this page:
   key's background ink drawn in its fill, the lower-left to upper-right barred
   strike-out slash, the shared softkey text-paint antialias bit, and the
   spec-layer value-field and overlay geometry seam
+- `SoftkeyLabelCorpusTest.kt`: draws every label in `upstream-labels.txt`
+  through the softkey painter at the reference key size with the standard
+  font, and requires that the font holds every glyph and that every label
+  stays inside the key's side insets, a whole-pixel advance aside: 291 labels
+  ran over the key at the smallest scale before the painter condensed them
 - `SoftkeyTextContrastTest.kt`: locks each softkey text color, the primary and
   the value, to 4.5:1 on every fill it is drawn on, normal, pressed, and reverse,
   by WCAG 2's contrast ratio, through `WcagContrast`
@@ -831,13 +836,13 @@ source is missing from this page:
   outside Maven, every copyright that inventory states in a notice, and the
   Apache 2.0 terms with an Apache component
 - `KeyboardLayoutContractResources.kt`, `KeypadFixtureResources.kt`,
-  `TestJsonResources.kt`, `KeypadTestSnapshots.kt`, `FakeDocumentProvider.kt`,
-  and `WcagContrast.kt` are helpers, not tests: the first three load the
-  keyboard-layout contract, the exported keypad fixtures, and the JSON test
-  resources, the fourth builds a keypad snapshot from a few key states, the
-  fifth answers a document transfer's provider calls as a test tells it to,
-  and the last computes WCAG 2's contrast ratio and holds its 4.5:1 and 3:1
-  bars
+  `SoftkeyLabelCorpus.kt`, `TestJsonResources.kt`, `KeypadTestSnapshots.kt`,
+  `FakeDocumentProvider.kt`, and `WcagContrast.kt` are helpers, not tests: the
+  first four load the keyboard-layout contract, the exported keypad fixtures,
+  the softkey label corpus, and the JSON test resources, the fifth builds a
+  keypad snapshot from a few key states, the sixth answers a document
+  transfer's provider calls as a test tells it to, and the last computes WCAG
+  2's contrast ratio and holds its 4.5:1 and 3:1 bars
 
 `CalculatorEngine` itself has no JVM test, because its `init` loads the native
 library. Its behavior is on the host harnesses below and in the instrumentation
@@ -1348,7 +1353,12 @@ Android compatibility layer.
   no softkey, and a fresh calculator with fewer than 9,000 softkeys compared
   fail it too. The other classes print counts and examples, so the run measures
   how far the keypad departs from upstream. `--tsv` writes one line a softkey,
-  with a bitmask of what each press did; `--state` runs one state. The lane
+  with a bitmask of what each press did; `--state` runs one state. A run over
+  every state also holds
+  `android/app/src/test/resources/softkey-labels/upstream-labels.txt`, every
+  distinct softkey label upstream draws, to the TSV's upstream column and
+  fails when it is stale, so an upstream move that changes a label fails here
+  first; `--write-labels` rewrites it, once the difference is understood. The lane
   holds what the menu draw writes, not whether a screen refresh calls it.
   The keypad's softkeys read the capture
   ([05](05-ui-rendering-and-gtk-mapping.md#softkey-scene-states)), so the

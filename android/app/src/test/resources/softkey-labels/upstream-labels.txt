@@ -1,0 +1,2516 @@
+!
+"
+#
+#B
+$
+%
+%+MG
+%MRR
+%T
+%Σ
+%Σ,Δ%͸₁
+&
+'
+(
+(-1)ˣ
+(χⅢ)ⅫⅡ
+)
+*
++
++ZOOM⓪
+,
+-
+-ZOOM⓪
+-∞
+.
+.d
+.ms
+.msⅫⅡ
+/
+0.
+0.1s
+012→abc
+1
+1.
+1/x
+10
+1024⒏
+10CMPL
+10ˣ
+11
+12
+13
+14
+15
+16
+16-BIT
+16:2
+16:u
+17
+18
+1COMPL
+2
+2COMPL
+2LINE
+2RCL
+2STO
+2ˣ
+3
+32-BIT
+32:2
+32:u
+3DPHYS
+3DROP
+3DUP
+3Dxyz
+3RCL
+3RCLI₉₃
+3RCLV₉₀
+3RCLZ₉₆
+3R↔3P
+3STO
+3STOI₉₃
+3STOV₉₀
+3STOZ₉₆
+3SWAP
+4
+42
+42AIP
+42ALENG
+42ARCL
+42AROT
+42ASHF
+42ASTO
+42ATOX
+42AVIEW
+42CLA
+42DIM#
+42KEYG
+42KEYX
+42POSA
+42PRA
+42PRMPT
+42VRMNU
+42XTOA
+42α
+42⊢
+47
+4SWAP
+5
+6
+64-BIT
+64:2
+64:u
+7
+8
+8-BIT
+82240
+8:2
+8:u
+9
+9CMPL
+:
+;
+<
+=
+>
+?
+@
+A
+A.AUTO
+A.DEG
+A.DMS
+A.GRAD
+A.MULπ
+A.RAD
+ABCDEFG
+ACC
+ACC₀
+ACOS
+ADM#
+ADM⓪
+ADV
+AGM
+AGRAPH
+ALL
+ALLVARS
+ALL③
+ALP.IN
+ALPHA
+AMORT
+AND
+ANGLE?
+ANGLES
+ARCCOS
+ARCSIN
+ARCTAN
+ASIN
+ASLIFT
+ASLIFT①
+ASLIFT⓪
+ASN
+ASRn
+ASSESS
+ASSIGN
+ATAN
+ATAN2
+ATEXT
+AUDIO
+AUTO
+AUTOFF
+AUTXEQ
+AVALID
+AVIEW
+ActUSB
+AllF
+Angle:
+Area:
+AtoSYM
+B
+B.SWP
+BACK
+BAL
+BASE
+BASE2
+BASEⓗⓟ
+BATT#
+BC?
+BCD
+BCDUNS
+BEEP
+BIN
+BITS
+BITSET
+BITSHFT
+BLUE47
+BNGRP④
+BOLD
+BOX
+BS?
+BST
+BUZZ
+Banana →
+Beg
+BeginP
+BestF#
+BestF①
+Binom:
+BinomⅫⅡ
+Binom⒫
+Binom◭
+Binom◮
+Btu →
+Bё
+B⒩
+C
+CAPS
+CARRY
+CASE
+CASHFL
+CATALOG
+CATe
+CATα
+CB
+CC
+CENTRL
+CF
+CFLG
+CHARS
+CHINA
+CHS
+CLCVAR
+CLD
+CLENG
+CLFALL
+CLFIN
+CLFall
+CLGRF
+CLK
+CLK12
+CLK24
+CLLCD
+CLLCD⒳⒴
+CLMENU
+CLMall
+CLR
+CLREGS
+CLRMOD
+CLRTVM
+CLSTK
+CLSTRUC
+CLVall
+CLX
+CLΣ
+CLα
+CMAX
+CMIN
+CNCATB
+CNCATR
+CNORM
+CNST
+COL+1
+COM,
+COMB
+COMPLEX
+CONFIGS
+CONJ
+CONV
+CONVG?
+CONVⓗⓟ
+CONVⓤⓢ
+CORR
+COS
+COV
+CPER/a
+CPX
+CPXRES
+CPXS
+CPXmul
+CPXⅈ
+CPXⅉ
+CROSS
+CSUM
+CURVE
+CXPLT
+Calc f
+Calc f"
+Calc f'
+Cauch:
+CauchF
+CauchⅫⅡ
+Cauch⒫
+Cauch◭
+Cauch◮
+Chef:
+Config
+Config?
+C⇄C
+C⒴⒳
+D
+D.MS
+DATES
+DAY
+DBLR
+DBL×
+DBL÷
+DEC
+DECOMP
+DECR
+DEFLT
+DEG
+DELBkup
+DELC
+DELETE
+DELITM
+DELMall
+DELP
+DELPALL
+DELPall
+DELR
+DELVall
+DELall
+DENANY
+DENFIX
+DF#
+DF⓪
+DIM
+DIMN#
+DIMgr
+DISK
+DISP
+DISTR
+DMCP
+DMX#
+DMXX⑥④
+DMXmax
+DMX⑥④
+DMY
+DMY⓪
+DO
+DOT
+DOT·
+DP%#
+DP%①⓪⓪
+DRG
+DRM#
+DRMODE
+DRM ½↑
+DRM①
+DROPx
+DROPy
+DSE
+DSL
+DSP③
+DSZ
+Date→ⅅ
+DisUni:
+DisUⅫⅡ
+DisU⒫
+DisU◭
+DisU◮
+Draw
+Draw⧰
+E
+E(m)
+E(ϕ,m)
+E/‧∎∎km ←
+E/‧∎∎mi ←
+E/‧∎∎mi →
+EDIT
+EDITN
+EEXPFX
+EFF→I/a
+EIGVAL
+EIGVEC
+ELEC
+ELLIPT
+ELSE
+EML
+END
+ENDDO
+ENDIF
+ENDP
+ENDPMT①
+ENG
+ENGOVR
+ENG→
+ENORM
+ENTER
+ENTRY?
+EQ.DEL
+EQ.EDIT
+EQ.NEW
+EQN
+ERR
+EUROP
+EVEN?
+EXITALL
+EXITall
+EXP
+EXPFLn
+EXPLFLn
+EXPSFL
+EXPT
+EXPltr
+EXPnrg
+EXPreg
+EXPstk
+EXPxfnx
+Ellipt
+Energy:
+ExpF
+Expon:
+ExponⅫⅡ
+Expon⒫
+Expon◭
+Expon◮
+F
+F&p:
+F(ϕ,m)
+F.1234
+F.124
+F.14
+F:
+FACTORS
+FB
+FBR
+FC?
+FC?C
+FC?F
+FC?S
+FCNS
+FCNSe
+FCOM,
+FDIGS#
+FDIGS③④
+FDOT·
+FF
+FFF+:
+FIB
+FILL
+FIN
+FIND
+FINISH
+FIX
+FLAG
+FLG
+FLGS
+FLoads:
+FNONE
+FNSPC⎵
+FOR
+FORⓉⓄⓅ
+FOR⧰
+FP
+FP?
+FPART
+FPART␣
+FPER.
+FPGRP③
+FRACT
+FRCSRN
+FRCYC
+FS?
+FS?C
+FS?F
+FS?S
+FSEⓐⓛⓛ
+FSPC␣
+FTICKʼ
+FUNDR_
+FV
+FV ₀
+FV ₁
+FWCOM ➈
+FWDOT ⋅
+FWPER ➉
+FWSPC⎵⎵
+FWTICK '
+FⅫⅡ(p)
+F⊖
+F⊗
+F⒫(x)
+F◭(x)
+F◮(x)
+G
+GCD
+GETM
+GEV:
+GEVⅫⅡ
+GEV⒫
+GEV◭
+GEV◮
+GM⊕
+GOTO
+GRAD
+GRFNT#
+GRFNT②⓪
+GRMOD#
+GRMOD⓪
+GROW
+GTO
+GaussF
+Geom:
+GeomⅫⅡ
+Geom⒫
+Geom◭
+Geom◮
+Graphs
+G₀
+Gⓒ
+H
+H.MS→ℸ
+HEX
+HIDE#
+HIDE⓪
+HIST
+HISTOX
+HISTOY
+HMS →
+HNORM
+HOME
+HOME.R
+HOMEb
+HOME⧱
+HOUR
+HP12C
+HP35
+HPLOT
+HR ←
+HXGRP②
+HypF
+Hyper:
+HyperⅫⅡ
+Hyper⒫
+Hyper◭
+Hyper◮
+H→ℸ
+H⒩
+H⒩ⓟ
+I
+I%/a
+I+
+I+  ₀
+I-
+I-  ₀
+I/O
+I/a ₀
+I/a ₆
+I=V÷Z
+ICOM,
+IDENT
+IDIV
+IDIVR
+IDOT·
+IF
+IGN1ER
+IMPLT
+IMPORTr
+INCR
+INDEX
+INDIA
+INFO
+INONE
+INPUT
+INSC
+INSPC⎵
+INSR
+INT?
+INTING⓪
+INTS
+IP
+IPART
+IPART␣
+IPER.
+IPGRP1x⓪
+IPGRP1⓪
+IPGRP③
+IRFRAC
+IRFR⓪
+ISE
+ISG
+ISM#
+ISM②
+ISPC␣
+ISZ
+ITICKʼ
+IUNDR_
+IWCOM ➈
+IWDOT ⋅
+IWPER ➉
+IWSPC⎵⎵
+IWTICK '
+Im
+Im=0?
+Im≠0?
+IΓ⒫
+IΓ⒬
+I→EFF/a
+I⒳⒴⒵
+J
+J ←
+J+
+J+  ₀
+J-
+J-  ₀
+J/G
+J/G#
+JAPAN
+JG.1582
+JG.1752
+JG.1873
+JG.1949
+JM
+J→ⅅℸ
+J⒴(x)
+K
+K ←
+K(m)
+KEY.LP
+KEY?
+KEYG
+KEYMAP
+KEYS
+KEYS.R
+KEYSETS
+KEYX
+KEYⓐ₋ⓕ
+KTYP
+K₀
+Kⓙ
+L
+L.INTS
+L.R.
+LAP→R⓪
+LAP→Σ⓪
+LASTT#
+LASTx
+LB
+LBL
+LBL?
+LCM
+LEAD.0
+LEAP?
+LINE
+LINPOL
+LINT
+LINT?
+LISTXY
+LJ
+LN
+LN(1+x)
+LNΓ
+LNβ
+LOAD
+LOADP
+LOADR
+LOADSS
+LOADST
+LOADV
+LOADΣ
+LOG
+LOG⒳y
+LOOP
+LOWBAT⓪
+LP%#
+LP%①⓪⓪
+LR:a0
+LR:a1
+LR:a2
+LSTERR#
+Length:
+LgNrmⅫⅡ
+LgNrm⒫
+LgNrm◭
+LgNrm◮
+LinF
+LocR
+LocR#
+LogF
+Logis:
+LogisⅫⅡ
+Logis⒫
+Logis◭
+Logis◮
+Lѐ
+L⒨
+M
+M.1234
+M.124
+M.14
+M.ALL
+M.C47
+M.C47+
+M.CMAX
+M.CMIN
+M.CNCTB
+M.CNCTR
+M.COL+1
+M.CPX
+M.C⇄C
+M.DELC
+M.DELR
+M.DIM
+M.DIMN#
+M.DIMgr
+M.EDIT
+M.EDITN
+M.ENG
+M.FACT
+M.FIN
+M.FIN+
+M.FIND
+M.GETM
+M.GOTO
+M.GROW
+M.IDENT
+M.INSC
+M.INSR
+M.LU
+M.NEW
+M.OLD
+M.PUTM
+M.QR
+M.R47
+M.R47+
+M.ROW+1
+M.R⇄R
+M.SAV
+M.SAV+
+M.SQR?
+M.SQRT
+M.WRAP
+MAN
+MANT
+MASKL
+MASKR
+MATR?
+MATRS
+MATX
+MAX
+MDY
+MDY⓪
+MEM#
+MENU
+MENU#
+MENUS
+MIN
+MINUTE
+MIRROR
+MLoads:
+MNUp1
+MOD
+MODE
+MODEL
+MONIT
+MONTH
+MPa ←
+MSG
+MSQRT
+MULTSTK
+MULT·
+MULT×
+MULπ
+MVAR
+M_EDIT
+M_SIMQ
+Martel
+Mass:
+Mat A
+Mat B
+Mat X
+MatPrp:
+Mat_A
+Mat_B
+Mat_X
+Misc:
+MyM.R
+MyMb
+MyMenu
+MyM⧱
+Myα
+Myα.R
+M→zyx
+M⊕
+M⊚
+Mⓜ⒪⒪⒩
+N
+N ←
+N.VECT
+N/m ←
+NAND
+NBinⅫⅡ
+NBin⒫
+NBin◭
+NBin◮
+NDEC#
+NDEC③
+NDROP
+NDUP
+NEIGHB
+NEW
+NEXT
+NEXTP
+NIM
+NIMDRG
+NNZ
+NO
+NONE
+NOP
+NOR
+NORM
+NOT
+NPPER
+NSPC⎵
+NSWAP
+NUM
+NUM.IN
+NUMBR?
+NUMBRS
+NXTFIT
+NXTPER
+NaN
+NaN?
+Norml:
+NormlⅫⅡ
+Norml⒫
+Norml◭
+Norml◮
+NumTh
+N·m ←
+N·m →
+N→U
+Nⓐ
+O
+OCT
+ODD?
+OFF
+OLD
+OPENM
+OR
+ORTHOG
+OVERFL
+OrthoF
+Orthog
+P
+P.FN
+P.FN1
+P.FN2
+P.FN3
+P1 ₁
+P2 ₁₂
+PAUSE
+PER.
+PERM
+PFN.R
+PFX
+PFX.All
+PGMDRV
+PGMINT
+PGMPLT
+PGMSLV
+PIXEL
+PL2lin
+PLAY
+PLFUNC
+PLOT
+PLSTAT
+PLTFCNS
+PLTRST
+PLT f
+PLUS
+PLbox
+PLcros
+PLcurve
+PLcxp
+PLdiff
+PLimp
+PLintg
+PLline
+PLnvec
+PLoads:
+PLplus
+PLrms
+PLshad
+PLvec
+PLx.ax
+PLxy:1
+PLy.ax
+PMT
+PMT ₀
+PMT₋₆₀₀
+POINT
+POLAR
+POLY
+PPER/a
+PREF
+PRIME?
+PRINT
+PRNTR
+PROB
+PROG
+PROGS
+PROMPT
+PROPFR
+PUTK
+PUTM
+PV
+PV ₀
+PV₁₀₀₀₀₀
+Pa ←
+ParabF
+Pareto:
+PmtBeg
+Poiss:
+PoissⅫⅡ
+Poiss⒫
+Poiss◭
+Poiss◮
+Poly4
+PopLR
+Power:
+PowerF
+Prefix
+Prto2ⅫⅡ
+Prto2⒫
+Prto2◭
+Prto2◮
+PrtoⅫⅡ
+Prto⒫
+Prto◭
+Prto◮
+P⒩
+P⒴⒳
+Q
+QUIET
+R
+R-CLR
+R-COPY
+R-SORT
+R-SWAP
+R/S
+RAD
+RADIX
+RADIX,
+RADIX.
+RAN#
+RANI#
+RCL
+RCL+
+RCL-
+RCL.SKP
+RCLCFG
+RCLEL
+RCLIJ
+RCLS
+RCLSEQ
+RCLVEL
+RCLVEL₁
+RCLVEL₂
+RCLVEL₃
+RCL×
+RCL÷
+RCL↑
+RCL↓
+RCL⧖
+RCOM,
+RDOT·
+RDP
+READP
+REAL
+REALS
+RECT
+REG
+REGR
+REGS
+REM
+REPEAT
+RESET
+RESETS
+RIBBONS
+RJ
+RL
+RLC
+RLCn
+RLn
+RM#
+RMD
+RMODE
+RMODES
+RMS
+RM ½ⓔ
+RM⓪
+RNG#
+RNG⑥①④⑤
+RNORM
+ROUND
+ROUNDI
+ROW+1
+RPER.
+RPM →
+RPⓗⓟ
+RR
+RRC
+RRCn
+RRn
+RSD
+RSTTVM
+RSUM
+RTN
+RTN.SKP
+RTNⓢⓣⓟ
+RUNTIM⓪
+RWCOM ➈
+RWDOT ⋅
+RWPER ➉
+Re
+Re=0?
+ResetF
+Re⇄Im
+Re≠0?
+RootF
+R₟
+R↑
+R↓
+R⇄R
+R⊕
+R⊚
+R⒩⒩→V
+Rⓚ
+Rⓜ⒪⒪⒩
+Rⓧ⒩⒩→V
+S
+S.CHN
+S.DFLT
+S.EUR
+S.IND
+S.INTS
+S.JPN
+S.UK
+S.USA
+SAVE
+SAVEAUT
+SAVEST
+SB
+SBadm
+SBang
+SBbatV
+SBcpx
+SBcr
+SBdate
+SBfrac
+SBint
+SBmx
+SBoc
+SBprn
+SBser
+SBshfR
+SBss
+SBstw
+SBtime
+SBtvm
+SBwoy
+SCATR
+SCI
+SCIOVR
+SDIGS#
+SDIGS③④
+SDL
+SDR
+SECOND
+SEED
+SETDAT
+SETTIM
+SF
+SH.4s
+SHOW
+SIG
+SIGNMT
+SIM EQ
+SIM_EQ
+SIN
+SINT
+SINT?
+SKIP
+SL
+SLOW
+SLVC
+SLVP
+SLVQ
+SLn
+SNAP
+SOLVE
+SOLVING⓪
+SPCRES
+SPC␣
+SPEC?
+SR
+SRESET
+SRn
+SSIZE#
+SSIZE4
+SSIZE8
+SST
+STAT
+STATE#
+STATUS
+STK
+STO
+STO+
+STO-
+STOCFG
+STOEL
+STOIJ
+STOP
+STOPW
+STOS
+STOSEQ
+STOVEL
+STOVEL₁
+STOVEL₂
+STOVEL₃
+STO×
+STO÷
+STO↑
+STO↓
+STOⓜ N
+STOⓜ a
+STOⓜ d₁
+STOⓜ x₀
+STOⓜ μ
+STOⓜ ν
+STOⓝ b
+STOⓝ d₂
+STOⓝ n
+STOⓟ p
+STOⓠ K
+STOⓠ k
+STOⓠ α
+STOⓠ ξ
+STOⓡ λ
+STOⓢ s
+STOⓢ γ
+STOⓢ λ
+STOⓢ σ
+STRACE
+STRI?
+STRINGS
+STRUCT
+SYMtoA
+SYS.FL
+Sa⊕
+Sb⊕
+Se'Ⅲ
+SecPrp:
+SeⅢ
+SfⅫⅡ
+Speed:
+Stack
+Struct:
+T
+TAN
+TDISP⓪
+TDM24
+TEST
+TICKS#
+TICKʼ
+TIMES
+TIM→R⓪
+TIM→Σ⓪
+TONE
+TOP?
+TRACE
+TRG
+TRG_R47
+TRG…
+TRIG
+TRL0
+TVM
+TYPE
+Tbsp␮ ←
+Temp:
+Time→ℸ
+ToolS
+Tool∫
+T₀
+T⒩
+Tⓟ
+U
+UK
+ULP
+UMENU
+UMENUS
+UNDO
+UNDR_
+UNITV
+UNSIGN
+UNTIL
+UNZIP
+USA
+USB⓪
+USER
+UTEST
+UnfmⅫⅡ
+Unfm⒫
+Unfm◭
+Unfm◮
+Uniform:
+U→N
+U⒩
+V
+V →
+V=I×Z
+VALID
+VAR
+VARMNU
+VARS
+VECT
+VECT2D?
+VECT3D?
+VECTOR
+VERS
+VIEW
+VMDISP⓪
+VOL
+VOL#
+VOL↑
+VOL↓
+VarMNU
+Volume:
+V→EQ
+V→R⒩⒩
+V→Σ=0
+V⒨
+W
+W ←
+W →
+W.SWP
+WCOM ➈
+WDAY
+WDOT ⋅
+WHILE
+WHO
+WOY
+WOY#
+WOYⓘⓢⓞ
+WOYⓜⓔ
+WOYⓤⓢ
+WPER ➉
+WRAP
+WRITEP
+WRPEDG⓪
+WRPEND⓪
+WRXPall
+WSIZE#
+WSIZE⑥④
+WSPC⎵⎵
+WTICK '
+WWWWWW
+Weibl:
+WeiblⅫⅡ
+Weibl⒫
+Weibl◭
+Weibl◮
+Wh ←
+Wh →
+WⅫⅡ
+W⒨
+W⒫
+X
+X.AXIS
+X.EDIT
+X.FN
+X.SWAP
+X.d
+X1/X
+X10^X
+X:Y=1
+XABS
+XACOS
+XADD
+XASIN
+XATAN
+XATAN2
+XCHS
+XCOS
+XDIV
+XDRG
+XEQ
+XEQ.SKP
+XFCNS
+XFNKEYS
+XLN
+XLOG
+XMOD
+XMOD∡
+XMULT
+XNOR
+XOR
+XPORTP
+XPOWER
+XRDP
+XRSD
+XSD#
+XSD①⓪③④
+XSHOW
+XSIN
+XSQR
+XSQRT
+XSUB
+XTAN
+XXRTY
+Xπ
+X → BAL
+Xⅇ^X
+X→XFN
+X⇒DEG
+X⇒RAD
+Y
+Y.AXIS
+YEAR
+YES
+YMD
+YMD①
+YYoff
+YYtrack
+YY⓪
+Ymmv:
+Y → Δ
+Y⒴(x)
+Z
+Z=V÷I
+ZIP
+ZOOM
+Z₀
+[
+[+]
+[.]
+[A]
+[AⅫⅡ]
+[ENTER]
+[M]ⅫⅡ
+[M]⊤
+[R/S]
+[Σ+]
+[←]
+\
+]
+^
+^MOD
+a
+a b/c
+a,b→m
+abc→012
+acre →
+acre␮ →
+am(u,m)
+arcosh
+arcsec ←
+arsinh
+artanh
+atm →
+au →
+aⅢ
+a⊕
+a⒢
+aⓜ⒪⒪⒩
+b
+bar →
+barrel →
+blob →
+blob/inⅣ ←
+brds →
+c
+cal →
+carat →
+ceil
+chĭ →
+cm ←
+cn(u,m)
+conj
+cosh
+cov
+cp/a ₁₂
+cpxSlv
+cpxSlv⧰
+cross
+cup␭ ←
+cup␮ ←
+cwt →
+cùn →
+c₁
+c₂
+d
+dB ←
+dBASE⓪
+dBV ←
+dBW ←
+dBm ←
+dLrgLI
+dSI②
+dSTACK④
+deg →
+deg/s ←
+deg/s →
+dn(u,m)
+dot
+dℤ,0
+dℤ.0
+e
+eRPN
+eV →
+eV/kⓑ →
+erf
+erfc
+erg →
+f
+f Graph
+f Solve
+f g
+f"
+f'
+f/g
+fathom →
+fg.FUL
+fg.GR
+fg.LIM
+fir →
+fld →
+floor
+floz␭ →
+floz␮ →
+foe →
+ft →
+ft/s →
+ft/sⅢ ←
+ftn →
+ft·lbf ←
+ft·lbf →
+ftⅢ →
+ftⅣ ←
+ftⅣ →
+fur →
+fur/ftn →
+fēn →
+g
+g ←
+g.2Tp
+gal␭ ←
+gal␭ →
+gal␮ ←
+gal␮ →
+grad ←
+grad →
+gђ
+g⊕
+g⒟
+g⒠
+h
+ha ←
+ha →
+hp␭ →
+hpⓔ →
+hpⓜ →
+i
+i%
+i% ₀
+in ←
+in →
+in/sⅢ ←
+inHg →
+in·lbf →
+inⅢ →
+inⅣ ←
+inⅣ →
+inⅤ →
+inⅦ →
+i LI
+i LI/ℝ
+i ℂ
+i ℝ
+i∏⒩
+i∑⒩
+j
+jīn →
+k
+kg ←
+kg/m ←
+kg/mⅣ ←
+kg/mⅣ →
+kgf ←
+kgf →
+kgf/m →
+km ←
+km/E →
+km/h ←
+km/h →
+km/ℓ ←
+km/ℓ⒠ →
+kmⅢ ←
+knot →
+ksi →
+k→m
+kⓑ
+l
+lbf →
+lbf/ft →
+lbf/ftⅢ →
+lbf·sⅢ/ft →
+lbf·sⅢ/in →
+lbs ←
+lbs →
+lbs/ft →
+lbs/inⅣ →
+liăng →
+long ton →
+ly →
+lĭ →
+lⓟⓛ
+m ←
+m/s ←
+m/s →
+m/sⅢ →
+mW →
+mge␭ →
+mge␮ →
+mi ←
+mi →
+mi/E →
+mil∡ ←
+miⅢ →
+mm ←
+mmHg →
+mmⅢ ←
+mmⅣ ←
+mmⅤ ←
+mmⅦ ←
+mpg␭ ←
+mpg␮ ←
+mph ←
+mph →
+mrad ←
+mŭ →
+mℓ ←
+mℓ →
+mⅢ ←
+mⅣ ←
+m→k
+m→θ
+m⊘
+m⒠
+m⒩
+m⒩/m⒫
+m⒫
+m⒫/m⒠
+m⒰
+m⒰cⅢ
+mⓟⓛ
+n
+nBINS
+nDROP
+nDUP
+nSWAP
+nmi →
+nmiⅢ →
+nΣ
+n ₀
+n ₃₆₀
+op_A
+op_AⅫⅡ
+op_a
+op_aⅢ
+op_ⅈ
+op_ⅈ⊚
+oz →
+pc →
+pint␭ →
+pint␮ →
+point →
+pp/a ₁₂
+psi →
+pwr →
+p₀
+qt␭ →
+qt␮ →
+r
+rad ←
+rad/s ←
+realSlv
+realSlv⧰
+r⒠
+rⓑ⒪⒣⒭
+s
+s ←
+s(a)
+short cwt →
+short ton →
+sign
+sinc
+sincπ
+sinh
+slinch →
+slug →
+sn(u,m)
+stone →
+survey ft␮ →
+s⒨
+s⒨⒤
+s⒨⒲
+s⒲
+s⒳⒴
+t/mmⅣ ←
+t:
+tanh
+tbsp␭ ←
+tonne →
+torr →
+tr oz →
+tsp␭ ←
+tsp␮ ←
+tzyx → ΁₄
+tzyx↔ ΁₄
+tⅫⅡ(p)
+t⇄
+t⒫(x)
+tⓟⓛ
+t◭(x)
+t◮(x)
+x
+x!
+x%ⓘⓛⓔ
+x1
+x< ?
+x= ?
+x=+0?
+x=-0?
+x> ?
+xⅢ
+xⅣ
+x→POLY
+x→α
+x→ⅅ
+x⇄
+x⇄y
+x≈ ?
+x≠ ?
+x≤ ?
+x≤-0?
+x≥ ?
+x≥+0?
+xⓘⓠⓡ
+xⓜⓐⓓ
+xⓜⓐⓧ
+xⓜⓔⓓⓝ
+xⓜⓘⓝ
+xⓠ₁
+xⓠ₃
+xⓡⓐⓝⓖⓔ
+xⓢⓤⓜ
+yd →
+year →
+yx → ΁₂
+yx↔ ΁₂
+yĭn →
+yˣ
+y⇄
+zhàng →
+zyx → ΁₃
+zyx → ΁₃ⓜ
+zyx → ΁₃ⓟ
+zyx→M
+zyx→ℸ
+zyx→ⅅ
+zyx↔ ΁₃
+z⇄
+{
+|
+|M|
+|x|
+|| x ||⒫
+|| ͸-ȳ ||₂
+}
+~
+¡
+¢
+£
+¥
+§
+«
+¬
+°
+°C →
+°F ←
+°F →
+°R →
+±
+±∞?
+µ
+·G
+·Gi
+·Ki
+·M
+·Mi
+·P
+·Pi
+·T
+·Ti
+·c
+·d
+·da
+·h
+·k
+·m
+·n
+·p
+·μ
+»
+¼
+½
+½E
+½↑
+½↓
+¿
+À
+Á
+Â
+Ã
+Ä
+Å
+Æ
+Ç
+È
+É
+Ê
+Ë
+Ì
+Í
+Î
+Ï
+Ñ
+Ò
+Ó
+Ô
+Õ
+Ö
+×
+×MOD
+Ø
+Ù
+Ú
+Û
+Ü
+Ý
+ß
+à
+á
+â
+ã
+ä
+å
+æ
+ç
+è
+é
+ê
+ë
+ì
+í
+î
+ï
+ñ
+ò
+ó
+ô
+õ
+ö
+÷
+ø
+ù
+ú
+û
+ü
+ý
+ÿ
+ā
+Ă
+ă
+Ą
+ą
+Ć
+ć
+Č
+č
+Ď
+ď
+Đ
+đ
+Ē
+ē
+Ĕ
+ĕ
+Ė
+ė
+Ę
+ę
+Ě
+ě
+Ğ
+ğ
+Ī
+ī
+Ĭ
+ĭ
+Į
+į
+İ
+ı
+ĵ
+ķ
+Ĺ
+ĺ
+Ľ
+ľ
+Ł
+ł
+Ń
+ń
+Ň
+ň
+Ō
+ō
+Ŏ
+ŏ
+Œ
+œ
+Ŕ
+ŕ
+Ř
+ř
+Ś
+ś
+Ş
+ş
+Š
+š
+Ţ
+ţ
+Ť
+ť
+Ũ
+ũ
+Ū
+ū
+Ŭ
+ŭ
+Ů
+ů
+Ų
+ų
+Ŵ
+ŵ
+Ŷ
+ŷ
+Ÿ
+Ź
+ź
+Ż
+ż
+Ž
+ž
+ſ
+Ȳ
+ȳ
+͸
+͸₁
+͸⒲
+͸ⓖ
+͸ⓗ
+͸ⓡⓜⓢ
+͹
+Ϳ
+΀
+΁
+΁₂[01]
+΁₂[10]
+΁₂ → yx
+΁₂→ℂ
+΁₃[001]
+΁₃[010]
+΁₃[100]
+΁₃ → zyx
+΁₃ → zyxⓜ
+΁₃ → zyxⓟ
+΁₄ → tzyx
+΁←→ ΁
+΂
+΃
+΋
+΍
+ΐ
+Α
+Α…Ω
+Β
+Γ
+Γ(x)
+Γ⒳⒴
+Δ
+Δ%
+Δ%͸₁
+Δy/Δx
+Δνⓒ⒮
+Δ → Y
+Ε
+Ζ
+Ζ(ϕ,m)
+Η
+Θ
+Ι
+Κ
+Λ
+Μ
+Ν
+Ξ
+Ο
+Π
+Π(n,m)
+Ρ
+΢
+Σ
+Σ+
+Σ-
+ΣINT
+ΣPRN
+Σlnx
+Σlnx· lny
+Σlny
+ΣlnⅢx
+ΣlnⅢy
+Σx
+Σxy
+ΣxyⅫⅡ
+Σx· lny
+ΣxⅢ
+ΣxⅢy
+ΣxⅢyⅫⅡ
+ΣxⅢ· lny
+ΣxⅣ
+ΣxⅤ
+ΣxⅫⅡ
+ΣxⅫⅡ· lny
+ΣxⅫⅢ
+Σy
+Σy· lnx
+ΣyⅢ
+ΣyⅫⅡ
+ΣyⅫⅢ
+ΣȳΔx
+Τ
+Υ
+Φ
+Φ:
+Φ₀
+ΦⅫⅡ
+Φ◭
+Φ◮
+Χ
+Ψ
+Ω
+Ϊ
+Ϋ
+ά
+έ
+ή
+ί
+ΰ
+α
+α.FN
+αCAP①
+αCAP⓪
+αINTL
+αIP
+αLEFT
+αLENG
+αLOWER
+αMID
+αMath
+αMisc
+αPARSE
+αPOS
+αREG#
+αREGXⓚ
+αREGⓚ
+αREV
+αRIGHT
+αRL
+αRR
+αSL
+αSR
+αTRIM
+αUPPER
+αintl
+α…ω
+α→x
+αⓕ
+β
+β(x,y)
+γ
+γ⒫
+γ⒳⒴
+γⓔⓜ
+δ
+δⓢ
+ε
+ε₀
+ε⒨
+ε⒫
+ζ
+ζ(x)
+η
+θ
+θ→m
+ι
+κ
+λ
+λⓒ
+λⓒ⒩
+λⓒ⒫
+μ
+μ₀
+μ⊘
+μ⒠
+μ⒠/μⓑ
+μ⒩
+μ⒫
+μ⒰
+μⓑ
+μⓖ
+ν
+ξ
+ξⓑ
+ο
+π
+ρ
+ς
+σ
+σѓ
+σє
+σ₀
+σ₁
+σ⒦
+σ⒲
+σⓑ
+τ
+υ
+φ
+χ
+χі(x)
+χї(x)
+χј(x)
+χⅢ:
+ψ
+ω
+ω⊕
+ϊ
+ϋ
+ό
+ύ
+ώ
+ϑ
+ϕ
+ϕ⒫
+ϕⓔ
+Ϙ
+ϙ
+Ϝ
+ϝ
+Ϡ
+ϡ
+ᵀ
+’
+“
+”
+…VEL₁
+…VEL₂
+…VEL₃
+…VEL⒩⒩
+… EL
+… IJ
+… Max
+… Min
+⁳
+₊
+₋
+₏
+₞
+₟
+€
+ℂ
+ℂ?
+ℂmatx?
+ℂ→ ΁₂
+ℂ→ℝ
+ℂ↔ ΁₂
+ℎ
+ℏ
+ℐ
+ℓ
+ℓ ←
+ℓ/‧∎∎km →
+ℕ
+ℚ
+ℝ
+ℝ?
+ℝmatx?
+ℝ→ℂ
+ℤ
+ℸ
+ℸ?
+ℸ→zyx
+ⅅ
+ⅅ?
+ⅅℸSET
+ⅅℸ→J
+ⅅ→J
+ⅅ→x
+ⅅ→zyx
+ⅇ
+ⅇˣ
+ⅇˣ-1
+ⅇ⒊ˣ
+ⅇ⒋ˣ
+ⅈ
+ⅈ⊚
+ⅉ
+ⅉ⊚
+Ⅺ
+Ⅻ
+←
+← E/‧∎∎km
+← E/‧∎∎mi
+← HR
+← J
+← K
+← MPa
+← N
+← N/m
+← N·m
+← Pa
+← Tbsp␮
+← W
+← arcsec
+← blob/inⅣ
+← cm
+← cup␭
+← cup␮
+← dB
+← dBV
+← dBW
+← dBm
+← deg/s
+← ft/sⅢ
+← ft·lbf
+← ftⅣ
+← g
+← gal␭
+← gal␮
+← grad
+← ha
+← in
+← in/sⅢ
+← inⅣ
+← kg
+← kg/m
+← kg/mⅣ
+← kgf
+← km
+← km/h
+← km/ℓ
+← kmⅢ
+← lbs
+← m
+← m/s
+← mi
+← mil∡
+← mm
+← mmⅢ
+← mmⅣ
+← mmⅤ
+← mmⅦ
+← mpg␭
+← mpg␮
+← mph
+← mrad
+← mℓ
+← mⅢ
+← mⅣ
+← rad
+← rad/s
+← s
+← t/mmⅣ
+← tbsp␭
+← tsp␭
+← tsp␮
+← °F
+← ℓ
+←0→
+←DROP
+←ENG
+↑
+↑BIN
+↑EST
+↑Lim
+↑Lim ₀
+↑X
+↑X ₁₀
+↑Y
+↑Y ₀
+→
+→ Banana
+→ Btu
+→ E/‧∎∎mi
+→ HMS
+→ J
+→ N·m
+→ RPM
+→ V
+→ W
+→ Wh
+→ acre
+→ acre␮
+→ atm
+→ au
+→ bar
+→ barrel
+→ blob
+→ brds
+→ cal
+→ carat
+→ chĭ
+→ cwt
+→ cùn
+→ deg
+→ deg/s
+→ eV
+→ eV/kⓑ
+→ erg
+→ fathom
+→ fir
+→ fld
+→ floz␭
+→ floz␮
+→ foe
+→ ft
+→ ft/s
+→ ftn
+→ ft·lbf
+→ ftⅢ
+→ ftⅣ
+→ fur
+→ fur/ftn
+→ fēn
+→ gal␭
+→ gal␮
+→ grad
+→ ha
+→ hp␭
+→ hpⓔ
+→ hpⓜ
+→ in
+→ inHg
+→ in·lbf
+→ inⅢ
+→ inⅣ
+→ inⅤ
+→ inⅦ
+→ jīn
+→ kg/mⅣ
+→ kgf
+→ kgf/m
+→ km/E
+→ km/h
+→ km/ℓ⒠
+→ knot
+→ ksi
+→ lbf
+→ lbf/ft
+→ lbf/ftⅢ
+→ lbf·sⅢ/ft
+→ lbf·sⅢ/in
+→ lbs
+→ lbs/ft
+→ lbs/inⅣ
+→ liăng
+→ long ton
+→ ly
+→ lĭ
+→ m/s
+→ m/sⅢ
+→ mW
+→ mge␭
+→ mge␮
+→ mi
+→ mi/E
+→ miⅢ
+→ mmHg
+→ mph
+→ mŭ
+→ mℓ
+→ nmi
+→ nmiⅢ
+→ oz
+→ pc
+→ pint␭
+→ pint␮
+→ point
+→ psi
+→ pwr
+→ qt␭
+→ qt␮
+→ short cwt
+→ short ton
+→ slinch
+→ slug
+→ stone
+→ survey ft␮
+→ tonne
+→ torr
+→ tr oz
+→ yd
+→ year
+→ yĭn
+→ zhàng
+→ °C
+→ °F
+→ °R
+→ ℓ/‧∎∎km
+→0←
+→CYL
+→I
+→INT
+→P
+→PFX
+→POLAR
+→POL⒞⒳
+→POL⒣⒫
+→R
+→REAL
+→RECT
+→RECT⒞⒳
+→RECT⒣⒫
+→SPH
+→T
+→X
+→Y
+→Z
+↓
+↓BIN
+↓EST
+↓Lim
+↓Lim ₀
+↓X
+↓X ₋₁₀
+↓Y
+↓Y ₀
+↔
+↕
+↵
+⇀
+⇄
+⇉
+⇋
+⇌
+⇒
+⇒D.MS
+⇒DEG
+⇒GRAD
+⇒MULπ
+⇒RAD
+⇔
+⇠
+⇡
+⇢
+⇢ SNAP
+⇢ STPW
+⇢ USER
+⇢ nil
+⇢ Σ+
+⇢ α
+⇣
+⇧
+⇩
+∁
+∂
+∃
+∄
+∅
+∆
+∇
+∈
+∉
+∋
+∌
+∏
+∏⒩
+∑
+∑⒩
+∘
+∙
+√
+√(1+xⅢ)
+√Ϳ
+∛
+∛Ϳ
+∜
+∜Ȳ
+∝
+∞
+∞∑⒩
+∟
+∠
+∡
+∡ ͸, ȳ
+∢
+∥
+∧
+∨
+∩
+∪
+∫
+∫AREA
+∫f
+∫f d
+∫⧰
+∬
+∭
+∮
+∯
+∰
+≃
+≈
+≔
+≠
+≡
+≤
+≥
+⊂
+⊄
+⊕
+⊙
+⊚
+⊢
+⊥
+⊻
+⊼
+⊽
+⌚
+⌛
+⎌
+⎓
+⎙
+⎙#
+⎙ACT⓪
+⎙ADV
+⎙ALLr
+⎙CHAR
+⎙DLAY#
+⎙DLAY⓪
+⎙EN
+⎙ITEMS
+⎙LCD
+⎙LIST
+⎙MODE
+⎙NORM
+⎙OFF
+⎙ON
+⎙PROG
+⎙REGS
+⎙STK
+⎙TAB
+⎙TRACE
+⎙USER
+⎙WIDTH
+⎙XFN
+⎙r
+⎙x
+⎙xy
+⎙Σ
+⎙α
+⎙ ₈₂₂₄₀
+⎡
+⎡x⎤
+⎢
+⎣
+⎣x⎦
+⎤
+⎥
+⎦
+⏦
+⏱
+⏻
+␊
+␪
+␬
+␭
+␮
+␯
+␴
+ⓈⓊⓅⓢⓤⓑ
+▢ KEY
+▢ ⧱
+▢Σ+KEY
+▪
+◇
+◈
+◯
+☐
+☒
+♺
+✓
+⦿
+⧱ g
+⧱ ▢
+⭠
+⭡
+⭢
+⭣
+Ɐ

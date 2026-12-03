@@ -566,23 +566,33 @@ key's marks whatever its text, and the painter keeps such a slot's empty fill
 under them.
 
 `SoftkeyMarks.kt` builds the strikes, at the keypad's own insets, and places
-the tick, hatch, rivets, and divider where
-`showSoftmenuCurrentPart` places them on the LCD, sized in em of the softkey
-label: upstream's standard font is a 20-pixel line, so p LCD pixels are p / 20
-em, and each mark keeps its size against the text on every screen. The rivets
-are circles. A pair's single divider is the gap between its two keys; a double
-divider is a line on each key at the edge the two share. Each half's text sits
-against that edge too, the left key's right-aligned and the right key's
-left-aligned, so the two read as one pair as upstream draws them. The keypad's colors
-are not the LCD's, so the painter maps ink, not color: the LCD ink of a key's
-text draws in the key's text color, the other ink in its fill, so a mark in
-the background's ink shows only where it crosses the text, on the keypad as on
-the LCD. The tick is always dark ink, a strike dark or light as
-`SCENE_FLAG_STRIKE_LIGHT_INK` says, and the hatch, rivets, and divider take the
-key's video. The `OFF` softkey mode drops every one of these flags; `graphic`
-keeps them. The painter keeps a value field and an auxiliary label
+the tick, hatch, rivets, and divider where `showSoftmenuCurrentPart` places
+them on the LCD, sized in em of the softkey label: upstream's standard font is
+a 20-pixel line, so p LCD pixels are p / 20 em, and each mark keeps its size
+against the text on every screen. The rivets are circles. A pair's single
+divider is the gap between its two keys; a double divider is a line on each key
+at the edge the two share. Each half's text sits against that edge too, the
+left key's right-aligned and the right key's left-aligned, so the two read as
+one pair as upstream draws them.
+
+The keypad's colors are not the LCD's, so the painter maps ink, not color: the
+LCD ink of a key's text draws in the key's text color, the other ink in its
+fill, so a mark in the background's ink shows only where it crosses the text,
+on the keypad as on the LCD. The tick is always dark ink, a strike dark or
+light as `SCENE_FLAG_STRIKE_LIGHT_INK` says, and the hatch, rivets, and divider
+take the key's video. The `OFF` softkey mode drops every one of these flags;
+`graphic` keeps them. The painter keeps a value field and an auxiliary label
 (`SCENE_FLAG_SHOW_VALUE`, `SCENE_FLAG_SHOW_TEXT`) that the scene no longer sets
 on a softkey.
+
+A label shrinks to fit its key down to `FITTED_TEXT_MIN_SCALE`, as every keypad
+label does. On the LCD upstream sets a wide label's glyphs a pixel closer
+together (`compressString` in `softmenus.c`) and trims one that does not fit
+even so, and the capture holds that trimmed text. The keypad's key is
+proportioned otherwise, so some labels, a long conversion unit such as
+`survey ft`, are still too wide at that scale: the painter then condenses the
+label horizontally at that size until it fits, rather than let it run over the
+key's edge.
 
 The native snapshot also preserves top-line, bottom-line, menu, and dotted-row
 flags. The current `CalculatorKeyView` softkey renderer does not draw those

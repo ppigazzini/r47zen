@@ -266,26 +266,45 @@ internal class CalculatorSoftkeyPainter(
                 keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT) -> Paint.Align.LEFT
                 else -> Paint.Align.CENTER
             }
-            C47TextRenderer.buildFittedLabelSpec(
+            val primaryMaxWidth = softkeyBounds.width - reservedRight - KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+            val primaryX = when (primaryAlign) {
+                Paint.Align.RIGHT -> softkeyBounds.right - reservedRight
+                Paint.Align.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+                else -> softkeyBounds.centerX
+            }
+            val primaryTypeface = C47TypefacePolicy.standardFirst(text = keyState.primaryLabel, fontSet = fontSet)
+            fun primarySpec(size: Float, minScale: Float, textScaleX: Float) = C47TextRenderer.buildFittedLabelSpec(
                 id = SoftkeyLabelSlot.PRIMARY.id,
                 text = keyState.primaryLabel,
                 paint = softkeyTextPaint,
-                typeface = C47TypefacePolicy.standardFirst(
-                    text = keyState.primaryLabel,
-                    fontSet = fontSet,
-                ),
-                baseSize = R47LabelLayoutPolicy.DEFAULT_PRIMARY_LEGEND_TEXT_SIZE * softkeySurfaceScale,
-                maxWidth = softkeyBounds.width - reservedRight - KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET,
-                x = when (primaryAlign) {
-                    Paint.Align.RIGHT -> softkeyBounds.right - reservedRight
-                    Paint.Align.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
-                    else -> softkeyBounds.centerX
-                },
+                typeface = primaryTypeface,
+                baseSize = size,
+                maxWidth = primaryMaxWidth,
+                x = primaryX,
                 anchorY = primaryCenterY,
                 color = primaryTextColor,
-                minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
+                minScale = minScale,
                 align = primaryAlign,
-            )?.let(labels::add)
+                textScaleX = textScaleX,
+            )
+            // On the LCD upstream sets a wide label's glyphs a pixel closer together
+            // (softmenus.c, compressString) and trims one that does not fit even so; the
+            // text here is what it drew. This key is proportioned otherwise, so a label
+            // still wider than it at the size the fit chose condenses horizontally at
+            // that size, rather than run over the key's edge.
+            var primary = primarySpec(
+                size = R47LabelLayoutPolicy.DEFAULT_PRIMARY_LEGEND_TEXT_SIZE * softkeySurfaceScale,
+                minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
+                textScaleX = 1f,
+            )
+            repeat(CONDENSE_PASSES) {
+                val spec = primary ?: return@repeat
+                val drawnWidth = spec.bounds?.width ?: return@repeat
+                if (drawnWidth > primaryMaxWidth) {
+                    primary = primarySpec(spec.textSize, 1f, spec.textScaleX * primaryMaxWidth / drawnWidth)
+                }
+            }
+            primary?.let(labels::add)
         }
 
         if (showText) {
@@ -564,4 +583,9 @@ internal class CalculatorSoftkeyPainter(
         }
     }
 
+    private companion object {
+        // A condensed label can still measure up to a pixel wide; a second pass takes
+        // up most of that, and what remains falls inside the key's side inset.
+        const val CONDENSE_PASSES = 2
+    }
 }
