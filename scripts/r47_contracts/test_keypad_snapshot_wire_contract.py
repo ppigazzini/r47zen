@@ -3,9 +3,9 @@
 The native bridge fills a keypad-snapshot meta lane array and a per-key label
 grid whose dimensions the Kotlin `KeypadSnapshot` decoder and the exported test
 fixtures must agree on, byte for byte, across the JNI boundary. A drift in the
-key count, labels-per-key, scene-contract version, label-slot order, or total
-meta length silently misdecodes every key's labels and metadata, and a scene
-flag bit that moves on one side alone is read as another flag.
+key count, labels-per-key, label-slot order, or total meta length silently
+misdecodes every key's labels and metadata, and a scene flag bit that moves on
+one side alone is read as another flag.
 
 This is a genuine three-source oracle: it parses the `R47_KEYPAD_*` enum in
 `keypad_fixture_bridge.h`, the `KeypadSnapshot` `const val`s, and the exported
@@ -144,18 +144,6 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         if not native == kotlin == manifest:
             message = (
                 "keypad LABELS_PER_KEY drift: native="
-                f"{native} kotlin={kotlin} manifest={manifest}"
-            )
-            raise AssertionError(message)
-
-    def test_scene_contract_version_agrees_across_sources(self) -> None:
-        """Native, Kotlin, and fixture scene-contract versions must be identical."""
-        native = _native_constants()["SCENE_CONTRACT_VERSION"]
-        kotlin = _kotlin_int("SCENE_CONTRACT_VERSION")
-        manifest = _manifest()["sceneContractVersion"]
-        if not native == kotlin == manifest:
-            message = (
-                "keypad SCENE_CONTRACT_VERSION drift: native="
                 f"{native} kotlin={kotlin} manifest={manifest}"
             )
             raise AssertionError(message)

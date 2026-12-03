@@ -443,7 +443,7 @@ What each rule rests on:
 - `KeypadSnapshotRefreshGate.shouldApply(...)` skips unchanged snapshots by
   value so the shell does not relayout every time the frame loop polls.
 - `ReplicaKeypadLayout.updateDynamicKeys(...)` updates every `CalculatorKeyView`
-  only when `sceneContractVersion > 0`, then requests layout once.
+  only when the snapshot `hasScene`, then requests layout once.
 - The overlay bind and PiP exit do not immediately replay the scene.
   `markGeometryChange()` sets a pending flag, and
   `schedulePendingGeometrySceneReplay()` waits until the next real overlay

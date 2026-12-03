@@ -401,8 +401,10 @@ on it, but neither looks for a race.
   generation after a failed non-blocking copy, and reads keypad refreshes
   through `getKeypadSnapshotGeneration()` plus the cached
   `NativeKeypadSnapshotStore`. `copyKeypadSnapshotNative(...)` copies one published
-  logical keypad scene, and a failed copy reuses the last accepted Kotlin snapshot
-  until the same generation is copied successfully.
+  logical keypad scene, and fails until the calculator thread has published one
+  in the label mode asked for: both copies start in no mode. A failed copy
+  reuses the last accepted Kotlin snapshot until the same generation is copied
+  successfully.
 - `ReplicaOverlayController` consumes that same cached whole-snapshot store for
   overlay replay and dynamic-key refresh, which keeps the UI thread from
   building one logical keypad scene through multiple JNI calls.

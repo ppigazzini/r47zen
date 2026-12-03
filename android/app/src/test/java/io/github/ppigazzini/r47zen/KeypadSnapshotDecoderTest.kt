@@ -31,7 +31,6 @@ class KeypadSnapshotDecoderTest {
         meta[META_SOFTMENU_PAGE_COUNT] = 5
         meta[META_SOFTMENU_HAS_PREVIOUS] = 1
         meta[META_SOFTMENU_HAS_NEXT] = 0
-        meta[META_CONTRACT_VERSION] = KeypadSnapshot.SCENE_CONTRACT_VERSION
         meta[META_SOFTMENU_DOTTED_ROW] = 2
         meta[META_FN_PREVIEW_ACTIVE] = 1
         meta[META_FN_PREVIEW_KEY] = 38
@@ -56,7 +55,7 @@ class KeypadSnapshotDecoderTest {
         assertEquals(3, snapshot.calcMode)
         assertTrue(snapshot.userModeEnabled)
         assertTrue(snapshot.alphaOn)
-        assertEquals(KeypadSnapshot.SCENE_CONTRACT_VERSION, snapshot.sceneContractVersion)
+        assertTrue(snapshot.hasScene)
         assertEquals(17, snapshot.softmenuId)
         assertEquals(4, snapshot.softmenuFirstItem)
         assertEquals(6, snapshot.softmenuItemCount)
@@ -89,7 +88,6 @@ class KeypadSnapshotDecoderTest {
     @Test
     fun fromNativeFallsBackToBlankWhenLabelEntriesAreMissing() {
         val meta = IntArray(KeypadSnapshot.META_LENGTH)
-        meta[META_CONTRACT_VERSION] = KeypadSnapshot.SCENE_CONTRACT_VERSION
         meta[META_KEY_ENABLED_OFFSET] = 1
         val labels = arrayOf("X")
 
@@ -118,8 +116,7 @@ class KeypadSnapshotDecoderTest {
         private const val META_SOFTMENU_HAS_PREVIOUS = 11
         private const val META_SOFTMENU_HAS_NEXT = 12
         private const val META_KEY_ENABLED_OFFSET = 13
-        private const val META_CONTRACT_VERSION = META_KEY_ENABLED_OFFSET + KeypadSnapshot.KEY_COUNT
-        private const val META_SOFTMENU_DOTTED_ROW = META_CONTRACT_VERSION + 1
+        private const val META_SOFTMENU_DOTTED_ROW = META_KEY_ENABLED_OFFSET + KeypadSnapshot.KEY_COUNT
         private const val META_FN_PREVIEW_ACTIVE = META_SOFTMENU_DOTTED_ROW + 1
         private const val META_FN_PREVIEW_KEY = META_FN_PREVIEW_ACTIVE + 1
         private const val META_FN_PREVIEW_ROW = META_FN_PREVIEW_KEY + 1

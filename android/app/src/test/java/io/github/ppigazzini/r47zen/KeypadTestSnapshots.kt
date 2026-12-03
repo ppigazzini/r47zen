@@ -4,7 +4,7 @@ package io.github.ppigazzini.r47zen
 // for the tests that drive main-key views and the refresh gate.
 internal fun keypadSnapshotWith(
     vararg states: Pair<Int, KeypadKeySnapshot>,
-    sceneContractVersion: Int = 5,
+    hasScene: Boolean = true,
     calcMode: Int = KeyboardStateSnapshot.EMPTY.calcMode,
 ): KeypadSnapshot {
     val keyStates = MutableList(43) { KeypadKeySnapshot.EMPTY }
@@ -14,7 +14,7 @@ internal fun keypadSnapshotWith(
 
     return KeypadSnapshot(
         keyboardState = KeyboardStateSnapshot.EMPTY.copy(calcMode = calcMode),
-        sceneContractVersion = sceneContractVersion,
+        hasScene = hasScene,
         softmenuId = 0,
         softmenuFirstItem = 0,
         softmenuItemCount = 0,

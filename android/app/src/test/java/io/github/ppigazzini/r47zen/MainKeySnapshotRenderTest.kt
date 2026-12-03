@@ -155,7 +155,7 @@ class MainKeySnapshotRenderTest {
     }
 
     @Test
-    fun nonContractSnapshotDoesNotOverwriteTheRenderedKey() {
+    fun snapshotWithNoSceneDoesNotOverwriteTheRenderedKey() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val overlay = ReplicaOverlay(activity)
         val keyCode = 12
@@ -184,7 +184,7 @@ class MainKeySnapshotRenderTest {
                 letterLabel = "Z",
                 isEnabled = true,
             ),
-            sceneContractVersion = 0,
+            hasScene = false,
         )
 
         ReplicaKeypadLayout.updateDynamicKeys(overlay, validSnapshot)

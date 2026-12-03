@@ -324,7 +324,6 @@ class ReplicaOverlayControllerLabelModeTest {
 
     private fun baseMeta(userModeEnabled: Boolean = false): IntArray {
         return IntArray(KeypadSnapshot.META_LENGTH).apply {
-            this[META_CONTRACT_VERSION] = KeypadSnapshot.SCENE_CONTRACT_VERSION
             this[META_USER_MODE] = if (userModeEnabled) 1 else 0
         }
     }
@@ -379,8 +378,7 @@ class ReplicaOverlayControllerLabelModeTest {
             KeypadSceneContract.SCENE_FLAG_STRIKE_LIGHT_INK
         private const val META_USER_MODE = 3
         private const val META_KEY_ENABLED_OFFSET = 13
-        private const val META_CONTRACT_VERSION = META_KEY_ENABLED_OFFSET + KeypadSnapshot.KEY_COUNT
-        private const val META_SOFTMENU_DOTTED_ROW = META_CONTRACT_VERSION + 1
+        private const val META_SOFTMENU_DOTTED_ROW = META_KEY_ENABLED_OFFSET + KeypadSnapshot.KEY_COUNT
         private const val META_FN_PREVIEW_ACTIVE = META_SOFTMENU_DOTTED_ROW + 1
         private const val META_FN_PREVIEW_KEY = META_FN_PREVIEW_ACTIVE + 1
         private const val META_FN_PREVIEW_ROW = META_FN_PREVIEW_KEY + 1

@@ -62,7 +62,7 @@ internal object ReplicaKeypadLayout {
         overlay: ReplicaOverlay,
         snapshot: KeypadSnapshot,
     ) {
-        if (snapshot.sceneContractVersion <= 0) {
+        if (!snapshot.hasScene) {
             return
         }
 
@@ -87,9 +87,7 @@ internal object ReplicaKeypadLayout {
             numeric = loadTypeface(context, "fonts/C47__NumericFont.ttf"),
             tiny = loadTypeface(context, "fonts/C47__TinyFont.ttf"),
         )
-        val initialSnapshot = initialSnapshotProvider().takeIf {
-            it.sceneContractVersion > 0
-        }
+        val initialSnapshot = initialSnapshotProvider().takeIf { it.hasScene }
 
         KeypadTopology.orderedSlots().forEach { slot ->
             val y = when (slot.lane) {

@@ -93,8 +93,6 @@ static bool write_scene_file(const char *output_dir,
   fprintf(stream, ",\n  \"description\": ");
   json_write_string(stream, scenario->description);
   fprintf(stream, ",\n  \"dynamic\": %s,\n", scenario->is_dynamic ? "true" : "false");
-  fprintf(stream, "  \"sceneContractVersion\": %d,\n",
-          capture->meta[R47_KEYPAD_META_CONTRACT_VERSION]);
   fprintf(stream, "  \"meta\": [");
   for (int index = 0; index < R47_KEYPAD_META_LENGTH; index++) {
     fprintf(stream, "%s%d", index == 0 ? "" : ", ", capture->meta[index]);
@@ -132,13 +130,12 @@ static bool write_manifest(const char *output_dir, const char *upstream_commit,
   fprintf(stream, "  \"upstreamCommit\": ");
   json_write_string(stream, upstream_commit);
   fprintf(stream,
-          ",\n  \"sceneContractVersion\": %d,\n"
-          "  \"metaLength\": %d,\n"
+          ",\n  \"metaLength\": %d,\n"
           "  \"keyCount\": %d,\n"
           "  \"labelsPerKey\": %d,\n"
           "  \"scenarios\": [\n",
-          R47_KEYPAD_SCENE_CONTRACT_VERSION, R47_KEYPAD_META_LENGTH,
-          R47_KEYPAD_KEY_COUNT, R47_KEYPAD_LABELS_PER_KEY);
+          R47_KEYPAD_META_LENGTH, R47_KEYPAD_KEY_COUNT,
+          R47_KEYPAD_LABELS_PER_KEY);
 
   for (size_t index = 0; index < scenario_count; index++) {
     fprintf(stream, "    {\"name\": ");
@@ -459,14 +456,6 @@ static bool capture_scenario(const scenario_definition_t *scenario,
 
   r47_get_keypad_meta(capture->meta, scenario->is_dynamic);
   r47_get_keypad_labels(capture->labels, scenario->is_dynamic);
-  if (capture->meta[R47_KEYPAD_META_CONTRACT_VERSION] !=
-      R47_KEYPAD_SCENE_CONTRACT_VERSION) {
-    fprintf(stderr,
-            "ERROR: Scenario %s exported scene contract %d but expected %d\n",
-            scenario->name, capture->meta[R47_KEYPAD_META_CONTRACT_VERSION],
-            R47_KEYPAD_SCENE_CONTRACT_VERSION);
-    return false;
-  }
   return true;
 }
 

@@ -136,7 +136,7 @@ class CalculatorKeyViewCanvasTest {
 
         return KeypadSnapshot(
             keyboardState = KeyboardStateSnapshot.EMPTY,
-            sceneContractVersion = KeypadSnapshot.SCENE_CONTRACT_VERSION,
+            hasScene = true,
             softmenuId = 0,
             softmenuFirstItem = 0,
             softmenuItemCount = 0,

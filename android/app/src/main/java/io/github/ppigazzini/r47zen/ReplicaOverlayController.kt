@@ -90,11 +90,11 @@ internal class ReplicaOverlayController(
     fun currentKeypadSnapshot(): KeypadSnapshot {
         val resolvedSnapshot = snapshotForMode(mainKeyDynamicMode)
             .applySoftkeyDynamicMode(softkeyDynamicMode)
-        if (resolvedSnapshot.sceneContractVersion > 0) {
+        if (resolvedSnapshot.hasScene) {
             lastResolvedSnapshot = resolvedSnapshot
             return resolvedSnapshot
         }
-        return if (lastResolvedSnapshot.sceneContractVersion > 0) {
+        return if (lastResolvedSnapshot.hasScene) {
             lastResolvedSnapshot
         } else {
             resolvedSnapshot
@@ -167,7 +167,7 @@ internal class ReplicaOverlayController(
             }
 
             val snapshot = currentKeypadSnapshot()
-            if (snapshot.sceneContractVersion <= 0) {
+            if (!snapshot.hasScene) {
                 return@post
             }
 

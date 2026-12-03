@@ -11,7 +11,6 @@ class KeypadFixtureContractTest {
     fun manifestMatchesKotlinSceneContractSurface() {
         val manifest = KeypadFixtureResources.manifest()
 
-        assertEquals(KeypadSnapshot.SCENE_CONTRACT_VERSION, manifest.sceneContractVersion)
         assertEquals(KeypadSnapshot.META_LENGTH, manifest.metaLength)
         assertEquals(KeypadSnapshot.KEY_COUNT, manifest.keyCount)
         assertEquals(KeypadSnapshot.LABELS_PER_KEY, manifest.labelsPerKey)
@@ -39,11 +38,7 @@ class KeypadFixtureContractTest {
         KeypadFixtureResources.loadAll().forEach { fixture ->
             val snapshot = fixture.snapshot()
 
-            assertEquals(
-                fixture.name,
-                KeypadSnapshot.SCENE_CONTRACT_VERSION,
-                snapshot.sceneContractVersion,
-            )
+            assertTrue(fixture.name, snapshot.hasScene)
             assertEquals(
                 fixture.name,
                 fixture.labels[0],

@@ -260,9 +260,9 @@ Render split:
   composes only `virtuoso`, from the `off` snapshot by blanking rendered key
   content, and applies the softkey `graphic` or `off` mask before
   `ReplicaKeypadLayout.updateDynamicKeys()`
-- `ReplicaKeypadLayout.updateDynamicKeys()` ignores snapshots until
-  `sceneContractVersion > 0` and requests layout when scene changes can affect
-  label widths, visibility, or layout class
+- `ReplicaKeypadLayout.updateDynamicKeys()` ignores a snapshot with no scene,
+  `hasScene` false, and requests layout when scene changes can affect label
+  widths, visibility, or layout class
 - `ReplicaKeypadLayout` also owns the keyboard-like touch cadence for on-screen
   keys: `ACTION_DOWN` marks the key pressed, dispatches
   `HapticFeedbackConstants.VIRTUAL_KEY`, and sends the key code; `ACTION_UP`

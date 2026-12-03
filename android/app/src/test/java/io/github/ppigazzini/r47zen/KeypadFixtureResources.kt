@@ -11,7 +11,6 @@ internal data class KeypadFixtureManifestEntry(
 
 internal data class KeypadFixtureManifest(
     val upstreamCommit: String,
-    val sceneContractVersion: Int,
     val metaLength: Int,
     val keyCount: Int,
     val labelsPerKey: Int,
@@ -67,7 +66,6 @@ internal object KeypadFixtureResources {
 
         return KeypadFixtureManifest(
             upstreamCommit = json.requireString("upstreamCommit"),
-            sceneContractVersion = json.requireInt("sceneContractVersion"),
             metaLength = json.requireInt("metaLength"),
             keyCount = json.requireInt("keyCount"),
             labelsPerKey = json.requireInt("labelsPerKey"),

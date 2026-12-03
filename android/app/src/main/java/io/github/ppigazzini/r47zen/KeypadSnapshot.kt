@@ -127,7 +127,8 @@ internal fun KeypadKeySnapshot.hasSceneFlag(flag: Int): Boolean {
 
 internal data class KeypadSnapshot(
     val keyboardState: KeyboardStateSnapshot,
-    val sceneContractVersion: Int,
+    // A scene the calculator thread resolved, not EMPTY.
+    val hasScene: Boolean,
     val softmenuId: Int,
     val softmenuFirstItem: Int,
     val softmenuItemCount: Int,
@@ -181,7 +182,6 @@ internal data class KeypadSnapshot(
     companion object {
         internal const val KEY_COUNT = 43
         internal const val LABELS_PER_KEY = 4
-        internal const val SCENE_CONTRACT_VERSION = 6
 
         // Slots 0 to 4, the shift, mode, and alpha state, are read by
         // KeyboardStateSnapshot.fromMeta.
@@ -199,8 +199,7 @@ internal data class KeypadSnapshot(
         private const val META_SOFTMENU_HAS_PREVIOUS = 11
         private const val META_SOFTMENU_HAS_NEXT = 12
         private const val META_KEY_ENABLED_OFFSET = 13
-        private const val META_CONTRACT_VERSION = META_KEY_ENABLED_OFFSET + KEY_COUNT
-        private const val META_SOFTMENU_DOTTED_ROW = META_CONTRACT_VERSION + 1
+        private const val META_SOFTMENU_DOTTED_ROW = META_KEY_ENABLED_OFFSET + KEY_COUNT
         private const val META_FN_PREVIEW_ACTIVE = META_SOFTMENU_DOTTED_ROW + 1
         private const val META_FN_PREVIEW_KEY = META_FN_PREVIEW_ACTIVE + 1
         private const val META_FN_PREVIEW_ROW = META_FN_PREVIEW_KEY + 1
@@ -219,7 +218,7 @@ internal data class KeypadSnapshot(
 
         val EMPTY = KeypadSnapshot(
             keyboardState = KeyboardStateSnapshot.EMPTY,
-            sceneContractVersion = 0,
+            hasScene = false,
             softmenuId = 0,
             softmenuFirstItem = 0,
             softmenuItemCount = 0,
@@ -254,7 +253,7 @@ internal data class KeypadSnapshot(
             fun decode(): KeypadSnapshot {
                 return KeypadSnapshot(
                     keyboardState = KeyboardStateSnapshot.fromMeta(meta),
-                    sceneContractVersion = metaAt(META_CONTRACT_VERSION),
+                    hasScene = true,
                     softmenuId = metaAt(META_SOFTMENU_ID),
                     softmenuFirstItem = metaAt(META_SOFTMENU_FIRST_ITEM),
                     softmenuItemCount = metaAt(META_SOFTMENU_ITEM_COUNT),

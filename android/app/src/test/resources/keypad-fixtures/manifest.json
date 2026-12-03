@@ -1,7 +1,6 @@
 {
   "upstreamCommit": "3a53f7e14b86609f0d7a76c3e9c67aa602056978",
-  "sceneContractVersion": 6,
-  "metaLength": 280,
+  "metaLength": 279,
   "keyCount": 43,
   "labelsPerKey": 4,
   "scenarios": [

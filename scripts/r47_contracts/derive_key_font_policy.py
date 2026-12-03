@@ -46,7 +46,7 @@ _LANE_SLOTS = {
 _MAIN_KEY_CODE_START = 1
 _MAIN_KEY_CODE_END = 37
 _META_KEY_ENABLED_OFFSET = 13
-_META_SCALARS_BEFORE_STYLE_ROLE = 9
+_META_SCALARS_BEFORE_STYLE_ROLE = 8
 _STYLE_NUMERIC = 5
 
 _REPLICA_LAYOUT_PATH = KOTLIN_R47ZEN_ROOT / "ReplicaKeypadLayout.kt"
@@ -295,10 +295,6 @@ def _collect_fixture_coverage() -> dict[str, object]:
             "main_key_code_range": [_MAIN_KEY_CODE_START, _MAIN_KEY_CODE_END],
             "manifest_path": str(manifest_path.relative_to(REPO_ROOT)),
             "scenario_count": len(scenarios),
-            "scene_contract_version": _require_int(
-                manifest.get("sceneContractVersion"),
-                label="manifest.sceneContractVersion",
-            ),
             "style_numeric_role": {
                 "name": "STYLE_NUMERIC",
                 "value": _STYLE_NUMERIC,

@@ -27,7 +27,6 @@ enum {
   KEYPAD_LABEL_LETTER = R47_KEYPAD_LABEL_LETTER,
   KEYPAD_LABELS_PER_KEY = R47_KEYPAD_LABELS_PER_KEY,
   KEYPAD_KEY_COUNT = R47_KEYPAD_KEY_COUNT,
-  KEYPAD_SCENE_CONTRACT_VERSION = R47_KEYPAD_SCENE_CONTRACT_VERSION,
   KEYPAD_META_SHIFT_F = R47_KEYPAD_META_SHIFT_F,
   KEYPAD_META_SHIFT_G = R47_KEYPAD_META_SHIFT_G,
   KEYPAD_META_CALC_MODE = R47_KEYPAD_META_CALC_MODE,
@@ -42,7 +41,6 @@ enum {
   KEYPAD_META_SOFTMENU_HAS_PREVIOUS = R47_KEYPAD_META_SOFTMENU_HAS_PREVIOUS,
   KEYPAD_META_SOFTMENU_HAS_NEXT = R47_KEYPAD_META_SOFTMENU_HAS_NEXT,
   KEYPAD_META_KEY_ENABLED_OFFSET = R47_KEYPAD_META_KEY_ENABLED_OFFSET,
-  KEYPAD_META_CONTRACT_VERSION = R47_KEYPAD_META_CONTRACT_VERSION,
   KEYPAD_META_SOFTMENU_DOTTED_ROW = R47_KEYPAD_META_SOFTMENU_DOTTED_ROW,
   KEYPAD_META_FN_PREVIEW_ACTIVE = R47_KEYPAD_META_FN_PREVIEW_ACTIVE,
   KEYPAD_META_FN_PREVIEW_KEY = R47_KEYPAD_META_FN_PREVIEW_KEY,
@@ -1195,7 +1193,6 @@ static void fillKeypadMetaForPresentation(
   fill[KEYPAD_META_SOFTMENU_HAS_PREVIOUS] = softmenuFirstItem > 0;
   fill[KEYPAD_META_SOFTMENU_HAS_NEXT] =
       (softmenuFirstItem + 18) < softmenuItemCount;
-  fill[KEYPAD_META_CONTRACT_VERSION] = KEYPAD_SCENE_CONTRACT_VERSION;
   fill[KEYPAD_META_SOFTMENU_DOTTED_ROW] = dottedRow;
   fill[KEYPAD_META_FN_PREVIEW_ACTIVE] = previewKeyCode != 0;
   fill[KEYPAD_META_FN_PREVIEW_KEY] = previewKeyCode;
@@ -1443,7 +1440,9 @@ typedef struct {
 #define R47_KEYPAD_ACTIVITY_WINDOW_MS 1500u
 #define R47_KEYPAD_BUSY_PUBLISH_MS 100u
 
-static publishedKeypad_t publishedKeypads[2];
+// No label mode until the first publish, so no copy succeeds before the calculator
+// thread has resolved a scene.
+static publishedKeypad_t publishedKeypads[2] = {{.mode = -1}, {.mode = -1}};
 static publishedKeypad_t *frontKeypad = &publishedKeypads[0];
 static publishedKeypad_t *backKeypad = &publishedKeypads[1];
 static pthread_mutex_t publishedKeypadMutex = PTHREAD_MUTEX_INITIALIZER;
