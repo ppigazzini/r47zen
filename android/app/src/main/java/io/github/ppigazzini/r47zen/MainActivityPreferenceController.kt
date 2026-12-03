@@ -17,6 +17,7 @@ internal class MainActivityPreferenceController(
     private val applyShowDeveloperPerformanceHud: (Boolean) -> Unit,
     private val applyKeypadLabelModes: (MainKeyDynamicMode, SoftkeyDynamicMode) -> Unit,
     private val applyMenuLabelMarkerStyle: (MenuLabelMarkerStyle) -> Unit,
+    private val applySmoothLabels: (Boolean) -> Unit,
 ) {
     companion object {
         const val DEFAULT_BEEPER_VOLUME = 20
@@ -27,6 +28,7 @@ internal class MainActivityPreferenceController(
         const val DEFAULT_FORCE_CLOSE_ON_EXIT = false
         const val DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD = false
         const val DEFAULT_SHOW_TOUCH_ZONES = false
+        const val DEFAULT_SMOOTH_LABELS = true
         const val MIN_BEEPER_VOLUME = 0
         const val MAX_BEEPER_VOLUME = 100
         const val DEFAULT_LCD_NEGATIVE = LcdThemePolicy.DEFAULT_NEGATIVE
@@ -56,6 +58,7 @@ internal class MainActivityPreferenceController(
         internal const val KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = "developer_performance_hud_window_millis"
         internal const val KEY_SHOW_DEVELOPER_PERFORMANCE_HUD = "show_developer_performance_hud"
         internal const val KEY_SHOW_TOUCH_ZONES = "show_touch_zones"
+        internal const val KEY_SMOOTH_LABELS = "smooth_labels"
         internal const val KEY_SOFTKEY_DYNAMIC_MODE = "softkey_dynamic_mode"
         internal const val KEY_MENU_LABEL_MARKER = "menu_label_marker"
         private const val LEGACY_KEY_LCD_MODE = "lcd_mode"
@@ -115,6 +118,8 @@ internal class MainActivityPreferenceController(
         MenuLabelMarkerStyle::fromStorageValue,
         MenuLabelMarkerStyle::storageValue,
     )
+    var smoothLabels = DEFAULT_SMOOTH_LABELS
+        private set
 
     fun applyInitialPreferences() {
         hapticFeedbackController.syncFromPreferences(preferences)
@@ -132,12 +137,14 @@ internal class MainActivityPreferenceController(
         showTouchZones = preferences.getBoolean(KEY_SHOW_TOUCH_ZONES, DEFAULT_SHOW_TOUCH_ZONES)
         softkeyDynamicMode = softkeyDynamicModeChoice.read(preferences)
         menuLabelMarkerStyle = menuLabelMarkerChoice.read(preferences)
+        smoothLabels = preferences.getBoolean(KEY_SMOOTH_LABELS, DEFAULT_SMOOTH_LABELS)
 
         applyKeepScreenOn(preferences.getBoolean(KEY_KEEP_SCREEN_ON, DEFAULT_KEEP_SCREEN_ON))
         windowModeController.applyFullscreenMode(preferences.getBoolean(KEY_FULLSCREEN_MODE, DEFAULT_FULLSCREEN_MODE))
         syncAudioSettings(isBeeperEnabled, beeperVolume)
         applyKeypadLabelModes(mainKeyDynamicMode, softkeyDynamicMode)
         applyMenuLabelMarkerStyle(menuLabelMarkerStyle)
+        applySmoothLabels(smoothLabels)
         // Here, not in the deferred overlay pass: MainActivity runs this before
         // the overlay's first draw, so no frame shows the default palette under
         // another stored theme.
@@ -205,7 +212,8 @@ internal class MainActivityPreferenceController(
         return true
     }
 
-    // The Keypad Layout settings: the label modes and the menu-label marker.
+    // The Keypad Layout settings: the label modes, the menu-label marker, and
+    // the smooth labels.
     private fun onKeypadLayoutPreferenceChanged(key: String): Boolean {
         when (key) {
             KEY_MAIN_KEY_DYNAMIC_MODE -> {
@@ -219,6 +227,10 @@ internal class MainActivityPreferenceController(
             KEY_MENU_LABEL_MARKER -> {
                 menuLabelMarkerStyle = menuLabelMarkerChoice.read(preferences)
                 applyMenuLabelMarkerStyle(menuLabelMarkerStyle)
+            }
+            KEY_SMOOTH_LABELS -> {
+                smoothLabels = preferences.getBoolean(key, DEFAULT_SMOOTH_LABELS)
+                applySmoothLabels(smoothLabels)
             }
             else -> return false
         }

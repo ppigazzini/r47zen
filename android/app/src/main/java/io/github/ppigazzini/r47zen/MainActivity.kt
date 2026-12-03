@@ -352,6 +352,7 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
             applyShowDeveloperPerformanceHud = replicaOverlay::setShowDeveloperPerformanceHud,
             applyKeypadLabelModes = replicaOverlayController::applyKeypadLabelModes,
             applyMenuLabelMarkerStyle = replicaOverlayController::applyMenuLabelMarkerStyle,
+            applySmoothLabels = replicaOverlayController::applySmoothLabels,
         )
     }
 

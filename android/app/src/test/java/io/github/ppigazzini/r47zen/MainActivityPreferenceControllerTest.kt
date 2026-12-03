@@ -374,6 +374,33 @@ class MainActivityPreferenceControllerTest {
         assertEquals(listOf(MenuLabelMarkerStyle.REVERSE), controllerState.menuLabelMarkerStyleCalls)
     }
 
+    @Test
+    fun applyInitialPreferences_appliesSmoothLabels_atItsDefault() {
+        val preferences = context.getSharedPreferences(AppPreferences.NAME, Context.MODE_PRIVATE)
+        val controllerState = buildController(preferences)
+
+        controllerState.controller.applyInitialPreferences()
+
+        assertEquals(listOf(true), controllerState.smoothLabelsCalls)
+    }
+
+    @Test
+    fun smoothLabelsChange_reachesItsOwner() {
+        val preferences = context.getSharedPreferences(AppPreferences.NAME, Context.MODE_PRIVATE)
+        val controllerState = buildController(preferences)
+        controllerState.controller.applyInitialPreferences()
+        controllerState.smoothLabelsCalls.clear()
+
+        preferences.edit()
+            .putBoolean(MainActivityPreferenceController.KEY_SMOOTH_LABELS, false)
+            .commit()
+
+        val controller = controllerState.controller
+        assertTrue(controller.onPreferenceChanged(MainActivityPreferenceController.KEY_SMOOTH_LABELS))
+        assertEquals(listOf(false), controllerState.smoothLabelsCalls)
+        assertEquals(false, controller.smoothLabels)
+    }
+
     private fun buildController(preferences: android.content.SharedPreferences): ControllerState {
         val activity = Robolectric.buildActivity(PreferenceControllerActivity::class.java)
             .setup()
@@ -383,6 +410,7 @@ class MainActivityPreferenceControllerTest {
         val lcdGraphTouchEnabledCalls = mutableListOf<Boolean>()
         val lcdThemeCalls = mutableListOf<LcdThemeCall>()
         val menuLabelMarkerStyleCalls = mutableListOf<MenuLabelMarkerStyle>()
+        val smoothLabelsCalls = mutableListOf<Boolean>()
 
         val controller = MainActivityPreferenceController(
             preferences = preferences,
@@ -406,6 +434,7 @@ class MainActivityPreferenceControllerTest {
             },
             applyKeypadLabelModes = { _, _ -> },
             applyMenuLabelMarkerStyle = { style -> menuLabelMarkerStyleCalls += style },
+            applySmoothLabels = { enabled -> smoothLabelsCalls += enabled },
         )
 
         return ControllerState(
@@ -415,6 +444,7 @@ class MainActivityPreferenceControllerTest {
             lcdGraphTouchEnabledCalls = lcdGraphTouchEnabledCalls,
             lcdThemeCalls = lcdThemeCalls,
             menuLabelMarkerStyleCalls = menuLabelMarkerStyleCalls,
+            smoothLabelsCalls = smoothLabelsCalls,
         )
     }
 
@@ -425,6 +455,7 @@ class MainActivityPreferenceControllerTest {
         val lcdGraphTouchEnabledCalls: MutableList<Boolean>,
         val lcdThemeCalls: MutableList<LcdThemeCall>,
         val menuLabelMarkerStyleCalls: MutableList<MenuLabelMarkerStyle>,
+        val smoothLabelsCalls: MutableList<Boolean>,
     )
 
     private data class LcdThemeCall(

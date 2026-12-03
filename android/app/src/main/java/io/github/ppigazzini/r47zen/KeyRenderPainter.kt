@@ -23,12 +23,20 @@ internal object KeyRenderPainter {
         }
     }
 
+    // A label set in the standard face of a font set that smooths its labels is
+    // drawn from the font's pixels by ScaledPixelText; every other label, the
+    // tiny fallback face included, is vector text.
     fun drawLabel(
         canvas: Canvas,
         label: LabelSpec,
         paint: Paint,
+        fontSet: KeypadFontSet? = null,
     ) {
         if (!label.visible) {
+            return
+        }
+        if (fontSet != null && drawsAsScaledPixels(label, fontSet)) {
+            ScaledPixelText.draw(canvas, label, KeypadFonts.STANDARD_NATIVE_EM_PX)
             return
         }
 
@@ -75,6 +83,13 @@ internal object KeyRenderPainter {
                 )
             }
         }
+    }
+
+    // A set whose standard face failed to load draws nothing as pixels: a null
+    // typeface would otherwise match a null standard face.
+    private fun drawsAsScaledPixels(label: LabelSpec, fontSet: KeypadFontSet): Boolean {
+        val standard = fontSet.standard ?: return false
+        return fontSet.smoothLabels && label.typeface === standard
     }
 
     fun drawLine(

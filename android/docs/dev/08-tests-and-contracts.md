@@ -38,7 +38,8 @@ flowchart TD
 | --- | --- | --- | --- |
 | shell geometry, top-right menu bounds, and LCD frame | `scripts/r47_contracts/derive_shell_geometry.py`, `R47Geometry.kt` | `scripts/r47_contracts/test_shell_geometry_contract.py`, `ReplicaOverlayGoldenTest.kt`, `MainShellThemeTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest --tests io.github.ppigazzini.r47zen.MainShellThemeTest` |
 | key-label and visual policy constants | `scripts/r47_contracts/derive_key_label_geometry.py`, `scripts/r47_contracts/derive_key_visual_policy.py`, `scripts/r47_contracts/data/r47zen_ui_contract.json`, `KeyRenderSpec.kt`, `KeyRenderPainter.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt` | `scripts/r47_contracts/test_key_label_geometry_contract.py`, `scripts/r47_contracts/test_key_visual_policy_contract.py`, `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt` | grouped `scripts/r47_contracts` validation lane, then focused JVM render-spec tests when the Kotlin builder or shared painter stage moved |
-| keypad font policy and C47 font coverage | `scripts/r47_contracts/data/r47_key_font_policy_contract.json`, `scripts/r47_contracts/derive_key_font_policy.py`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `C47TypefacePolicy.kt` | `scripts/r47_contracts/test_key_font_policy_contract.py`, `CalculatorKeyViewFontSelectionTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest` |
+| keypad font policy and C47 font coverage | `scripts/r47_contracts/data/r47_key_font_policy_contract.json`, `scripts/r47_contracts/derive_key_font_policy.py`, `KeypadFonts.kt`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `C47TypefacePolicy.kt` | `scripts/r47_contracts/test_key_font_policy_contract.py`, `CalculatorKeyViewFontSelectionTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest` |
+| key labels drawn from the font's pixels (the Keypad Layout setting Smooth Labels) | `ScaledPixelText.kt`, `PixelLabelScaler.kt`, `TriangulationMagnifier.kt`, `DesignPixelGuards.kt`, `AreaReducer.kt`, `KeyRenderPainter.kt`, `KeypadFonts.kt`, `ReplicaOverlayController.kt`, `MainActivityPreferenceController.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `scripts/r47_contracts/derive_key_font_policy.py` | `PixelLabelScalerTest.kt`, `ScaledPixelTextTest.kt`, `ScaledPixelFontTest.kt`, `SmoothLabelsKeypadTest.kt`, `MenuLabelMarkerTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `scripts/r47_contracts/test_key_font_policy_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PixelLabelScalerTest --tests io.github.ppigazzini.r47zen.ScaledPixelTextTest --tests io.github.ppigazzini.r47zen.ScaledPixelFontTest --tests io.github.ppigazzini.r47zen.SmoothLabelsKeypadTest --tests io.github.ppigazzini.r47zen.MenuLabelMarkerTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayControllerLabelModeTest`, then the grouped `scripts/r47_contracts` lane |
 | top-label lane solve and alpha-case label export | `TopLabelLaneLayout.kt`, staged `assign.c` and `items.c`, `keypad_scene.c`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt` | `TopLabelLaneLayoutTest.kt`, `KeypadTopLabelLayoutTest.kt`, `scripts/r47_contracts/test_alpha_case_export_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutTest --tests io.github.ppigazzini.r47zen.KeypadTopLabelLayoutTest`, then the grouped contract scripts for the alpha-case export |
 | `assign.c` layout tables, `items.c` display vocabulary, shared keyboard-layout JSON, and Android local override boundary | `scripts/r47_contracts/derive_keyboard_layout_contract.py`, `scripts/r47_contracts/data/r47_keyboard_layout_contract.json`, root `src/c47/assign.c`, root `src/c47/items.c`, and `keypad_scene.c` | `scripts/r47_contracts/test_keyboard_layout_contract.py`, `KeyboardLayoutContractRenderTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.KeyboardLayoutContractRenderTest` when Android-local label export, render parity, or the shared contract payload moved |
 | overlay geometry replay for unchanged keypad scenes | `MainActivity.kt`, `ReplicaOverlayController.kt`, `ReplicaOverlay.kt`, `ReplicaKeypadLayout.kt` | `MainKeySnapshotRenderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
@@ -183,7 +184,9 @@ runs. What each one locks:
   `scripts/r47_contracts/data/r47_keyboard_layout_contract.json` payload
 - `derive_key_font_policy.py`: runtime font asset paths, Unicode cmaps,
   fallback-owner snippets, and lane-by-lane keypad label coverage against the
-  exported keypad fixtures
+  exported keypad fixtures; it also holds `KeypadFonts.STANDARD_NATIVE_EM_PX` to
+  the hydrated standard font's em over its design-grid pitch, the size at which
+  `ScaledPixelText` draws one grid cell per pixel
 - `test_key_font_policy_contract.py`: the checked-in keypad font-policy JSON
   against the live Python-derived payload and Kotlin owner snippets. Its
   freshness guard has two parts. Each font must keep every code point the JSON
@@ -473,7 +476,59 @@ source is missing from this page:
   the standard calculator font and only fall back to the tiny font when the
   standard face is unavailable; the Python font-policy contract keeps the
   shipped font data, lane fallback chains, and keypad corpus in sync with that
-  JVM proof surface
+  JVM proof surface. It also holds a font-set swap on a key already set: the
+  next label update gives every label the new standard typeface
+- `ScaledPixelTextTest.kt`: the key labels drawn from the font's pixels. The
+  in-memory raster of every printable ASCII character and of the key labels
+  with thin strokes (the imaginary units' tails, the roots, the arrows) is
+  whole pixels only and equals the font drawn as antialiased vector text at
+  eight times the native size and sampled at each cell's center, out to ten
+  cells past the raster on every side, so no pixel is lost, none to the
+  raster's frame, and none is added; every printable ASCII character, and each
+  of those labels, has its baseline on the same raster row; scaled to 1.9x,
+  2.4x, and 3.4x, every source pixel peaks at half coverage or more and the
+  label's ink stays within 3% of the source's; the scaled label's ink lands
+  within one source pixel of the vector label's for each alignment and a
+  narrowed label; a label is rasterized once and scaled once; and only the
+  standard face of a font set with Smooth Labels on is drawn as a bitmap. It
+  runs on the host's renderer, not a device's
+- `SmoothLabelsKeypadTest.kt`: both Smooth Labels options on the assembled
+  keypad: every scene the fixtures export, laid out on FHD+, HD+, and QHD+
+  phones in the default marker style, and the default scene in every other
+  style on FHD+. Each key is drawn as laid out, and every label it draws is
+  recorded, as a text call with the option off and, with it on, as what the
+  same label becomes, in the same order. On, every label in the standard face
+  is a bitmap and any other label the same text call. A stroke is a run of
+  design pixels whose two ends are the same on the two lines either side, and
+  its center is measured where coverage crosses half on each edge, so weight
+  does not move it. On, every stroke of every smoothed label lies within 0.1
+  px of the design scaled by the label's size, and the bitmap within half a
+  pixel of the design's origin. Off, every stroke lies within half a pixel of
+  where the platform's own advances put it, and somewhere on the keypad the
+  text is more than a pixel off the design: hinting rounds each advance to
+  whole pixels, and the rounding adds up along a label. It runs on the host's
+  renderer, whose hinted advances can differ from a device's
+- `PixelLabelScalerTest.kt`: the label scaler's four steps together on the
+  plain JVM, at scale 4, where the result is the 4x image itself, unless a test
+  says otherwise. A lone pixel becomes an octagon, its 4x block less the
+  corners; a one-pixel diagonal stays one edge-connected stroke; a 1:1
+  staircase is the same one pixel along the diagonal, so straight; a
+  two-rows-per-step staircase, as in the 7, is beveled while the inner four
+  pixels of every ink pixel stay ink; a solid block keeps its weight within 3%
+  at 1.9x, 2.4x, and 3.4x; a one-pixel stroke at every phase of the device grid
+  keeps its darkest pixel at 0.9 or more at those scales; no ink appears more
+  than one source pixel from the glyph; and a lone pixel and a diagonal keep
+  half coverage for every source pixel at those scales. Without the octagon the
+  lone-pixel tests fail, and with bilinear doublings the diagonal and staircase
+  tests fail
+- `ScaledPixelFontTest.kt`: every code point the standard font maps, read from
+  the font's own cmap, so a glyph upstream adds is held the day it lands. At
+  1.9x, 2.4x, and 3.4x, a scaled glyph keeps every design pixel at half
+  coverage or more, puts no ink more than one font pixel from its pixels, and
+  leaves every paper pixel between two ink pixels in its row or column a device
+  pixel under half ink; the font's ink stays within 3% of the design's. Without
+  the pinned pixel centers or the paper gaps of `DesignPixelGuards.kt` its gap
+  check fails
 - `C47TextRendererTest.kt`: locks the shared text-paint flags, fitted-text
   minimum scale, and the equivalence between the fitted-label path and a direct
   label-spec build at the resolved final size
@@ -488,25 +543,25 @@ source is missing from this page:
   of whole-pixel key views; a marker exists exactly where the scene's f or g
   role says
   the label opens a menu, read from the roles and not through the code under
-  test; and a key draws its marker as a rect at the spec's bounds and draws no
-  bitmap. For the two boxes: `CAP_HEIGHT_EM` equals the ink height of "H" as
-  `Paint.getTextBounds` measures it; on the default and USER scenes every box
-  holds its label's ink above the baseline and its advance, centers on the
-  caps as the ink of "H" at the label's size places them, stays above its key
-  body, and carries the same stroke at every label scale; at FHD+, HD+, and
-  QHD+ the boxes keep the intragap between f and g and twice it between keys,
-  measured on the drawn boxes; the
-  outline and the filled box reach 3:1 on the shell's black and reverse
-  video's black text 4.5:1 on its box, by `WcagContrast`; reverse video draws
-  its box before its label; and a change to a box lays the keypad out again,
-  moving labels, while a change back restores every placement. For the tab:
-  a Kotest sweep over scales, sizes, and label widths, shrinking off so a
-  failure reports the in-range case, keeps it on the bar's center line,
-  centered under the label, and `TAB_WIDTH_EM` of the unscaled size; on
-  every exported scene at FHD+, HD+, and QHD+ every tab fits inside its label
-  and all tabs share one length, within what one pixel of key width carries,
-  solver-shrunk USER labels included; it moves no label and asks for no
-  layout on the USER scene; and every style's marker reaches 3:1 on the
+  test; a key draws its marker as a rect at the spec's bounds and draws no
+  bitmap; and with Smooth Labels on, a key draws its labels as bitmaps and every
+  style's marker as a vector shape. For the two boxes: `CAP_HEIGHT_EM` equals
+  the ink height of "H" as `Paint.getTextBounds` measures it; on the default and
+  USER scenes every box holds its label's ink above the baseline and its
+  advance, centers on the caps as the ink of "H" at the label's size places
+  them, stays above its key body, and carries the same stroke at every label
+  scale; at FHD+, HD+, and QHD+ the boxes keep the intragap between f and g and
+  twice it between keys, measured on the drawn boxes; the outline and the filled
+  box reach 3:1 on the shell's black and reverse video's black text 4.5:1 on its
+  box, by `WcagContrast`; reverse video draws its box before its label; and a
+  change to a box lays the keypad out again, moving labels, while a change back
+  restores every placement. For the tab: a Kotest sweep over scales, sizes, and
+  label widths, shrinking off so a failure reports the in-range case, keeps it
+  on the bar's center line, centered under the label, and `TAB_WIDTH_EM` of the
+  unscaled size; on every exported scene at FHD+, HD+, and QHD+ every tab fits
+  inside its label and all tabs share one length, within what one pixel of key
+  width carries, solver-shrunk USER labels included; it moves no label and asks
+  for no layout on the USER scene; and every style's marker reaches 3:1 on the
   shell's black
 - `KeyRenderSpecSlotTest.kt`: locks the typed Kotlin label-slot and adornment-
   slot accessors while preserving the stable serialized `id` strings consumed
@@ -637,7 +692,7 @@ source is missing from this page:
   including the requirement that those masks keep enabled blank capsules
   distinct from native empty-slot scenes, plus runtime non-null snapshot
   refresh normalization so selected softkey mode does not regress back to
-  dynamic full labels
+  dynamic full labels; and a keypad rebuild gives the new keys Smooth Labels
 - `PcKeysTest.kt`: locks the Android key event to X11 translation: a letter and
   its shift, Ctrl's and the left Alt's bits with the keysym kept, the right Alt's
   AltGr character, and the plain key on a layout with none, the special and
@@ -782,7 +837,8 @@ source is missing from this page:
   `lcd_luminance` clamp to `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`,
   `lcd_negative` dispatch, `show_developer_performance_hud` dispatch,
   `menu_label_marker` normalization of an unknown value to the default and its
-  dispatch, and deferred overlay apply and preference-change dispatch
+  dispatch, `smooth_labels` dispatch, and deferred overlay apply and
+  preference-change dispatch
 - `GraphGestureAccumulatorTest.kt`: locks the Android-owned graph-touch queue
   accumulator so non-finite pan input is dropped, queued pinch scale stays
   clamped to `0.4f..2.5f`, and oversized queued pan is split into bounded

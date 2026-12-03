@@ -65,6 +65,10 @@
             app:entryValues="@array/menu_label_marker_values"
             app:defaultValue="roundrect"
             app:useSimpleSummaryProvider="true" />
+        <io.github.ppigazzini.r47zen.SettingsSwitchPreference
+            app:key="smooth_labels"
+            app:title="@string/settings_smooth_labels_title"
+            app:defaultValue="true" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/settings_interaction_category_title">

@@ -258,6 +258,29 @@ class MenuLabelMarkerTest {
         )
     }
 
+    // Smooth Labels draws a label in the standard face as a bitmap of the
+    // font's pixels; the marker stays a vector shape beside it, in every style.
+    @Test
+    fun withSmoothLabels_aKeyDrawsItsLabelsAsBitmapsAndItsMarkerAsAVector() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val fixture = KeypadFixtureResources.load("default-keypad")
+        for (style in MenuLabelMarkerStyle.entries) {
+            val overlay = laidOut(activity, fixture, style)
+            ReplicaKeypadLayout.applyFonts(activity, overlay, smoothLabels = true)
+            ReplicaKeypadLayout.updateDynamicKeys(overlay, fixture.snapshot())
+            layOut(overlay)
+            val key = keysOf(overlay).first { markedLabels(it).isNotEmpty() }
+            val canvas = RecordingCanvas(Bitmap.createBitmap(key.width, key.height, Bitmap.Config.ARGB_8888))
+
+            key.draw(canvas)
+
+            assertTrue("$style key ${key.keyCode} drew no label bitmap", canvas.bitmaps > 0)
+            markedLabels(key).forEach { (slot, _, marker) ->
+                assertTrue("$style key ${key.keyCode} $slot: no vector ${marker.shape}", canvas.drewVector(marker))
+            }
+        }
+    }
+
     @Test
     fun capHeightEmIsTheStandardFontsCapitalHeight() {
         // The ink of "H" runs from the baseline to the capital height.
@@ -644,6 +667,11 @@ class MenuLabelMarkerTest {
         override fun drawBitmap(bitmap: Bitmap, matrix: Matrix, paint: Paint?) {
             bitmaps++
             super.drawBitmap(bitmap, matrix, paint)
+        }
+
+        fun drewVector(marker: MenuLabelMarkerSpec): Boolean = when (marker.shape) {
+            MenuLabelMarkerShape.BAR -> rects.any { it.first == marker.bounds }
+            MenuLabelMarkerShape.OUTLINE, MenuLabelMarkerShape.FILL -> "roundRect ${marker.bounds}" in events
         }
     }
 

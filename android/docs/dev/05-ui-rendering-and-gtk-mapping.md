@@ -628,7 +628,45 @@ hardcoding one text style for all keys. In practice that means:
   internal resolved-metrics helper, so a fitted label reaches its final geometry
   without a second label-spec builder
 - main-key and softkey labels use the staged standard calculator font as the
-  primary keypad typeface across all shipped lanes
+  primary keypad typeface across all shipped lanes. One Keypad Layout switch,
+  Smooth Labels (`smooth_labels`, on by default), shapes a label in that face:
+  on, `KeyRenderPainter.drawLabel` draws it from the font's own pixels, and off
+  it stays vector text, the design pixels hard-edged. `ScaledPixelText`
+  rasterizes the label at the font's native size,
+  `KeypadFonts.STANDARD_NATIVE_EM_PX`, where one design-grid cell is one pixel,
+  into an alpha bitmap built in memory. `PixelLabelScaler` takes it to the
+  label's device size in four steps, and the result is drawn 1:1. First
+  `TriangulationMagnifier` doubles the bitmap twice by data-dependent
+  triangulation: each square of four pixels splits along the diagonal whose ends
+  differ least, the ink one on a tie, so a 1:1 stair becomes a straight edge,
+  the steps of a steeper stroke are beveled, and a one-pixel diagonal stays
+  whole. Then `PixelLabelScaler` cuts the 4x surface hard at its outline, to ink
+  or paper; nothing blurs an edge. Then `DesignPixelGuards` keeps every design
+  pixel's center at its value, and a paper pixel between two ink pixels in its
+  row or its column paper whole, so no pixel is lost and no gap narrows; a pixel
+  with no ink neighbor is drawn as an octagon. Last, `AreaReducer` averages the
+  area each device pixel covers, the label's only antialiasing. The label keeps
+  the vector path's anchor, alignment, and line metrics, snapped to whole device
+  pixels, so the label-fit math is unchanged, but its letters keep the design's
+  spacing. Vector text is spaced by hinted advances, each rounded to whole
+  pixels (`LINEAR_TEXT_FLAG` stays off, below), so where the design's advance is
+  not a whole number of pixels the two options differ: along a label the vector
+  letters drift off the design, and a centered vector label is narrower than its
+  smoothed twin, its left edge further right. Where the advance is whole, as at
+  2.0x, the two agree. Rasters are cached by text, face, and size, and scaled
+  bitmaps also by the label's size and horizontal scale. The raster covers the
+  label's ink, with its top at the line box's, so every label of one face and
+  size has its baseline on one raster row. A menu label's marker is not in it:
+  `KeyRenderPainter.drawMenuLabelMarker` draws the marker as a vector shape
+  beside the label, as on the vector path. A label in any other face, the tiny
+  fallback included, stays vector text. `ReplicaOverlayController` swaps the new
+  font set into the existing key views with no keypad rebuild, and puts it back
+  on the vector keys a rebuild makes. `PixelLabelScalerTest` holds the scaler's
+  properties, `ScaledPixelTextTest` holds the raster to the font's design pixels
+  and the placement to the vector path's, `SmoothLabelsKeypadTest` measures both
+  options on the assembled keypad, and
+  `scripts/r47_contracts/derive_key_font_policy.py` holds the native size to the
+  hydrated font
 - all shipped keypad-label lanes fall back to the staged tiny calculator font
   only when the standard font is unavailable
 - numeric and softkey roles can diverge without changing geometry ownership
@@ -710,7 +748,11 @@ The current text-paint policy is also explicit:
 - shared keypad text paints set `ANTI_ALIAS_FLAG` and `SUBPIXEL_TEXT_FLAG`
 - shared keypad text paints keep `LINEAR_TEXT_FLAG` off because the official
   Android `Paint` docs describe it as a smooth-scale helper that disables font
-  hinting
+  hinting. The cost is the letter spacing: hinting rounds each glyph's advance
+  to whole pixels, so vector text leaves the font's design wherever the
+  design's advance is fractional, by more than a pixel along a long label,
+  which `SmoothLabelsKeypadTest` measures on the assembled keypad; a label
+  Smooth Labels draws keeps the design's spacing
 - primary-label fit math still happens against the main-key body width, but the
   horizontal padding term is explicit in the checked-in Android UI contract
   JSON and the Python label-geometry payload rather than a Kotlin-only literal

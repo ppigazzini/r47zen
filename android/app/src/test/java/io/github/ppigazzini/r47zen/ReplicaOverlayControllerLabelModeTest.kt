@@ -292,6 +292,17 @@ class ReplicaOverlayControllerLabelModeTest {
         assertEquals(KeypadKeySnapshot.NO_VALUE, softkeyState.overlayState)
     }
 
+    @Test
+    fun aRebuild_keepsSmoothLabels() {
+        val overlay = ReplicaOverlay(ApplicationProvider.getApplicationContext())
+        val controller = createController(overlay = overlay)
+
+        controller.applySmoothLabels(true)
+        controller.bindOverlay()
+
+        assertTrue(requireNotNull(findKeyView(overlay, 12)).currentFontSetForTest().smoothLabels)
+    }
+
     private fun createController(
         overlay: ReplicaOverlay = ReplicaOverlay(ApplicationProvider.getApplicationContext()),
         getMeta: (Int) -> IntArray = { baseMeta() },

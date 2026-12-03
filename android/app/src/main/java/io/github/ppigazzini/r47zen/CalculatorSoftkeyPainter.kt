@@ -70,7 +70,7 @@ internal class CalculatorSoftkeyPainter(
             height = height,
             isPressed = isPressed,
         )
-        drawRenderSpec(canvas, renderSpec)
+        drawRenderSpec(canvas, renderSpec, fontSet)
     }
 
     internal fun buildRenderSpec(
@@ -450,6 +450,7 @@ internal class CalculatorSoftkeyPainter(
     private fun drawRenderSpec(
         canvas: Canvas,
         renderSpec: KeyRenderSpec,
+        fontSet: KeypadFontSet,
     ) {
         renderSpec.chrome?.let { chrome ->
             KeyRenderPainter.drawChrome(
@@ -479,7 +480,7 @@ internal class CalculatorSoftkeyPainter(
         }
 
         renderSpec.label(SoftkeyLabelSlot.PRIMARY)?.let { primaryLabel ->
-            KeyRenderPainter.drawLabel(canvas, primaryLabel, softkeyTextPaint)
+            KeyRenderPainter.drawLabel(canvas, primaryLabel, softkeyTextPaint, fontSet)
         }
 
         SoftkeyMarks.draw(canvas, renderSpec, strikePaint = softkeyDecorPaint, markPaint = softkeyMarkPaint)

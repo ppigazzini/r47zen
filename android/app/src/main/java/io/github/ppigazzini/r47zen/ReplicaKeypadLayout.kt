@@ -2,7 +2,6 @@ package io.github.ppigazzini.r47zen
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
 
@@ -58,6 +57,16 @@ internal object ReplicaKeypadLayout {
         )
     }
 
+    // Give every key the font set, in place: a font set changes how a standard
+    // face label is drawn, never its metrics or placement, so a swap moves no
+    // label and needs no rebuild, only the scene replay the caller runs.
+    fun applyFonts(context: Context, overlay: ReplicaOverlay, smoothLabels: Boolean) {
+        val fonts = KeypadFonts.load(context, smoothLabels)
+        for (index in 0 until overlay.childCount) {
+            (overlay.getChildAt(index) as? CalculatorKeyView)?.setFontSet(fonts)
+        }
+    }
+
     fun updateDynamicKeys(
         overlay: ReplicaOverlay,
         snapshot: KeypadSnapshot,
@@ -82,11 +91,7 @@ internal object ReplicaKeypadLayout {
         dispatchKey: (Int) -> Unit,
         initialSnapshotProvider: () -> KeypadSnapshot,
     ) {
-        val fonts = KeypadFontSet(
-            standard = loadTypeface(context, "fonts/C47__StandardFont.ttf"),
-            numeric = loadTypeface(context, "fonts/C47__NumericFont.ttf"),
-            tiny = loadTypeface(context, "fonts/C47__TinyFont.ttf"),
-        )
+        val fonts = KeypadFonts.load(context, smoothLabels = false)
         val initialSnapshot = initialSnapshotProvider().takeIf { it.hasScene }
 
         KeypadTopology.orderedSlots().forEach { slot ->
@@ -277,14 +282,6 @@ internal object ReplicaKeypadLayout {
             touchZoneSpec.height,
             showTouchZone = true,
         )
-    }
-
-    private fun loadTypeface(context: Context, assetPath: String): Typeface? {
-        return try {
-            Typeface.createFromAsset(context.assets, assetPath)
-        } catch (_: Exception) {
-            null
-        }
     }
 
     @SuppressLint("ClickableViewAccessibility")

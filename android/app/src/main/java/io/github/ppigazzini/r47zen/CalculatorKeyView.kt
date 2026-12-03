@@ -15,10 +15,15 @@ import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
 import kotlin.math.max
 
+// With smoothLabels, every label set in the standard face is drawn through
+// ScaledPixelText, from the font's pixels, its stairs straightened by
+// triangulation; without it, as vector text, the font's design pixels
+// hard-edged.
 internal data class KeypadFontSet(
     val standard: Typeface?,
     val numeric: Typeface?,
     val tiny: Typeface?,
+    val smoothLabels: Boolean = false,
 )
 
 private data class MainKeyStyleSpec(
@@ -369,6 +374,14 @@ class CalculatorKeyView @JvmOverloads constructor(
         }
         updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
         return mainKeyRect.width()
+    }
+
+    // Swap the fonts of a key already set. The labels take the new typefaces on
+    // the next updateLabels, which reapplies every label's role.
+    internal fun setFontSet(fonts: KeypadFontSet) {
+        fontSet = fonts
+        mainKeyLabelMirrors.applyFonts(fonts)
+        invalidate()
     }
 
     internal fun setKey(slot: KeypadSlotSpec, fonts: KeypadFontSet) {
@@ -749,6 +762,10 @@ class CalculatorKeyView @JvmOverloads constructor(
         return topLabelPlacement
     }
 
+    internal fun currentFontSetForTest(): KeypadFontSet {
+        return fontSet
+    }
+
     internal fun currentMainKeyRenderSpecForTest(): KeyRenderSpec? {
         refreshMainKeyRenderSpec()
         return mainKeyRenderSpec
@@ -1109,16 +1126,16 @@ class CalculatorKeyView @JvmOverloads constructor(
         // A filled marker goes under its label; a bar or an outline over it.
         drawMenuLabelMarkers(canvas, renderSpec, underLabels = true)
         renderSpec.label(MainKeyLabelSlot.PRIMARY)?.let { label ->
-            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint)
+            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint, fontSet)
         }
         renderSpec.label(MainKeyLabelSlot.F)?.let { label ->
-            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint)
+            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint, fontSet)
         }
         renderSpec.label(MainKeyLabelSlot.G)?.let { label ->
-            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint)
+            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint, fontSet)
         }
         renderSpec.label(MainKeyLabelSlot.LETTER)?.let { label ->
-            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint)
+            KeyRenderPainter.drawLabel(canvas, label, mainKeyLabelPaint, fontSet)
         }
         drawMenuLabelMarkers(canvas, renderSpec, underLabels = false)
     }

@@ -25,6 +25,7 @@ flowchart TD
   J[Upstream project surfaces]
   K[Launcher icon]
   L[Google Play setup and policy]
+  M[Pixel-font scaling]
 
   A --> B
   A --> C
@@ -37,6 +38,7 @@ flowchart TD
   A --> J
   A --> K
   A --> L
+  A --> M
 ```
 
 ## Upstream project surfaces
@@ -862,6 +864,20 @@ Current repository icon surfaces:
 - [Make custom views more accessible (Views)](https://developer.android.com/guide/topics/ui/accessibility/views/custom-views):
   directional-controller, click-action, accessibility-event, and
   accessibility-node guidance for custom interactive views.
+
+## Pixel-font scaling
+
+- [Image reconstruction using data-dependent triangulation](https://scholarsarchive.byu.edu/facpub/571):
+  Yu, Morse, and Sederberg, IEEE Computer Graphics and Applications 21(3),
+  2001; the BYU ScholarsArchive record. The method reconstructs an image as "a
+  piecewise linear intensity surface whose elements don't generally align with
+  the coordinate axes", building on Dyn et al.'s data-dependent triangulation
+  of 1990 with new cost functions and optimization, and the abstract reports
+  higher quality than bilinear or bicubic spline reconstruction.
+  `TriangulationMagnifier.kt` keeps the surface but picks each square's diagonal
+  from its four samples alone, the one whose ends differ least and the ink one
+  on a tie, and doubles twice before reducing by area; those choices are this
+  repo's, not the paper's.
 
 ## Agent instructions
 

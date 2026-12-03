@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from typing import TYPE_CHECKING, cast
 
@@ -49,7 +50,7 @@ _META_KEY_ENABLED_OFFSET = 13
 _META_SCALARS_BEFORE_STYLE_ROLE = 8
 _STYLE_NUMERIC = 5
 
-_REPLICA_LAYOUT_PATH = KOTLIN_R47ZEN_ROOT / "ReplicaKeypadLayout.kt"
+_FONT_LOADER_PATH = KOTLIN_R47ZEN_ROOT / "KeypadFonts.kt"
 _TEXT_RENDERER_PATH = KOTLIN_R47ZEN_ROOT / "C47TextRenderer.kt"
 _TYPEFACE_POLICY_PATH = KOTLIN_R47ZEN_ROOT / "C47TypefacePolicy.kt"
 _MAIN_KEY_VIEW_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorKeyView.kt"
@@ -63,6 +64,20 @@ class KeyFontPolicyError(ValueError):
     def missing_unicode_cmap(cls, font_name: str) -> KeyFontPolicyError:
         """Build an error for a runtime font without a Unicode cmap."""
         message = f"{font_name} does not expose a Unicode cmap"
+        return cls(message)
+
+    @classmethod
+    def no_pixel_grid(
+        cls,
+        font_name: str,
+        units_per_em: object,
+        grid: int,
+    ) -> KeyFontPolicyError:
+        """Build an error for a runtime font whose em is not whole grid cells."""
+        message = (
+            f"{font_name} has a {units_per_em}-unit em and a {grid}-unit grid: "
+            "no size draws one grid cell per pixel"
+        )
         return cls(message)
 
     @classmethod
@@ -314,12 +329,37 @@ def _require_source_snippets(path: Path, snippets: tuple[str, ...]) -> None:
             raise KeyFontPolicyError.missing_source_contract(path, snippet)
 
 
+def native_em_px(font_name: str) -> int:
+    """Return the pixel size at which one design-grid cell is one pixel.
+
+    The grid pitch is the GCD of every outline coordinate; the size is the em
+    over that pitch, and must be whole.
+    """
+    font = TTFont(resolve_runtime_font_path(font_name))
+    glyf = font["glyf"]
+    grid = 0
+    for name in font.getGlyphOrder():
+        coordinates, _, _ = glyf[name].getCoordinates(glyf)
+        for x, y in coordinates:
+            grid = math.gcd(grid, int(x), int(y))
+    units_per_em = getattr(font["head"], "unitsPerEm", None)
+    if not isinstance(units_per_em, int) or grid == 0 or units_per_em % grid:
+        raise KeyFontPolicyError.no_pixel_grid(font_name, units_per_em, grid)
+    return units_per_em // grid
+
+
 def _validate_owner_contracts() -> None:
+    # ScaledPixelText rasterizes labels at this size; any other size would
+    # resample the glyphs before PixelLabelScaler does.
+    standard_em = native_em_px(_FONT_ASSETS["standard"])
     _require_source_snippets(
-        _REPLICA_LAYOUT_PATH,
-        tuple(
-            f'loadTypeface(context, "fonts/{font_name}")'
-            for font_name in _FONT_ASSETS.values()
+        _FONT_LOADER_PATH,
+        (
+            *(
+                f'loadTypeface(context, "fonts/{font_name}")'
+                for font_name in _FONT_ASSETS.values()
+            ),
+            f"const val STANDARD_NATIVE_EM_PX = {standard_em}f",
         ),
     )
     _require_source_snippets(

@@ -35,6 +35,7 @@ internal class ReplicaOverlayController(
     private var pendingGeometrySceneReplay = false
     private var geometrySceneReplayPosted = false
     private var lastResolvedSnapshot = KeypadSnapshot.EMPTY
+    private var smoothLabels = false
 
     fun bindOverlay() {
         overlay.onGeometryLaidOut = {
@@ -50,6 +51,25 @@ internal class ReplicaOverlayController(
         if (!isInPictureInPictureMode) {
             markGeometryChange()
         }
+    }
+
+    // Swap the key-label font set in place and replay the scene, so every label
+    // takes it without a keypad rebuild. Before the runtime is ready there is no
+    // scene to replay: the first one applies the new set, since updateLabels
+    // reapplies every label's role.
+    fun applySmoothLabels(enabled: Boolean) {
+        if (enabled == smoothLabels) {
+            return
+        }
+        smoothLabels = enabled
+        ReplicaKeypadLayout.applyFonts(context, overlay, smoothLabels)
+        refreshGate.reset()
+
+        if (!isRuntimeReady() || overlay.isEmpty()) {
+            return
+        }
+
+        refreshDynamicKeys(forceApply = true)
     }
 
     fun currentMainKeyDynamicModeCode(): Int {
@@ -142,6 +162,10 @@ internal class ReplicaOverlayController(
         )
         // A rebuild makes new keys, which start at the default style.
         ReplicaKeypadLayout.applyMenuLabelMarkerStyle(overlay, menuLabelMarkerStyle, MenuLabelMarkerStyle.DEFAULT)
+        // A rebuild gives every key vector labels; smooth ones go on after.
+        if (smoothLabels) {
+            ReplicaKeypadLayout.applyFonts(context, overlay, smoothLabels = true)
+        }
     }
 
     private fun snapshotForMode(mode: MainKeyDynamicMode): KeypadSnapshot {
