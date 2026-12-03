@@ -1,0 +1,46 @@
+#!/bin/bash
+
+# Build and run the softkey parity contract on the host: for every softmenu,
+# page, and softkey row, in a set of calculator states, compare the keypad
+# scene's softkeys with what upstream's own softkey code draws on the LCD, and
+# press each softkey to see whether it acts. See
+# scripts/keypad-fixtures/softkey_parity.c for the classes it enforces and the
+# ones it measures. It builds as the keypad fixture exporter does, with the
+# staged native tree of a full build; no emulator or device.
+
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
+# shellcheck source=scripts/keypad-fixtures/keypad_host_build.sh
+source "$PROJECT_ROOT/scripts/keypad-fixtures/keypad_host_build.sh"
+STAGED_CPP_DIR="$PROJECT_ROOT/android/.staged-native/cpp"
+BUILD_DIR="${R47_SOFTKEY_PARITY_BUILD_DIR:-$PROJECT_ROOT/android/build/softkey-parity-contract}"
+
+if [ ! -f "$STAGED_CPP_DIR/c47/defines.h" ]; then
+    echo "ERROR: Missing staged native inputs at $STAGED_CPP_DIR." >&2
+    echo "Run ./scripts/android/build_android.sh or scripts/android/stage_native_sources.sh first." >&2
+    exit 1
+fi
+
+# The functions whose calls from the core the contract records; each wrapper in
+# softkey_parity.c calls the real one.
+WRAPPED=(
+    showString showStringEnhanced
+    RB_UNCHECKED RB_CHECKED CB_UNCHECKED CB_CHECKED MB_MACRO MB_MACRO_CHECKED
+    bitblt24 lcd_fill_rect plotline1 runFunction
+)
+link_flags=()
+for symbol in "${WRAPPED[@]}"; do
+    link_flags+=("-Wl,--wrap=$symbol")
+done
+
+rm -rf "$BUILD_DIR"
+keypad_host_build "$BUILD_DIR" "$PROJECT_ROOT/scripts/keypad-fixtures/softkey_parity.c" \
+    "$BUILD_DIR/softkey-parity" "${link_flags[@]}"
+
+echo "--- Running the softkey parity contract ---"
+mkdir -p "$BUILD_DIR/runtime"
+TMPDIR="$BUILD_DIR/runtime" "$BUILD_DIR/softkey-parity" --tsv "$BUILD_DIR/softkey-parity.tsv" "$@"

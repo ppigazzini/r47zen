@@ -88,19 +88,6 @@ enum {
   KEYPAD_LAYOUT_CLASS_TAM = 5,
   KEYPAD_LAYOUT_CLASS_STATIC_SINGLE = 6,
   KEYPAD_LAYOUT_CLASS_SOFTKEY = 7,
-
-  KEYPAD_SCENE_FLAG_SOFTKEY = 1 << 0,
-  KEYPAD_SCENE_FLAG_REVERSE_VIDEO = 1 << 1,
-  KEYPAD_SCENE_FLAG_TOP_LINE = 1 << 2,
-  KEYPAD_SCENE_FLAG_BOTTOM_LINE = 1 << 3,
-  KEYPAD_SCENE_FLAG_SHOW_CB = 1 << 4,
-  KEYPAD_SCENE_FLAG_SHOW_TEXT = 1 << 5,
-  KEYPAD_SCENE_FLAG_SHOW_VALUE = 1 << 6,
-  KEYPAD_SCENE_FLAG_STRIKE_OUT = 1 << 7,
-  KEYPAD_SCENE_FLAG_STRIKE_THROUGH = 1 << 8,
-  KEYPAD_SCENE_FLAG_MENU = 1 << 9,
-  KEYPAD_SCENE_FLAG_PREVIEW_TARGET = 1 << 10,
-  KEYPAD_SCENE_FLAG_DOTTED_ROW = 1 << 11,
 };
 
 // Upstream's softkey-label resolver changeSoftKey() is file-local static, so the
@@ -731,7 +718,7 @@ static void clearSoftkeyScene(keypadSoftkeyScene_t *scene) {
   scene->enabled = false;
   scene->overlayState = NOVAL;
   scene->showValue = NOVAL;
-  scene->sceneFlags = KEYPAD_SCENE_FLAG_SOFTKEY;
+  scene->sceneFlags = R47_KEYPAD_SCENE_FLAG_SOFTKEY;
 }
 
 static bool_t usesSplitSoftkeyLayout(int16_t menuItem) {
@@ -855,13 +842,13 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
     case MNU_MENU:
     case MNU_MENUS:
       scene->sceneFlags |=
-          KEYPAD_SCENE_FLAG_REVERSE_VIDEO | KEYPAD_SCENE_FLAG_MENU;
+          R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
       break;
     case MNU_MyMenu:
       sceneItem = userMenuItems[visibleIndex].item;
       if (sceneItem < 0) {
         scene->sceneFlags |=
-            KEYPAD_SCENE_FLAG_REVERSE_VIDEO | KEYPAD_SCENE_FLAG_MENU;
+            R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
       } else if (userMenuItems[visibleIndex].argumentName[0] == 0) {
         resolveSoftkeyMeta(sceneItem, itemName, sizeof(itemName), &videoMode,
                            &showCb, &showValue, showText);
@@ -880,14 +867,14 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
       sceneItem = userAlphaItems[visibleIndex].item;
       if (sceneItem < 0) {
         scene->sceneFlags |=
-            KEYPAD_SCENE_FLAG_REVERSE_VIDEO | KEYPAD_SCENE_FLAG_MENU;
+            R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
       }
       break;
     case MNU_DYNAMIC:
       sceneItem = userMenus[currentUserMenu].menuItem[visibleIndex].item;
       if (sceneItem < 0) {
         scene->sceneFlags |=
-            KEYPAD_SCENE_FLAG_REVERSE_VIDEO | KEYPAD_SCENE_FLAG_MENU;
+            R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
       } else if (userMenus[currentUserMenu]
                      .menuItem[visibleIndex]
                      .argumentName[0] == 0) {
@@ -909,19 +896,19 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
     }
 
     if (videoMode == vmReverse) {
-      scene->sceneFlags |= KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
+      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
     }
     if (showCb != NOVAL) {
       scene->overlayState = showCb;
-      scene->sceneFlags |= KEYPAD_SCENE_FLAG_SHOW_CB;
+      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_CB;
     }
     if (showValue != NOVAL) {
       scene->showValue = showValue;
-      scene->sceneFlags |= KEYPAD_SCENE_FLAG_SHOW_VALUE;
+      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_VALUE;
     }
     if (showText[0] != 0) {
       r47_copy_core_label(scene->auxLabel, sizeof(scene->auxLabel), showText);
-      scene->sceneFlags |= KEYPAD_SCENE_FLAG_SHOW_TEXT;
+      scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_TEXT;
     }
   } else {
     if (!softmenu[softmenuId].softkeyItem) {
@@ -938,7 +925,7 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
       fillStaticSoftkeyMenuLabel(item, scene->primaryLabel,
                                  sizeof(scene->primaryLabel));
       scene->sceneFlags |=
-          KEYPAD_SCENE_FLAG_REVERSE_VIDEO | KEYPAD_SCENE_FLAG_MENU;
+          R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO | R47_KEYPAD_SCENE_FLAG_MENU;
     } else {
       videoMode_t videoMode = vmNormal;
       int8_t showCb = NOVAL;
@@ -959,19 +946,19 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
       }
 
       if (videoMode == vmReverse) {
-        scene->sceneFlags |= KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
+        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
       }
       if (showCb != NOVAL) {
         scene->overlayState = showCb;
-        scene->sceneFlags |= KEYPAD_SCENE_FLAG_SHOW_CB;
+        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_CB;
       }
       if (showValue != NOVAL) {
         scene->showValue = showValue;
-        scene->sceneFlags |= KEYPAD_SCENE_FLAG_SHOW_VALUE;
+        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_VALUE;
       }
       if (showText[0] != 0) {
         r47_copy_core_label(scene->auxLabel, sizeof(scene->auxLabel), showText);
-        scene->sceneFlags |= KEYPAD_SCENE_FLAG_SHOW_TEXT;
+        scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_SHOW_TEXT;
       }
     }
 
@@ -980,10 +967,10 @@ static void resolveSoftkeyScene(int16_t fnKeyIndex,
 
   int16_t strikeItem = sceneItem > 0 ? sceneItem % 10000 : sceneItem;
   if (sceneItem != 0 && isSoftkeyStrikeOut(sceneItem)) {
-    scene->sceneFlags |= KEYPAD_SCENE_FLAG_STRIKE_OUT;
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_OUT;
   }
   if (strikeItem != 0 && itemNotAvail(strikeItem)) {
-    scene->sceneFlags |= KEYPAD_SCENE_FLAG_STRIKE_THROUGH;
+    scene->sceneFlags |= R47_KEYPAD_SCENE_FLAG_STRIKE_THROUGH;
     scene->enabled = false;
   }
 
@@ -1314,10 +1301,10 @@ static void fillKeypadMetaForPresentation(
 
     jint sceneFlags = scene.sceneFlags;
     if (previewKeyCode == keyCode) {
-      sceneFlags |= KEYPAD_SCENE_FLAG_PREVIEW_TARGET;
+      sceneFlags |= R47_KEYPAD_SCENE_FLAG_PREVIEW_TARGET;
     }
     if (dottedRow >= 0 && dottedRow == visibleRowOffset) {
-      sceneFlags |= KEYPAD_SCENE_FLAG_DOTTED_ROW;
+      sceneFlags |= R47_KEYPAD_SCENE_FLAG_DOTTED_ROW;
     }
 
     fill[keypadMetaIndex(KEYPAD_META_KEY_ENABLED_OFFSET, keyCode)] =

@@ -571,7 +571,10 @@ Internal helpers:
 - `scripts/keypad-fixtures/export_upstream_keypad_fixtures.sh` owns the grouped
   keypad-fixture exporter implementation; it compiles
   `scripts/keypad-fixtures/keypad_fixture_exporter.c` with the glue and the
-  staged core, one object per source in parallel, and runs it. It writes the
+  staged core, one object per source in parallel, and runs it. The build is
+  `keypad_host_build` in `scripts/keypad-fixtures/keypad_host_build.sh`, which
+  the softkey parity contract builds through too, so the two read the same
+  scenes. It writes the
   tracked test resources, or `--output-dir`.
   `scripts/keypad-fixtures/report_keypad_fixture_drift.sh` exports to
   `android/build/keypad-fixtures-export` and reports what differs from the

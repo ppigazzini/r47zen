@@ -593,6 +593,18 @@ jobs:
           bash ./scripts/android/run_hal_io_contract.sh 2>&1 \
             | tee ci-artifacts/logs/hal-io-contract.log
 
+      - name: Run softkey parity contract
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Hold the keypad softkeys to what upstream's own softkey code draws,
+          # menu by menu and page by page in each calculator state, and press each
+          # one to see whether it acts. Fails on its enforced classes and counts
+          # the rest. Reuses the staged native inputs. No emulator required.
+          bash ./scripts/android/run_softkey_parity_contract.sh 2>&1 \
+            | tee ci-artifacts/logs/softkey-parity-contract.log
+
       - name: Upload host workload regression log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -606,6 +618,7 @@ jobs:
             ci-artifacts/logs/graph-crash-harness.log
             ci-artifacts/logs/keypad-generation-contract.log
             ci-artifacts/logs/hal-io-contract.log
+            ci-artifacts/logs/softkey-parity-contract.log
             ci-artifacts/logs/calculator-thread-harness.log
             ci-artifacts/logs/calculator-thread-harness-coverage.txt
           if-no-files-found: warn

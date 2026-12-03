@@ -4,7 +4,8 @@ The native bridge fills a keypad-snapshot meta lane array and a per-key label
 grid whose dimensions the Kotlin `KeypadSnapshot` decoder and the exported test
 fixtures must agree on, byte for byte, across the JNI boundary. A drift in the
 key count, labels-per-key, scene-contract version, label-slot order, or total
-meta length silently misdecodes every key's labels and metadata.
+meta length silently misdecodes every key's labels and metadata, and a scene
+flag bit that moves on one side alone is read as another flag.
 
 This is a genuine three-source oracle: it parses the `R47_KEYPAD_*` enum in
 `keypad_fixture_bridge.h`, the `KeypadSnapshot` `const val`s, and the exported
@@ -41,6 +42,16 @@ _LABEL_SLOT_NAMES: Final = (
 )
 
 
+def _native_term(token: str, values: dict[str, int]) -> int:
+    """Evaluate one enum term: a literal, an earlier name, or `a << b`."""
+    if "<<" in token:
+        base, shift = (part.strip() for part in token.split("<<"))
+        return _native_term(base, values) << _native_term(shift, values)
+    if token.isdigit():
+        return int(token)
+    return values[token.removeprefix(_NATIVE_PREFIX)]
+
+
 def _native_constants() -> dict[str, int]:
     """Resolve every R47_KEYPAD_* enumerator by ordered additive evaluation."""
     text = _NATIVE_HEADER.read_text(encoding="utf-8")
@@ -51,15 +62,20 @@ def _native_constants() -> dict[str, int]:
         raise AssertionError(message)
     values: dict[str, int] = {}
     for match in _ENUM_ENTRY.finditer(text[start:end]):
-        total = 0
-        for term in match.group("expr").split("+"):
-            token = term.strip()
-            if token.isdigit():
-                total += int(token)
-            else:
-                total += values[token.removeprefix(_NATIVE_PREFIX)]
-        values[match.group("name")] = total
+        values[match.group("name")] = sum(
+            _native_term(term.strip(), values)
+            for term in match.group("expr").split("+")
+        )
     return values
+
+
+def _kotlin_scene_flags() -> dict[str, int]:
+    """Read every `SCENE_FLAG_* = 1 shl n` constant from the Kotlin snapshot."""
+    text = _KOTLIN_SNAPSHOT.read_text(encoding="utf-8")
+    return {
+        match.group(1): 1 << int(match.group(2))
+        for match in re.finditer(r"const val (SCENE_FLAG_\w+)\s*=\s*1 shl (\d+)", text)
+    }
 
 
 def _kotlin_int(name: str) -> int:
@@ -181,6 +197,21 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         }
         if mismatches:
             message = f"keypad meta lane offset drift (native, kotlin): {mismatches}"
+            raise AssertionError(message)
+
+    def test_scene_flags_match_kotlin(self) -> None:
+        """Every scene flag must be the same bit in native and Kotlin, both ways."""
+        native = {
+            name: value
+            for name, value in _native_constants().items()
+            if name.startswith("SCENE_FLAG_")
+        }
+        kotlin = _kotlin_scene_flags()
+        if not native:
+            message = "no SCENE_FLAG_* bits parsed from the native enum"
+            raise AssertionError(message)
+        if native != kotlin:
+            message = f"keypad scene flag drift: native={native} kotlin={kotlin}"
             raise AssertionError(message)
 
 
