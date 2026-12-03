@@ -95,23 +95,8 @@ class ExportedKeypadFixtureRenderTest {
     }
 
     private fun expectedSoftkeyContentDescription(keyState: KeypadKeySnapshot): String {
-        // The labels as a screen reader says them; KeySpeechTest holds the words.
-        val aux = keyState.auxLabel.takeIf { keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT) }
-        return buildString {
-            append(KeySpeech.softkey(keyState.primaryLabel, aux))
-            val valueText = when (keyState.showValue) {
-                KeypadKeySnapshot.NO_VALUE,
-                -127 -> ""
-                else -> {
-                    val prefix = if (keyState.showValue < 0) "-" else ""
-                    prefix + kotlin.math.abs(keyState.showValue).toString()
-                }
-            }
-            if (valueText.isNotBlank()) {
-                append(", ")
-                append(valueText)
-            }
-        }
+        // The label as a screen reader says it; KeySpeechTest holds the words.
+        return KeySpeech.softkey(keyState.primaryLabel)
     }
 
     private fun exactly(size: Int): Int {

@@ -38,7 +38,6 @@ _LABEL_SLOT_NAMES: Final = (
     "LABEL_F",
     "LABEL_G",
     "LABEL_LETTER",
-    "LABEL_AUX",
 )
 
 
@@ -162,7 +161,7 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
             raise AssertionError(message)
 
     def test_label_slot_indices_match_and_are_sequential(self) -> None:
-        """The five label slots must share index 0..4 in native and Kotlin."""
+        """The four label slots must share index 0..3 in native and Kotlin."""
         native = _native_constants()
         native_slots = [native[name] for name in _LABEL_SLOT_NAMES]
         kotlin_slots = [_kotlin_int(name) for name in _LABEL_SLOT_NAMES]

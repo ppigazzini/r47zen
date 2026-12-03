@@ -78,7 +78,7 @@ class KeypadSnapshotDecoderPropertyTest {
 
     private fun assertLabelsAtWirePosition(snapshot: KeypadSnapshot, code: Int, labels: Array<String>) {
         val state = snapshot.keyStateFor(code)
-        val decoded = listOf(state.primaryLabel, state.fLabel, state.gLabel, state.letterLabel, state.auxLabel)
+        val decoded = listOf(state.primaryLabel, state.fLabel, state.gLabel, state.letterLabel)
         decoded.forEachIndexed { slot, label ->
             val position = (code - 1) * KeypadSnapshot.LABELS_PER_KEY + slot
             assertEquals(

@@ -49,16 +49,13 @@ class SoftkeyLabelCorpusTest {
     fun everyLabelFitsItsSoftkey_atTheSmallestScaleThePainterAllows() {
         val painter = CalculatorSoftkeyPainter(
             defaultPrimaryColor = Color.WHITE,
-            letterColor = Color.GRAY,
             mainKeyFillColor = Color.DKGRAY,
             mainKeyPressedColor = Color.DKGRAY,
             softkeyEmptyColor = Color.BLACK,
             softkeyReverseColor = Color.GRAY,
             softkeyReversePressedColor = Color.GRAY,
             softkeyLightTextColor = Color.WHITE,
-            softkeyMetaLightColor = Color.LTGRAY,
             softkeyValueLightColor = Color.YELLOW,
-            softkeyValueTextColor = Color.YELLOW,
             softkeyPreviewColor = Color.YELLOW,
         )
         val fonts = KeypadFontSet(standard = standard, numeric = null, tiny = null)

@@ -33,8 +33,6 @@ _FONT_FALLBACK_POLICY = {
     "main_key_top_g": ["standard", "tiny"],
     "main_key_letter": ["standard", "tiny"],
     "softkey_primary": ["standard", "tiny"],
-    "softkey_value": ["standard", "tiny"],
-    "softkey_aux": ["standard", "tiny"],
     "softkey_overlay_mb": ["standard", "tiny"],
 }
 
@@ -365,9 +363,7 @@ def _validate_owner_contracts() -> None:
             "C47TextRenderer.buildFittedLabelSpec(",
             "KeyRenderPainter.drawLabel(",
             "typeface = C47TypefacePolicy.standardFirst(",
-            "text = valueText",
             "text = keyState.primaryLabel",
-            "text = keyState.auxLabel",
             'text = "M"',
         ),
     )

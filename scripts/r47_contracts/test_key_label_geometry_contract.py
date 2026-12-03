@@ -570,10 +570,6 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             render_spec_shapes["softkey"],
             name="render_spec_shapes.softkey",
         )
-        value_field = _require_mapping(
-            softkey["value_field"],
-            name="render_spec_shapes.softkey.value_field",
-        )
         overlay = _require_mapping(
             softkey["overlay"],
             name="render_spec_shapes.softkey.overlay",
@@ -592,34 +588,6 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             self.softkey_painter_source,
             "SoftkeyGeometrySpec(",
             name="softkey geometry spec",
-        )
-        _assert_float_equal(
-            self.key_view["SOFTKEY_VALUE_WIDTH_RATIO"],
-            _require_number(
-                value_field["width_ratio"],
-                name="render_spec_shapes.softkey.value_field.width_ratio",
-            ),
-        )
-        _assert_float_equal(
-            self.key_view["SOFTKEY_VALUE_RIGHT_INSET"],
-            _require_number(
-                value_field["right_inset"],
-                name="render_spec_shapes.softkey.value_field.right_inset",
-            ),
-        )
-        _assert_float_equal(
-            self.key_view["SOFTKEY_VALUE_TOP_INSET"],
-            _require_number(
-                value_field["top_inset"],
-                name="render_spec_shapes.softkey.value_field.top_inset",
-            ),
-        )
-        _assert_float_equal(
-            self.key_view["SOFTKEY_VALUE_TEXT_SIZE_RATIO"],
-            _require_number(
-                value_field["text_size_ratio"],
-                name="render_spec_shapes.softkey.value_field.text_size_ratio",
-            ),
         )
         _assert_float_equal(
             self.key_view["SOFTKEY_OVERLAY_CENTER_RIGHT_INSET"],

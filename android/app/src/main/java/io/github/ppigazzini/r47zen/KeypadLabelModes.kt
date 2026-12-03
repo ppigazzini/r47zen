@@ -96,10 +96,8 @@ private fun KeypadKeySnapshot.withVirtuosoMainKeyMode(): KeypadKeySnapshot {
         fLabel = "",
         gLabel = "",
         letterLabel = "",
-        auxLabel = "",
         labelRoles = 0,
         overlayState = KeypadKeySnapshot.NO_VALUE,
-        showValue = KeypadKeySnapshot.NO_VALUE,
     )
 }
 
@@ -109,21 +107,13 @@ private fun KeypadKeySnapshot.withSoftkeyDynamicMode(mode: SoftkeyDynamicMode): 
         SoftkeyDynamicMode.GRAPHIC -> copy(
             spokenLabel = spokenLabel ?: spokenSoftkey(),
             primaryLabel = "",
-            auxLabel = "",
-            sceneFlags = sceneFlags and
-                KeypadSceneContract.SCENE_FLAG_SHOW_TEXT.inv() and
-                KeypadSceneContract.SCENE_FLAG_SHOW_VALUE.inv(),
-            showValue = KeypadKeySnapshot.NO_VALUE,
         )
 
         SoftkeyDynamicMode.OFF -> copy(
             spokenLabel = spokenLabel ?: spokenSoftkey(),
             primaryLabel = "",
-            auxLabel = "",
             sceneFlags = sceneFlags and
                 KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO.inv() and
-                KeypadSceneContract.SCENE_FLAG_SHOW_TEXT.inv() and
-                KeypadSceneContract.SCENE_FLAG_SHOW_VALUE.inv() and
                 KeypadSceneContract.SCENE_FLAG_SHOW_CB.inv() and
                 KeypadSceneContract.SCENE_FLAG_STRIKE_OUT.inv() and
                 KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH.inv() and
@@ -136,12 +126,10 @@ private fun KeypadKeySnapshot.withSoftkeyDynamicMode(mode: SoftkeyDynamicMode): 
                 KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER.inv() and
                 KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET.inv(),
             overlayState = KeypadKeySnapshot.NO_VALUE,
-            showValue = KeypadKeySnapshot.NO_VALUE,
         )
     }
 }
 
 private fun KeypadKeySnapshot.spokenSoftkey(): String? {
-    val aux = auxLabel.takeIf { hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT) }
-    return KeySpeech.softkey(primaryLabel, aux).ifBlank { null }
+    return KeySpeech.softkey(primaryLabel).ifBlank { null }
 }

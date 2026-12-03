@@ -46,7 +46,7 @@ _EXPECTED_FONT_ASSETS: Final = {
     "tiny": "C47__TinyFont.ttf",
 }
 _FONT_ASSET_DIR: Final = "res/fonts"
-_EXPECTED_LABELS_PER_KEY: Final = 5
+_EXPECTED_LABELS_PER_KEY: Final = 4
 _EXPECTED_MAIN_KEY_CODE_RANGE: Final = [1, 37]
 _EXPECTED_LANES: Final = {"f", "g", "letter", "primary"}
 _MIN_POSITIVE_COUNT: Final = 1

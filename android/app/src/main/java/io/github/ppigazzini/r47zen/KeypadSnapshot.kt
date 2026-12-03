@@ -5,14 +5,12 @@ internal data class KeypadKeySnapshot(
     val fLabel: String,
     val gLabel: String,
     val letterLabel: String,
-    val auxLabel: String,
     val isEnabled: Boolean,
     val styleRole: Int,
     val labelRoles: Int,
     val layoutClass: Int,
     val sceneFlags: Int,
     val overlayState: Int,
-    val showValue: Int,
     // What a screen reader says when a label mode hides the drawn labels (Zen, softkey
     // labels off): the description of the labels before they were hidden. Null when
     // the labels show, which the key then describes itself.
@@ -26,14 +24,12 @@ internal data class KeypadKeySnapshot(
             fLabel = "",
             gLabel = "",
             letterLabel = "",
-            auxLabel = "",
             isEnabled = false,
             styleRole = 0,
             labelRoles = 0,
             layoutClass = 0,
             sceneFlags = 0,
             overlayState = NO_VALUE,
-            showValue = NO_VALUE,
         )
     }
 }
@@ -43,7 +39,6 @@ internal object KeypadSceneContract {
     const val LABEL_F = 1
     const val LABEL_G = 2
     const val LABEL_LETTER = 3
-    const val LABEL_AUX = 4
 
     const val STYLE_DEFAULT = 0
     const val STYLE_SOFTKEY = 1
@@ -77,8 +72,8 @@ internal object KeypadSceneContract {
     const val SCENE_FLAG_TOP_LINE = 1 shl 2
     const val SCENE_FLAG_BOTTOM_LINE = 1 shl 3
     const val SCENE_FLAG_SHOW_CB = 1 shl 4
-    const val SCENE_FLAG_SHOW_TEXT = 1 shl 5
-    const val SCENE_FLAG_SHOW_VALUE = 1 shl 6
+
+    // Bits 5 and 6 are unassigned.
     const val SCENE_FLAG_STRIKE_OUT = 1 shl 7
     const val SCENE_FLAG_STRIKE_THROUGH = 1 shl 8
     const val SCENE_FLAG_MENU = 1 shl 9
@@ -185,7 +180,7 @@ internal data class KeypadSnapshot(
 
     companion object {
         internal const val KEY_COUNT = 43
-        internal const val LABELS_PER_KEY = 5
+        internal const val LABELS_PER_KEY = 4
         internal const val SCENE_CONTRACT_VERSION = 6
 
         // Slots 0 to 4, the shift, mode, and alpha state, are read by
@@ -218,8 +213,7 @@ internal data class KeypadSnapshot(
         private const val META_LAYOUT_CLASS_OFFSET = META_LABEL_ROLE_OFFSET + KEY_COUNT
         private const val META_SCENE_FLAGS_OFFSET = META_LAYOUT_CLASS_OFFSET + KEY_COUNT
         private const val META_OVERLAY_STATE_OFFSET = META_SCENE_FLAGS_OFFSET + KEY_COUNT
-        private const val META_SHOW_VALUE_OFFSET = META_OVERLAY_STATE_OFFSET + KEY_COUNT
-        internal const val META_LENGTH = META_SHOW_VALUE_OFFSET + KEY_COUNT
+        internal const val META_LENGTH = META_OVERLAY_STATE_OFFSET + KEY_COUNT
 
         private val EMPTY_KEYS = List(KEY_COUNT) { KeypadKeySnapshot.EMPTY }
 
@@ -287,14 +281,12 @@ internal data class KeypadSnapshot(
                     fLabel = labelAt(index, KeypadSceneContract.LABEL_F),
                     gLabel = labelAt(index, KeypadSceneContract.LABEL_G),
                     letterLabel = labelAt(index, KeypadSceneContract.LABEL_LETTER),
-                    auxLabel = labelAt(index, KeypadSceneContract.LABEL_AUX),
                     isEnabled = keyFlagAt(META_KEY_ENABLED_OFFSET, index),
                     styleRole = keyMetaAt(META_STYLE_ROLE_OFFSET, index),
                     labelRoles = keyMetaAt(META_LABEL_ROLE_OFFSET, index),
                     layoutClass = keyMetaAt(META_LAYOUT_CLASS_OFFSET, index),
                     sceneFlags = keyMetaAt(META_SCENE_FLAGS_OFFSET, index),
                     overlayState = keyMetaAt(META_OVERLAY_STATE_OFFSET, index),
-                    showValue = keyMetaAt(META_SHOW_VALUE_OFFSET, index),
                 )
             }
 

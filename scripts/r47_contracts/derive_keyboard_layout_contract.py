@@ -39,7 +39,7 @@ REPRESENTATIVE_ANDROID_FIXTURES: Final[tuple[str, ...]] = (
     "static-single-scene",
 )
 REPRESENTATIVE_ANDROID_KEY_CODES: Final[tuple[int, ...]] = (11, 12, 35, 36, 37)
-FIXTURE_LABEL_SLOT_COUNT: Final = 5
+FIXTURE_LABEL_SLOT_COUNT: Final = 4
 KEYPAD_SCENE_PATH: Final = ANDROID_CPP_ROOT / "keypad_scene.c"
 _ASSIGN_TABLE_PATTERN: Final = re.compile(
     r"TO_QSPI const calcKey_t (?P<name>kbd_std_R47(?:f_g|bk_fg|fg_bk|fg_g))\[37\] = \{"
@@ -283,7 +283,6 @@ def load_android_fixture_expectations(
                 "f_label": _normalize_label(slots[1]),
                 "g_label": _normalize_label(slots[2]),
                 "letter_label": _normalize_label(slots[3]),
-                "aux_label": _normalize_label(slots[4]),
             }
         expectations[fixture_name] = fixture_expectations
     return expectations

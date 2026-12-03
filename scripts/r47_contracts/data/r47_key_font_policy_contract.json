@@ -1,7 +1,7 @@
 {
   "contract_domain": "android_app",
   "fixture_corpus": {
-    "labels_per_key": 5,
+    "labels_per_key": 4,
     "main_key_code_range": [
       1,
       37
@@ -1474,19 +1474,11 @@
       "standard",
       "tiny"
     ],
-    "softkey_aux": [
-      "standard",
-      "tiny"
-    ],
     "softkey_overlay_mb": [
       "standard",
       "tiny"
     ],
     "softkey_primary": [
-      "standard",
-      "tiny"
-    ],
-    "softkey_value": [
       "standard",
       "tiny"
     ]

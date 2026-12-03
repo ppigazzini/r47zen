@@ -31,7 +31,7 @@ class KeySpeechTest {
     fun everySoftkeyLabelUpstreamDraws_isSpokenInWordsAlone() {
         val labels = SoftkeyLabelCorpus.labels
         val unspoken = labels.filter { label ->
-            val words = KeySpeech.softkey(label, null)
+            val words = KeySpeech.softkey(label)
             !words.isPrintableAscii() || words == "blank"
         }
 

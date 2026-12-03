@@ -552,15 +552,15 @@ source is missing from this page:
   the label, scaling with the key and absent without their flag, a mark in the
   key's background ink drawn in its fill, the lower-left to upper-right barred
   strike-out slash, the shared softkey text-paint antialias bit, and the
-  spec-layer value-field and overlay geometry seam
+  spec-layer overlay geometry seam
 - `SoftkeyLabelCorpusTest.kt`: draws every label in `upstream-labels.txt`
   through the softkey painter at the reference key size with the standard
   font, and requires that the font holds every glyph and that every label
   stays inside the key's side insets, a whole-pixel advance aside: 291 labels
   ran over the key at the smallest scale before the painter condensed them
-- `SoftkeyTextContrastTest.kt`: locks each softkey text color, the primary and
-  the value, to 4.5:1 on every fill it is drawn on, normal, pressed, and reverse,
-  by WCAG 2's contrast ratio, through `WcagContrast`
+- `SoftkeyTextContrastTest.kt`: locks each softkey text color to 4.5:1 on every
+  fill it is drawn on, normal, pressed, and reverse, by WCAG 2's contrast ratio,
+  through `WcagContrast`
 - `SoftkeyOverlayPainterTest.kt`: locks the extracted overlay-painter stage for
   the menu-badge label and underline path without routing through the larger
   softkey renderer owner

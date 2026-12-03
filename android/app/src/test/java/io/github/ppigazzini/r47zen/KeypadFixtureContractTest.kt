@@ -49,10 +49,12 @@ class KeypadFixtureContractTest {
                 fixture.labels[0],
                 snapshot.keyStateFor(1).primaryLabel,
             )
+            val lastLabel =
+                (KeypadSnapshot.KEY_COUNT - 1) * KeypadSnapshot.LABELS_PER_KEY + KeypadSceneContract.LABEL_LETTER
             assertEquals(
                 fixture.name,
-                fixture.labels[(KeypadSnapshot.KEY_COUNT - 1) * KeypadSnapshot.LABELS_PER_KEY + KeypadSceneContract.LABEL_AUX],
-                snapshot.keyStateFor(KeypadSnapshot.KEY_COUNT).auxLabel,
+                fixture.labels[lastLabel],
+                snapshot.keyStateFor(KeypadSnapshot.KEY_COUNT).letterLabel,
             )
             assertEquals(KeypadKeySnapshot.EMPTY, snapshot.keyStateFor(0))
             assertEquals(KeypadKeySnapshot.EMPTY, snapshot.keyStateFor(KeypadSnapshot.KEY_COUNT + 1))

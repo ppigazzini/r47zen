@@ -67,7 +67,6 @@ class KeyboardLayoutContractRenderTest {
         assertEquals(expected.fLabel, actual.fLabel)
         assertEquals(expected.gLabel, actual.gLabel)
         assertEquals(expected.letterLabel, actual.letterLabel)
-        assertEquals(expected.auxLabel, actual.auxLabel)
     }
 
     // A label the scene marks as opening a menu is named a menu, read from the

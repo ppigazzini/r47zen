@@ -228,7 +228,6 @@ class KeyboardLayoutContractTest(unittest.TestCase):
                 "f_label": "HOME",
                 "g_label": "",
                 "letter_label": "",
-                "aux_label": "",
             },
         )
         _assert_equal(
@@ -242,7 +241,6 @@ class KeyboardLayoutContractTest(unittest.TestCase):
                 "f_label": "MyM",
                 "g_label": "",
                 "letter_label": "",
-                "aux_label": "",
             },
         )
         _assert_equal(

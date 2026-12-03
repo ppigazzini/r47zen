@@ -71,9 +71,7 @@ internal enum class MainKeyLabelSlot(override val id: String) : KeyRenderLabelSl
 }
 
 internal enum class SoftkeyLabelSlot(override val id: String) : KeyRenderLabelSlot {
-    VALUE("value"),
     PRIMARY("primary"),
-    AUX("aux"),
     OVERLAY_MENU("overlay-menu"),
 }
 
@@ -195,7 +193,6 @@ internal data class MainKeyGeometrySpec(
 
 internal data class SoftkeyGeometrySpec(
     val bodyBounds: RectSpec,
-    val valueFieldBounds: RectSpec? = null,
     val overlayCenter: PointSpec? = null,
     val previewLine: LineSpec? = null,
 ) : GeometrySpec

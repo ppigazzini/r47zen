@@ -196,8 +196,8 @@ Main keys resolve one `KeyRenderSpec` before draw, then paint the body, labels,
 and accessibility output from that resolved spec.
 
 Softkeys stay on a dedicated function-key renderer path because the native
-scene contract carries reverse-video, overlay, preview, and value-state rules
-that the main-key path does not. `CalculatorSoftkeyPainter` resolves the same
+scene contract carries reverse-video, overlay, and preview rules that the
+main-key path does not. `CalculatorSoftkeyPainter` resolves the same
 shared `KeyRenderSpec` vocabulary first, then draws softkey-only decorations
 from that spec, while `CalculatorKeyView` owns the decision of whether a key is
 on the main-key or function-key branch.
@@ -231,17 +231,15 @@ Render split:
   has pressed always gets its release, even if it turned disabled while held.
   Physical `F1` to `F6` send their press the same way; the Picture in Picture
   window takes no input
-- `CalculatorSoftkeyPainter` owns softkey value-field bounds, overlay center,
-  preview accents, reverse-video states, and the final softkey `KeyRenderSpec`;
-  `SoftkeyMarks.kt` builds and draws its strike marks and upstream's tick,
-  hatch, rivets, and pair divider. Each text color it draws meets the 4.5:1 that
-  Android's core app quality asks of small text on every fill it is drawn on:
-  the value has its own `#FFD699`, since the amber the pressed highlight tints
-  with is 3.72:1 on a reverse softkey. Two limits stand. The check and radio
-  marks are raw pixels that do not grow with the key, and the replica scales to
-  fit its window with no minimum, so its touch targets fall under 48 dp in a
-  window under about 609 dp tall, such as a small split-screen pane: a minimum
-  would cut those panes off
+- `CalculatorSoftkeyPainter` owns softkey overlay center, preview accents,
+  reverse-video states, and the final softkey `KeyRenderSpec`; `SoftkeyMarks.kt`
+  builds and draws its strike marks and upstream's tick, hatch, rivets, and pair
+  divider. Each text color it draws meets the 4.5:1 that Android's core app
+  quality asks of small text on every fill it is drawn on. Two limits stand. The
+  check and radio marks are raw pixels that do not grow with the key, and the
+  replica scales to fit its window with no minimum, so its touch targets fall
+  under 48 dp in a window under about 609 dp tall, such as a small split-screen
+  pane: a minimum would cut those panes off
 - `CalculatorSoftkeyPainter` caches that softkey spec by snapshot, font set,
   size, and pressed state, then routes shared chrome,
   label, and line stages through `KeyRenderPainter` while delegating overlay-
@@ -300,7 +298,7 @@ Softkeys:
 
 - `on`: full native softkey scene
 - `graphic`: keep reverse video, overlays, preview accents, and strike marks
-  but drop primary, auxiliary, and value text
+  but drop the label
 - `off`: remove those dynamic softkey graphics and leave the default softkey
   capsule
 
@@ -486,12 +484,8 @@ painted_softkey_height = height - 4
 ```
 
 Softkeys therefore use the measured `192 x 144` function-key slot while keeping
-a dedicated interior drawing path for text, value fields, preview accents,
-overlays, strike marks, and reverse-video states.
-
-When auxiliary text is visible, the softkey primary legend anchors in the upper
-band at `softkeyRect.top + 0.28 * softkeyRect.height()` instead of using the
-lower centered baseline.
+a dedicated interior drawing path for text, preview accents, overlays, strike
+marks, and reverse-video states.
 
 The settings-owned activity stack uses `Theme.R47.Settings`, a dedicated dark
 Material 3 theme wired from `AndroidManifest.xml`. It reuses the same fixed
@@ -581,9 +575,7 @@ fill, so a mark in the background's ink shows only where it crosses the text,
 on the keypad as on the LCD. The tick is always dark ink, a strike dark or
 light as `SCENE_FLAG_STRIKE_LIGHT_INK` says, and the hatch, rivets, and divider
 take the key's video. The `OFF` softkey mode drops every one of these flags;
-`graphic` keeps them. The painter keeps a value field and an auxiliary label
-(`SCENE_FLAG_SHOW_VALUE`, `SCENE_FLAG_SHOW_TEXT`) that the scene no longer sets
-on a softkey.
+`graphic` keeps them.
 
 A label shrinks to fit its key down to `FITTED_TEXT_MIN_SCALE`, as every keypad
 label does. On the LCD upstream sets a wide label's glyphs a pixel closer

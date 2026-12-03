@@ -123,10 +123,6 @@
       "draw_corner_radius": 20,
       "preview_line_side_inset": 10,
       "preview_line_bottom_inset": 4,
-      "value_text_size_ratio": 0.18,
-      "value_width_ratio": 0.34,
-      "value_right_inset": 7,
-      "value_top_inset": 6,
       "overlay_center_right_inset": 10,
       "overlay_center_bottom_inset": 12
     },

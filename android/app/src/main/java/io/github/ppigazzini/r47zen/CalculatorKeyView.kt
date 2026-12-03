@@ -34,18 +34,10 @@ internal object KeyVisualPolicy {
     const val SOFTKEY_OUTER_INSET = 2f
     const val SOFTKEY_PREVIEW_LINE_SIDE_INSET = 10f
     const val SOFTKEY_PREVIEW_LINE_BOTTOM_INSET = 4f
-    const val SOFTKEY_VALUE_TEXT_SIZE_RATIO = 0.18f
-    const val SOFTKEY_VALUE_WIDTH_RATIO = 0.34f
-    const val SOFTKEY_VALUE_RIGHT_INSET = 7f
-    const val SOFTKEY_VALUE_TOP_INSET = 6f
     const val SOFTKEY_OVERLAY_CENTER_RIGHT_INSET = 10f
     const val SOFTKEY_OVERLAY_CENTER_BOTTOM_INSET = 12f
-    const val SOFTKEY_PRIMARY_TOP_RATIO = 0.28f
     const val SOFTKEY_PRIMARY_SIDE_INSET = 8f
     const val SOFTKEY_PRIMARY_RIGHT_RESERVE_WITH_OVERLAY = 16f
-    const val SOFTKEY_AUX_TEXT_SIZE_RATIO = 0.16f
-    const val SOFTKEY_AUX_SIDE_INSET = 12f
-    const val SOFTKEY_AUX_BOTTOM_INSET = 11f
     const val SOFTKEY_STRIKE_SIDE_INSET = 8f
     const val SOFTKEY_STRIKE_OUT_SIDE_INSET = 7f
     const val SOFTKEY_STRIKE_OUT_VERTICAL_INSET = 10f
@@ -90,12 +82,7 @@ class CalculatorKeyView @JvmOverloads constructor(
         internal val softkeyReverseColor = Color.rgb(96, 96, 96)
         private val softkeyReversePressedColor = mainKeyPressedColor
         internal val softkeyLightTextColor = "#F4F7F9".toColorInt()
-        private val softkeyMetaLightColor = "#C9D0D6".toColorInt()
         private val softkeyValueLightColor = Color.rgb(240, 191, 122)
-
-        // The value's own color, lighter than the amber the pressed highlight tints with:
-        // that amber is 3.72:1 on a reverse softkey, under the 4.5:1 small text needs.
-        internal val softkeyValueTextColor = "#FFD699".toColorInt()
         private val softkeyPreviewColor = Color.rgb(229, 171, 90)
     }
 
@@ -143,16 +130,13 @@ class CalculatorKeyView @JvmOverloads constructor(
     }
     private val softkeyPainter = CalculatorSoftkeyPainter(
         defaultPrimaryColor = defaultPrimaryColor,
-        letterColor = letterColor,
         mainKeyFillColor = mainKeyFillColor,
         mainKeyPressedColor = mainKeyPressedColor,
         softkeyEmptyColor = softkeyEmptyColor,
         softkeyReverseColor = softkeyReverseColor,
         softkeyReversePressedColor = softkeyReversePressedColor,
         softkeyLightTextColor = softkeyLightTextColor,
-        softkeyMetaLightColor = softkeyMetaLightColor,
         softkeyValueLightColor = softkeyValueLightColor,
-        softkeyValueTextColor = softkeyValueTextColor,
         softkeyPreviewColor = softkeyPreviewColor,
     )
     init {

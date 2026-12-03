@@ -7,7 +7,6 @@ internal data class KeyboardLayoutKeyExpectation(
     val fLabel: String,
     val gLabel: String,
     val letterLabel: String,
-    val auxLabel: String,
 )
 
 internal data class KeyboardLayoutContract(
@@ -31,7 +30,6 @@ internal object KeyboardLayoutContractResources {
                     fLabel = expectation.requireString("f_label"),
                     gLabel = expectation.requireString("g_label"),
                     letterLabel = expectation.requireString("letter_label"),
-                    auxLabel = expectation.requireString("aux_label"),
                 )
             }
         }

@@ -17,7 +17,6 @@ class KeypadSnapshotDecoderTest {
         labels[labelBase + KeypadSceneContract.LABEL_F] = "LASTx"
         labels[labelBase + KeypadSceneContract.LABEL_G] = "STK"
         labels[labelBase + KeypadSceneContract.LABEL_LETTER] = "A"
-        labels[labelBase + KeypadSceneContract.LABEL_AUX] = "menu"
 
         meta[META_SHIFT_F] = 1
         meta[META_SHIFT_G] = 0
@@ -46,9 +45,8 @@ class KeypadSnapshotDecoderTest {
         meta[META_LABEL_ROLE_OFFSET + keyIndex] = 0x7654
         meta[META_LAYOUT_CLASS_OFFSET + keyIndex] = KeypadSceneContract.LAYOUT_CLASS_ALPHA
         meta[META_SCENE_FLAGS_OFFSET + keyIndex] =
-            KeypadSceneContract.SCENE_FLAG_SHOW_TEXT or KeypadSceneContract.SCENE_FLAG_SHOW_VALUE
+            KeypadSceneContract.SCENE_FLAG_STRIKE_OUT or KeypadSceneContract.SCENE_FLAG_TICK
         meta[META_OVERLAY_STATE_OFFSET + keyIndex] = KeypadSceneContract.OVERLAY_CB_TRUE
-        meta[META_SHOW_VALUE_OFFSET + keyIndex] = -12
 
         val snapshot = KeypadSnapshot.fromNative(meta, labels)
         val keyState = snapshot.keyStateFor(keyIndex + 1)
@@ -79,15 +77,13 @@ class KeypadSnapshotDecoderTest {
         assertEquals("LASTx", keyState.fLabel)
         assertEquals("STK", keyState.gLabel)
         assertEquals("A", keyState.letterLabel)
-        assertEquals("menu", keyState.auxLabel)
         assertTrue(keyState.isEnabled)
         assertEquals(KeypadSceneContract.STYLE_NUMERIC, keyState.styleRole)
         assertEquals(0x7654, keyState.labelRoles)
         assertEquals(KeypadSceneContract.LAYOUT_CLASS_ALPHA, keyState.layoutClass)
-        assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT))
-        assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_VALUE))
+        assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
+        assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_TICK))
         assertEquals(KeypadSceneContract.OVERLAY_CB_TRUE, keyState.overlayState)
-        assertEquals(-12, keyState.showValue)
     }
 
     @Test
@@ -104,7 +100,6 @@ class KeypadSnapshotDecoderTest {
         assertEquals("", firstKey.fLabel)
         assertEquals("", firstKey.gLabel)
         assertEquals("", firstKey.letterLabel)
-        assertEquals("", firstKey.auxLabel)
         assertTrue(firstKey.isEnabled)
     }
 
@@ -137,6 +132,5 @@ class KeypadSnapshotDecoderTest {
         private const val META_LAYOUT_CLASS_OFFSET = META_LABEL_ROLE_OFFSET + KeypadSnapshot.KEY_COUNT
         private const val META_SCENE_FLAGS_OFFSET = META_LAYOUT_CLASS_OFFSET + KeypadSnapshot.KEY_COUNT
         private const val META_OVERLAY_STATE_OFFSET = META_SCENE_FLAGS_OFFSET + KeypadSnapshot.KEY_COUNT
-        private const val META_SHOW_VALUE_OFFSET = META_OVERLAY_STATE_OFFSET + KeypadSnapshot.KEY_COUNT
     }
 }

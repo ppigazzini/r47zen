@@ -11,8 +11,8 @@ import org.robolectric.RobolectricTestRunner
 class KeyRenderSpecSlotTest {
     @Test
     fun typedSlotAccessorsPreserveStableSerializedIds() {
-        val valueLabel = LabelSpec(
-            id = SoftkeyLabelSlot.VALUE.id,
+        val primaryLabel = LabelSpec(
+            id = SoftkeyLabelSlot.PRIMARY.id,
             text = "12",
             visible = true,
             anchor = PointSpec(10f, 12f),
@@ -31,15 +31,15 @@ class KeyRenderSpecSlotTest {
         )
         val renderSpec = KeyRenderSpec(
             chrome = null,
-            labels = listOf(valueLabel),
+            labels = listOf(primaryLabel),
             adornments = listOf(previewLine),
             accessibility = AccessibilitySpec("preview"),
             geometry = null,
         )
 
-        assertEquals("value", SoftkeyLabelSlot.VALUE.id)
+        assertEquals("primary", SoftkeyLabelSlot.PRIMARY.id)
         assertEquals("preview-line", SoftkeyAdornmentSlot.PREVIEW.id)
-        assertSame(valueLabel, renderSpec.label(SoftkeyLabelSlot.VALUE))
+        assertSame(primaryLabel, renderSpec.label(SoftkeyLabelSlot.PRIMARY))
         assertSame(previewLine, renderSpec.adornment(SoftkeyAdornmentSlot.PREVIEW))
     }
 }

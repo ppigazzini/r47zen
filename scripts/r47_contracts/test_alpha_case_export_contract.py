@@ -23,9 +23,9 @@ KEYPAD_SCENE_PATH = ANDROID_CPP_ROOT / "keypad_scene.c"
 KEY_VIEW_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorKeyView.kt"
 KEYPAD_LAYOUT_PATH = KOTLIN_R47ZEN_ROOT / "ReplicaKeypadLayout.kt"
 _ALPHA_SCENES: Final = ("alpha-upper", "alpha-lower", "alpha-prog-transition")
-# Five labels a key, the f label second: key 23's f label, and key 28's.
-_F_LANE_OF_KEY_23: Final = 22 * 5 + 1
-_F_LANE_OF_KEY_28: Final = 27 * 5 + 1
+# Four labels a key, the f label second: key 23's f label, and key 28's.
+_F_LANE_OF_KEY_23: Final = 22 * 4 + 1
+_F_LANE_OF_KEY_28: Final = 27 * 4 + 1
 
 
 def _resolve_contract_source(staged_path: Path, upstream_path: Path) -> Path:

@@ -373,28 +373,6 @@ def build_key_label_geometry_payload() -> dict[str, object]:
                 },
             },
             "softkey": {
-                "value_field": {
-                    "width_ratio": number_member(
-                        softkey_surface,
-                        "value_width_ratio",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
-                    "right_inset": number_member(
-                        softkey_surface,
-                        "value_right_inset",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
-                    "top_inset": number_member(
-                        softkey_surface,
-                        "value_top_inset",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
-                    "text_size_ratio": number_member(
-                        softkey_surface,
-                        "value_text_size_ratio",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
-                },
                 "overlay": {
                     "center_right_inset": number_member(
                         softkey_surface,

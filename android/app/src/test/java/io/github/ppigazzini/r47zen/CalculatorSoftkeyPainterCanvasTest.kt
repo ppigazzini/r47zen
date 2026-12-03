@@ -25,10 +25,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         val painter = softkeyPainter()
         val keyState = KeypadKeySnapshot.EMPTY.copy(
             primaryLabel = "FILE",
-            auxLabel = "LOAD",
-            sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_TEXT or
-                KeypadSceneContract.SCENE_FLAG_SHOW_VALUE,
-            showValue = 12,
+            sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
         )
         val fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null)
 
@@ -59,15 +56,11 @@ class CalculatorSoftkeyPainterCanvasTest {
     }
 
     @Test
-    fun buildRenderSpecExposesValueFieldBoundsAndOverlayCenter() {
+    fun buildRenderSpecExposesOverlayCenter() {
         val renderSpec = softkeyPainter().buildRenderSpec(
             keyState = KeypadKeySnapshot.EMPTY.copy(
                 primaryLabel = "FILE",
-                auxLabel = "LOAD",
-                sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_TEXT or
-                    KeypadSceneContract.SCENE_FLAG_SHOW_VALUE or
-                    KeypadSceneContract.SCENE_FLAG_SHOW_CB,
-                showValue = 12,
+                sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_CB,
                 overlayState = KeypadSceneContract.OVERLAY_CB_TRUE,
             ),
             fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
@@ -77,13 +70,8 @@ class CalculatorSoftkeyPainterCanvasTest {
         )
 
         val geometry = renderSpec.geometry as SoftkeyGeometrySpec
-        val valueFieldBounds = requireNotNull(geometry.valueFieldBounds)
         val overlayCenter = requireNotNull(geometry.overlayCenter)
 
-        assertEquals(119.08f, valueFieldBounds.left, 0.01f)
-        assertEquals(8f, valueFieldBounds.top, 0.01f)
-        assertEquals(183f, valueFieldBounds.right, 0.01f)
-        assertEquals(33.92f, valueFieldBounds.bottom, 0.01f)
         assertEquals(180f, overlayCenter.x, 0.01f)
         assertEquals(130f, overlayCenter.y, 0.01f)
     }
@@ -406,16 +394,13 @@ class CalculatorSoftkeyPainterCanvasTest {
     private fun softkeyPainter(): CalculatorSoftkeyPainter {
         return CalculatorSoftkeyPainter(
             defaultPrimaryColor = Color.WHITE,
-            letterColor = Color.parseColor("#A5A5A5"),
             mainKeyFillColor = Color.rgb(64, 64, 64),
             mainKeyPressedColor = Color.parseColor("#744A2E"),
             softkeyEmptyColor = Color.rgb(32, 32, 32),
             softkeyReverseColor = Color.rgb(96, 96, 96),
             softkeyReversePressedColor = Color.parseColor("#744A2E"),
             softkeyLightTextColor = Color.parseColor("#F4F7F9"),
-            softkeyMetaLightColor = Color.parseColor("#C9D0D6"),
             softkeyValueLightColor = Color.rgb(240, 191, 122),
-            softkeyValueTextColor = Color.parseColor("#FFD699"),
             softkeyPreviewColor = Color.rgb(229, 171, 90),
         )
     }

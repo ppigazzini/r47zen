@@ -9,39 +9,19 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CalculatorSoftkeyPainterContractTest {
     @Test
-    fun softkeyContentDescriptionIncludesAuxAndValueFromSceneContract() {
+    fun softkeyContentDescriptionIsItsLabel() {
         val view = createSoftkeyView(38)
         val snapshot = snapshotWith(
             38 to KeypadKeySnapshot.EMPTY.copy(
                 primaryLabel = "FILE",
-                auxLabel = "LOAD",
-                sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_TEXT or KeypadSceneContract.SCENE_FLAG_SHOW_VALUE,
-                showValue = 12,
+                sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
                 isEnabled = true,
             ),
         )
 
         view.updateLabels(snapshot)
 
-        assertEquals("FILE, LOAD, 12", view.contentDescription.toString())
-    }
-
-    @Test
-    fun softkeyContentDescriptionSuppressesAuxWhenShowTextIsOff() {
-        val view = createSoftkeyView(39)
-        val snapshot = snapshotWith(
-            39 to KeypadKeySnapshot.EMPTY.copy(
-                primaryLabel = "MODE",
-                auxLabel = "HIDDEN",
-                sceneFlags = 0,
-                showValue = KeypadKeySnapshot.NO_VALUE,
-                isEnabled = true,
-            ),
-        )
-
-        view.updateLabels(snapshot)
-
-        assertEquals("MODE", view.contentDescription.toString())
+        assertEquals("FILE", view.contentDescription.toString())
     }
 
     @Test
@@ -50,9 +30,7 @@ class CalculatorSoftkeyPainterContractTest {
         val snapshot = snapshotWith(
             40 to KeypadKeySnapshot.EMPTY.copy(
                 primaryLabel = "",
-                auxLabel = "",
                 sceneFlags = 0,
-                showValue = KeypadKeySnapshot.NO_VALUE,
                 isEnabled = true,
             ),
         )

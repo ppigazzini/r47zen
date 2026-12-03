@@ -2,35 +2,30 @@
   "android_fixture_expectations": {
     "default-keypad": {
       "11": {
-        "aux_label": "",
         "f_label": "HOME",
         "g_label": "",
         "letter_label": "",
         "primary_label": "f"
       },
       "12": {
-        "aux_label": "",
         "f_label": "MyM",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
       },
       "35": {
-        "aux_label": "",
         "f_label": "SHOW",
         "g_label": "a b/c",
         "letter_label": ",",
         "primary_label": "."
       },
       "36": {
-        "aux_label": "",
         "f_label": "PRGM",
         "g_label": "P.FN",
         "letter_label": "?",
         "primary_label": "R/S"
       },
       "37": {
-        "aux_label": "",
         "f_label": "CAT",
         "g_label": "CNST",
         "letter_label": "\u00b7_\u00b7",
@@ -39,35 +34,30 @@
     },
     "shift-f-preview": {
       "11": {
-        "aux_label": "",
         "f_label": "HOME",
         "g_label": "",
         "letter_label": "",
         "primary_label": "f"
       },
       "12": {
-        "aux_label": "",
         "f_label": "MyM",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
       },
       "35": {
-        "aux_label": "",
         "f_label": "SHOW",
         "g_label": "a b/c",
         "letter_label": ",",
         "primary_label": "SHOW"
       },
       "36": {
-        "aux_label": "",
         "f_label": "PRGM",
         "g_label": "P.FN",
         "letter_label": "?",
         "primary_label": "PRGM"
       },
       "37": {
-        "aux_label": "",
         "f_label": "CAT",
         "g_label": "CNST",
         "letter_label": "\u00b7_\u00b7",
@@ -76,35 +66,30 @@
     },
     "shift-g-preview": {
       "11": {
-        "aux_label": "",
         "f_label": "HOME",
         "g_label": "",
         "letter_label": "",
         "primary_label": "f"
       },
       "12": {
-        "aux_label": "",
         "f_label": "MyM",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
       },
       "35": {
-        "aux_label": "",
         "f_label": "SHOW",
         "g_label": "a b/c",
         "letter_label": ",",
         "primary_label": "a b/c"
       },
       "36": {
-        "aux_label": "",
         "f_label": "PRGM",
         "g_label": "P.FN",
         "letter_label": "?",
         "primary_label": "P.FN"
       },
       "37": {
-        "aux_label": "",
         "f_label": "CAT",
         "g_label": "CNST",
         "letter_label": "\u00b7_\u00b7",
@@ -113,35 +98,30 @@
     },
     "static-single-scene": {
       "11": {
-        "aux_label": "",
         "f_label": "HOME",
         "g_label": "",
         "letter_label": "",
         "primary_label": "f"
       },
       "12": {
-        "aux_label": "",
         "f_label": "MyM",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
       },
       "35": {
-        "aux_label": "",
         "f_label": "SHOW",
         "g_label": "a b/c",
         "letter_label": ",",
         "primary_label": "."
       },
       "36": {
-        "aux_label": "",
         "f_label": "PRGM",
         "g_label": "P.FN",
         "letter_label": "?",
         "primary_label": "R/S"
       },
       "37": {
-        "aux_label": "",
         "f_label": "CAT",
         "g_label": "CNST",
         "letter_label": "\u00b7_\u00b7",

@@ -1,9 +1,9 @@
 {
   "upstreamCommit": "3a53f7e14b86609f0d7a76c3e9c67aa602056978",
   "sceneContractVersion": 6,
-  "metaLength": 323,
+  "metaLength": 280,
   "keyCount": 43,
-  "labelsPerKey": 5,
+  "labelsPerKey": 4,
   "scenarios": [
     {"name": "default-keypad", "file": "default-keypad.json", "description": "Default keypad scene"},
     {"name": "shift-f-preview", "file": "shift-f-preview.json", "description": "F-shift preview row"},

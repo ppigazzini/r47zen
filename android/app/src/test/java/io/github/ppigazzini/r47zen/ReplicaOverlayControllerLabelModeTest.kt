@@ -130,7 +130,6 @@ class ReplicaOverlayControllerLabelModeTest {
     fun graphicSoftkeyModeDropsTextButKeepsGraphicState() {
         val labels = emptyLabels().apply {
             this[labelIndex(38, KeypadSceneContract.LABEL_PRIMARY)] = "FILE"
-            this[labelIndex(38, KeypadSceneContract.LABEL_AUX)] = "LOAD"
         }
         val controller = createController(getMeta = { graphicSoftkeyMeta() }, getLabels = { labels })
         controller.applyKeypadLabelModes(MainKeyDynamicMode.ON, SoftkeyDynamicMode.GRAPHIC)
@@ -138,23 +137,18 @@ class ReplicaOverlayControllerLabelModeTest {
         val keyState = controller.currentKeypadSnapshot().keyStateFor(38)
 
         assertEquals("", keyState.primaryLabel)
-        assertEquals("", keyState.auxLabel)
     assertTrue(keyState.isEnabled)
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO))
-        assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT))
-        assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_VALUE))
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB))
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertEquals(upstreamMarkFlags, keyState.sceneFlags and upstreamMarkFlags)
         assertEquals(KeypadSceneContract.OVERLAY_CB_TRUE, keyState.overlayState)
-        assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.showValue)
     }
 
     @Test
     fun offSoftkeyModeRemovesDynamicGraphicFlags() {
         val labels = emptyLabels().apply {
             this[labelIndex(38, KeypadSceneContract.LABEL_PRIMARY)] = "FILE"
-            this[labelIndex(38, KeypadSceneContract.LABEL_AUX)] = "LOAD"
         }
         val controller = createController(getMeta = { graphicSoftkeyMeta() }, getLabels = { labels })
         controller.applyKeypadLabelModes(MainKeyDynamicMode.ON, SoftkeyDynamicMode.OFF)
@@ -162,18 +156,14 @@ class ReplicaOverlayControllerLabelModeTest {
         val keyState = controller.currentKeypadSnapshot().keyStateFor(38)
 
         assertEquals("", keyState.primaryLabel)
-        assertEquals("", keyState.auxLabel)
     assertTrue(keyState.isEnabled)
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO))
-        assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT))
-        assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_VALUE))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET))
         assertEquals(0, keyState.sceneFlags and upstreamMarkFlags)
         assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.overlayState)
-        assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.showValue)
     }
 
     @Test
@@ -182,7 +172,6 @@ class ReplicaOverlayControllerLabelModeTest {
         val overlay = ReplicaOverlay(context)
         val labels = emptyLabels().apply {
             this[labelIndex(38, KeypadSceneContract.LABEL_PRIMARY)] = "FILE"
-            this[labelIndex(38, KeypadSceneContract.LABEL_AUX)] = "LOAD"
         }
         val runtimeSnapshot = KeypadSnapshot.fromNative(graphicSoftkeyMeta(), labels)
         val controller = createController(
@@ -197,7 +186,7 @@ class ReplicaOverlayControllerLabelModeTest {
 
         // The labels are hidden, not the key: a screen reader still names it.
         val softkeyView = requireNotNull(findKeyView(overlay, 38))
-        assertEquals("FILE, LOAD", softkeyView.contentDescription.toString())
+        assertEquals("FILE", softkeyView.contentDescription.toString())
     }
 
     @Test
@@ -211,7 +200,6 @@ class ReplicaOverlayControllerLabelModeTest {
             this[labelIndex(mainKeyCode, KeypadSceneContract.LABEL_G)] = "STK"
             this[labelIndex(mainKeyCode, KeypadSceneContract.LABEL_LETTER)] = "A"
             this[labelIndex(38, KeypadSceneContract.LABEL_PRIMARY)] = "FILE"
-            this[labelIndex(38, KeypadSceneContract.LABEL_AUX)] = "LOAD"
         }
         val runtimeSnapshot = KeypadSnapshot.fromNative(
             graphicSoftkeyMeta().apply {
@@ -241,7 +229,7 @@ class ReplicaOverlayControllerLabelModeTest {
         // Zen hides the drawn labels, not the keys: a screen reader still names them, from
         // the labels before they were hidden.
         assertEquals("7, f LASTx, g STK", mainKeyView.contentDescription.toString())
-        assertEquals("FILE, LOAD", softkeyView.contentDescription.toString())
+        assertEquals("FILE", softkeyView.contentDescription.toString())
     }
 
     @Test
@@ -253,7 +241,6 @@ class ReplicaOverlayControllerLabelModeTest {
             this[labelIndex(mainKeyCode, KeypadSceneContract.LABEL_G)] = "STK"
             this[labelIndex(mainKeyCode, KeypadSceneContract.LABEL_LETTER)] = "A"
             this[labelIndex(38, KeypadSceneContract.LABEL_PRIMARY)] = "FILE"
-            this[labelIndex(38, KeypadSceneContract.LABEL_AUX)] = "LOAD"
         }
         val meta = graphicSoftkeyMeta().apply {
             this[META_KEY_ENABLED_OFFSET + mainKeyCode - 1] = 1
@@ -297,16 +284,12 @@ class ReplicaOverlayControllerLabelModeTest {
         assertEquals(KeypadSceneContract.TEXT_ROLE_NONE, mainKeyState.labelRole(KeypadSceneContract.LABEL_LETTER))
 
         assertEquals("", softkeyState.primaryLabel)
-        assertEquals("", softkeyState.auxLabel)
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO))
-        assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT))
-        assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_VALUE))
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB))
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH))
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET))
         assertEquals(KeypadKeySnapshot.NO_VALUE, softkeyState.overlayState)
-        assertEquals(KeypadKeySnapshot.NO_VALUE, softkeyState.showValue)
     }
 
     private fun createController(
@@ -352,15 +335,12 @@ class ReplicaOverlayControllerLabelModeTest {
             this[META_LAYOUT_CLASS_OFFSET + 37] = KeypadSceneContract.LAYOUT_CLASS_SOFTKEY
             this[META_SCENE_FLAGS_OFFSET + 37] =
                 KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO or
-                    KeypadSceneContract.SCENE_FLAG_SHOW_TEXT or
-                    KeypadSceneContract.SCENE_FLAG_SHOW_VALUE or
                     KeypadSceneContract.SCENE_FLAG_SHOW_CB or
                     KeypadSceneContract.SCENE_FLAG_STRIKE_OUT or
                     KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH or
                     KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET or
                     upstreamMarkFlags
             this[META_OVERLAY_STATE_OFFSET + 37] = KeypadSceneContract.OVERLAY_CB_TRUE
-            this[META_SHOW_VALUE_OFFSET + 37] = 12
         }
     }
 
@@ -413,6 +393,5 @@ class ReplicaOverlayControllerLabelModeTest {
         private const val META_LAYOUT_CLASS_OFFSET = META_LABEL_ROLE_OFFSET + KeypadSnapshot.KEY_COUNT
         private const val META_SCENE_FLAGS_OFFSET = META_LAYOUT_CLASS_OFFSET + KeypadSnapshot.KEY_COUNT
         private const val META_OVERLAY_STATE_OFFSET = META_SCENE_FLAGS_OFFSET + KeypadSnapshot.KEY_COUNT
-        private const val META_SHOW_VALUE_OFFSET = META_OVERLAY_STATE_OFFSET + KeypadSnapshot.KEY_COUNT
     }
 }

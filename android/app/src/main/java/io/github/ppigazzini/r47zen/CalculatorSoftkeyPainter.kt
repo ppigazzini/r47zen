@@ -3,20 +3,16 @@ package io.github.ppigazzini.r47zen
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import kotlin.math.abs
 
 internal class CalculatorSoftkeyPainter(
     private val defaultPrimaryColor: Int,
-    private val letterColor: Int,
     private val mainKeyFillColor: Int,
     private val mainKeyPressedColor: Int,
     private val softkeyEmptyColor: Int,
     private val softkeyReverseColor: Int,
     private val softkeyReversePressedColor: Int,
     private val softkeyLightTextColor: Int,
-    private val softkeyMetaLightColor: Int,
     private val softkeyValueLightColor: Int,
-    private val softkeyValueTextColor: Int,
     private val softkeyPreviewColor: Int,
 ) {
     private data class SoftkeyRenderSpecCacheKey(
@@ -32,7 +28,6 @@ internal class CalculatorSoftkeyPainter(
     }
     private val softkeyTextPaint = C47TextRenderer.newTextPaint(Paint.Align.CENTER)
     private val softkeyAuxPaint = C47TextRenderer.newTextPaint(Paint.Align.CENTER)
-    private val softkeyValuePaint = C47TextRenderer.newTextPaint(Paint.Align.RIGHT)
     private val softkeyDecorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -121,10 +116,6 @@ internal class CalculatorSoftkeyPainter(
         isPressed: Boolean,
     ): KeyRenderSpec {
         val reverseVideo = keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO)
-        val showText = keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT) &&
-            keyState.auxLabel.isNotBlank()
-        val showValue = keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_VALUE) &&
-            keyState.showValue != KeypadKeySnapshot.NO_VALUE
         val showOverlay = keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB) &&
             keyState.overlayState >= 0
         val emptySoftkeySlot = keyState.isEmptySoftkeySlot()
@@ -146,8 +137,6 @@ internal class CalculatorSoftkeyPainter(
         }
         val decorColor = if (reverseVideo) softkeyLightTextColor else defaultPrimaryColor
         val primaryTextColor = if (reverseVideo) softkeyLightTextColor else defaultPrimaryColor
-        val metaTextColor = if (reverseVideo) softkeyMetaLightColor else letterColor
-        val valueTextColor = softkeyValueTextColor
 
         softkeyDecorPaint.color = decorColor
         softkeyDotPaint.color = decorColor
@@ -195,40 +184,6 @@ internal class CalculatorSoftkeyPainter(
             )
         }
 
-        val valueFieldBounds = if (showValue) {
-            val valueFieldRight = softkeyBounds.right - KeyVisualPolicy.SOFTKEY_VALUE_RIGHT_INSET
-            val valueFieldWidth = softkeyBounds.width * KeyVisualPolicy.SOFTKEY_VALUE_WIDTH_RATIO
-            RectSpec(
-                left = valueFieldRight - valueFieldWidth,
-                top = softkeyBounds.top + KeyVisualPolicy.SOFTKEY_VALUE_TOP_INSET,
-                right = valueFieldRight,
-                bottom = softkeyBounds.top + KeyVisualPolicy.SOFTKEY_VALUE_TOP_INSET +
-                    (height * KeyVisualPolicy.SOFTKEY_VALUE_TEXT_SIZE_RATIO),
-            )
-        } else {
-            null
-        }
-        val valueText = formatSoftkeyValue(keyState.showValue)
-        if (showValue && valueText.isNotBlank()) {
-            C47TextRenderer.buildFittedLabelSpec(
-                id = SoftkeyLabelSlot.VALUE.id,
-                text = valueText,
-                paint = softkeyValuePaint,
-                typeface = C47TypefacePolicy.standardFirst(
-                    text = valueText,
-                    fontSet = fontSet,
-                ),
-                baseSize = height * KeyVisualPolicy.SOFTKEY_VALUE_TEXT_SIZE_RATIO,
-                maxWidth = softkeyBounds.width * KeyVisualPolicy.SOFTKEY_VALUE_WIDTH_RATIO,
-                x = softkeyBounds.right - KeyVisualPolicy.SOFTKEY_VALUE_RIGHT_INSET,
-                anchorY = softkeyBounds.top + KeyVisualPolicy.SOFTKEY_VALUE_TOP_INSET,
-                color = valueTextColor,
-                minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
-                align = Paint.Align.RIGHT,
-                verticalAnchor = C47TextRenderer.TEXT_ANCHOR_TOP,
-            )?.let(labels::add)
-        }
-
         val overlayCenter = if (showOverlay) {
             PointSpec(
                 softkeyBounds.right - KeyVisualPolicy.SOFTKEY_OVERLAY_CENTER_RIGHT_INSET,
@@ -248,11 +203,7 @@ internal class CalculatorSoftkeyPainter(
         }
 
         if (keyState.primaryLabel.isNotBlank()) {
-            val primaryCenterY = if (showText) {
-                softkeyBounds.top + (softkeyBounds.height * KeyVisualPolicy.SOFTKEY_PRIMARY_TOP_RATIO)
-            } else {
-                softkeyBounds.centerY
-            }
+            val primaryCenterY = softkeyBounds.centerY
             val reservedRight = if (showOverlay) {
                 KeyVisualPolicy.SOFTKEY_PRIMARY_RIGHT_RESERVE_WITH_OVERLAY
             } else {
@@ -307,25 +258,6 @@ internal class CalculatorSoftkeyPainter(
             primary?.let(labels::add)
         }
 
-        if (showText) {
-            C47TextRenderer.buildFittedLabelSpec(
-                id = SoftkeyLabelSlot.AUX.id,
-                text = keyState.auxLabel,
-                paint = softkeyAuxPaint,
-                typeface = C47TypefacePolicy.standardFirst(
-                    text = keyState.auxLabel,
-                    fontSet = fontSet,
-                ),
-                baseSize = height * KeyVisualPolicy.SOFTKEY_AUX_TEXT_SIZE_RATIO,
-                maxWidth = softkeyBounds.width - KeyVisualPolicy.SOFTKEY_AUX_SIDE_INSET,
-                x = softkeyBounds.centerX,
-                anchorY = softkeyBounds.bottom - KeyVisualPolicy.SOFTKEY_AUX_BOTTOM_INSET,
-                color = metaTextColor,
-                minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
-                verticalAnchor = C47TextRenderer.TEXT_ANCHOR_BOTTOM,
-            )?.let(labels::add)
-        }
-
         adornments += SoftkeyMarks.specs(
             keyState = keyState,
             bounds = softkeyBounds,
@@ -341,7 +273,6 @@ internal class CalculatorSoftkeyPainter(
             accessibility = buildAccessibilitySpec(keyState),
             geometry = SoftkeyGeometrySpec(
                 bodyBounds = softkeyBounds,
-                valueFieldBounds = valueFieldBounds,
                 overlayCenter = overlayCenter,
                 previewLine = previewLine,
             ),
@@ -353,15 +284,7 @@ internal class CalculatorSoftkeyPainter(
     }
 
     private fun buildAccessibilitySpec(keyState: KeypadKeySnapshot): AccessibilitySpec {
-        val aux = keyState.auxLabel.takeIf { keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_TEXT) }
-        return AccessibilitySpec(buildString {
-            append(KeySpeech.softkey(keyState.primaryLabel, aux))
-            val valueText = formatSoftkeyValue(keyState.showValue)
-            if (valueText.isNotBlank()) {
-                append(", ")
-                append(valueText)
-            }
-        })
+        return AccessibilitySpec(KeySpeech.softkey(keyState.primaryLabel))
     }
 
     private fun buildPressedAccentSpecs(
@@ -521,9 +444,7 @@ internal class CalculatorSoftkeyPainter(
         return contentSceneFlags == KeypadSceneContract.SCENE_FLAG_SOFTKEY &&
             !isEnabled &&
             primaryLabel.isBlank() &&
-            auxLabel.isBlank() &&
-            overlayState == KeypadKeySnapshot.NO_VALUE &&
-            showValue == KeypadKeySnapshot.NO_VALUE
+            overlayState == KeypadKeySnapshot.NO_VALUE
     }
 
     private fun drawRenderSpec(
@@ -545,10 +466,6 @@ internal class CalculatorSoftkeyPainter(
             }
         }
 
-        renderSpec.label(SoftkeyLabelSlot.VALUE)?.let { valueLabel ->
-            KeyRenderPainter.drawLabel(canvas, valueLabel, softkeyValuePaint)
-        }
-
         renderSpec.adornment(SoftkeyAdornmentSlot.OVERLAY)?.let { overlay ->
             if (overlay is SoftkeyOverlayAdornmentSpec) {
                 SoftkeyOverlayPainter.draw(
@@ -565,22 +482,7 @@ internal class CalculatorSoftkeyPainter(
             KeyRenderPainter.drawLabel(canvas, primaryLabel, softkeyTextPaint)
         }
 
-        renderSpec.label(SoftkeyLabelSlot.AUX)?.let { auxLabel ->
-            KeyRenderPainter.drawLabel(canvas, auxLabel, softkeyAuxPaint)
-        }
-
         SoftkeyMarks.draw(canvas, renderSpec, strikePaint = softkeyDecorPaint, markPaint = softkeyMarkPaint)
-    }
-
-    private fun formatSoftkeyValue(showValue: Int): String {
-        return when (showValue) {
-            KeypadKeySnapshot.NO_VALUE,
-            -127 -> ""
-            else -> {
-                val prefix = if (showValue < 0) "-" else ""
-                prefix + abs(showValue).toString()
-            }
-        }
     }
 
     private companion object {
