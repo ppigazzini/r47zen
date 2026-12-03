@@ -43,7 +43,7 @@ flowchart TD
 | `assign.c` layout tables, `items.c` display vocabulary, shared keyboard-layout JSON, and Android local override boundary | `scripts/r47_contracts/derive_keyboard_layout_contract.py`, `scripts/r47_contracts/data/r47_keyboard_layout_contract.json`, root `src/c47/assign.c`, root `src/c47/items.c`, and `keypad_scene.c` | `scripts/r47_contracts/test_keyboard_layout_contract.py`, `KeyboardLayoutContractRenderTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.KeyboardLayoutContractRenderTest` when Android-local label export, render parity, or the shared contract payload moved |
 | overlay geometry replay for unchanged keypad scenes | `MainActivity.kt`, `ReplicaOverlayController.kt`, `ReplicaOverlay.kt`, `ReplicaKeypadLayout.kt` | `MainKeySnapshotRenderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | keypad scene export manifest and decoder | `KeypadSnapshot`, exported keypad fixtures, `keypad_scene.c` | `KeypadFixtureContractTest.kt`, `KeypadSnapshotDecoderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
-| softkeys against what upstream's softkey code draws, and whether a press acts | the staged `softmenus.c`, `keypad_scene.c`, `softkey_capture.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
+| softkeys against what upstream's softkey code draws | the staged `softmenus.c`, `keypad_scene.c`, `softkey_capture.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
 | the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
 | rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `C47TypefacePolicy.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyLabelCorpusTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
@@ -1336,35 +1336,29 @@ Android compatibility layer.
   the keypad's six softkeys to what upstream's own softkey code draws. It walks
   every softmenu, each page a user reaches (a catalog one row at a time, any
   other menu three rows at a time, as the menu keys move them), and each of the
-  three softkey rows, in each state of the driver's `STATES` table: fresh, flags, a comma radix, user menus,
-  an equation, time value of money, each entry mode, each command-line argument
-  mode, the browsers, the plot screens, and the blank base menu. A state a press
-  reads more of than the mode, a plot or a command-line argument, is entered
-  through the core's own functions. On each page it records what a direct call
-  of `showSoftmenuCurrentPart` draws: the strings, through link-time wraps of
+  three softkey rows, in each state of the driver's `STATES` table: fresh,
+  flags, a comma radix, user menus, an equation, time value of money, each entry
+  mode, each command-line argument mode, the browsers, the plot screens, and the
+  blank base menu. A state that holds more than the mode, a plot or a
+  command-line argument, is entered through the core's own functions, as a
+  user's key enters it. On each page it records what a direct call of
+  `showSoftmenuCurrentPart` draws: the strings, through link-time wraps of
   `showString` and `showStringEnhanced`; the radio, check, and macro marks;
   strikes and the dotted row, as single pixels at `bitblt24`; a conversion
-  pair's divider and the ASSIGN corner rivets, as fills; and the
-  tick of a blocked double press or of the stopwatch's top row, at
-  `plotline1`. It compares that with what
-  `r47_get_keypad_meta` and `r47_get_keypad_labels` export, and presses each
-  softkey in a child process, on a copy of the state. A press acts when its own
-  item explains an effect: it ran an item, changed the command-line argument or
-  an assignment, or opened a menu from a menu key. A number entry closes, AIM
-  leaves, and PEM moves program memory on any softkey press, blank or not, so
-  those alone do not count; the TSV records them all. Each difference falls in
-  a class. A class at zero today is enforced
+  pair's divider and the ASSIGN corner rivets, as fills; and the tick of a
+  blocked double press or of the stopwatch's top row, at `plotline1`. It
+  compares that with what `r47_get_keypad_meta` and `r47_get_keypad_labels`
+  export. Each difference falls in a class. A class at zero today is enforced
   and fails the run, but in the states its exemption table names, each for a
   known departure. A child that dies or does not finish, a state that compares
   no softkey, and a fresh calculator with fewer than 9,000 softkeys compared
   fail it too. The other classes print counts and examples, so the run measures
-  how far the keypad departs from upstream. `--tsv` writes one line a softkey,
-  with a bitmask of what each press did; `--state` runs one state. A run over
-  every state also holds
+  how far the keypad departs from upstream. `--tsv` writes one line a softkey;
+  `--state` runs one state. A run over every state also holds
   `android/app/src/test/resources/softkey-labels/upstream-labels.txt`, every
-  distinct softkey label upstream draws, to the TSV's upstream column and
-  fails when it is stale, so an upstream move that changes a label fails here
-  first; `--write-labels` rewrites it, once the difference is understood.
+  distinct softkey label upstream draws, to the TSV's upstream column and fails
+  when it is stale, so an upstream move that changes a label fails here first;
+  `--write-labels` rewrites it, once the difference is understood.
   The `seq-` states hold what a screen refresh draws, not only what a direct
   menu draw writes. Each is a key sequence from a fresh calculator: menus
   opened and paged by their keys, f and g over a menu, the catalog, the

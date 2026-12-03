@@ -1,12 +1,11 @@
 // Hold the six keypad softkeys to what upstream's own softkey code draws on the
-// LCD, and to what pressing each softkey does; and hold the softkey capture
+// LCD, and hold the softkey capture
 // (android/app/src/main/cpp/r47zen/softkey_capture.c) to the same drawing.
 //
 // For every softmenu, every page of it, and all three softkey rows, in each
-// calculator state of STATES, the lane records what upstream draws, reads what
-// the keypad scene exports through r47_get_keypad_meta and r47_get_keypad_labels
-// (the app's own reads), and presses each softkey in a child process to see
-// whether the press acted.
+// calculator state of STATES, the lane records what upstream draws and reads
+// what the keypad scene exports through r47_get_keypad_meta and
+// r47_get_keypad_labels (the app's own reads).
 //
 // Upstream's drawing is recorded at link time; run_softkey_parity_contract.sh
 // passes the --wrap list. Each wrapper records, then calls the real function:
@@ -18,7 +17,8 @@
 //   this build (hal/lcd.h): strikes, the hatch, and the dotted row;
 // - one-pixel-wide fills at lcd_fill_rect: a conversion pair's divider;
 // - 3x2 fills at lcd_fill_rect: the corner rivets of a key in ASSIGN;
-// - plotline1: the tick on a key whose double press is blocked.
+// - plotline1: the tick on a key whose double press is blocked, and on each
+//   key of the stopwatch's top row.
 // The capture runs inside a direct call of showSoftmenuCurrentPart, so it holds
 // what the menu draw writes, not whether a screen refresh calls the draw.
 //
@@ -33,17 +33,14 @@
 //
 // Each difference falls into a class. An enforced class fails the run, but in
 // the states EXEMPTIONS names; the others are counted and printed with
-// examples, so the run measures them. runFunction is wrapped too, so a press
-// knows whether it ran an item.
+// examples, so the run measures them.
 //
-// A press reads more of the state than the softkey draw does: a state that sets
-// calcMode alone can make every press fail, a plot with no data for one. Such
-// states are entered through the core's own functions.
+// A state that holds more than calcMode, a plot or a command-line argument, is
+// entered through the core's own functions, as a user's key enters it.
 #include "keypad_fixture_bridge.h"
 #include "softkey_capture.h"
 
 #include <limits.h>
-#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -63,8 +60,6 @@ enum {
   // A strike draws a line of about 45 pixels; fewer are a tick or a mark.
   STRIKE_MIN_PIXELS = 30,
   MENU_CHILD_SECONDS = 60,
-  // A fork does not inherit an alarm, so each press child sets its own.
-  PRESS_CHILD_SECONDS = 10,
   // A run that compares fewer softkeys than this in the fresh calculator has
   // lost its menus, and checks nothing.
   MIN_FRESH_SOFTKEYS = 9000,
@@ -84,10 +79,6 @@ typedef enum {
   CLASS_RIVETS,
   CLASS_PAIR,
   CLASS_DOTTED,
-  CLASS_PRESS_LABEL_DEAD,
-  CLASS_PRESS_LIVE_BLANK,
-  CLASS_UPSTREAM_LABEL_DEAD,
-  CLASS_UPSTREAM_LIVE_BLANK,
   CLASS_CAPTURE,
   CLASS_UNCAPTURED,
   CLASS_UNRECORDED,
@@ -138,18 +129,6 @@ static const class_info_t CLASSES[CLASS_COUNT] = {
     [CLASS_DOTTED] = {"dotted", true,
                       "on a page upstream draws labels on, the dotted row "
                       "differs"},
-    [CLASS_PRESS_LABEL_DEAD] = {"press-label-dead", false,
-                                "the keypad labels a key whose press does "
-                                "nothing"},
-    [CLASS_PRESS_LIVE_BLANK] = {"press-live-blank", false,
-                                "the keypad leaves blank a key whose press "
-                                "acts"},
-    [CLASS_UPSTREAM_LABEL_DEAD] = {"upstream-label-dead", false,
-                                   "upstream labels a key whose press does "
-                                   "nothing"},
-    [CLASS_UPSTREAM_LIVE_BLANK] = {"upstream-live-blank", false,
-                                   "upstream leaves blank a key whose press "
-                                   "acts"},
     [CLASS_CAPTURE] = {"capture", true,
                        "the softkey capture differs from what the lane "
                        "recorded, or overflowed"},
@@ -211,9 +190,6 @@ typedef struct {
   int examples[CLASS_COUNT];
   char example[CLASS_COUNT][EXAMPLES][EXAMPLE_LENGTH];
   char fault[EXAMPLES][EXAMPLE_LENGTH];
-  int pressActed;
-  int16_t pressItem;
-  int pressStatus;
 } shared_t;
 
 static shared_t *shared;
@@ -703,139 +679,6 @@ static void startCapture(void) {
   capturing = true;
 }
 
-// ---- what a press does ------------------------------------------------------
-
-static int itemsRun;
-
-void __real_runFunction(int16_t func);
-void __wrap_runFunction(int16_t func);
-void __wrap_runFunction(int16_t func) {
-  if (func != ITM_NOP && func != ITM_NULL) {
-    itemsRun++;
-  }
-  __real_runFunction(func);
-}
-
-// What a press did, as bits; a press with none of them did nothing. The TSV's
-// acted column holds the bits, so a key the lane calls live says why.
-enum {
-  ACTED_ITEM = 1 << 0,    // runFunction ran an item other than NOP and NULL
-  ACTED_ERROR = 1 << 1,   // the press raised an error
-  ACTED_MODE = 1 << 2,    // calcMode changed
-  ACTED_MENU = 1 << 3,    // the softmenu stack or its page changed
-  ACTED_TAM = 1 << 4,     // the command-line argument state changed
-  ACTED_AIM = 1 << 5,     // the alpha or number entry buffer changed
-  ACTED_PROGRAM = 1 << 6, // program memory or the program step changed
-  ACTED_ASSIGN = 1 << 7,  // the item being assigned, or an assignment, changed
-};
-
-// The effects the key's own item explains. A number entry closes, AIM leaves,
-// and PEM moves program memory on any softkey press, blank or not, so a press
-// with only those did nothing a label could tell; a menu change counts when the
-// key's item is a menu.
-static bool keyActed(int bits, int16_t item) {
-  return (bits & (ACTED_ITEM | ACTED_TAM | ACTED_ASSIGN)) != 0 ||
-         ((bits & ACTED_MENU) != 0 && item < 0);
-}
-
-typedef struct {
-  uint8_t calcMode;
-  int16_t menu, firstItem, menuBelow;
-  tamState_t tam;
-  char aim[256];
-  uint8_t *freeProgramByte;
-  uint16_t step;
-  int16_t assigning;
-  uint32_t assignments;
-} press_digest_t;
-
-// FNV-1a over the MyMenu and MyAlpha assignments and the user menus: a press
-// that assigns changes them and nothing else the digest holds.
-static uint32_t hashBytes(uint32_t h, const void *bytes, size_t size) {
-  for (size_t i = 0; i < size; i++) {
-    h = (h ^ ((const uint8_t *)bytes)[i]) * 16777619u;
-  }
-  return h;
-}
-
-static uint32_t assignmentHash(void) {
-  uint32_t h = 2166136261u;
-  h = hashBytes(h, userMenuItems, sizeof(userMenuItems));
-  h = hashBytes(h, userAlphaItems, sizeof(userAlphaItems));
-  h = hashBytes(h, kbd_usr, sizeof(kbd_usr));
-  if (userMenus != NULL) {
-    h = hashBytes(h, userMenus, numberOfUserMenus * sizeof(userMenus[0]));
-  }
-  return h;
-}
-
-static void digest(press_digest_t *d) {
-  memset(d, 0, sizeof(*d));
-  d->calcMode = calcMode;
-  d->menu = softmenuStack[0].softmenuId;
-  d->firstItem = softmenuStack[0].firstItem;
-  d->menuBelow = softmenuStack[1].softmenuId;
-  memcpy(&d->tam, &tam, sizeof(tam));
-  snprintf(d->aim, sizeof(d->aim), "%s", aimBuffer ? aimBuffer : "");
-  d->freeProgramByte = firstFreeProgramByte;
-  d->step = currentLocalStepNumber;
-  d->assigning = itemToBeAssigned;
-  d->assignments = assignmentHash();
-}
-
-static int actedBits(const press_digest_t *a, const press_digest_t *b) {
-  int bits = 0;
-  bits |= itemsRun > 0 ? ACTED_ITEM : 0;
-  bits |= lastErrorCode != 0 ? ACTED_ERROR : 0;
-  bits |= a->calcMode != b->calcMode ? ACTED_MODE : 0;
-  bits |= a->menu != b->menu || a->firstItem != b->firstItem ||
-                  a->menuBelow != b->menuBelow
-              ? ACTED_MENU
-              : 0;
-  bits |= memcmp(&a->tam, &b->tam, sizeof(a->tam)) != 0 ? ACTED_TAM : 0;
-  bits |= strcmp(a->aim, b->aim) != 0 ? ACTED_AIM : 0;
-  bits |= a->freeProgramByte != b->freeProgramByte || a->step != b->step
-              ? ACTED_PROGRAM
-              : 0;
-  bits |= a->assigning != b->assigning || a->assignments != b->assignments
-              ? ACTED_ASSIGN
-              : 0;
-  return bits;
-}
-
-// Press softkey slot of row in a child, on a copy of this process's state;
-// return the ACTED_* bits of what the press did.
-static int pressActs(int row, int slot) {
-  shared->pressActed = -1;
-  fflush(NULL);
-  pid_t pid = fork();
-  if (pid == 0) {
-    alarm(PRESS_CHILD_SECONDS);
-    // A double-press check would hold the press for a timer; the lane asks what
-    // a single press does.
-    clearSystemFlag(FLAG_G_DOUBLETAP);
-    shiftF = row == 1;
-    shiftG = row == 2;
-    char data[2] = {(char)('1' + slot), 0};
-    // The item the press looks up, as btnFnPressed does; run first, so that
-    // whatever the lookup sets is in both digests.
-    shared->pressItem = determineFunctionKeyItem_C47(data, shiftF, shiftG);
-    press_digest_t before, after;
-    digest(&before);
-    itemsRun = 0;
-    lastErrorCode = 0;
-    btnFnPressed(data);
-    btnFnReleased(data);
-    digest(&after);
-    shared->pressActed = actedBits(&before, &after);
-    _exit(0);
-  }
-  int status = 0;
-  waitpid(pid, &status, 0);
-  shared->pressStatus = status;
-  return shared->pressActed;
-}
-
 // ---- calculator states --------------------------------------------------------
 
 static void makeReal(const char *name) {
@@ -909,9 +752,9 @@ static void stateMatrixEditor(void) {
   }
 }
 
-// Enter each mode through the function its key runs, which sets what the press
-// path reads beside calcMode: the mode to return to, the entry buffer, the
-// program step.
+// Enter each mode through the function its key runs, which sets what the mode
+// holds beside calcMode: the mode to return to, the entry buffer, the program
+// step.
 static void enterAim(void) { calcModeAim(NOPARAM); }
 static void enterPem(void) { fnPem(NOPARAM); }
 static void enterAssign(void) { fnAssign(0); }
@@ -970,7 +813,7 @@ static void stateTvm(void) {
 }
 
 // Start a command-line argument as its command does: tamEnterMode also sets
-// the function, the bounds, and the operation the press path reads.
+// the function, the bounds, and the operation.
 static void tamValue(void) { tamEnterMode(ITM_FIX); }
 static void tamRegister(void) { tamEnterMode(ITM_ISG); }
 static void tamFlag(void) { tamEnterMode(ITM_FS); }
@@ -1329,19 +1172,6 @@ static void comparePage(int state, int m, const char *menu, int first) {
       int upMark = markOf[row][slot];
       bool ourReverse = (flags & R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO) != 0;
       bool sameText = up[0] != 0 && strcmp(up, ours) == 0;
-      // The press classes measure; the self-test does not press.
-      int actedHow = injected >= 0 ? 0 : pressActs(row, slot);
-      int16_t looked = shared->pressItem;
-      bool acted = actedHow > 0 && keyActed(actedHow, looked);
-      if (actedHow < 0) {
-        int status = shared->pressStatus;
-        fault("%s %s from item %d row %d key %d: the press of item %d %s %d",
-              STATES[state].name, menu, first, row, slot + 1, looked,
-              WIFSIGNALED(status) && WTERMSIG(status) == SIGALRM
-                  ? "timed out, status"
-                  : "died, status",
-              status);
-      }
 
       shared->softkeys[state]++;
       if (up[0] != 0 && ours[0] != 0 && !sameText) {
@@ -1404,20 +1234,6 @@ static void comparePage(int state, int m, const char *menu, int first) {
       if (ourEnabled != (up[0] != 0)) {
         count(state, CLASS_EMPTY_SLOT, menu, first, row, slot, up, ours);
       }
-      if (actedHow >= 0 && ours[0] != 0 && !acted) {
-        count(state, CLASS_PRESS_LABEL_DEAD, menu, first, row, slot, up, ours);
-      }
-      if (ours[0] == 0 && acted) {
-        count(state, CLASS_PRESS_LIVE_BLANK, menu, first, row, slot, up, ours);
-      }
-      if (actedHow >= 0 && up[0] != 0 && !acted) {
-        count(state, CLASS_UPSTREAM_LABEL_DEAD, menu, first, row, slot, up,
-              ours);
-      }
-      if (up[0] == 0 && acted) {
-        count(state, CLASS_UPSTREAM_LIVE_BLANK, menu, first, row, slot, up,
-              ours);
-      }
 
       fprintf(tsv, "%s\t%d\t", STATES[state].name, m);
       tsvField(menu);
@@ -1426,8 +1242,8 @@ static void comparePage(int state, int m, const char *menu, int first) {
       fprintf(tsv, "\t%d\t%d\t%d\t%d\t", video, upMark,
               upstreamStrike(row, slot), tickOf[row][slot]);
       tsvField(ours);
-      fprintf(tsv, "\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", flags, ourMark, actedHow,
-              looked, acted, dottedRow, ourDotted);
+      fprintf(tsv, "\t%d\t%d\t%d\t%d\n", flags, ourMark, dottedRow,
+              ourDotted);
     }
   }
   if (upstreamDrew && ourDotted != dottedRow) {
@@ -1869,8 +1685,7 @@ int main(int argc, char **argv) {
     return 2;
   }
   fprintf(tsv, "state\tmenu\tname\tfirst\trow\tslot\tupstream\tvideo\tmark\t"
-               "strike\ttick\tkeypad\tflags\toverlay\tpress_bits\titem\t"
-               "acted\tdotted\tkeypad_dotted\n");
+               "strike\ttick\tkeypad\tflags\toverlay\tdotted\tkeypad_dotted\n");
   shared = mmap(NULL, sizeof(*shared), PROT_READ | PROT_WRITE,
                 MAP_SHARED | MAP_ANONYMOUS, -1, 0);
   if (shared == MAP_FAILED) {

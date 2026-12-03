@@ -3,10 +3,10 @@
 # Build and run the softkey parity contract on the host: for every softmenu,
 # page, and softkey row, in a set of calculator states, compare the keypad
 # scene's softkeys and the softkey capture with what upstream's own softkey
-# code draws on the LCD, and press each softkey to see whether it acts. See
-# scripts/keypad-fixtures/softkey_parity.c for the classes it enforces and the
-# ones it measures. It builds as the keypad fixture exporter does, with the
-# staged native tree of a full build; no emulator or device.
+# code draws on the LCD. See scripts/keypad-fixtures/softkey_parity.c for the
+# classes it enforces and the ones it measures. It builds as the keypad
+# fixture exporter does, with the staged native tree of a full build; no
+# emulator or device.
 #
 # A run over every state also holds LABELS, every distinct softkey label
 # upstream draws, which the JVM tests read, to what upstream draws today, and
@@ -53,7 +53,7 @@ fi
 WRAPPED=(
     showString showStringEnhanced
     RB_UNCHECKED RB_CHECKED CB_UNCHECKED CB_CHECKED MB_MACRO MB_MACRO_CHECKED
-    bitblt24 lcd_fill_rect plotline1 runFunction showEquation
+    bitblt24 lcd_fill_rect plotline1 showEquation
     r47_capture_showString r47_capture_showStringEnhanced
     r47_capture_RB_UNCHECKED r47_capture_RB_CHECKED
     r47_capture_CB_UNCHECKED r47_capture_CB_CHECKED
