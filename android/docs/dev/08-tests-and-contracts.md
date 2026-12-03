@@ -512,7 +512,11 @@ source is missing from this page:
   slot accessors while preserving the stable serialized `id` strings consumed
   by the Python and JSON-backed contract surfaces
 - `ExportedKeypadFixtureRenderTest.kt`: proves exported keypad fixtures apply to
-  both main keys and softkeys in the live renderer path
+  both main keys and softkeys in the live renderer path, over every scene the
+  exporter writes: besides the keypad layouts, CONST, mass conversion pairs,
+  system flags as check boxes, FLAGS with CPXj, the matrix editor, KEYG's key
+  numbers, the register browser, alpha entry with the blocked-double-press
+  tick and in PEM, ASSIGN's rivets over MyAlpha, and TVM
 - `SiteDeviceSvgTest.kt`: draws the replica, the default keypad fixture and
   `MainMenuGlyphView` on the shell at the fit size, through
   `SvgRecordingCanvas.kt`, and writes `android/app/build/site/device.svg`, the

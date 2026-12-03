@@ -7,7 +7,7 @@
       37
     ],
     "manifest_path": "android/app/src/test/resources/keypad-fixtures/manifest.json",
-    "scenario_count": 11,
+    "scenario_count": 22,
     "scene_contract_version": 6,
     "style_numeric_role": {
       "name": "STYLE_NUMERIC",
@@ -1493,8 +1493,8 @@
   },
   "lane_expectations": {
     "f": {
-      "distinct_codepoint_count": 70,
-      "distinct_label_count": 71,
+      "distinct_codepoint_count": 71,
+      "distinct_label_count": 73,
       "distinct_labels": [
         "%",
         "10\u02e3",
@@ -1563,6 +1563,8 @@
         "\u2147\u02e3",
         "\u2148",
         "\u2148\u229a",
+        "\u2149",
+        "\u2149\u229a",
         "\u21cc\u2b61",
         "\u21cc\u2b63",
         "\u221c\u0232",
@@ -1575,21 +1577,21 @@
             "\u21cc\u2b63",
             "\u238c"
           ],
-          "supported_codepoint_count": 68,
-          "supported_label_count": 68
+          "supported_codepoint_count": 69,
+          "supported_label_count": 70
         },
         "standard": {
           "missing_labels": [],
-          "supported_codepoint_count": 70,
-          "supported_label_count": 71
+          "supported_codepoint_count": 71,
+          "supported_label_count": 73
         },
         "tiny": {
           "missing_labels": [
             "10\u02e3",
             "\u2147\u02e3"
           ],
-          "supported_codepoint_count": 68,
-          "supported_label_count": 69
+          "supported_codepoint_count": 69,
+          "supported_label_count": 71
         }
       },
       "label_slot": 1

@@ -269,6 +269,80 @@ static bool apply_tam_scene(void) {
   return refresh_after_state_change();
 }
 
+// Press and release each key of a space-separated sequence, softkeys "1" to "6"
+// and the others by their two-digit index in kbd_std, through r47_send_sim_key,
+// the app's key path, and refresh the screen after each, as the app does; the
+// seq- states of softkey_parity.c drive keys the same way.
+static bool press_keys(const char *sequence) {
+  char keys[128];
+  snprintf(keys, sizeof(keys), "%s", sequence);
+  char *save = NULL;
+  for (char *key = strtok_r(keys, " ", &save); key != NULL;
+       key = strtok_r(NULL, " ", &save)) {
+    const bool softkey = key[1] == 0;
+    r47_send_sim_key(key, softkey, false);
+    r47_send_sim_key(key, softkey, true);
+    r47_force_refresh();
+  }
+  return true;
+}
+
+static bool show_menu(int16_t menu) {
+  showSoftmenu(menu);
+  return refresh_after_state_change();
+}
+
+// g + opens CONST, a catalog of constants.
+static bool apply_cnst_catalog(void) { return press_keys("11 36"); }
+
+// Mass conversions: pairs, some names too long for their key.
+static bool apply_conversion_mass(void) { return show_menu(-MNU_CONVM); }
+
+// System flags: check boxes and radio buttons.
+static bool apply_sysfl_checkboxes(void) { return show_menu(-MNU_SYSFL); }
+
+// f 3 opens FLAGS; with CPXj set, the complex items read j.
+static bool apply_flags_cpxj(void) {
+  setSystemFlag(FLAG_CPXj);
+  return press_keys("10 30");
+}
+
+// The matrix editor on a 2 by 2 matrix.
+static bool apply_mim_index(void) {
+  if (!initMatrixRegister(REGISTER_X, 2, 2, false)) {
+    fprintf(stderr, "ERROR: no 2 by 2 matrix for the matrix editor\n");
+    return false;
+  }
+  fnEditMatrix(REGISTER_X);
+  return refresh_after_state_change();
+}
+
+// KEYG waits for a key number: upstream draws the numbers, not a menu.
+static bool apply_tam_key_numbers(void) {
+  tamEnterMode(ITM_KEYG);
+  return refresh_after_state_change();
+}
+
+// g up opens the register browser.
+static bool apply_register_browser(void) { return press_keys("11 22"); }
+
+// f R/S enters PEM, f XEQ alpha entry in it.
+static bool apply_pem_alpha(void) { return press_keys("10 35 10 17"); }
+
+// f XEQ alpha entry: keys 5 and 6 carry the blocked-double-press tick.
+static bool apply_doubletap_alpha(void) { return press_keys("10 17"); }
+
+// ASSIGN with SIN picked, over MyAlpha: rivets on every slot it can go to.
+static bool apply_assign_rivets(void) {
+  fnAssign(0);
+  itemToBeAssigned = ITM_sin;
+  updateAssignTamBuffer();
+  return show_menu(-MNU_MyAlpha);
+}
+
+// TVM: its variables as softkeys.
+static bool apply_tvm(void) { return show_menu(-MNU_TVM); }
+
 typedef struct {
   int key_code;
   const char *f_menu;
@@ -428,6 +502,24 @@ int main(int argc, char **argv) {
       {"tam-scene", "TAM layout-class scene", true, apply_tam_scene},
       {"user-menus-scene", "USER keyboard with user menus on f and g", true,
        apply_user_menus_scene},
+      {"cnst-catalog", "CONST, reached by g +", true, apply_cnst_catalog},
+      {"conversion-mass", "Mass conversion pairs", true, apply_conversion_mass},
+      {"sysfl-checkboxes", "System flags as check boxes and radio buttons", true,
+       apply_sysfl_checkboxes},
+      {"flags-cpxj", "FLAGS, reached by f 3, with CPXj set", true,
+       apply_flags_cpxj},
+      {"mim-index", "Matrix editor on a 2 by 2 matrix", true, apply_mim_index},
+      {"tam-key-numbers", "KEYG waiting for a key number", true,
+       apply_tam_key_numbers},
+      {"register-browser", "Register browser, reached by g up", true,
+       apply_register_browser},
+      {"pem-alpha", "Alpha entry in PEM, reached by f R/S, f XEQ", true,
+       apply_pem_alpha},
+      {"doubletap-alpha", "Alpha entry with the blocked-double-press tick",
+       true, apply_doubletap_alpha},
+      {"assign-rivets", "ASSIGN with SIN picked, over MyAlpha", true,
+       apply_assign_rivets},
+      {"tvm", "TVM variables", true, apply_tvm},
   };
 
   for (int index = 1; index < argc; index++) {

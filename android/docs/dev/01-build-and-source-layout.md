@@ -579,7 +579,10 @@ Internal helpers:
   `R47_SOFTKEY_CAPTURE_REQUIRED`, so the softkey capture records there as in
   the app ([03](03-upstream-interface-surfaces.md#softkey-capture)); the other
   host builds of the glue leave both out, and the capture records nothing. It writes the
-  tracked test resources, or `--output-dir`.
+  tracked test resources, or `--output-dir`. A scene sets its state through
+  the core's functions, or presses keys through `r47_send_sim_key`, the app's
+  key path, as the parity contract's `seq-` states do: CONST by g +, FLAGS by
+  f 3, the register browser by g up, alpha entry in PEM by f R/S and f XEQ.
   `scripts/keypad-fixtures/report_keypad_fixture_drift.sh` exports to
   `android/build/keypad-fixtures-export` and reports what differs from the
   tracked scenes; it fails on a failed export, a scene it cannot read, or drift

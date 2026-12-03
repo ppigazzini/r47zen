@@ -15,6 +15,17 @@
     {"name": "dotted-row-state", "file": "dotted-row-state.json", "description": "Softmenu scene with dotted-row indicator"},
     {"name": "static-single-scene", "file": "static-single-scene.json", "description": "Static-single top-label layout scene"},
     {"name": "tam-scene", "file": "tam-scene.json", "description": "TAM layout-class scene"},
-    {"name": "user-menus-scene", "file": "user-menus-scene.json", "description": "USER keyboard with user menus on f and g"}
+    {"name": "user-menus-scene", "file": "user-menus-scene.json", "description": "USER keyboard with user menus on f and g"},
+    {"name": "cnst-catalog", "file": "cnst-catalog.json", "description": "CONST, reached by g +"},
+    {"name": "conversion-mass", "file": "conversion-mass.json", "description": "Mass conversion pairs"},
+    {"name": "sysfl-checkboxes", "file": "sysfl-checkboxes.json", "description": "System flags as check boxes and radio buttons"},
+    {"name": "flags-cpxj", "file": "flags-cpxj.json", "description": "FLAGS, reached by f 3, with CPXj set"},
+    {"name": "mim-index", "file": "mim-index.json", "description": "Matrix editor on a 2 by 2 matrix"},
+    {"name": "tam-key-numbers", "file": "tam-key-numbers.json", "description": "KEYG waiting for a key number"},
+    {"name": "register-browser", "file": "register-browser.json", "description": "Register browser, reached by g up"},
+    {"name": "pem-alpha", "file": "pem-alpha.json", "description": "Alpha entry in PEM, reached by f R/S, f XEQ"},
+    {"name": "doubletap-alpha", "file": "doubletap-alpha.json", "description": "Alpha entry with the blocked-double-press tick"},
+    {"name": "assign-rivets", "file": "assign-rivets.json", "description": "ASSIGN with SIN picked, over MyAlpha"},
+    {"name": "tvm", "file": "tvm.json", "description": "TVM variables"}
   ]
 }
