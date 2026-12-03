@@ -59,6 +59,7 @@ WRAPPED=(
     r47_capture_CB_UNCHECKED r47_capture_CB_CHECKED
     r47_capture_MB_MACRO r47_capture_MB_MACRO_CHECKED
     r47_capture_plotline1 r47_capture_bitblt24 r47_capture_lcd_fill_rect
+    showSoftmenuCurrentPart
 )
 link_flags=()
 for symbol in "${WRAPPED[@]}"; do

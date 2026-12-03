@@ -1360,8 +1360,23 @@ Android compatibility layer.
   `android/app/src/test/resources/softkey-labels/upstream-labels.txt`, every
   distinct softkey label upstream draws, to the TSV's upstream column and
   fails when it is stale, so an upstream move that changes a label fails here
-  first; `--write-labels` rewrites it, once the difference is understood. The lane
-  holds what the menu draw writes, not whether a screen refresh calls it.
+  first; `--write-labels` rewrites it, once the difference is understood.
+  The `seq-` states hold what a screen refresh draws, not only what a direct
+  menu draw writes. Each is a key sequence from a fresh calculator: menus
+  opened and paged by their keys, f and g over a menu, the catalog, the
+  register browser, a `STO` argument entered and canceled, PEM with ALPHA,
+  ASSIGN, the equation editor, alpha entry. Each key goes through
+  `r47_send_sim_key`, the app's key path, then `r47_force_refresh`; a
+  link-time wrap of `showSoftmenuCurrentPart`, which no real draw calls from
+  inside `softmenus.c`, records the last softkey draw the refresh made, and
+  each step that drew is checked as a page. A step that drew no softkey
+  counts in the `left` column. Before the states, a self-test injects one
+  fault per class into what the lane reads, a wrong field on every softkey of
+  the published scene, a capture one draw behind, a write to the softkey rows
+  around the capture, over `MNU_SYSFL`, `MNU_CONVM`, and `MNU_BITS`, and
+  fails the run unless each injection is counted by its class and the run
+  with nothing injected counts nothing. `unrecorded` and `fallback` watch the
+  capture's own code and are not injected.
   The keypad's softkeys read the capture
   ([05](05-ui-rendering-and-gtk-mapping.md#softkey-scene-states)), so the
   text, video, mark, strike, tick, hatch, rivets, and pair classes are

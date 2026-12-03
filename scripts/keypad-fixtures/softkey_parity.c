@@ -56,7 +56,7 @@ enum {
   ROWS = 3,
   SLOTS = 6,
   MAX_DRAWN = 1024,
-  MAX_STATES = 32,
+  MAX_STATES = 48,
   EXAMPLES = 4,
   EXAMPLE_LENGTH = 240,
   TEXT_LENGTH = 512,
@@ -986,6 +986,12 @@ typedef struct {
   uint16_t tamMode;
   // The menus the state shows in use; NULL for every menu.
   const int16_t *menus;
+  // A key sequence, or NULL. A sequence state shows no menu by itself: from a
+  // fresh calculator it presses and releases each key, softkeys "1" to "6" and
+  // the others by their two-digit index in kbd_std, through r47_send_sim_key,
+  // the app's own key path, then refreshes the screen as the app does, and
+  // checks every softkey draw that refresh made, as a page.
+  const char *keys;
 } state_t;
 
 static const int16_t GRAPH_MENUS[] = {-MNU_PLOT_FUNC, 0};
@@ -1024,6 +1030,33 @@ static const state_t STATES[] = {
     {"flag-browser", enterFlagBrowser, CM_FLAG_BROWSER, 0, NULL},
     {"register-browser", enterRegisterBrowser, CM_REGISTER_BROWSER, 0, NULL},
     {"asn-browser", enterAsnBrowser, CM_ASN_BROWSER, 0, NULL},
+    // f 2 opens UNITCONV; down, down, up page it; EXIT closes it.
+    {"seq-pages", none, CM_NORMAL, 0, NULL, "10 29 27 27 22 32"},
+    // f 2 opens UNITCONV; then f, f again, g, g again over it; EXIT.
+    {"seq-shifts", none, CM_NORMAL, 0, NULL, "10 29 10 10 11 11 32"},
+    // f + opens the catalog, paged twice; g + CONST.
+    {"seq-catalog", none, CM_NORMAL, 0, NULL, "10 36 27 27 32"},
+    {"seq-const", none, CM_NORMAL, 0, NULL, "11 36 27 32"},
+    // f 3 FLAGS, g up the register browser, f 6 MATX.
+    {"seq-flags", none, CM_NORMAL, 0, NULL, "10 30 27 32"},
+    {"seq-register-browser", none, CM_NORMAL, 0, NULL, "11 22 27 22 32"},
+    {"seq-matx", none, CM_NORMAL, 0, NULL, "10 25 27 32"},
+    // STO waits for its register, 1 starts the number, EXIT cancels; then
+    // STO 1 1 stores.
+    {"seq-tam", none, CM_NORMAL, 0, NULL, "06 28 32 06 28 28"},
+    // f R/S enters PEM; f XEQ alpha, 7 an N, EXIT, EXIT, f R/S leaves.
+    {"seq-pem-alpha", none, CM_NORMAL, 0, NULL, "10 35 10 17 18 32 32 10 35"},
+    // g DRG ASSIGN; softkey 1 picks; EXIT, EXIT.
+    {"seq-assign", none, CM_NORMAL, 0, NULL, "11 09 1 32 32"},
+    // f x EQN; softkey 1; 7; EXIT, EXIT.
+    {"seq-equation", none, CM_NORMAL, 0, NULL, "10 26 1 18 32 32"},
+    // g 2 CLK, g / PLOTTING, f / STAT, g ENTER CPX.
+    {"seq-clock", none, CM_NORMAL, 0, NULL, "11 29 27 32"},
+    {"seq-plotting", none, CM_NORMAL, 0, NULL, "11 21 27 32"},
+    {"seq-stat", none, CM_NORMAL, 0, NULL, "10 21 27 32"},
+    {"seq-cpx", none, CM_NORMAL, 0, NULL, "11 12 32"},
+    // f XEQ alpha; N, O; up and down change the case; EXIT.
+    {"seq-alpha", none, CM_NORMAL, 0, NULL, "10 17 18 19 22 27 32"},
 };
 enum { STATE_COUNT = sizeof(STATES) / sizeof(STATES[0]) };
 _Static_assert(STATE_COUNT <= MAX_STATES, "raise MAX_STATES");
@@ -1057,6 +1090,10 @@ static int32_t meta[R47_KEYPAD_META_LENGTH];
 static char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
                   [R47_KEYPAD_LABEL_CAPACITY];
 
+// --self-test: the class whose fault the lane injects, or -1.
+static int injected = -1;
+static void inject(void);
+
 static void exportRow(int row) {
   bool_t f = shiftF, g = shiftG;
   shiftF = row == 1;
@@ -1065,6 +1102,9 @@ static void exportRow(int row) {
   r47_get_keypad_labels(labels, true);
   shiftF = f;
   shiftG = g;
+  if (injected >= 0) {
+    inject();
+  }
 }
 
 static strike_kind_t upstreamStrike(int row, int slot) {
@@ -1289,7 +1329,8 @@ static void comparePage(int state, int m, const char *menu, int first) {
       int upMark = markOf[row][slot];
       bool ourReverse = (flags & R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO) != 0;
       bool sameText = up[0] != 0 && strcmp(up, ours) == 0;
-      int actedHow = pressActs(row, slot);
+      // The press classes measure; the self-test does not press.
+      int actedHow = injected >= 0 ? 0 : pressActs(row, slot);
       int16_t looked = shared->pressItem;
       bool acted = actedHow > 0 && keyActed(actedHow, looked);
       if (actedHow < 0) {
@@ -1434,8 +1475,14 @@ static void checkMenu(int state, int m) {
     uint32_t generation = r47_softkey_capture()->generation;
     startCapture();
     showSoftmenuCurrentPart();
+    if (injected == CLASS_UNCAPTURED) {
+      // A write to a softkey row the capture's renamed calls did not make.
+      lcd_fill_rect(10, (uint32_t)rowTop(0) + 6, 3, 1, LCD_EMPTY_VALUE);
+    }
     capturing = false;
-    checkCapture(state, menu, first, generation);
+    // A stale capture: one draw behind the draw the lane recorded.
+    checkCapture(state, menu, first,
+                 generation + (injected == CLASS_CAPTURE ? 1u : 0u));
     if (softmenuStack[0].softmenuId != m) {
       // The menu left at once: it needs a context the state does not give, an
       // equation or a program.
@@ -1464,6 +1511,8 @@ static bool exempt(diff_class_t c, int state) {
 }
 
 static void report(void) {
+  // A sequence's pages are the steps that drew the softkeys, and its "left"
+  // the steps that drew none.
   fprintf(out, "%-20s %9s %7s %5s", "state", "softkeys", "pages", "left");
   for (int c = 0; c < CLASS_COUNT; c++) {
     fprintf(out, " %s", CLASSES[c].name);
@@ -1607,6 +1656,194 @@ static void checkFallback(void) {
   }
 }
 
+// ---- key sequences --------------------------------------------------------------
+
+// The softkey draws a sequence step's refresh makes. Every call of
+// showSoftmenuCurrentPart outside softmenus.c reaches this wrapper; inside it,
+// only fnMenuDump, a PC tool, calls it. Outside a step it draws, as the lane's
+// own calls want.
+void __real_showSoftmenuCurrentPart(void);
+static bool recordingStep;
+static int stepDraws;
+static uint32_t stepGeneration;
+
+void __wrap_showSoftmenuCurrentPart(void) {
+  if (!recordingStep) {
+    __real_showSoftmenuCurrentPart();
+    return;
+  }
+  // The last draw of the step is what the LCD shows after it.
+  stepGeneration = r47_softkey_capture()->generation;
+  startCapture();
+  __real_showSoftmenuCurrentPart();
+  capturing = false;
+  stepDraws++;
+}
+
+static void runSequence(int state) {
+  const state_t *s = &STATES[state];
+  // The calculator's own flags, double-press check included, as the app runs.
+  r47_init_runtime();
+  char keys[128];
+  snprintf(keys, sizeof(keys), "%s", s->keys);
+  char *save = NULL;
+  int step = 0;
+  for (char *key = strtok_r(keys, " ", &save); key != NULL;
+       key = strtok_r(NULL, " ", &save)) {
+    step++;
+    bool softkey = key[1] == 0;
+    recordingStep = true;
+    stepDraws = 0;
+    r47_send_sim_key(key, softkey, false);
+    r47_send_sim_key(key, softkey, true);
+    r47_force_refresh();
+    recordingStep = false;
+    char label[64];
+    snprintf(label, sizeof(label), "step %d key %s", step, key);
+    if (stepDraws == 0) {
+      // The screen kept the rows the last draw left; the step checks nothing.
+      shared->menusLeft[state]++;
+      continue;
+    }
+    shared->pages[state]++;
+    int first = softmenuStack[0].firstItem;
+    checkCapture(state, label, first, stepGeneration);
+    comparePage(state, softmenuStack[0].softmenuId, label, first);
+  }
+}
+
+// ---- the self-test ----------------------------------------------------------------
+
+// Each fault below, injected alone into what the lane reads, must be counted by
+// its class: a wrong field on every softkey of the published scene, a stale
+// capture, and a write to the rows around the capture. The two classes left,
+// unrecorded and fallback, watch the capture's own code, not the scene.
+static const diff_class_t SELF_TEST_CLASSES[] = {
+    CLASS_TEXT_DIFFERS, CLASS_TEXT_EXTRA, CLASS_TEXT_MISSING, CLASS_VIDEO,
+    CLASS_MARK_MISSING, CLASS_MARK_EXTRA, CLASS_MARK_KIND,    CLASS_STRIKE,
+    CLASS_TICK,         CLASS_HATCH,      CLASS_RIVETS,       CLASS_PAIR,
+    CLASS_DOTTED,       CLASS_EMPTY_SLOT, CLASS_CAPTURE,      CLASS_UNCAPTURED,
+};
+enum {
+  SELF_TEST_COUNT = sizeof(SELF_TEST_CLASSES) / sizeof(SELF_TEST_CLASSES[0])
+};
+// Check boxes and radio buttons, conversion pairs, and a dotted row.
+static const int16_t SELF_TEST_MENUS[] = {-MNU_SYSFL, -MNU_CONVM, -MNU_BITS, 0};
+
+static void inject(void) {
+  for (int key = 38; key < 38 + SLOTS; key++) {
+    char *label =
+        labels[(key - 1) * R47_KEYPAD_LABELS_PER_KEY + R47_KEYPAD_LABEL_PRIMARY];
+    int32_t *flags = &meta[R47_KEYPAD_META_SCENE_FLAGS_OFFSET + key - 1];
+    int32_t *mark = &meta[R47_KEYPAD_META_OVERLAY_STATE_OFFSET + key - 1];
+    int32_t *enabled = &meta[R47_KEYPAD_META_KEY_ENABLED_OFFSET + key - 1];
+    switch (injected) {
+      case CLASS_TEXT_DIFFERS:
+        label[0] = label[0] == '~' ? '#' : label[0] != 0 ? '~' : 0;
+        break;
+      case CLASS_TEXT_EXTRA:
+        if (label[0] == 0) {
+          strcpy(label, "~");
+        }
+        break;
+      case CLASS_TEXT_MISSING:
+        label[0] = 0;
+        break;
+      case CLASS_VIDEO:
+        *flags ^= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
+        break;
+      case CLASS_MARK_MISSING:
+        *mark = -1;
+        break;
+      case CLASS_MARK_EXTRA:
+        *mark = *mark < 0 ? 0 : *mark;
+        break;
+      case CLASS_MARK_KIND:
+        *mark = *mark < 0 ? *mark : *mark ^ 1;
+        break;
+      case CLASS_STRIKE:
+        *flags ^= R47_KEYPAD_SCENE_FLAG_STRIKE_THROUGH;
+        break;
+      case CLASS_TICK:
+        *flags ^= R47_KEYPAD_SCENE_FLAG_TICK;
+        break;
+      case CLASS_HATCH:
+        *flags ^= R47_KEYPAD_SCENE_FLAG_HATCH;
+        break;
+      case CLASS_RIVETS:
+        *flags ^= R47_KEYPAD_SCENE_FLAG_RIVETS;
+        break;
+      case CLASS_PAIR:
+        *flags ^= R47_KEYPAD_SCENE_FLAG_PAIR_LEFT;
+        break;
+      case CLASS_EMPTY_SLOT:
+        *enabled = !*enabled;
+        break;
+      default:
+        break;
+    }
+  }
+  if (injected == CLASS_DOTTED) {
+    meta[R47_KEYPAD_META_SOFTMENU_DOTTED_ROW]++;
+  }
+}
+
+// Run the fresh state over SELF_TEST_MENUS; the counts land in state 0's.
+static void selfTestRun(void) {
+  memset(shared->count[0], 0, sizeof(shared->count[0]));
+  for (const int16_t *item = SELF_TEST_MENUS; *item != 0; item++) {
+    int m = 0;
+    while (softmenu[m].menuItem != 0 && softmenu[m].menuItem != *item) {
+      m++;
+    }
+    if (softmenu[m].menuItem == 0) {
+      fault("self-test: menu %d is not in softmenu[]", *item);
+      continue;
+    }
+    fflush(NULL);
+    pid_t pid = fork();
+    if (pid == 0) {
+      alarm(MENU_CHILD_SECONDS);
+      checkMenu(0, m);
+      fflush(NULL);
+      _exit(0);
+    }
+    int status = 0;
+    waitpid(pid, &status, 0);
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+      fault("self-test: menu %d died, status %d", *item, status);
+    }
+  }
+}
+
+static bool selfTest(void) {
+  bool passed = true;
+  injected = -1;
+  selfTestRun();
+  for (int c = 0; c < CLASS_COUNT; c++) {
+    if (CLASSES[c].enforced && shared->count[0][c] > 0) {
+      fprintf(out, "SELF-TEST: with nothing injected, %s counts %ld\n",
+              CLASSES[c].name, shared->count[0][c]);
+      passed = false;
+    }
+  }
+  for (int i = 0; i < SELF_TEST_COUNT; i++) {
+    injected = SELF_TEST_CLASSES[i];
+    selfTestRun();
+    long caught = shared->count[0][injected];
+    fprintf(out, "SELF-TEST %s %s: %ld\n", caught > 0 ? "caught" : "MISSED",
+            CLASSES[injected].name, caught);
+    passed &= caught > 0;
+  }
+  injected = -1;
+  memset(shared->count[0], 0, sizeof(shared->count[0]));
+  memset(shared->examples, 0, sizeof(shared->examples));
+  shared->softkeys[0] = 0;
+  shared->pages[0] = 0;
+  shared->menusLeft[0] = 0;
+  return passed && shared->faults == 0;
+}
+
 int main(int argc, char **argv) {
   const char *tsvPath = NULL;
   const char *only = NULL;
@@ -1673,12 +1910,29 @@ int main(int argc, char **argv) {
   if (!WIFEXITED(stalenessStatus) || WEXITSTATUS(stalenessStatus) != 0) {
     fault("staleness: the check died, status %d", stalenessStatus);
   }
+  bool selfTestPassed = selfTest();
 
   for (int s = 0; s < STATE_COUNT; s++) {
     if (only != NULL && strcmp(only, STATES[s].name) != 0) {
       continue;
     }
     shared->ran[s] = true;
+    if (STATES[s].keys != NULL) {
+      fflush(NULL);
+      pid_t pid = fork();
+      if (pid == 0) {
+        alarm(MENU_CHILD_SECONDS);
+        runSequence(s);
+        fflush(NULL);
+        _exit(0);
+      }
+      int status = 0;
+      waitpid(pid, &status, 0);
+      if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        fault("%s: the sequence died, status %d", STATES[s].name, status);
+      }
+      continue;
+    }
     for (int m = 0; softmenu[m].menuItem != 0; m++) {
       if (!stateShowsMenu(&STATES[s], softmenu[m].menuItem)) {
         continue;
@@ -1726,6 +1980,10 @@ int main(int argc, char **argv) {
     fprintf(out,
             "FAULT: %ld softkeys compared in the fresh calculator, under %d\n",
             shared->softkeys[0], MIN_FRESH_SOFTKEYS);
+    failed = true;
+  }
+  if (!selfTestPassed) {
+    fprintf(out, "FAULT: the self-test missed an injected fault\n");
     failed = true;
   }
   fprintf(out, "%s\n", failed ? "FAILED" : "PASSED");
