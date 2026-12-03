@@ -44,6 +44,7 @@ flowchart TD
 | overlay geometry replay for unchanged keypad scenes | `MainActivity.kt`, `ReplicaOverlayController.kt`, `ReplicaOverlay.kt`, `ReplicaKeypadLayout.kt` | `MainKeySnapshotRenderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | keypad scene export manifest and decoder | `KeypadSnapshot`, exported keypad fixtures, `keypad_scene.c` | `KeypadFixtureContractTest.kt`, `KeypadSnapshotDecoderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | softkeys against what upstream's softkey code draws, and whether a press acts | the staged `softmenus.c`, `keypad_scene.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
+| the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
 | rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `C47TypefacePolicy.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | physical keyboard: Android events to X11 keysyms, GTK's handler on the calculator thread, and first-key shell focus routing | `PhysicalKeyboardInput.kt`, `PhysicalKeyboardInputController.kt`, `pc_keyboard.c`, `hal/keys.c`, `ReplicaOverlay.kt` | `PcKeysTest.kt`, `test_physical_keyboard_contract.py`, the PC cases of `calculator_thread_harness.c`, `ReplicaOverlayVisualPolicyTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PcKeysTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayVisualPolicyTest`; `bash ./scripts/r47_contracts/run_contract_suite.sh`; `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh` |
@@ -1276,7 +1277,7 @@ Android compatibility layer.
   old one. No other part of the copied text is checked.
 - `scripts/android/run_keypad_generation_contract.sh` links `hal/lcd.c` alone on
   the host -- no emulator, no device -- and runs
-  `scripts/android/keypad_generation_contract_test.c`. It asserts five
+  `scripts/android/keypad_generation_contract_test.c`. It asserts six
   `hal/lcd.c` contracts. First, `LCD_write_line` must mark the keypad dirty, which is
   what makes the calculator thread publish dynamic softkeys such as the EQN editor.
   Second, `bitblt24` must implement the `fill` semantics of upstream
@@ -1307,7 +1308,9 @@ Android compatibility layer.
   every flagged row without comparing, so a wrong flag either way reaches the
   screen. Fifth, a dark pixel drawn at `(x, y)` lands alone at pixel byte
   `49 - x / 8`, mask `0x80 >> x % 8`, of packed row `y`: the mirroring, pinned,
-  and the rule `PackedLcdRaster` decodes by. It runs in the
+  and the rule `PackedLcdRaster` decodes by. Sixth, `lcd_fill_rect` reports the
+  rectangle it filled to the softkey capture and `lcd_clear_buf` the whole
+  screen, while a fill `lcd_fill_rect` refuses reports nothing. It runs in the
   `host-workload-regressions` lane of `linux-ci.yml`.
 - `scripts/android/run_softkey_parity_contract.sh` builds
   `scripts/keypad-fixtures/softkey_parity.c` with the staged core and the glue,
@@ -1337,9 +1340,36 @@ Android compatibility layer.
   no softkey, and a fresh calculator with fewer than 9,000 softkeys compared
   fail it too. The other classes print counts and examples, so the run measures
   how far the keypad departs from upstream. `--tsv` writes one line a softkey,
-  with a bitmask of what each press did; `--state` runs one state. The capture
-  holds what the menu draw writes, not whether a screen refresh calls it. It
-  runs in the `host-workload-regressions` lane of `linux-ci.yml`.
+  with a bitmask of what each press did; `--state` runs one state. The lane
+  holds what the menu draw writes, not whether a screen refresh calls it.
+  It holds the softkey capture to the same draw
+  ([03](03-upstream-interface-surfaces.md#softkey-capture)): it wraps the
+  capture's `r47_capture_*` forwarders too, and after each draw three enforced
+  classes check that the capture holds what the lane recorded, from text and
+  video to pairs, double dividers, strikes and their ink, hatch, rivets, tick,
+  and the dotted row (`capture`); that every write to the rows went through a
+  forwarder, but for the draw's opening clear and the equation `showEquation`
+  draws over the rows, which the measured class `equation` counts
+  (`uncaptured`); and that no string, mark, or tick drawn through a forwarder
+  left the capture unchanged (`unrecorded`). A pair is the even key under the
+  first string of the two names and the odd key after it, since upstream floats
+  the divider between the names. The user state's UTEST menu holds a configured
+  conversion pair, which draws the double divider; the fresh state's CLK, FIN,
+  and INFO menus draw strikes, and the timer state the hatch. Before the states
+  it checks through the real `hal/lcd.c` which fills take a key out of the
+  capture: the left fill of upstream's menu clear takes the two keys wholly
+  under it and no other, the two fills together all six, `clearScreen` and
+  `lcd_clear_buf` all six, and a fill short of a row's height none. It runs in
+  the `host-workload-regressions` lane of `linux-ci.yml`.
+- `scripts/android/run_softkey_capture_contract.sh` compiles
+  `r47zen/softkey_capture.c` as the app does, with
+  `R47_SOFTKEY_CAPTURE_REQUIRED` and `-Werror` on the glue's warnings, and runs
+  `scripts/android/softkey_capture_contract_test.c` under AddressSanitizer and
+  UBSan: synthetic draw calls in upstream's layout, from strings, pairs, a double
+  divider, marks, strikes, and the hatch to overflows upstream's softkeys never
+  make, a draw nested in a draw, a draw call outside the draw, and the fills
+  that take a key out of the capture. It needs the staged tree for upstream's
+  headers and runs in the `host-workload-regressions` lane of `linux-ci.yml`.
 - `scripts/android/run_hal_io_contract.sh` links `hal/io.c` alone on the host,
   with the host build flag that compiles out the SAF branch, and runs
   `scripts/android/hal_io_contract_test.c`. The autosave file is made a link to
@@ -1652,9 +1682,10 @@ default: read, not measured.
 `bash scripts/android/run_workflow_contracts.sh` runs the host CI contracts in
 one pass; its `CONTRACTS` array is the complete list, and the run fails on a
 `run_*_contract.sh` beside it that neither `CONTRACTS` nor
-`STAGED_TREE_CONTRACTS` names. The three in `STAGED_TREE_CONTRACTS`,
-`run_hal_io_contract.sh`, `run_keypad_generation_contract.sh`, and
-`run_softkey_parity_contract.sh`, need the staged native tree and run as steps of their own in `linux-ci.yml`. The rest
+`STAGED_TREE_CONTRACTS` names. The four in `STAGED_TREE_CONTRACTS`,
+`run_hal_io_contract.sh`, `run_keypad_generation_contract.sh`,
+`run_softkey_capture_contract.sh`, and `run_softkey_parity_contract.sh`, need
+the staged native tree and run as steps of their own in `linux-ci.yml`. The rest
 need no SDK, no staged tree, and no device, and finish in seconds, so they run as a
 `pre-commit` hook, in the `python-contracts` job of `android-ci.yml` (which
 `ci-required` depends on), and in `host-workload-regressions` of

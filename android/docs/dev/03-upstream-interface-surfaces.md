@@ -9,8 +9,9 @@ ownership boundary is already clear.
 
 Read this page when a task touches `CalculatorEngine` external methods, JNI
 registration, the key buffer, service requests, packed LCD export, lifecycle
-saves, instrumentation-only bridge seams, keypad-scene export, SAF-backed file
-requests, or the DMCP HAL the staged `PC_BUILD` core calls. Read
+saves, instrumentation-only bridge seams, keypad-scene export, the softkey
+capture, SAF-backed file requests, or the DMCP HAL the staged `PC_BUILD` core
+calls. Read
 `08-tests-and-contracts.md` for the focused bridge, READP, and storage
 verification surfaces.
 
@@ -22,6 +23,7 @@ verification surfaces.
 | key input | `sendKey()`, `cancelKey()`, `releaseKeyIfDown()`, `sendPcKeyNative()` | `jni_input.c`, `hal/keys.c`, and `pc_keyboard.c` | `key_pop()`, `keyPopForMainLoop()`, `keyDispatchHostEvent()`, `processKeyCode()`, `btnClicked()`, `runFunction()`, `processAimInput()` | any thread pushes; only the calculator thread pops; a press has to be released, since `wait_for_key_release(0)` holds the calculator thread until it is |
 | service requests | `pasteNumberNative()`, `graphGestureNative()`, `resetGraphNative()`, `copyRegistersNative()`, `describeDisplayNative()`, `saveStateNative()` | `jni_input.c`, `jni_clipboard.c`, `jni_lifecycle.c`, and `host_services.c` | `processKeyAction(...)`, `showSoftmenu(...)`, `fnEqSolvGraph(...)`, `saveCalc()`, `restoreCalc()` | queued apart from the keys, run from `sys_sleep` at rest, and answered through an up-call; a full queue refuses |
 | LCD and keypad snapshot export | `getPackedDisplayGeneration()`, `getPackedDisplayBuffer()`, `getKeypadSnapshotGeneration()`, `copyKeypadSnapshotNative()` | `jni_display.c`, `keypad_scene.c`, and `hal/lcd.c` | `packedDisplayGeneration`, packed LCD rows, `publishedKeypadGeneration`, visible key tables, label resolvers | the generation checks short-circuit unchanged LCD and keypad work; both copies read only what the calculator thread published, and exit early before `r47_runtime_ready()` and when their mutex is busy |
+| softkey capture | none: no Kotlin reads it, and neither does `keypad_scene.c` | `softkey_capture.c`, `softkey_capture_redirect.h`, and `hal/lcd.c` | `showSoftmenuCurrentPart()` and the draw calls written in `softmenus.c` | the redirect is a preprocessor rename forced into `softmenus.c` alone, so a draw call written in another file, or a new kind of call, is not recorded; a `softmenus.c` built without the redirect fails the link |
 | instrumentation-only runtime probes | `ProgramLoadTestBridge.forceRefresh()`, `saveBackgroundStateForTest()`, `captureDisplayHash()`, `beginSimFunction()`, `beginMainActivityKeySequence()`, `snapshotState()` | `jni_program_load_test.c` | `r47_force_refresh()`, `r47_save_settled()`, packed LCD snapshot state, READP or RUN | everything that touches core state runs on the calculator thread at rest, through `r47_run_at_rest`; lifecycle snapshot hashes ignore packed-row transport metadata so assertions compare visible LCD bytes only |
 | native to Kotlin up-calls | `requestFile()`, `openNamedFile()`, `playTone()`, `clearTones()`, `onFileWriteFailed()`, `onCalculatorOff()`, `onClipboardText()`, `setClipboardText()`, `onPasteResult()`, `onWarning()`, `onDisplayText()` | `jni_upcalls.c`, bound once in `JNI_OnLoad()` | `ioFileOpen(...)`, `_Buzz(...)`, `mainLoop()`, `guiSetClipboardText(...)`, `show_warning(...)` | static methods of `CalculatorEngine`, which outlives each Activity; the bound signatures and Kotlin methods must stay aligned (`test_jni_registration_contract.py`) |
 | storage boundary | `StorageAccessCoordinator` and `DocumentTransfer` return a pipe, or a private file with the name the provider shows, through `onFileSelectedNative()`, or cancel through `onFileCanceledNative()` | `jni_storage.c` plus `android_runtime.c` | `ioFileOpen(...)` | the calculator thread saves, then parks on `fileCond` until the answer; a running program's `READP` and `IMPORTr` wait in `openNamedFile()` instead, with no picker and no save |
@@ -277,6 +279,54 @@ flowchart LR
   composition plus the softkey `graphic` or `off` mask before the snapshot
   reaches the live renderer.
 
+## Softkey Capture
+
+`r47zen/softkey_capture.c` records what upstream's own softkey draw,
+`showSoftmenuCurrentPart` in `src/c47/softmenus.c`, puts on the three softkey
+rows: each string with its slot, position, and reverse video, each radio, check,
+and macro mark, a strike-through or strike-out and its ink, the diagonal hatch
+of `diagonalsOnTop`, the dotted row, a conversion pair and its divider, the
+ASSIGN corner rivets, and the tick on a key whose double press is blocked and
+on each key of the stopwatch's top row.
+
+- `softkey_capture_redirect.h` renames, by `#define`, the draw calls
+  `softmenus.c` makes (`showString`, `showStringEnhanced`, the six mark
+  functions, `plotline1`, `bitblt24`, and `lcd_fill_rect`) to the capture's
+  `r47_capture_*` forwarders, which record and then call the real function. It
+  renames upstream's own `showSoftmenuCurrentPart` to
+  `r47_upstream_showSoftmenuCurrentPart`, so every caller in another file
+  reaches the glue's `showSoftmenuCurrentPart`, which opens the capture, calls
+  upstream's, and closes it. A forwarder records only inside that call.
+- The app's `CMakeLists.txt` and `keypad_host_build.sh` force the header into
+  `softmenus.c` alone and compile the glue with `R47_SOFTKEY_CAPTURE_REQUIRED`,
+  which makes the glue's `showSoftmenuCurrentPart` strong: a `softmenus.c`
+  built without the redirect then fails the link, with the function defined
+  twice. Every other build of the glue, the host harnesses among them, leaves the
+  define out, so the glue's definition is weak, upstream's wins, and the capture
+  records nothing; `r47_softkey_capture_linked()` says which.
+- Each forwarder's signature is checked at compile time against upstream's
+  declaration, so an upstream signature change fails the build here.
+- `lcd_fill_rect` and `lcd_clear_buf` in `hal/lcd.c` report every fill to
+  `r47_softkey_capture_note_fill`. Outside a softkey draw, a key whose whole
+  area fills have covered leaves the capture (`shown` false), as a browser's or
+  a plot's clear does; a fill inside the draw is the draw's own.
+- The capture is core state: only the calculator thread writes it or reads it,
+  and no lock covers it. `keypad_scene.c` does not read it yet; the keypad's
+  softkeys still come from the core's menu tables.
+
+What it does not record: a draw on the rows from code in another file, such as
+the pressed-key underline `underline_softkey` in `screen.c` puts on the screen
+through line buffers, leaving `lcd_buffer` as it was; the equation the equation
+editor and EIM draw over rows 1 and 2 through `showEquation`; and the ASN
+browser's grid, which covers the rows with no fill, so the capture keeps those
+keys shown. `fnMenuDump`, which DUMPMNU runs on this `PC_BUILD` core,
+calls upstream's draw from inside `softmenus.c` and so bypasses the capture.
+
+`run_softkey_capture_contract.sh` drives the capture with synthetic draw calls,
+and `run_softkey_parity_contract.sh` holds it to upstream's real draw in every
+state the lane walks, including the writes that went around it
+([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+
 ## Instrumentation-Only Bridge Contract
 
 - `ProgramLoadTestBridge` is the Android-owned instrumentation seam for READP
@@ -441,3 +491,9 @@ when the app still launches.
 - Do not add a redraw entry point or other synthetic redraw work
   to a passive lifecycle callback such as a normal Settings return.
 - Do not hand-edit the build-only staged native tree as a lasting fix.
+- When upstream's softkey draw gains a draw call, add it to
+  `softkey_capture_redirect.h` with a forwarder, and to the parity lane's wrap
+  list, in one change. Until then the capture misses what that call draws; the
+  lane fails when the call writes the rows through `bitblt24` or
+  `lcd_fill_rect`, but for a clear before the draw's first write, and not when it
+  writes `lcd_buffer` itself.

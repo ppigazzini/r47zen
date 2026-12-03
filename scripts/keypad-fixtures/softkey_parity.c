@@ -1,5 +1,6 @@
 // Hold the six keypad softkeys to what upstream's own softkey code draws on the
-// LCD, and to what pressing each softkey does.
+// LCD, and to what pressing each softkey does; and hold the softkey capture
+// (android/app/src/main/cpp/r47zen/softkey_capture.c) to the same drawing.
 //
 // For every softmenu, every page of it, and all three softkey rows, in each
 // calculator state of STATES, the lane records what upstream draws, reads what
@@ -10,15 +11,25 @@
 // Upstream's drawing is recorded at link time; run_softkey_parity_contract.sh
 // passes the --wrap list. Each wrapper records, then calls the real function:
 // - text: the strings showString and showStringEnhanced draw in the standard
-//   font on a softkey text line;
+//   font on a softkey text line, but for the equation showEquation draws over
+//   the rows in the equation editor;
 // - marks: the six radio, check, and macro mark functions;
 // - single pixels at bitblt24, which setBlackPixel and setWhitePixel reach on
-//   this build (hal/lcd.h): strikes and the dotted row;
+//   this build (hal/lcd.h): strikes, the hatch, and the dotted row;
 // - one-pixel-wide fills at lcd_fill_rect: a conversion pair's divider;
 // - 3x2 fills at lcd_fill_rect: the corner rivets of a key in ASSIGN;
 // - plotline1: the tick on a key whose double press is blocked.
 // The capture runs inside a direct call of showSoftmenuCurrentPart, so it holds
 // what the menu draw writes, not whether a screen refresh calls the draw.
+//
+// The softkey capture records the same draw through its own hook, the
+// redirect softkey_capture_redirect.h makes in softmenus.c. The lane wraps the
+// capture's r47_capture_* functions too, so after every draw it checks three
+// things, each an enforced class: the capture holds what the lane recorded;
+// every write to the softkey rows went through those functions, but for the
+// draw's opening clear and the equation; and no string, mark, or tick written
+// to the rows left the capture as it was. Before the states it checks, through
+// the real HAL, which fills take a key out of the capture.
 //
 // Each difference falls into a class. An enforced class fails the run, but in
 // the states EXEMPTIONS names; the others are counted and printed with
@@ -29,6 +40,7 @@
 // calcMode alone can make every press fail, a plot with no data for one. Such
 // states are entered through the core's own functions.
 #include "keypad_fixture_bridge.h"
+#include "softkey_capture.h"
 
 #include <limits.h>
 #include <signal.h>
@@ -75,6 +87,10 @@ typedef enum {
   CLASS_PRESS_LIVE_BLANK,
   CLASS_UPSTREAM_LABEL_DEAD,
   CLASS_UPSTREAM_LIVE_BLANK,
+  CLASS_CAPTURE,
+  CLASS_UNCAPTURED,
+  CLASS_UNRECORDED,
+  CLASS_EQUATION,
   CLASS_COUNT,
 } diff_class_t;
 
@@ -128,6 +144,18 @@ static const class_info_t CLASSES[CLASS_COUNT] = {
     [CLASS_UPSTREAM_LIVE_BLANK] = {"upstream-live-blank", false,
                                    "upstream leaves blank a key whose press "
                                    "acts"},
+    [CLASS_CAPTURE] = {"capture", true,
+                       "the softkey capture differs from what the lane "
+                       "recorded, or overflowed"},
+    [CLASS_UNCAPTURED] = {"uncaptured", true,
+                          "a write to the softkey rows during a softkey draw "
+                          "went around the capture's renamed calls"},
+    [CLASS_UNRECORDED] = {"unrecorded", true,
+                          "a string, mark, or tick drawn on the softkey rows "
+                          "left the capture unchanged"},
+    [CLASS_EQUATION] = {"equation", false,
+                        "upstream draws the equation over the softkey rows "
+                        "during the softkey draw"},
 };
 
 // The states an enforced class does not hold in today, each for a known way the
@@ -155,6 +183,8 @@ typedef struct {
 
 typedef struct {
   int count, minY, maxY;
+  // The ink of the pixels in the strike columns, as softkey_capture.h's bits.
+  int ink;
 } strike_t;
 
 // Results a child process hands back to the run.
@@ -189,7 +219,23 @@ static strike_t strikes[ROWS][SLOTS];
 static bool tickOf[ROWS][SLOTS];
 static int rivetsOf[ROWS][SLOTS];
 static bool pairOf[ROWS][SLOTS];
+// The lines of each pair's divider, and drawnCount when each row's last pair
+// was closed.
+static int dividersOf[ROWS][SLOTS];
+static int pairClosedAt[ROWS];
+// Single pixels in a key's area outside its strike columns: the hatch.
+static int hatchOf[ROWS][SLOTS];
 static int dottedRow;
+// How deep the run is in the capture's r47_capture_* calls, which the lane
+// wraps too, and the writes to the softkey rows seen inside and outside them.
+static int forwarding;
+static int inEquation;
+static long bandWritesInside;
+static long bandWritesOutside;
+static long equationWrites;
+static char outsideWrite[EXAMPLE_LENGTH];
+static long unrecordedDraws;
+static char unrecordedDraw[EXAMPLE_LENGTH];
 
 static int rowTop(int row) { return 217 - 23 * row; }
 
@@ -223,7 +269,7 @@ static int slotOfX(int x) {
 static void recordText(const char *s, uint32_t x, uint32_t end, uint32_t y,
                        videoMode_t video) {
   int row = rowOfText(y);
-  if (!capturing || drawnCount >= MAX_DRAWN || row < 0) {
+  if (!capturing || inEquation || drawnCount >= MAX_DRAWN || row < 0) {
     return;
   }
   drawn_t *d = &drawn[drawnCount];
@@ -290,7 +336,7 @@ uint32_t __wrap_showStringEnhanced(const char *string, const font_t *font,
   return end;
 }
 
-static void recordPixel(uint32_t x, uint32_t y) {
+static void recordPixel(uint32_t x, uint32_t y, int ink) {
   if (!capturing || inMark || inText) {
     return;
   }
@@ -302,13 +348,21 @@ static void recordPixel(uint32_t x, uint32_t y) {
     }
   }
   int row = rowOfArea((int)y);
-  // A strike spans x*67+10 to x*67+55 of its slot.
+  // A strike spans x*67+10 to x*67+55 of its slot; a single pixel in a key's
+  // area outside that is the hatch's.
   int slot = (int)x / 67;
-  if (row < 0 || slot >= SLOTS || (int)x < slot * 67 + 10 ||
-      (int)x >= slot * 67 + 56) {
+  if (row < 0) {
+    return;
+  }
+  if (slot >= SLOTS || (int)x < slot * 67 + 10 || (int)x >= slot * 67 + 56) {
+    int key = slotOfX((int)x);
+    if (key >= 0) {
+      hatchOf[row][key]++;
+    }
     return;
   }
   strike_t *s = &strikes[row][slot];
+  s->ink |= ink;
   if (s->count == 0 || (int)y < s->minY) {
     s->minY = (int)y;
   }
@@ -322,29 +376,83 @@ void __real_bitblt24(uint32_t x, uint32_t dx, uint32_t y, uint32_t val,
                      int blt_op, int fill);
 void __wrap_bitblt24(uint32_t x, uint32_t dx, uint32_t y, uint32_t val,
                      int blt_op, int fill);
+// The softkey rows, from the first row's top edge to the screen's bottom.
+static bool inBand(uint32_t y, uint32_t dy) {
+  return (int)(y + dy) > rowTop(ROWS - 1) && y < SCREEN_HEIGHT;
+}
+
+// A write to the rows during a softkey draw goes through the capture's renamed
+// calls, but for two of upstream's own: the draw first clears the menu rows
+// (clearScreenOld, in screen.c), before anything goes through the capture, and
+// in the equation editor it draws the equation over them (showEquation), which
+// is no softkey's.
+static void noteBandWrite(const char *what, uint32_t x, uint32_t y, uint32_t dx,
+                          uint32_t dy, bool clears) {
+  if (!capturing || !inBand(y, dy)) {
+    return;
+  }
+  if (forwarding > 0) {
+    bandWritesInside++;
+  } else if (inEquation > 0) {
+    equationWrites++;
+  } else if (clears && bandWritesInside == 0) {
+    return;
+  } else if (bandWritesOutside++ == 0) {
+    snprintf(outsideWrite, sizeof(outsideWrite), "%s at x %u y %u, %u by %u%s",
+             what, x, y, dx, dy, inText ? ", in a text call" : "");
+  }
+}
+
 void __wrap_bitblt24(uint32_t x, uint32_t dx, uint32_t y, uint32_t val,
                      int blt_op, int fill) {
-  if (dx == 1 && val == 1 && (blt_op == BLT_OR || blt_op == BLT_ANDN)) {
-    recordPixel(x, y);
+  noteBandWrite("bitblt24", x, y, dx, 1, false);
+  // setBlackPixel and setWhitePixel set one pixel with no fill;
+  // drawKeyFrame's blits set a fill.
+  if (dx == 1 && val == 1 && fill == BLT_NONE &&
+      (blt_op == BLT_OR || blt_op == BLT_ANDN)) {
+    recordPixel(x, y,
+                blt_op == BLT_OR ? R47_SOFTKEY_CAPTURE_INK_BLACK
+                                 : R47_SOFTKEY_CAPTURE_INK_WHITE);
   }
   __real_bitblt24(x, dx, y, val, blt_op, fill);
 }
 
-// Give the last four strings drawn on a row, a conversion pair's two names and
-// two arrows, to the two keys of the pair by draw order: showKey2 draws the
-// left key's two first, and in a pair too long for its keys the right key's
-// arrow can sit left of the divider, so position would put it on the wrong key.
-static void assignPair(int row, int rightSlot) {
-  int found = 0;
+// A divider closes a conversion pair: give the last four strings drawn on its
+// row, the pair's two names and two arrows, to the pair's two keys by draw
+// order. showKey2 draws the left key's two first, and floats the divider
+// between the names, so in a pair too long for its keys the right key's arrow
+// can sit left of the edge of the keys, and position would put it on the
+// wrong key. The pair's left key is the one its first string starts in;
+// softkey_capture.c takes it from the divider instead, so each rule checks
+// the other. A second line with no string since the first makes the divider
+// double.
+static void closePair(int row) {
+  int pieces[4], found = 0;
   for (int i = drawnCount - 1; i >= 0 && found < 4; i--) {
-    if (drawn[i].row != row) {
-      continue;
+    if (drawn[i].row == row) {
+      pieces[found++] = i;
     }
-    drawn[i].slot = found < 2 ? rightSlot : rightSlot - 1;
-    found++;
   }
-  pairOf[row][rightSlot - 1] = true;
-  pairOf[row][rightSlot] = true;
+  if (found == 0) {
+    return;
+  }
+  int left = slotOfX(drawn[pieces[found - 1]].left + 1);
+  if (left < 0 || left + 1 >= SLOTS) {
+    return;
+  }
+  if (pairOf[row][left] && pairClosedAt[row] == drawnCount) {
+    dividersOf[row][left]++;
+    dividersOf[row][left + 1]++;
+    return;
+  }
+  for (int k = 0; k < found; k++) {
+    drawn[pieces[k]].slot = k < 2 ? left + 1 : left;
+  }
+  pairOf[row][left] = true;
+  pairOf[row][left + 1] = true;
+  dividersOf[row][left] = 1;
+  dividersOf[row][left + 1] = 1;
+  pairClosedAt[row] = drawnCount;
 }
 
 void __real_lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy,
@@ -353,16 +461,11 @@ void __wrap_lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy,
                           int val);
 void __wrap_lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy,
                           int val) {
+  noteBandWrite("lcd_fill_rect", x, y, dx, dy, val == LCD_SET_VALUE);
   if (capturing && !inText && !inMark) {
     int row = rowOfArea((int)y);
     if (row >= 0 && dx == 1 && dy >= 10) {
-      // A divider sits on the boundary of its pair's two keys, or one pixel
-      // either side of it when the pair is drawn with a double line.
-      for (int slot = 1; slot < SLOTS; slot++) {
-        if (abs((int)x - KEY_X[slot]) <= 1 && !pairOf[row][slot]) {
-          assignPair(row, slot);
-        }
-      }
+      closePair(row);
     } else if (row >= 0 && dx == 3 && dy == 2) {
       int slot = slotOfX((int)x);
       if (slot >= 0) {
@@ -418,12 +521,163 @@ void __wrap_plotline1(int16_t xo, int16_t yo, int16_t xn, int16_t yn) {
   inText--;
 }
 
+// ---- the capture's own calls -----------------------------------------------
+//
+// softmenus.c calls softkey_capture.c's r47_capture_* functions in place of
+// the draw functions (softkey_capture_redirect.h). The lane wraps those too,
+// so it knows which writes to the softkey rows went through the capture: any
+// other write during a softkey draw went around it. A string, mark, or tick
+// that writes the rows and leaves the capture as it was is one it dropped.
+
+static r47_softkey_capture_t beforeContent;
+
+static long contentStart(void) {
+  if (forwarding++ == 0) {
+    memcpy(&beforeContent, r47_softkey_capture(), sizeof(beforeContent));
+  }
+  return bandWritesInside;
+}
+
+static void contentEnd(long writes, const char *what, const char *text,
+                       uint32_t x, uint32_t y) {
+  if (--forwarding > 0 || !capturing || bandWritesInside == writes ||
+      memcmp(&beforeContent, r47_softkey_capture(), sizeof(beforeContent)) !=
+          0) {
+    return;
+  }
+  if (unrecordedDraws++ == 0) {
+    char utf8[TEXT_LENGTH] = {0};
+    if (text != NULL) {
+      stringToUtf8(text, (uint8_t *)utf8);
+    }
+    snprintf(unrecordedDraw, sizeof(unrecordedDraw),
+             "%s \"%.120s\" at x %u y %u", what, utf8, x, y);
+  }
+}
+
+uint32_t __real_r47_capture_showString(const char *string, const font_t *font,
+                                       uint32_t x, uint32_t y,
+                                       videoMode_t videoMode,
+                                       bool_t showLeadingCols,
+                                       bool_t showEndingCols);
+uint32_t __wrap_r47_capture_showString(const char *string, const font_t *font,
+                                       uint32_t x, uint32_t y,
+                                       videoMode_t videoMode,
+                                       bool_t showLeadingCols,
+                                       bool_t showEndingCols);
+uint32_t __wrap_r47_capture_showString(const char *string, const font_t *font,
+                                       uint32_t x, uint32_t y,
+                                       videoMode_t videoMode,
+                                       bool_t showLeadingCols,
+                                       bool_t showEndingCols) {
+  long writes = contentStart();
+  uint32_t end = __real_r47_capture_showString(string, font, x, y, videoMode,
+                                               showLeadingCols, showEndingCols);
+  contentEnd(writes, "showString", string, x, y);
+  return end;
+}
+
+uint32_t __real_r47_capture_showStringEnhanced(
+    const char *string, const font_t *font, uint32_t x, uint32_t y,
+    videoMode_t videoMode, bool_t showLeadingCols, bool_t showEndingCols,
+    uint8_t compress1, uint8_t raise1, uint8_t noShow1, uint8_t boldString1,
+    bool_t lf);
+uint32_t __wrap_r47_capture_showStringEnhanced(
+    const char *string, const font_t *font, uint32_t x, uint32_t y,
+    videoMode_t videoMode, bool_t showLeadingCols, bool_t showEndingCols,
+    uint8_t compress1, uint8_t raise1, uint8_t noShow1, uint8_t boldString1,
+    bool_t lf);
+uint32_t __wrap_r47_capture_showStringEnhanced(
+    const char *string, const font_t *font, uint32_t x, uint32_t y,
+    videoMode_t videoMode, bool_t showLeadingCols, bool_t showEndingCols,
+    uint8_t compress1, uint8_t raise1, uint8_t noShow1, uint8_t boldString1,
+    bool_t lf) {
+  long writes = contentStart();
+  uint32_t end = __real_r47_capture_showStringEnhanced(
+      string, font, x, y, videoMode, showLeadingCols, showEndingCols, compress1,
+      raise1, noShow1, boldString1, lf);
+  contentEnd(writes, "showStringEnhanced", string, x, y);
+  return end;
+}
+
+#define WRAP_CAPTURE_MARK(name)                                                \
+  void __real_r47_capture_##name(uint32_t xx, uint32_t yy);                    \
+  void __wrap_r47_capture_##name(uint32_t xx, uint32_t yy);                    \
+  void __wrap_r47_capture_##name(uint32_t xx, uint32_t yy) {                   \
+    long writes = contentStart();                                              \
+    __real_r47_capture_##name(xx, yy);                                         \
+    contentEnd(writes, #name, NULL, xx, yy);                                   \
+  }
+WRAP_CAPTURE_MARK(RB_UNCHECKED)
+WRAP_CAPTURE_MARK(RB_CHECKED)
+WRAP_CAPTURE_MARK(CB_UNCHECKED)
+WRAP_CAPTURE_MARK(CB_CHECKED)
+WRAP_CAPTURE_MARK(MB_MACRO)
+WRAP_CAPTURE_MARK(MB_MACRO_CHECKED)
+
+void __real_r47_capture_plotline1(int16_t xo, int16_t yo, int16_t xn,
+                                  int16_t yn);
+void __wrap_r47_capture_plotline1(int16_t xo, int16_t yo, int16_t xn,
+                                  int16_t yn);
+void __wrap_r47_capture_plotline1(int16_t xo, int16_t yo, int16_t xn,
+                                  int16_t yn) {
+  long writes = contentStart();
+  __real_r47_capture_plotline1(xo, yo, xn, yn);
+  contentEnd(writes, "plotline1", NULL, (uint32_t)xo, (uint32_t)yo);
+}
+
+void __real_showEquation(uint16_t equationId, uint16_t startAt,
+                         uint16_t cursorAt, bool_t dryRun, bool_t *cursorShown,
+                         bool_t *rightEllipsis);
+void __wrap_showEquation(uint16_t equationId, uint16_t startAt,
+                         uint16_t cursorAt, bool_t dryRun, bool_t *cursorShown,
+                         bool_t *rightEllipsis);
+void __wrap_showEquation(uint16_t equationId, uint16_t startAt,
+                         uint16_t cursorAt, bool_t dryRun, bool_t *cursorShown,
+                         bool_t *rightEllipsis) {
+  inEquation++;
+  __real_showEquation(equationId, startAt, cursorAt, dryRun, cursorShown,
+                      rightEllipsis);
+  inEquation--;
+}
+
+// Pixels and fills: frames, backgrounds, and lines the capture keeps only
+// some of by design.
+void __real_r47_capture_bitblt24(uint32_t x, uint32_t dx, uint32_t y,
+                                 uint32_t val, int blt_op, int fill);
+void __wrap_r47_capture_bitblt24(uint32_t x, uint32_t dx, uint32_t y,
+                                 uint32_t val, int blt_op, int fill);
+void __wrap_r47_capture_bitblt24(uint32_t x, uint32_t dx, uint32_t y,
+                                 uint32_t val, int blt_op, int fill) {
+  forwarding++;
+  __real_r47_capture_bitblt24(x, dx, y, val, blt_op, fill);
+  forwarding--;
+}
+
+void __real_r47_capture_lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx,
+                                      uint32_t dy, int val);
+void __wrap_r47_capture_lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx,
+                                      uint32_t dy, int val);
+void __wrap_r47_capture_lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx,
+                                      uint32_t dy, int val) {
+  forwarding++;
+  __real_r47_capture_lcd_fill_rect(x, y, dx, dy, val);
+  forwarding--;
+}
+
 static void startCapture(void) {
   drawnCount = 0;
   memset(strikes, 0, sizeof(strikes));
   memset(tickOf, 0, sizeof(tickOf));
   memset(rivetsOf, 0, sizeof(rivetsOf));
   memset(pairOf, 0, sizeof(pairOf));
+  memset(hatchOf, 0, sizeof(hatchOf));
+  memset(dividersOf, 0, sizeof(dividersOf));
+  memset(pairClosedAt, 0, sizeof(pairClosedAt));
+  bandWritesInside = 0;
+  bandWritesOutside = 0;
+  equationWrites = 0;
+  unrecordedDraws = 0;
   for (int row = 0; row < ROWS; row++) {
     for (int slot = 0; slot < SLOTS; slot++) {
       markOf[row][slot] = NOVAL;
@@ -604,12 +858,15 @@ static void stateUser(void) {
     assignMy(i, MIXED_ITEMS[i]);
   }
   assignMy(15, (int16_t)ASSIGN_NAMED_VARIABLES);
+  // UTEST holds the items in reverse, but for key 13: JtoWH on key 12 with
+  // CALtoJ, of one type and not each other's partner, is a configured pair,
+  // which draws a double divider, where MyMenu's standard pair draws one.
   createMenu("UTEST");
   for (int i = 0; i < 18; i++) {
     if (!setCurrentUserMenu(-MNU_DYNAMIC, "UTEST")) {
       return;
     }
-    assignUser(i, MIXED_ITEMS[17 - i]);
+    assignUser(i, i == 13 ? ITM_CALtoJ : MIXED_ITEMS[17 - i]);
   }
   setCurrentUserMenu(-MNU_DYNAMIC, "UTEST");
 }
@@ -837,6 +1094,42 @@ static void upstreamText(int row, int slot, char *out, size_t size,
   }
 }
 
+// The capture's text for one key, composed as upstreamText composes the
+// lane's.
+static void capturedText(const r47_softkey_row_t *r, int slot, char *out,
+                         size_t size, int *video) {
+  out[0] = 0;
+  *video = -1;
+  bool used[R47_SOFTKEY_CAPTURE_ROW_RUNS] = {false};
+  for (;;) {
+    int next = -1;
+    for (int i = 0; i < r->runCount; i++) {
+      if (!used[i] && r->runs[i].slot == slot &&
+          (next < 0 || r->runs[i].x < r->runs[next].x)) {
+        next = i;
+      }
+    }
+    if (next < 0) {
+      return;
+    }
+    used[next] = true;
+    char utf8[TEXT_LENGTH] = {0};
+    stringToUtf8(r->runs[next].text, (uint8_t *)utf8);
+    if (out[0] != 0) {
+      strncat(out, " ", size - strlen(out) - 1);
+    }
+    strncat(out, utf8, size - strlen(out) - 1);
+    *video = r->runs[next].video;
+  }
+}
+
+static strike_kind_t capturedStrike(const r47_softkey_key_t *key) {
+  if (key->strikeOut != 0) {
+    return STRIKE_OUT;
+  }
+  return key->strikeThrough != 0 ? STRIKE_THROUGH : STRIKE_NONE;
+}
+
 static void tsvField(const char *s) {
   for (const char *c = s; *c; c++) {
     fputc(*c == '\t' || *c == '\n' ? ' ' : *c, tsv);
@@ -861,6 +1154,102 @@ static void fault(const char *format, ...) {
     va_end(args);
   }
   shared->faults++;
+}
+
+// Count a difference that belongs to a page, not to one key.
+static void countPage(int state, diff_class_t c, const char *menu, int first,
+                      const char *why) {
+  shared->count[state][c]++;
+  if (shared->examples[c] < EXAMPLES) {
+    snprintf(shared->example[c][shared->examples[c]++], EXAMPLE_LENGTH,
+             "%s %s from item %d: %s", STATES[state].name, menu, first, why);
+  }
+}
+
+// What the capture holds after one softkey draw against what the lane's own
+// wraps recorded during it.
+static void captureDiffers(uint32_t generation, char *why, size_t size) {
+  const r47_softkey_capture_t *c = r47_softkey_capture();
+  if (c->generation != generation + 1) {
+    snprintf(why, size, "the draw moved the generation from %u to %u",
+             generation, c->generation);
+    return;
+  }
+  if (c->overflows != 0) {
+    snprintf(why, size, "the capture overflowed %u times", c->overflows);
+    return;
+  }
+  if (c->dottedRow != dottedRow) {
+    snprintf(why, size, "dotted row %d, the lane's %d", c->dottedRow,
+             dottedRow);
+    return;
+  }
+  for (int row = 0; row < ROWS; row++) {
+    for (int slot = 0; slot < SLOTS; slot++) {
+      const r47_softkey_key_t *key = &c->rows[row].keys[slot];
+      char ours[TEXT_LENGTH], lanes[TEXT_LENGTH];
+      int ourVideo, laneVideo;
+      capturedText(&c->rows[row], slot, ours, sizeof(ours), &ourVideo);
+      upstreamText(row, slot, lanes, sizeof(lanes), &laneVideo);
+      int laneMark = markOf[row][slot] == NOVAL ? R47_SOFTKEY_CAPTURE_NO_MARK
+                                                : markOf[row][slot];
+      bool laneHatch = hatchOf[row][slot] > 0;
+      const char *what = NULL;
+      if (strcmp(ours, lanes) != 0 || ourVideo != laneVideo) {
+        what = "text or video";
+      } else if (!key->shown) {
+        what = "not shown";
+      } else if (key->mark != laneMark) {
+        what = "mark";
+      } else if (key->tick != tickOf[row][slot]) {
+        what = "tick";
+      } else if (key->rivets != rivetsOf[row][slot]) {
+        what = "rivets";
+      } else if ((key->pair != 0) != pairOf[row][slot]) {
+        what = "pair";
+      } else if (key->doubleDivider != (dividersOf[row][slot] > 1)) {
+        what = "double divider";
+      } else if ((key->hatch != 0) != laneHatch) {
+        what = "hatch";
+      } else if (!laneHatch &&
+                 capturedStrike(key) != upstreamStrike(row, slot)) {
+        what = "strike";
+      } else if (!laneHatch && capturedStrike(key) != STRIKE_NONE &&
+                 (key->strikeOut | key->strikeThrough) !=
+                     strikes[row][slot].ink) {
+        what = "strike ink";
+      }
+      if (what != NULL) {
+        snprintf(why, size, "row %d key %d: %s, captured \"%s\", lane \"%s\"",
+                 row, slot + 1, what, ours, lanes);
+        return;
+      }
+    }
+  }
+}
+
+// The capture's lane classes for one softkey draw.
+static void checkCapture(int state, const char *menu, int first,
+                         uint32_t generation) {
+  char why[EXAMPLE_LENGTH] = {0};
+  captureDiffers(generation, why, sizeof(why));
+  if (why[0] != 0) {
+    countPage(state, CLASS_CAPTURE, menu, first, why);
+  }
+  if (bandWritesOutside > 0) {
+    snprintf(why, sizeof(why), "%ld writes, the first %.180s",
+             bandWritesOutside, outsideWrite);
+    countPage(state, CLASS_UNCAPTURED, menu, first, why);
+  }
+  if (unrecordedDraws > 0) {
+    snprintf(why, sizeof(why), "%ld draws, the first %.180s", unrecordedDraws,
+             unrecordedDraw);
+    countPage(state, CLASS_UNRECORDED, menu, first, why);
+  }
+  if (equationWrites > 0) {
+    snprintf(why, sizeof(why), "%ld writes", equationWrites);
+    countPage(state, CLASS_EQUATION, menu, first, why);
+  }
 }
 
 static void comparePage(int state, int m, const char *menu, int first) {
@@ -992,9 +1381,11 @@ static void checkMenu(int state, int m) {
     applyMode(s);
     r47_force_refresh();
     applyMode(s);
+    uint32_t generation = r47_softkey_capture()->generation;
     startCapture();
     showSoftmenuCurrentPart();
     capturing = false;
+    checkCapture(state, menu, first, generation);
     if (softmenuStack[0].softmenuId != m) {
       // The menu left at once: it needs a context the state does not give, an
       // equation or a program.
@@ -1057,6 +1448,58 @@ static void report(void) {
   }
 }
 
+// ---- the capture's staleness ----------------------------------------------
+
+// Whether every key from slot `from` to `to` - 1, on every row, is shown.
+static bool keysShown(int from, int to, bool shown) {
+  const r47_softkey_capture_t *c = r47_softkey_capture();
+  for (int row = 0; row < ROWS; row++) {
+    for (int slot = from; slot < to; slot++) {
+      if (c->rows[row].keys[slot].shown != shown) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Through the real HAL: a key leaves the capture when fills outside a softkey
+// draw clear its full height, as clearScreen does, or the two fills
+// _selectiveClearScreen (screen.c) clears the menu with, split inside key 3;
+// a fill no taller than an underline leaves it.
+static void checkStaleness(void) {
+  r47_init_runtime();
+  showSoftmenuCurrentPart();
+  if (!keysShown(0, SLOTS, true)) {
+    fault("staleness: a softkey draw left a key not shown");
+  }
+  lcd_fill_rect(LeftGraphInfoX, topLeftMenuInclBorderY, widthGraphInfoBox,
+                menuHeightInclBorder, LCD_SET_VALUE);
+  if (!keysShown(0, 2, false) || !keysShown(2, SLOTS, true)) {
+    fault("staleness: the menu clear's left fill did not clear keys 1 and 2 "
+          "alone");
+  }
+  lcd_fill_rect(widthGraphInfoBox, topLeftMenuInclBorderY, widthGraphInclBorder,
+                menuHeightInclBorder, LCD_SET_VALUE);
+  if (!keysShown(0, SLOTS, false)) {
+    fault("staleness: the menu clear's two fills left a key shown");
+  }
+  showSoftmenuCurrentPart();
+  lcd_fill_rect(0, (uint32_t)rowTop(1) - 2, SCREEN_WIDTH, 2, LCD_SET_VALUE);
+  if (!keysShown(0, SLOTS, true)) {
+    fault("staleness: a fill two rows tall cleared a key");
+  }
+  clearScreen(0);
+  if (!keysShown(0, SLOTS, false)) {
+    fault("staleness: clearScreen left a key shown");
+  }
+  showSoftmenuCurrentPart();
+  lcd_clear_buf();
+  if (!keysShown(0, SLOTS, false)) {
+    fault("staleness: lcd_clear_buf left a key shown");
+  }
+}
+
 int main(int argc, char **argv) {
   const char *tsvPath = NULL;
   const char *only = NULL;
@@ -1069,6 +1512,12 @@ int main(int argc, char **argv) {
       fprintf(stderr, "usage: %s [--tsv <file>] [--state <name>]\n", argv[0]);
       return 2;
     }
+  }
+  if (!r47_softkey_capture_linked()) {
+    fprintf(stderr,
+            "FAULT: softmenus.c was built without the softkey capture's "
+            "redirect\n");
+    return 1;
   }
   tsv = fopen(tsvPath ? tsvPath : "/dev/null", "w");
   if (tsv == NULL) {
@@ -1101,6 +1550,20 @@ int main(int argc, char **argv) {
   if (out == NULL || freopen("/dev/null", "w", stdout) == NULL) {
     perror("stdout");
     return 2;
+  }
+
+  fflush(NULL);
+  pid_t stalenessPid = fork();
+  if (stalenessPid == 0) {
+    alarm(MENU_CHILD_SECONDS);
+    checkStaleness();
+    fflush(NULL);
+    _exit(0);
+  }
+  int stalenessStatus = 0;
+  waitpid(stalenessPid, &stalenessStatus, 0);
+  if (!WIFEXITED(stalenessStatus) || WEXITSTATUS(stalenessStatus) != 0) {
+    fault("staleness: the check died, status %d", stalenessStatus);
   }
 
   for (int s = 0; s < STATE_COUNT; s++) {

@@ -117,6 +117,15 @@ Tracked Android stub headers under `r47zen/stubs` and the forced include
 of `android_mocks.h` let the Android build satisfy upstream GTK, GDK, and Cairo
 includes without rewriting staged source files during the Gradle build.
 
+One staged file takes a second forced include: `softmenus.c` alone compiles
+with `r47zen/softkey_capture_redirect.h`, set on that source in
+`CMakeLists.txt`, which renames its softkey draw calls to the softkey capture's
+([03](03-upstream-interface-surfaces.md#softkey-capture)). The target compiles
+with `R47_SOFTKEY_CAPTURE_REQUIRED`, so a `softmenus.c` built without the
+header fails the link, `showSoftmenuCurrentPart` defined twice. ThinLTO cannot
+undo the rename, since the preprocessor made it; the release-native build links
+with it.
+
 A stand-in that shadows a header upstream was written for compiles whatever it
 does, so each one has a check that runs it:
 
@@ -212,7 +221,12 @@ appears below; `run_docs_lint.sh` fails when one does not:
   calls the core makes. It needs no JNI, so the arm64 build of upstream's suite
   links it as the app does
 - `hal/lcd.c` for the LCD buffer, the packed snapshot Kotlin copies, and
-  `packedDisplayGeneration`
+  `packedDisplayGeneration`; its fills and clears tell the softkey capture which
+  keys they covered
+- `softkey_capture.c` for the softkey capture: the forwarders
+  `softkey_capture_redirect.h` points `softmenus.c`'s draw calls at, and the
+  `showSoftmenuCurrentPart` that wraps upstream's
+  ([03](03-upstream-interface-surfaces.md#softkey-capture))
 - `hal/io.c` for file I/O through the SAF handoff, state and program files, the
   temporary copy and rename that replace the state file whole, and the `hal/io.h`
   exports
@@ -234,7 +248,9 @@ compiles it, for `ProgramLoadTestBridge`. The headers beside the glue are
 `host_services.h` (the key and service calls, each with the thread that may make
 it), `keypad_fixture_bridge.h` (the C entry points the fixture exporter and the
 TSan harness call), `core_label.h` (the glyph-boundary label copy
-`run_core_label_copy_contract.sh` proves), `android_mocks.h` (forced into every
+`run_core_label_copy_contract.sh` proves), `softkey_capture.h` (the capture's
+record and the calls that read it), `softkey_capture_redirect.h` (forced into
+`softmenus.c` alone), `android_mocks.h` (forced into every
 unit), `gmp_names.h` (the GMP names mini-gmp lacks, which `android_mocks.h`
 includes and upstream's suite on the app's configuration force-includes), and
 `execinfo.h`, which shadows the NDK's header for the `<execinfo.h>`

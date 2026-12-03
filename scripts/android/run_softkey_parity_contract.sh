@@ -2,8 +2,8 @@
 
 # Build and run the softkey parity contract on the host: for every softmenu,
 # page, and softkey row, in a set of calculator states, compare the keypad
-# scene's softkeys with what upstream's own softkey code draws on the LCD, and
-# press each softkey to see whether it acts. See
+# scene's softkeys and the softkey capture with what upstream's own softkey
+# code draws on the LCD, and press each softkey to see whether it acts. See
 # scripts/keypad-fixtures/softkey_parity.c for the classes it enforces and the
 # ones it measures. It builds as the keypad fixture exporter does, with the
 # staged native tree of a full build; no emulator or device.
@@ -25,12 +25,19 @@ if [ ! -f "$STAGED_CPP_DIR/c47/defines.h" ]; then
     exit 1
 fi
 
-# The functions whose calls from the core the contract records; each wrapper in
-# softkey_parity.c calls the real one.
+# The functions whose calls from the core the contract records, and the softkey
+# capture's renamed calls (softkey_capture_redirect.h), which it watches to
+# tell the writes that went through the capture from those that went around
+# it; each wrapper in softkey_parity.c calls the real one.
 WRAPPED=(
     showString showStringEnhanced
     RB_UNCHECKED RB_CHECKED CB_UNCHECKED CB_CHECKED MB_MACRO MB_MACRO_CHECKED
-    bitblt24 lcd_fill_rect plotline1 runFunction
+    bitblt24 lcd_fill_rect plotline1 runFunction showEquation
+    r47_capture_showString r47_capture_showStringEnhanced
+    r47_capture_RB_UNCHECKED r47_capture_RB_CHECKED
+    r47_capture_CB_UNCHECKED r47_capture_CB_CHECKED
+    r47_capture_MB_MACRO r47_capture_MB_MACRO_CHECKED
+    r47_capture_plotline1 r47_capture_bitblt24 r47_capture_lcd_fill_rect
 )
 link_flags=()
 for symbol in "${WRAPPED[@]}"; do

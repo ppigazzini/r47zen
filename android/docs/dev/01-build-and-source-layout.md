@@ -574,7 +574,11 @@ Internal helpers:
   staged core, one object per source in parallel, and runs it. The build is
   `keypad_host_build` in `scripts/keypad-fixtures/keypad_host_build.sh`, which
   the softkey parity contract builds through too, so the two read the same
-  scenes. It writes the
+  scenes. Like the app's CMake build, it compiles `softmenus.c` with
+  `r47zen/softkey_capture_redirect.h` and the glue with
+  `R47_SOFTKEY_CAPTURE_REQUIRED`, so the softkey capture records there as in
+  the app ([03](03-upstream-interface-surfaces.md#softkey-capture)); the other
+  host builds of the glue leave both out, and the capture records nothing. It writes the
   tracked test resources, or `--output-dir`.
   `scripts/keypad-fixtures/report_keypad_fixture_drift.sh` exports to
   `android/build/keypad-fixtures-export` and reports what differs from the

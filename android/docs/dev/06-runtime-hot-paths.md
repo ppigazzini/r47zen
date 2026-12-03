@@ -376,13 +376,15 @@ What each rule rests on:
 
 ## Keypad Snapshot State Inventory
 
-One keypad scene lives in five copies between the core and the views. This table is
-the state inventory the first check in
+One keypad scene lives in five copies between the core and the views, and the softkey
+capture records the softkeys beside them, though nothing between the core and the
+views reads it yet. This table is the state inventory the first check in
 [11-reviewing-a-change.md](11-reviewing-a-change.md#the-four-checks) starts from.
 
 | copy | owner | written by (thread) | read by (thread) | change signal |
 |---|---|---|---|---|
 | core state | the upstream core | key dispatch, timers, computations (calculator) | `fillAppKeypadSnapshot` (calculator) | `keypadDirty`, set by `LCD_write_line`, a popped key, and a service run |
+| softkey capture | `softkey_capture.c` | the `r47_capture_*` forwarders inside `showSoftmenuCurrentPart`, and `r47_softkey_capture_note_fill` from the fills of `hal/lcd.c` (calculator) | nothing in the app; the softkey parity lane, on one thread | its `generation`, moved by each softkey draw |
 | `backKeypad` | `keypad_scene.c` | `publishKeypad` (calculator) | the compare in `publishKeypad` (calculator) | none |
 | `frontKeypad` | `keypad_scene.c`, under `publishedKeypadMutex` | the swap in `publishKeypad` (calculator) | `r47_try_copy_app_keypad_snapshot`, with a trylock (main) | `publishedKeypadGeneration` |
 | `metaBuffer`, `labelBuffer` | `NativeKeypadSnapshotStore` | `copyKeypadSnapshotNative` (main) | `KeypadSnapshot.fromNative` (main) | the copy returned true |
@@ -404,6 +406,11 @@ What each rule rests on:
   no draw, so a sleep at rest publishes for `R47_KEYPAD_ACTIVITY_WINDOW_MS` after the last
   input whether or not it is marked. That is a window, not a guarantee: a timer that
   changes a label later and draws nothing stays unpublished.
+- **The softkey capture costs every softkey draw a little.** Each draw call
+  `softmenus.c` makes records before it draws, and each fill outside a draw sets a
+  few bits. On an x86-64 host at `-O2`, a CNST page draw took about 5% longer with
+  the capture than without it, the fastest of 200 rounds of 100 draws (measured once,
+  against one upstream commit); no device was measured.
 - **One main-key mode is published at a time.** A copy in another mode returns false and
   queues `r47_service_keypad_mode` once, and the generation moves when the calculator has
   published it, so a mode change during a computation shows when the computation reaches
@@ -567,6 +574,9 @@ regression surface.
   per-key spec recompute should remain tied to real size or scene changes
   instead of steady-state `onDraw()`.
 - Keep redraw work tied to real pixel, scene, or layout changes.
+- Keep the softkey capture's forwarders to a record and a call, and
+  `r47_softkey_capture_note_fill` to an early return during a draw: both run on the
+  calculator thread for every softkey draw and every fill.
 - Keep `sys_sleep()` cheap, and add no wake the main loop did not ask for: it runs before
   every key.
 - Do not pull packed LCD rows when the generation is unchanged.

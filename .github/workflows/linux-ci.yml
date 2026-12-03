@@ -577,10 +577,24 @@ jobs:
           # Assert the hal/lcd.c contracts keypad_generation_contract_test.c
           # lists: the keypad re-read a screen refresh asks for, the bitblt24
           # fill semantics and polarity, the packed-row change flags and the
-          # snapshot take, and where a pixel lands in a packed row. Reuses the staged native inputs the workload step just
-          # produced. No emulator required.
+          # snapshot take, where a pixel lands in a packed row, and the fills
+          # and clears the softkey capture hears of. Reuses the staged native
+          # inputs the workload step just produced. No emulator required.
           bash ./scripts/android/run_keypad_generation_contract.sh 2>&1 \
             | tee ci-artifacts/logs/keypad-generation-contract.log
+
+      - name: Run softkey capture contract test
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Drive r47zen/softkey_capture.c with synthetic draw calls under
+          # AddressSanitizer and UndefinedBehaviorSanitizer: strings, pairs,
+          # marks, strikes, hatch, the dotted line, overflow, and the fills
+          # that clear a key. Reuses the staged native inputs. No emulator
+          # required.
+          bash ./scripts/android/run_softkey_capture_contract.sh 2>&1 \
+            | tee ci-artifacts/logs/softkey-capture-contract.log
 
       - name: Run io HAL contract test
         shell: bash
@@ -598,10 +612,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Hold the keypad softkeys to what upstream's own softkey code draws,
-          # menu by menu and page by page in each calculator state, and press each
-          # one to see whether it acts. Fails on its enforced classes and counts
-          # the rest. Reuses the staged native inputs. No emulator required.
+          # Hold the keypad softkeys, and the softkey capture, to what
+          # upstream's own softkey code draws, menu by menu and page by page in
+          # each calculator state, and press each one to see whether it acts.
+          # Fails on its enforced classes and counts the rest. Reuses the
+          # staged native inputs. No emulator required.
           bash ./scripts/android/run_softkey_parity_contract.sh 2>&1 \
             | tee ci-artifacts/logs/softkey-parity-contract.log
 
@@ -618,6 +633,7 @@ jobs:
             ci-artifacts/logs/graph-crash-harness.log
             ci-artifacts/logs/keypad-generation-contract.log
             ci-artifacts/logs/hal-io-contract.log
+            ci-artifacts/logs/softkey-capture-contract.log
             ci-artifacts/logs/softkey-parity-contract.log
             ci-artifacts/logs/calculator-thread-harness.log
             ci-artifacts/logs/calculator-thread-harness-coverage.txt

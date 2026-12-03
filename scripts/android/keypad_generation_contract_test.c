@@ -1,7 +1,8 @@
 // Host regression guard for the hal/lcd.c contracts: the keypad re-read a screen
 // write asks for, the bitblt24 blit semantics the upstream core relies on, the
 // lcd_buffer polarity those semantics are stated in, and the packed-row change
-// detection the Kotlin consumer trusts.
+// detection the Kotlin consumer trusts, and the fills and clears the softkey
+// capture hears of.
 //
 // The calculator thread publishes the keypad/softkey snapshot only when it was
 // marked dirty. Dynamic softmenus -- notably the EQN editor (MNU_EQN) -- rebuild
@@ -29,6 +30,19 @@ static uint32_t keypadDirtyMarks = 0;
 void r47_keypad_mark_dirty(void) { keypadDirtyMarks++; }
 void r47_keypad_publish_if_due(void) {}
 void fnScreenDump(uint16_t unused) { (void)unused; }
+
+// hal/lcd.c reports each fill and clear to softkey_capture.c, which takes a
+// key out of its capture when fills clear it; the test keeps the last report.
+static uint32_t noted[4];
+static uint32_t notes = 0;
+void r47_softkey_capture_note_fill(uint32_t x, uint32_t y, uint32_t dx,
+                                   uint32_t dy) {
+  noted[0] = x;
+  noted[1] = y;
+  noted[2] = dx;
+  noted[3] = dy;
+  notes++;
+}
 
 extern void init_lcd_buffers(void);
 extern void LCD_write_line(uint8_t *line_buf);
@@ -392,6 +406,35 @@ static int check_packed_pixel_position(void) {
   return failures;
 }
 
+// lcd_fill_rect reports the rectangle it filled, lcd_clear_buf the whole
+// screen, and a fill lcd_fill_rect refuses, past the screen, reports nothing:
+// the softkey capture would otherwise keep a key a browser cleared, or drop
+// one nothing cleared.
+static int check_capture_reports(void) {
+  const uint32_t before = notes;
+  lcd_fill_rect(5, 171, 10, 20, LCD_SET_VALUE);
+  if (notes != before + 1 || noted[0] != 5 || noted[1] != 171 ||
+      noted[2] != 10 || noted[3] != 20) {
+    fprintf(stderr, "FAIL: lcd_fill_rect did not report the rectangle it "
+                    "filled to the softkey capture\n");
+    return 1;
+  }
+  lcd_fill_rect(395, 0, 10, 1, LCD_SET_VALUE);
+  if (notes != before + 1) {
+    fprintf(stderr, "FAIL: lcd_fill_rect reported a fill it refused\n");
+    return 1;
+  }
+  lcd_clear_buf();
+  if (notes != before + 2 || noted[0] != 0 || noted[1] != 0 ||
+      noted[2] != SCREEN_WIDTH_PX || noted[3] != SCREEN_HEIGHT_PX) {
+    fprintf(stderr, "FAIL: lcd_clear_buf did not report the whole screen to "
+                    "the softkey capture\n");
+    return 1;
+  }
+  printf("OK: lcd_fill_rect and lcd_clear_buf report to the softkey capture\n");
+  return 0;
+}
+
 int main(void) {
   init_lcd_buffers();
   if (lcd_buffer == NULL) {
@@ -421,5 +464,5 @@ int main(void) {
 
   return check_bitblt24_fill_semantics() | check_polarity() |
          check_packed_change_detection() | check_snapshot_take() |
-         check_packed_pixel_position();
+         check_packed_pixel_position() | check_capture_reports();
 }

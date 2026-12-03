@@ -123,6 +123,16 @@ target_compile_options(r47zen PRIVATE
     "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/r47zen/android_mocks.h"
 )
 
+# The softkey capture, softkey_capture.c, records what upstream's softmenus.c
+# draws on the softkey rows: softkey_capture_redirect.h, included into that
+# file alone, renames its draw calls to the capture's. With
+# R47_SOFTKEY_CAPTURE_REQUIRED the capture's showSoftmenuCurrentPart is strong,
+# so a softmenus.c built without the redirect fails the link, defined twice.
+set_property(SOURCE ${R47_STAGED_C47_DIR}/softmenus.c APPEND PROPERTY COMPILE_OPTIONS
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/r47zen/softkey_capture_redirect.h
+)
+target_compile_definitions(r47zen PRIVATE R47_SOFTKEY_CAPTURE_REQUIRED)
+
 # The language the shipping firmware is compiled in, from the c_args of upstream's
 # src/c47-dmcp/cross_arm_gcc.build. arm64 makes a plain char unsigned and clang's -O3
 # relies on strict aliasing; without both, the app would run the core in a dialect the

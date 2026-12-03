@@ -1,6 +1,7 @@
 #include "c47.h"
 #include "lcd.h"
 #include "host_services.h"
+#include "softkey_capture.h"
 #include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
@@ -139,6 +140,7 @@ void lcd_clear_buf() {
     line_buf[0] = 1u;
     LCD_write_line(line_buf);
   }
+  r47_softkey_capture_note_fill(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
 void lcd_refresh() {
@@ -250,6 +252,9 @@ void lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy, int val) {
       bitblt24(col, cols, line, 0xFFFFFF, blt_op, BLT_NONE);
     }
   }
+  // A fill that clears a softkey row outside a softkey draw makes its capture
+  // stale.
+  r47_softkey_capture_note_fill(x, y, dx, dy);
 }
 
 // Android HAL implementation of the upstream PC_BUILD pixel-read helper.
