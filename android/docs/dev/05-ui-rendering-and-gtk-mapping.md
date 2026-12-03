@@ -571,7 +571,9 @@ the tick, hatch, rivets, and divider where
 label: upstream's standard font is a 20-pixel line, so p LCD pixels are p / 20
 em, and each mark keeps its size against the text on every screen. The rivets
 are circles. A pair's single divider is the gap between its two keys; a double
-divider is a line on each key at the edge the two share. The keypad's colors
+divider is a line on each key at the edge the two share. Each half's text sits
+against that edge too, the left key's right-aligned and the right key's
+left-aligned, so the two read as one pair as upstream draws them. The keypad's colors
 are not the LCD's, so the painter maps ink, not color: the LCD ink of a key's
 text draws in the key's text color, the other ink in its fill, so a mark in
 the background's ink shows only where it crosses the text, on the keypad as on

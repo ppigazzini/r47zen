@@ -3,6 +3,7 @@ package io.github.ppigazzini.r47zen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -308,6 +309,26 @@ class CalculatorSoftkeyPainterCanvasTest {
         val reverseTick = buildSpec(KeypadSceneContract.SCENE_FLAG_TICK or reverse)
             .adornment(SoftkeyAdornmentSlot.TICK) as LineAdornmentSpec
         assertEquals(reverseFill, reverseTick.color)
+    }
+
+    @Test
+    fun aPairsHalvesSitAgainstTheEdgeTheyShare() {
+        val left = buildSpec(KeypadSceneContract.SCENE_FLAG_PAIR_LEFT)
+        val right = buildSpec(KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT)
+        val plain = buildSpec(0)
+        val bounds = (plain.geometry as SoftkeyGeometrySpec).bodyBounds
+
+        val leftLabel = requireNotNull(left.label(SoftkeyLabelSlot.PRIMARY))
+        val rightLabel = requireNotNull(right.label(SoftkeyLabelSlot.PRIMARY))
+        val plainLabel = requireNotNull(plain.label(SoftkeyLabelSlot.PRIMARY))
+        assertEquals(Paint.Align.RIGHT, leftLabel.align)
+        assertEquals(Paint.Align.LEFT, rightLabel.align)
+        assertEquals(Paint.Align.CENTER, plainLabel.align)
+        val leftBounds = requireNotNull(leftLabel.bounds)
+        val rightBounds = requireNotNull(rightLabel.bounds)
+        val plainBounds = requireNotNull(plainLabel.bounds)
+        assertTrue(leftBounds.right <= bounds.right && leftBounds.right > plainBounds.right)
+        assertTrue(rightBounds.left >= bounds.left && rightBounds.left < plainBounds.left)
     }
 
     @Test

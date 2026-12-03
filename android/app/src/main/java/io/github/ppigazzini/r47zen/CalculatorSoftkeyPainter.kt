@@ -258,6 +258,14 @@ internal class CalculatorSoftkeyPainter(
             } else {
                 KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
             }
+            // Upstream draws a conversion pair as one key over two slots, its halves
+            // meeting at the divider; on two keys each half sits against the edge
+            // they share, so "kg ->" and "<- lbs" still read as one pair.
+            val primaryAlign = when {
+                keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_LEFT) -> Paint.Align.RIGHT
+                keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT) -> Paint.Align.LEFT
+                else -> Paint.Align.CENTER
+            }
             C47TextRenderer.buildFittedLabelSpec(
                 id = SoftkeyLabelSlot.PRIMARY.id,
                 text = keyState.primaryLabel,
@@ -268,10 +276,15 @@ internal class CalculatorSoftkeyPainter(
                 ),
                 baseSize = R47LabelLayoutPolicy.DEFAULT_PRIMARY_LEGEND_TEXT_SIZE * softkeySurfaceScale,
                 maxWidth = softkeyBounds.width - reservedRight - KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET,
-                x = softkeyBounds.centerX,
+                x = when (primaryAlign) {
+                    Paint.Align.RIGHT -> softkeyBounds.right - reservedRight
+                    Paint.Align.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+                    else -> softkeyBounds.centerX
+                },
                 anchorY = primaryCenterY,
                 color = primaryTextColor,
                 minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
+                align = primaryAlign,
             )?.let(labels::add)
         }
 
