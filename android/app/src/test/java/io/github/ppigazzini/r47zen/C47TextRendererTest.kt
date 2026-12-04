@@ -3,7 +3,6 @@ package io.github.ppigazzini.r47zen
 import android.graphics.Paint
 import android.graphics.Typeface
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,12 +13,12 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class C47TextRendererTest {
     @Test
-    fun newTextPaintEnablesAntialiasAndSubpixelWithoutLinearText() {
+    fun newTextPaintEnablesAntialiasSubpixelAndLinearText() {
         val paint = C47TextRenderer.newTextPaint(Paint.Align.RIGHT)
 
         assertTrue(paint.isAntiAlias)
         assertTrue(paint.isSubpixelText)
-        assertFalse(paint.isLinearText)
+        assertTrue(paint.isLinearText)
         assertEquals(Paint.Align.RIGHT, paint.textAlign)
     }
 

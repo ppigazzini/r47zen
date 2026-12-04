@@ -38,7 +38,7 @@ flowchart TD
 | --- | --- | --- | --- |
 | shell geometry, top-right menu bounds, and LCD frame | `scripts/r47_contracts/derive_shell_geometry.py`, `R47Geometry.kt` | `scripts/r47_contracts/test_shell_geometry_contract.py`, `ReplicaOverlayGoldenTest.kt`, `MainShellThemeTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest --tests io.github.ppigazzini.r47zen.MainShellThemeTest` |
 | key-label and visual policy constants | `scripts/r47_contracts/derive_key_label_geometry.py`, `scripts/r47_contracts/derive_key_visual_policy.py`, `scripts/r47_contracts/data/r47zen_ui_contract.json`, `KeyRenderSpec.kt`, `KeyRenderPainter.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt` | `scripts/r47_contracts/test_key_label_geometry_contract.py`, `scripts/r47_contracts/test_key_visual_policy_contract.py`, `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt` | grouped `scripts/r47_contracts` validation lane, then focused JVM render-spec tests when the Kotlin builder or shared painter stage moved |
-| keypad font policy and C47 font coverage | `scripts/r47_contracts/data/r47_key_font_policy_contract.json`, `scripts/r47_contracts/derive_key_font_policy.py`, `KeypadFonts.kt`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `C47TypefacePolicy.kt` | `scripts/r47_contracts/test_key_font_policy_contract.py`, `CalculatorKeyViewFontSelectionTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest` |
+| keypad font policy and C47 font coverage | `scripts/r47_contracts/data/r47_key_font_policy_contract.json`, `scripts/r47_contracts/derive_key_font_policy.py`, `KeypadFonts.kt`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `C47TypefacePolicy.kt`, `C47TextRenderer.kt` | `scripts/r47_contracts/test_key_font_policy_contract.py`, `CalculatorKeyViewFontSelectionTest.kt`, `C47TextRendererTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest --tests io.github.ppigazzini.r47zen.C47TextRendererTest` |
 | key labels drawn from the font's pixels (the Keypad Layout setting Smooth Labels) | `ScaledPixelText.kt`, `PixelLabelScaler.kt`, `TriangulationMagnifier.kt`, `DesignPixelGuards.kt`, `AreaReducer.kt`, `KeyRenderPainter.kt`, `KeypadFonts.kt`, `ReplicaOverlayController.kt`, `MainActivityPreferenceController.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `scripts/r47_contracts/derive_key_font_policy.py` | `PixelLabelScalerTest.kt`, `ScaledPixelTextTest.kt`, `ScaledPixelFontTest.kt`, `SmoothLabelsKeypadTest.kt`, `MenuLabelMarkerTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `scripts/r47_contracts/test_key_font_policy_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PixelLabelScalerTest --tests io.github.ppigazzini.r47zen.ScaledPixelTextTest --tests io.github.ppigazzini.r47zen.ScaledPixelFontTest --tests io.github.ppigazzini.r47zen.SmoothLabelsKeypadTest --tests io.github.ppigazzini.r47zen.MenuLabelMarkerTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayControllerLabelModeTest`, then the grouped `scripts/r47_contracts` lane |
 | top-label lane solve and alpha-case label export | `TopLabelLaneLayout.kt`, staged `assign.c` and `items.c`, `keypad_scene.c`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt` | `TopLabelLaneLayoutTest.kt`, `KeypadTopLabelLayoutTest.kt`, `scripts/r47_contracts/test_alpha_case_export_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutTest --tests io.github.ppigazzini.r47zen.KeypadTopLabelLayoutTest`, then the grouped contract scripts for the alpha-case export |
 | `assign.c` layout tables, `items.c` display vocabulary, shared keyboard-layout JSON, and Android local override boundary | `scripts/r47_contracts/derive_keyboard_layout_contract.py`, `scripts/r47_contracts/data/r47_keyboard_layout_contract.json`, root `src/c47/assign.c`, root `src/c47/items.c`, and `keypad_scene.c` | `scripts/r47_contracts/test_keyboard_layout_contract.py`, `KeyboardLayoutContractRenderTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.KeyboardLayoutContractRenderTest` when Android-local label export, render parity, or the shared contract payload moved |
@@ -504,10 +504,11 @@ source is missing from this page:
   does not move it. On, every stroke of every smoothed label lies within 0.1
   px of the design scaled by the label's size, and the bitmap within half a
   pixel of the design's origin. Off, every stroke lies within half a pixel of
-  where the platform's own advances put it, and somewhere on the keypad the
-  text is more than a pixel off the design: hinting rounds each advance to
-  whole pixels, and the rounding adds up along a label. It runs on the host's
-  renderer, whose hinted advances can differ from a device's
+  where the platform's own advances put it, and of where the design puts it:
+  every key paint is linear, so the advances are the font's own. Every text
+  call's paint is linear, and a main key's label spans, in its spec, the width
+  its text call draws. It runs on the host's renderer, whose advances can differ
+  from a device's
 - `PixelLabelScalerTest.kt`: the label scaler's four steps together on the
   plain JVM, at scale 4, where the result is the 4x image itself, unless a test
   says otherwise. A lone pixel becomes an octagon, its 4x block less the
@@ -611,8 +612,9 @@ source is missing from this page:
 - `SoftkeyLabelCorpusTest.kt`: draws every label in `upstream-labels.txt`
   through the softkey painter at the reference key size with the standard
   font, and requires that the font holds every glyph and that every label
-  stays inside the key's side insets, a whole-pixel advance aside: 291 labels
-  ran over the key at the smallest scale before the painter condensed them
+  stays inside the key's side insets, give or take the pixel a condensed label
+  can still measure over: 291 labels ran over the key at the smallest scale
+  before the painter condensed them
 - `SoftkeyTextContrastTest.kt`: locks each softkey text color to 4.5:1 on every
   fill it is drawn on, normal, pressed, and reverse, by WCAG 2's contrast ratio,
   through `WcagContrast`

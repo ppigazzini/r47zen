@@ -1951,7 +1951,7 @@
     },
     "shared_text_paint_policy": {
       "anti_alias": true,
-      "linear_text": false,
+      "linear_text": true,
       "owner": "C47TextRenderer",
       "subpixel_text": true
     }

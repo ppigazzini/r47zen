@@ -18,11 +18,12 @@ internal object C47TextRenderer {
     const val TEXT_ANCHOR_TOP = 1
     const val TEXT_ANCHOR_BOTTOM = 2
 
+    // Every key paint: a label is measured and drawn with the font's own
+    // advances. Hinted, each advance rounds to whole pixels, and along a label
+    // the letters leave the design.
     fun newTextPaint(align: Paint.Align = Paint.Align.LEFT): Paint {
-        return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        return Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
             textAlign = align
-            isSubpixelText = true
-            isLinearText = false
         }
     }
 

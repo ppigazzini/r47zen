@@ -839,8 +839,8 @@ Current repository icon surfaces:
   measurement and font-metrics APIs that can change both glyph metrics and draw
   behavior; the `LINEAR_TEXT_FLAG` entry states that the flag disables font
   hinting and glyph caching to serve smooth adjustment of scale.
-  `C47TextRenderer` leaves it off for keypad legends; that is this repo's
-  decision, not the page's.
+  `C47TextRenderer` sets it on every keypad paint; that is this repo's decision,
+  not the page's.
 - [TextPaint](https://developer.android.com/reference/android/text/TextPaint):
   `Paint` subclass used for text measurement and drawing in widget text paths.
 - [AOSP TextView.java](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android17-release/core/java/android/widget/TextView.java):

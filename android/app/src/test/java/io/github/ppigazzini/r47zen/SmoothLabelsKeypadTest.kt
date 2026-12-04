@@ -28,7 +28,7 @@ import kotlin.math.floor
 // font. Its strokes are the runs of ink whose two ends are the same on the two
 // lines either side, so the run's edges are straight there. A stroke's center
 // is measured where coverage crosses one half on each edge: a change of weight,
-// hinting's or the platform's contrast, moves both crossings, not the center.
+// such as the platform's contrast, moves both crossings, not the center.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SmoothLabelsKeypadTest {
@@ -49,6 +49,25 @@ class SmoothLabelsKeypadTest {
             }
         }
         assertTrue("only $labels labels drawn", labels >= MIN_LABELS)
+        assertTrue(report(failures), failures.isEmpty())
+    }
+
+    // The layout measures a label with the advances it draws it with: every
+    // text call's paint is linear, and a main key's label spans, in its spec,
+    // the width its text call draws.
+    @Test
+    fun everyLabel_isMeasuredWithTheAdvancesItIsDrawnWith() {
+        val failures = mutableListOf<String>()
+        var measured = 0
+        KeypadLayouts(activity).forEach { where, overlay, fixture ->
+            KeyRecorder.record(activity, overlay, fixture, smoothLabels = false).forEach { key ->
+                key.drawn.filterIsInstance<DrawnText>().forEach { text ->
+                    if (key.specs != null) measured++
+                    failures += Measured.check("$where ${key.key} '${text.text}'", text, key.specs)
+                }
+            }
+        }
+        assertTrue("only $measured labels measured", measured >= MIN_LABELS)
         assertTrue(report(failures), failures.isEmpty())
     }
 
@@ -76,15 +95,14 @@ class SmoothLabelsKeypadTest {
         assertTrue(report(failures), failures.isEmpty())
     }
 
-    // Off: the platform spaces the letters by its own advances, which hinting
-    // rounds to whole pixels, and every stroke lies where those advances put
-    // it. Where the design's advance is not a whole number of pixels, the
-    // rounding adds up along a label, so somewhere on the keypad the text
-    // leaves the design, which Smooth Labels keeps, by more than a pixel: the
-    // difference between the two options a phone shows. Text set with linear
-    // advances would follow the design and fail the second assertion.
+    // Off: the platform spaces the letters by the font's own advances,
+    // unrounded, and every stroke lies where those advances put it, so within
+    // half a pixel of where the design, which Smooth Labels keeps, puts it.
+    // Hinted advances round to whole pixels, and where the design's advance is
+    // not a whole number of pixels the rounding adds up along a label and
+    // fails the last assertion.
     @Test
-    fun withoutSmoothLabels_theLettersFollowThePlatformsAdvancesNotTheDesign() {
+    fun withoutSmoothLabels_theLettersFollowTheDesign() {
         val failures = mutableListOf<String>()
         val tally = Tally()
         KeypadLayouts(activity).forEach { where, overlay, fixture ->
@@ -98,8 +116,8 @@ class SmoothLabelsKeypadTest {
         assertTrue("only ${tally.strokes} strokes measured", tally.strokes >= MIN_STROKES)
         assertTrue(report(failures), failures.isEmpty())
         assertTrue(
-            "the text keeps within ${tally.farthest} px of the design, farthest at ${tally.farthestAt}",
-            tally.farthest > ONE_PIXEL,
+            "the text leaves the design by ${tally.farthest} px at ${tally.farthestAt}",
+            tally.farthest <= HALF_PIXEL,
         )
     }
 
@@ -112,7 +130,7 @@ class SmoothLabelsKeypadTest {
         const val MIN_LABELS = 4000
         const val MIN_STROKES = 5000
         const val REPORTED = 40
-        const val ONE_PIXEL = 1f
+        const val HALF_PIXEL = 0.5f
     }
 }
 
@@ -139,8 +157,9 @@ private class DrawnText(val text: String, val x: Float, val y: Float, val paint:
 
 private class DrawnBitmap(val bitmap: Bitmap, val left: Float, val top: Float) : Drawn
 
-// Every label one key drew, and its font set's standard face.
-private class KeyDraws(val key: String, val standard: Typeface?, val drawn: List<Drawn>)
+// Every label one key drew, its font set's standard face, and, for a main key,
+// the labels of its render spec.
+private class KeyDraws(val key: String, val standard: Typeface?, val drawn: List<Drawn>, val specs: List<LabelSpec>?)
 
 // The layouts the test sweeps, each laid out once: every scene on every phone
 // screen in the default marker style, and every marker style on FHD+.
@@ -197,7 +216,8 @@ private object KeyRecorder {
             .map { key ->
                 val canvas = LabelRecorder(Bitmap.createBitmap(key.width, key.height, Bitmap.Config.ARGB_8888))
                 key.draw(canvas)
-                KeyDraws("key ${key.keyCode}", key.currentFontSetForTest().standard, canvas.drawn)
+                val specs = key.currentMainKeyRenderSpecForTest()?.labels
+                KeyDraws("key ${key.keyCode}", key.currentFontSetForTest().standard, canvas.drawn, specs)
             }
     }
 
@@ -243,6 +263,31 @@ private object Routing {
 
     private fun sameCall(a: DrawnText, b: DrawnText): Boolean =
         a.text == b.text && a.x == b.x && a.y == b.y && a.paint.textSize == b.paint.textSize
+}
+
+// A text call against the label spec the layout measured for it.
+private object Measured {
+    // Both widths come from measureText on the same text, face, and size.
+    private const val WIDTH_TOLERANCE = 1e-3f
+
+    fun check(where: String, text: DrawnText, specs: List<LabelSpec>?): List<String> {
+        val failures = mutableListOf<String>()
+        if (!text.paint.isLinearText) {
+            failures += "$where: drawn with hinted advances"
+        }
+        // A softkey keeps its spec in its painter; its paints are checked above.
+        if (specs == null) {
+            return failures
+        }
+        val bounds = specs.firstOrNull { it.visible && it.text == text.text && it.anchor.x == text.x }?.bounds
+        val drawn = text.paint.measureText(text.text)
+        if (bounds == null) {
+            failures += "$where: no label of the key's spec draws it"
+        } else if (abs(bounds.width - drawn) > WIDTH_TOLERANCE) {
+            failures += "$where: measured ${bounds.width.twoPlaces()} px, draws ${drawn.twoPlaces()} px"
+        }
+        return failures
+    }
 }
 
 // A label's native raster as design pixels, and its straight strokes.

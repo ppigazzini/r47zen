@@ -76,8 +76,8 @@ class SoftkeyLabelCorpusTest {
             val body = (spec.geometry as SoftkeyGeometrySpec).bodyBounds
             val room = body.width - 2 * KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
             val drawn = requireNotNull(requireNotNull(spec.label(SoftkeyLabelSlot.PRIMARY)).bounds).width
-            // A whole-pixel advance can leave a condensed label a pixel wide, inside the
-            // side inset the room already leaves out.
+            // A condensed label can still measure up to a pixel wide, inside the side
+            // inset the room already leaves out.
             ("'" + label + "' " + "%.1f over %.1f".format(Locale.ROOT, drawn, room)).takeIf { drawn > room + 1f }
         }
         assertEquals(emptyList<String>(), overflowing)

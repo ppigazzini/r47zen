@@ -366,8 +366,7 @@ def _validate_owner_contracts() -> None:
         _TEXT_RENDERER_PATH,
         (
             "internal object C47TextRenderer",
-            "isSubpixelText = true",
-            "isLinearText = false",
+            "Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG",
         ),
     )
     _require_source_snippets(
@@ -468,7 +467,7 @@ def build_key_font_policy_payload(
                 "owner": "C47TextRenderer",
                 "anti_alias": True,
                 "subpixel_text": True,
-                "linear_text": False,
+                "linear_text": True,
             },
         },
         "style_numeric_primary_expectations": {
