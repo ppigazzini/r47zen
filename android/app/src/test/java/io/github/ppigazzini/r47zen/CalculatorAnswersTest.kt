@@ -110,8 +110,13 @@ class CalculatorAnswersTest {
 
     @Test
     fun aWarning_showsEveryLineOfTheCoresMessage() {
-        val message = "This is a WP43 program\nWP43 program support is experimental\n" +
-            "Some instructions may not be \ncompatible with the C47 and may\ncrash the calculator."
+        val message = listOf(
+            "This is a WP43 program",
+            "WP43 program support is experimental",
+            "Some instructions may not be ",
+            "compatible with the C47 and may",
+            "crash the calculator.",
+        ).joinToString("\n")
         val activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
 
         showCalculatorWarning(activity, message)

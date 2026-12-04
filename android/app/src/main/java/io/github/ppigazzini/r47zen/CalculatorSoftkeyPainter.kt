@@ -2,7 +2,6 @@ package io.github.ppigazzini.r47zen
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Typeface
 
 internal class CalculatorSoftkeyPainter(
     private val defaultPrimaryColor: Int,

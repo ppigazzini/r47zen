@@ -468,7 +468,9 @@ class MenuLabelMarkerTest {
                 assertTrue("${layout.where} key ${key.keyCode}: intragap $intragap", intragap >= gap - GAP_TOLERANCE)
             }
         }
-        groups.zipWithNext { (left, leftExtent), (right, rightExtent) ->
+        groups.zipWithNext().forEach { (leftGroup, rightGroup) ->
+            val (left, leftExtent) = leftGroup
+            val (right, rightExtent) = rightGroup
             val gap = maxOf(
                 requireNotNull(left.buildTopLabelLaneInput()).gapWidth,
                 requireNotNull(right.buildTopLabelLaneInput()).gapWidth,

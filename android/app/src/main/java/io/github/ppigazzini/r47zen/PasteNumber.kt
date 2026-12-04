@@ -20,7 +20,7 @@ internal object PasteNumber {
     // describe another parser than the device's.
     private const val DIGIT = "[0-9]"
     private const val SPACE =
-        "[\\t\\n\\u000B\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        """[\t\n\u000B\f\r \u0085   -     　]"""
     private const val UNSIGNED = "(?:$DIGIT+(?:[.,]$DIGIT*)?|[.,]$DIGIT+)(?:e[+-]?$DIGIT+)?"
     private val REAL = Regex("""[+-]?$UNSIGNED""")
     private val COMPLEX_FORMS = listOf(

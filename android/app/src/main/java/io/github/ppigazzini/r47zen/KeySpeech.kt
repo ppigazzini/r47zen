@@ -8,7 +8,7 @@ package io.github.ppigazzini.r47zen
  * THREE. The core spells each such glyph through a define in fonts.h, named after
  * what it draws, which is the word here; a label the keypad shows whole is spoken as
  * its function. A glyph with no word of its own here is spoken as that define, which
- * the build reads from fonts.h into [UpstreamGlyphNames]: x with a bar, U+0378 in
+ * the build reads from fonts.h into [UPSTREAM_GLYPH_NAMES]: x with a bar, U+0378 in
  * the font, is "x BAR". Any space, the narrow ones upstream sets in softkey labels
  * among them, is a space. KeySpeechTest holds every label of every exported keypad
  * scene, and every softkey label upstream draws, to words alone.
@@ -68,7 +68,7 @@ internal object KeySpeech {
 
     // Each glyph's fonts.h define as words: STD_SUB_p is "subscript p", STD_x_BAR "x BAR".
     private val upstreamNames: Map<Int, String> by lazy {
-        UpstreamGlyphNames.TABLE.lineSequence().associate { line ->
+        UPSTREAM_GLYPH_NAMES.lineSequence().associate { line ->
             val (codePoint, define) = line.split(' ', limit = 2)
             codePoint.toInt(HEX) to define.removePrefix(DEFINE_PREFIX).split('_')
                 .filter(String::isNotEmpty)

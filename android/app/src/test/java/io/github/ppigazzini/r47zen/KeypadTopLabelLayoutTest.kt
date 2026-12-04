@@ -271,7 +271,9 @@ class KeypadTopLabelLayoutTest {
                     if (placement.fScale < 1f) scaledLabels++
                     if (input.hasGLabel && placement.gScale < 1f) scaledLabels++
                 }
-                solved.zipWithNext { (left, _, leftDrawn), (right, _, rightDrawn) ->
+                solved.zipWithNext().forEach { (leftSolved, rightSolved) ->
+                    val (left, _, leftDrawn) = leftSolved
+                    val (right, _, rightDrawn) = rightSolved
                     val gap = rightDrawn.first - leftDrawn.second
                     val required = maxOf(left.gapWidth, right.gapWidth) * 2f
                     assertTrue(

@@ -21,7 +21,6 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
-import android.util.Log
 import androidx.core.graphics.withTranslation
 import kotlin.math.PI
 import kotlin.math.abs

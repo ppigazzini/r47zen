@@ -105,7 +105,7 @@ internal class SvgRecordingCanvas(private val bitmap: Bitmap) : Canvas(bitmap) {
             // its glyphs.
             val width = paint.measureText(text)
             val left = when (paint.textAlign) {
-                Paint.Align.LEFT -> x
+                Paint.Align.LEFT, null -> x
                 Paint.Align.CENTER -> x - width / 2f
                 Paint.Align.RIGHT -> x - width
             }
@@ -151,7 +151,7 @@ internal class SvgRecordingCanvas(private val bitmap: Bitmap) : Canvas(bitmap) {
     private fun currentMatrix(): Matrix = Matrix().also { getMatrix(it) }
 
     fun toSvg(): String = buildString {
-        append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ")
+        append("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 """)
         append(bitmap.width).append(' ').append(bitmap.height)
         append("\" width=\"").append(bitmap.width)
         append("\" height=\"").append(bitmap.height).append("\">")

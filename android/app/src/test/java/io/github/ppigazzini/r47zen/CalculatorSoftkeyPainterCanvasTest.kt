@@ -228,7 +228,7 @@ class CalculatorSoftkeyPainterCanvasTest {
             }
         }
         val rowOffsets = hatch.lines.map { it.start.x - it.start.y }.sorted()
-        rowOffsets.zipWithNext { a, b -> assertEquals(6 * pixel, b - a, 0.01f) }
+        rowOffsets.zipWithNext().forEach { (a, b) -> assertEquals(6 * pixel, b - a, 0.01f) }
         assertEquals(Color.WHITE, hatch.color)
 
         val rivets = spec.adornment(SoftkeyAdornmentSlot.RIVETS) as DotsAdornmentSpec

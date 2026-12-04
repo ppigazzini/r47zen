@@ -79,7 +79,7 @@ class SiteDeviceSvgTest {
         assertTrue("the replica holds its keys", keys >= MIN_KEYS)
         val lcd = String.format(
             Locale.ROOT,
-            "<svg class=\"lcd\" x=\"%.1f\" y=\"%.1f\" width=\"%.1f\" height=\"%.1f\" viewBox=\"0 0 %d %d\"/>",
+            """<svg class="lcd" x="%.1f" y="%.1f" width="%.1f" height="%.1f" viewBox="0 0 %d %d"/>""",
             window.left,
             window.top,
             window.width(),

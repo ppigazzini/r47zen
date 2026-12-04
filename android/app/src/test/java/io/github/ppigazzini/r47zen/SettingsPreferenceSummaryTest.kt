@@ -445,7 +445,7 @@ class SettingsPreferenceSummaryTest {
         assertTrue(
             summary,
             Regex(
-                "R47 Zen [0-9A-Za-z.-]+ \\(\\d+\\), $commit(-mod)?\n" +
+                """R47 Zen [0-9A-Za-z.-]+ \(\d+\), $commit(-mod)?\n""" +
                     "Core: C47 (custom build $commit|[0-9A-Za-z.-]+, $commit)",
             ).matches(summary),
         )

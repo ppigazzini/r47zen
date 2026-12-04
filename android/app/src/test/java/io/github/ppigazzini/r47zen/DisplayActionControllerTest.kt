@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
-import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
