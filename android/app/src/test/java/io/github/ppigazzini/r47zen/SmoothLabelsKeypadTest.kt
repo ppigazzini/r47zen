@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import org.junit.Assert.assertTrue
@@ -23,6 +25,12 @@ import kotlin.math.floor
 // key is drawn as it is laid out, and every label it draws is recorded: with
 // Smooth Labels off as a text call with its paint, and with it on as what the
 // same label becomes, in the same order, a bitmap or the same text call.
+//
+// A label is aligned on its anchor by its ink span, as upstream aligns a
+// string: its advance less the first glyph's leading blank and the last
+// glyph's trailing blank. Each text call and each bitmap is matched to the
+// label of its key's render spec that draws it, for that anchor and the span
+// the layout measured.
 //
 // A label's design is its native raster, which ScaledPixelTextTest holds to the
 // font. Its strokes are the runs of ink whose two ends are the same on the two
@@ -52,22 +60,22 @@ class SmoothLabelsKeypadTest {
         assertTrue(report(failures), failures.isEmpty())
     }
 
-    // The layout measures a label with the advances it draws it with: every
-    // text call's paint is linear, and a main key's label spans, in its spec,
-    // the width its text call draws.
+    // Smooth Labels off or on, every label's ink is centered on the span its
+    // spec measured: a primary label on its key, and a boxed f or g label in its
+    // box, with the same room on either side. As text, the ink spans the
+    // measured span, and the paint is linear.
     @Test
-    fun everyLabel_isMeasuredWithTheAdvancesItIsDrawnWith() {
+    fun eachOption_centersEveryLabelsInk() {
         val failures = mutableListOf<String>()
         var measured = 0
         KeypadLayouts(activity).forEach { where, overlay, fixture ->
-            KeyRecorder.record(activity, overlay, fixture, smoothLabels = false).forEach { key ->
-                key.drawn.filterIsInstance<DrawnText>().forEach { text ->
-                    if (key.specs != null) measured++
-                    failures += Measured.check("$where ${key.key} '${text.text}'", text, key.specs)
-                }
+            SMOOTH_LABELS.flatMap { KeyRecorder.record(activity, overlay, fixture, it) }.forEach { key ->
+                val checked = InkCheck.check("$where ${key.key}", key)
+                measured += checked.measured
+                failures += checked.failures
             }
         }
-        assertTrue("only $measured labels measured", measured >= MIN_LABELS)
+        assertTrue("only $measured labels measured", measured >= MIN_MEASURED)
         assertTrue(report(failures), failures.isEmpty())
     }
 
@@ -80,14 +88,9 @@ class SmoothLabelsKeypadTest {
         val failures = mutableListOf<String>()
         val tally = Tally()
         KeypadLayouts(activity).forEach { where, overlay, fixture ->
-            val off = KeyRecorder.record(activity, overlay, fixture, smoothLabels = false)
-            val on = KeyRecorder.record(activity, overlay, fixture, smoothLabels = true)
-            off.zip(on).forEach { (a, b) ->
-                a.drawn.zip(b.drawn).forEach { (text, smooth) ->
-                    if (text is DrawnText && smooth is DrawnBitmap) {
-                        val label = "$where ${a.key} '${text.text}'"
-                        failures += SmoothCheck.check(label, text, smooth, requireNotNull(b.standard), tally)
-                    }
+            KeyRecorder.record(activity, overlay, fixture, smoothLabels = true).forEach { key ->
+                key.drawn.filterIsInstance<DrawnBitmap>().forEach {
+                    failures += SmoothCheck.check("$where ${key.key}", it, requireNotNull(key.standard), tally)
                 }
             }
         }
@@ -125,10 +128,13 @@ class SmoothLabelsKeypadTest {
         "${failures.size} failures:\n" + failures.take(REPORTED).joinToString("\n")
 
     private companion object {
+        val SMOOTH_LABELS = listOf(false, true)
+
         // Floors that catch a sweep which lost its scenes or its strokes: it
         // draws some 4,500 labels and measures over 5,000 strokes per option.
         const val MIN_LABELS = 4000
         const val MIN_STROKES = 5000
+        const val MIN_MEASURED = 6000
         const val REPORTED = 40
         const val HALF_PIXEL = 0.5f
     }
@@ -151,15 +157,77 @@ private class Tally {
 
 // A label as a key view drew it: a text call with a copy of its paint, or a
 // label bitmap at its place.
-private sealed interface Drawn
+private sealed interface Drawn {
+    // The label of the key's render spec this call draws.
+    val spec: LabelSpec?
+}
 
-private class DrawnText(val text: String, val x: Float, val y: Float, val paint: Paint) : Drawn
+private class DrawnText(
+    val text: String,
+    val x: Float,
+    val y: Float,
+    val paint: Paint,
+    override val spec: LabelSpec? = null,
+) : Drawn {
+    fun drawing(spec: LabelSpec?) = DrawnText(text, x, y, paint, spec)
+}
 
-private class DrawnBitmap(val bitmap: Bitmap, val left: Float, val top: Float) : Drawn
+private class DrawnBitmap(
+    val bitmap: Bitmap,
+    val left: Float,
+    val top: Float,
+    override val spec: LabelSpec? = null,
+) : Drawn {
+    fun drawing(spec: LabelSpec?) = DrawnBitmap(bitmap, left, top, spec)
+}
 
-// Every label one key drew, its font set's standard face, and, for a main key,
-// the labels of its render spec.
-private class KeyDraws(val key: String, val standard: Typeface?, val drawn: List<Drawn>, val specs: List<LabelSpec>?)
+// Every label one key drew, each text call with the label of the key's render
+// spec that draws it; its font set's standard face; a main key's body; and the
+// box around each boxed f or g label, by the label's id.
+private class KeyDraws(
+    val key: String,
+    val standard: Typeface?,
+    val drawn: List<Drawn>,
+    val body: RectSpec?,
+    val boxes: Map<String, RectSpec>,
+) {
+    companion object {
+        private val MARKED = listOf(
+            MainKeyLabelSlot.F to MainKeyAdornmentSlot.F_MENU_MARKER,
+            MainKeyLabelSlot.G to MainKeyAdornmentSlot.G_MENU_MARKER,
+        )
+
+        // A label's text call puts its pen at the anchor plus the pen offset; a
+        // smoothed label draws the bitmap ScaledPixelText caches for its text
+        // and size, which two labels may share. Each call takes the first label,
+        // in the spec's order, that no earlier call took.
+        fun of(key: String, standard: Typeface?, drawn: List<Drawn>, spec: KeyRenderSpec?): KeyDraws {
+            val overlays = spec?.adornments.orEmpty().filterIsInstance<SoftkeyOverlayAdornmentSpec>()
+            val labels = (spec?.labels.orEmpty() + overlays.mapNotNull { it.label }).filter { it.visible }
+            val untaken = labels.toMutableList()
+            fun take(draws: (LabelSpec) -> Boolean): LabelSpec? =
+                untaken.firstOrNull(draws)?.also { untaken.remove(it) }
+            val matched = drawn.map { call ->
+                when (call) {
+                    is DrawnText -> call.drawing(
+                        take { it.text == call.text && it.anchor.x + it.penOffsetX == call.x },
+                    )
+                    is DrawnBitmap -> call.drawing(
+                        take {
+                            standard != null && it.typeface === standard &&
+                                ScaledPixelText.scaled(it, standard, LabelOf.EM) === call.bitmap
+                        },
+                    )
+                }
+            }
+            val boxes = MARKED.mapNotNull { (label, marker) ->
+                val shape = spec?.adornment(marker) as? MenuLabelMarkerSpec
+                shape?.takeIf { it.shape != MenuLabelMarkerShape.BAR }?.let { label.id to it.bounds }
+            }.toMap()
+            return KeyDraws(key, standard, matched, (spec?.geometry as? MainKeyGeometrySpec)?.bodyBounds, boxes)
+        }
+    }
+}
 
 // The layouts the test sweeps, each laid out once: every scene on every phone
 // screen in the default marker style, and every marker style on FHD+.
@@ -216,8 +284,8 @@ private object KeyRecorder {
             .map { key ->
                 val canvas = LabelRecorder(Bitmap.createBitmap(key.width, key.height, Bitmap.Config.ARGB_8888))
                 key.draw(canvas)
-                val specs = key.currentMainKeyRenderSpecForTest()?.labels
-                KeyDraws("key ${key.keyCode}", key.currentFontSetForTest().standard, canvas.drawn, specs)
+                val spec = key.currentMainKeyRenderSpecForTest() ?: key.currentSoftkeyRenderSpecForTest()
+                KeyDraws.of("key ${key.keyCode}", key.currentFontSetForTest().standard, canvas.drawn, spec)
             }
     }
 
@@ -265,28 +333,168 @@ private object Routing {
         a.text == b.text && a.x == b.x && a.y == b.y && a.paint.textSize == b.paint.textSize
 }
 
-// A text call against the label spec the layout measured for it.
-private object Measured {
-    // Both widths come from measureText on the same text, face, and size.
-    private const val WIDTH_TOLERANCE = 1e-3f
+// A drawn label's ink against the span its spec measured, its key, and its box.
+private object InkCheck {
+    class Checked(val measured: Int, val failures: List<String>)
 
-    fun check(where: String, text: DrawnText, specs: List<LabelSpec>?): List<String> {
+    // A text call lays the label's outline out from its pen: the outline's ink
+    // is the measured span, but for float rounding.
+    private const val OUTLINE = 1e-3f
+
+    // The ink Skia draws from that outline, measured: Skia puts a glyph at a
+    // quarter pixel, up to 1/8 px from its pen; the half crossing misses an
+    // edge by under 0.09 px; and the text's coverage curve, not linear in the
+    // area covered, moves a crossing up to 0.1 px.
+    private const val TEXT_CENTER = 0.4f
+
+    // ScaledPixelText puts a bitmap at whole pixels.
+    private const val SNAP = 0.5f + 1e-3f
+
+    // The layout measures a smoothed label with the platform's linear
+    // advances, which reach the design's to a few thousandths of a pixel a
+    // glyph.
+    private const val SMOOTH_WIDTH = 0.1f
+
+    private val outline = Path()
+    private val outlineBounds = RectF()
+
+    fun check(where: String, key: KeyDraws): Checked {
         val failures = mutableListOf<String>()
-        if (!text.paint.isLinearText) {
-            failures += "$where: drawn with hinted advances"
+        var measured = 0
+        key.drawn.forEach { call ->
+            val spec = call.spec
+            val label = "$where '${spec?.text ?: (call as? DrawnText)?.text}'"
+            if (call is DrawnText && !call.paint.isLinearText) {
+                failures += "$label: drawn with hinted advances"
+            }
+            when {
+                spec?.bounds == null -> failures += "$label: no label of the key's spec draws it"
+                call is DrawnText -> {
+                    failures += outlined(label, call, spec)
+                    if (Ink.measurable(call)) {
+                        measured++
+                        failures += Ink.ofText(call)?.let { centered("$label as text", it, spec, key, TEXT_CENTER) }
+                            ?: listOf("$label: no ink")
+                    }
+                }
+                call is DrawnBitmap -> {
+                    measured++
+                    val ink = Ink.ofBitmap(call, spec, requireNotNull(key.standard))
+                    failures += smoothed("$label smoothed", ink, spec, key)
+                }
+            }
         }
-        // A softkey keeps its spec in its painter; its paints are checked above.
-        if (specs == null) {
-            return failures
+        return Checked(measured, failures)
+    }
+
+    private fun outlined(where: String, text: DrawnText, spec: LabelSpec): List<String> {
+        val bounds = requireNotNull(spec.bounds)
+        outline.reset()
+        text.paint.getTextPath(text.text, 0, text.text.length, text.x, text.y, outline)
+        outline.computeBounds(outlineBounds, true)
+        val off = maxOf(abs(outlineBounds.left - bounds.left), abs(outlineBounds.right - bounds.right))
+        return if (off > OUTLINE) {
+            listOf(
+                "$where: outline ${outlineBounds.left.twoPlaces()}..${outlineBounds.right.twoPlaces()}, " +
+                    "measured ${bounds.left.twoPlaces()}..${bounds.right.twoPlaces()}",
+            )
+        } else {
+            emptyList()
         }
-        val bounds = specs.firstOrNull { it.visible && it.text == text.text && it.anchor.x == text.x }?.bounds
-        val drawn = text.paint.measureText(text.text)
-        if (bounds == null) {
-            failures += "$where: no label of the key's spec draws it"
-        } else if (abs(bounds.width - drawn) > WIDTH_TOLERANCE) {
-            failures += "$where: measured ${bounds.width.twoPlaces()} px, draws ${drawn.twoPlaces()} px"
+    }
+
+    // A smoothed label's ink is the design's, scaled; the spec's span is
+    // measured. Its center may stray from the span's by half their difference.
+    private fun smoothed(where: String, ink: InkEdges, spec: LabelSpec, key: KeyDraws): List<String> {
+        val bounds = requireNotNull(spec.bounds)
+        val difference = abs(ink.right - ink.left - (bounds.right - bounds.left))
+        val failures = mutableListOf<String>()
+        if (difference > SMOOTH_WIDTH) {
+            failures += "$where: ink ${(ink.right - ink.left).twoPlaces()} px wide, measured " +
+                (bounds.right - bounds.left).twoPlaces()
+        }
+        return failures + centered(where, ink, spec, key, SNAP + difference / 2f)
+    }
+
+    // The ink's center against the span's, a primary label's against its
+    // key's, and the room either side inside a box.
+    private fun centered(where: String, ink: InkEdges, spec: LabelSpec, key: KeyDraws, tolerance: Float): List<String> {
+        val bounds = requireNotNull(spec.bounds)
+        val failures = mutableListOf<String>()
+        if (abs(ink.center - bounds.centerX) > tolerance) {
+            failures += "$where: ink centered at ${ink.center.twoPlaces()}, its span at ${bounds.centerX.twoPlaces()}"
+        }
+        val body = key.body
+        if (spec.id == MainKeyLabelSlot.PRIMARY.id && body != null && abs(ink.center - body.centerX) > tolerance) {
+            failures += "$where: ink centered at ${ink.center.twoPlaces()}, the key at ${body.centerX.twoPlaces()}"
+        }
+        val box = key.boxes[spec.id]
+        if (box != null && abs((ink.left - box.left) - (box.right - ink.right)) > 2f * tolerance) {
+            failures += "$where: ${(ink.left - box.left).twoPlaces()} px inside its box on the left, " +
+                "${(box.right - ink.right).twoPlaces()} on the right"
         }
         return failures
+    }
+}
+
+// The ink a label draws, from the first rising to the last falling half
+// crossing of its coverage, each column taking its most over any row.
+private class InkEdges(val left: Float, val right: Float) {
+    val center: Float get() = (left + right) / 2f
+}
+
+private object Ink {
+    private const val PAD = 4
+    private const val HALF = 0.5f
+
+    // Two device pixels to a design pixel or more: a label's outermost strokes
+    // then cover a whole device column, so the half crossing finds their edges.
+    // Below that a one-pixel feature may never reach half coverage.
+    private const val MIN_SCALE = 2f
+
+    fun measurable(text: DrawnText): Boolean =
+        text.paint.textSize * text.paint.textScaleX >= MIN_SCALE * LabelOf.EM
+
+    // The text alone, opaque, with its own paint, where the key drew it.
+    fun ofText(text: DrawnText): InkEdges? {
+        val paint = Paint(text.paint).apply { color = Color.BLACK }
+        val advance = paint.measureText(text.text)
+        val metrics = paint.fontMetrics
+        val left = floor(text.x - advance).toInt() - PAD
+        val top = floor(text.y + metrics.top).toInt() - PAD
+        val bitmap = Bitmap.createBitmap(
+            ceil(2f * advance).toInt() + 2 * PAD,
+            ceil(metrics.bottom - metrics.top).toInt() + 2 * PAD,
+            Bitmap.Config.ARGB_8888,
+        )
+        Canvas(bitmap).drawText(text.text, text.x - left, text.y - top, paint)
+        return edges(Coverage.of(bitmap), left.toFloat())
+    }
+
+    // A smoothed label's ink is its design pixels, scaled, where the bitmap is
+    // drawn: its pixel 0 starts at the raster's pixel 0. Coverage would not
+    // do, as the smoothing bevels the corners a half crossing meets.
+    fun ofBitmap(drawn: DrawnBitmap, spec: LabelSpec, standard: Typeface): InkEdges {
+        val raster = ScaledPixelText.raster(spec, standard, LabelOf.EM)
+        val scaleX = spec.textSize / LabelOf.EM * spec.textScaleX
+        val ink = LabelDesign.of(raster.bitmap).inkColumns()
+        return InkEdges(drawn.left + ink.first * scaleX, drawn.left + (ink.last + 1) * scaleX)
+    }
+
+    // Pixel i's sample sits at its center, i + 0.5; a crossing is linear
+    // between two centers.
+    private fun edges(coverage: Coverage, offset: Float): InkEdges? {
+        val most = FloatArray(coverage.width) { x -> (0 until coverage.height).maxOf { coverage.at(x, it) } }
+        val first = most.indexOfFirst { it >= HALF }
+        val last = most.indexOfLast { it >= HALF }
+        if (first < 0) {
+            return null
+        }
+        val before = most.getOrElse(first - 1) { 0f }
+        val after = most.getOrElse(last + 1) { 0f }
+        val left = first - HALF + (HALF - before) / (most[first] - before)
+        val right = last + HALF + (most[last] - HALF) / (most[last] - after)
+        return InkEdges(offset + left, offset + right)
     }
 }
 
@@ -302,6 +510,12 @@ private class LabelDesign(private val ink: BooleanArray, val width: Int, val hei
     fun verticalStrokes(): List<Stroke> = strokes(height, width) { line, at -> inkAt(at, line) }
 
     fun horizontalStrokes(): List<Stroke> = strokes(width, height) { line, at -> inkAt(line, at) }
+
+    // The columns from the first that holds ink to the last.
+    fun inkColumns(): IntRange {
+        val columns = (0 until width).filter { column -> (0 until height).any { inkAt(column, it) } }
+        return if (columns.isEmpty()) IntRange.EMPTY else columns.first()..columns.last()
+    }
 
     // Runs along each line whose two ends are the same on the STRAIGHT lines
     // either side.
@@ -349,7 +563,7 @@ private class LabelDesign(private val ink: BooleanArray, val width: Int, val hei
 private fun Float.twoPlaces(): String = String.format(Locale.ROOT, "%.2f", this)
 
 // Coverage, 0 to 1, of a drawn label.
-private class Coverage(private val width: Int, private val height: Int, private val values: FloatArray) {
+private class Coverage(val width: Int, val height: Int, private val values: FloatArray) {
     fun at(x: Int, y: Int): Float = if (x in 0 until width && y in 0 until height) values[y * width + x] else 0f
 
     // The center of the stroke along `row` whose edges should lie near `left`
@@ -418,27 +632,38 @@ private object LabelOf {
     private const val HALF = 0.5f
 }
 
+// Where the design puts a label's pen, its raster's origin: the raster's ink
+// columns aligned on the label's anchor as the label's alignment says.
+private fun designPen(spec: LabelSpec, raster: ScaledPixelText.Raster, design: LabelDesign, scaleX: Float): Float {
+    val ink = design.inkColumns()
+    val inkLeft = spec.anchor.x - LabelOf.alignShare(spec.align) * ink.count() * scaleX
+    return inkLeft - (ink.first - raster.originX) * scaleX
+}
+
 // Smooth Labels on: the bitmap against the design.
 private object SmoothCheck {
     // The half crossing, linear between two pixel centers, misses an edge that
-    // falls inside a pixel by at most 1/12 px.
+    // falls inside a pixel by under 0.09 px.
     private const val STROKE_TOLERANCE = 0.1f
 
     // ScaledPixelText puts a bitmap at whole pixels.
     private const val SNAP = 0.5f + 1e-3f
 
-    fun check(where: String, text: DrawnText, drawn: DrawnBitmap, standard: Typeface, tally: Tally): List<String> {
-        val raster = ScaledPixelText.raster(LabelOf.spec(text, standard), standard, LabelOf.EM)
-        val scaleY = text.paint.textSize / LabelOf.EM
-        val scaleX = scaleY * text.paint.textScaleX
-        val left = text.x - LabelOf.alignShare(text.paint.textAlign) * raster.advance * scaleX - raster.originX * scaleX
-        val top = text.y - raster.baselineY * scaleY
+    fun check(key: String, drawn: DrawnBitmap, standard: Typeface, tally: Tally): List<String> {
+        val spec = drawn.spec ?: return listOf("$key: a bitmap no label of the key's spec draws")
+        val where = "$key '${spec.text}'"
+        val raster = ScaledPixelText.raster(spec, standard, LabelOf.EM)
+        val scaleY = spec.textSize / LabelOf.EM
+        val scaleX = scaleY * spec.textScaleX
+        val design = LabelDesign.of(raster.bitmap)
+        val left = designPen(spec, raster, design, scaleX) - raster.originX * scaleX
+        // The baseline the vector text would take.
+        val top = C47TextRenderer.baselineY(spec, Paint()) - raster.baselineY * scaleY
         val failures = mutableListOf<String>()
         if (abs(drawn.left - left) > SNAP || abs(drawn.top - top) > SNAP) {
             failures += "$where: at (${drawn.left}, ${drawn.top}), " +
                 "the design at (${left.twoPlaces()}, ${top.twoPlaces()})"
         }
-        val design = LabelDesign.of(raster.bitmap)
         val coverage = Coverage.of(drawn.bitmap)
         design.verticalStrokes().forEach { stroke ->
             tally.strokes++
@@ -496,7 +721,9 @@ private object VectorCheck {
         val height = ceil(raster.bitmap.height * scaleY).toInt() + 2 * PAD
         val coverage = draw(text, frameLeft, frameTop, width, height)
         val failures = mutableListOf<String>()
-        LabelDesign.of(raster.bitmap).verticalStrokes().forEach { stroke ->
+        val design = LabelDesign.of(raster.bitmap)
+        val pen = text.spec?.let { designPen(it, raster, design, scaleX) }
+        design.verticalStrokes().forEach { stroke ->
             val from = stroke.first - raster.originX
             val to = stroke.last + 1 - raster.originX
             val glyph = pens.glyphHolding(from, to) ?: return@forEach
@@ -507,11 +734,9 @@ private object VectorCheck {
             // The window is at least the tolerance: below the native size a font
             // pixel is narrower than the half pixel a stroke may move.
             val center = coverage.rowCenter(row, start, end, maxOf(scaleX / 2f, STROKE_TOLERANCE))
-            // The design's pen is the native advance scaled, from the origin its
-            // own advance gives.
-            val shift = (pens.total - raster.advance * scaleX) * LabelOf.alignShare(text.paint.textAlign)
-            val design = origin - frameLeft + shift + (from + to) / 2f * scaleX
-            center?.let { tally.departure("$where glyph $glyph", abs(it - design)) }
+            if (center != null && pen != null) {
+                tally.departure("$where glyph $glyph", abs(center - (pen - frameLeft + (from + to) / 2f * scaleX)))
+            }
             if (center == null || abs(center - (start + end) / 2f) > STROKE_TOLERANCE) {
                 failures += "$where glyph $glyph line ${stroke.line}: center $center, its advances put it at " +
                     ((start + end) / 2f).twoPlaces()

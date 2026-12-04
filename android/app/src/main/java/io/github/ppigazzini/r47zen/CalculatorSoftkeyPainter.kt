@@ -251,7 +251,7 @@ internal class CalculatorSoftkeyPainter(
             repeat(CONDENSE_PASSES) {
                 val spec = primary ?: return@repeat
                 val drawnWidth = spec.bounds?.width ?: return@repeat
-                if (drawnWidth > primaryMaxWidth) {
+                if (drawnWidth > primaryMaxWidth + CONDENSE_SLACK) {
                     primary = primarySpec(spec.textSize, 1f, spec.textScaleX * primaryMaxWidth / drawnWidth)
                 }
             }
@@ -487,8 +487,10 @@ internal class CalculatorSoftkeyPainter(
     }
 
     private companion object {
-        // A condensed label can still measure up to a pixel wide; a second pass takes
-        // up most of that, and what remains falls inside the key's side inset.
-        const val CONDENSE_PASSES = 2
+        // A label is condensed only past a pixel over its room, a pixel that falls
+        // inside the key's side inset, so one the fit sized a hair over keeps its
+        // scale; each pass takes up what the last left.
+        const val CONDENSE_SLACK = 1f
+        const val CONDENSE_PASSES = 4
     }
 }

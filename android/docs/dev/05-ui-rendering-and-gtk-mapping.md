@@ -349,9 +349,9 @@ Non-negotiable invariants:
 - allow the two labels inside one group to differ by at most one fixed scale
   step
 - place each label at the width it draws: `TopLabelLaneGroupInput.fWidthAt`
-  and `gWidthAt` give a label's width at a scale, and `CalculatorKeyView`
-  measures it at the size `updateFontSize` gives that scale. Without a function
-  the solver scales the text width linearly
+  and `gWidthAt` give a label's ink span ([below](#typography-and-label-roles))
+  at a scale, and `CalculatorKeyView` measures it at the size `updateFontSize`
+  gives that scale. Without a function the solver scales the text width linearly
 - scale only text: a label's `fFixedWidth` or `gFixedWidth` in
   `TopLabelLaneGroupInput`, the width a menu-label marker adds that does not
   follow the label's size, such as a box outline's stroke, moves with its
@@ -581,7 +581,9 @@ even so, and the capture holds that trimmed text. The keypad's key is
 proportioned otherwise, so some labels, a long conversion unit such as
 `survey ft`, are still too wide at that scale: the painter then condenses the
 label horizontally at that size until it fits, rather than let it run over the
-key's edge.
+key's edge. Only a label more than a pixel over is condensed, a pixel the key's
+side inset holds, and a condensed label's ink span is measured from its own
+outline rather than from its glyphs' cached ink.
 
 The native snapshot also preserves top-line, bottom-line, menu, and dotted-row
 flags. The current `CalculatorKeyView` softkey renderer does not draw those
@@ -624,6 +626,22 @@ hardcoding one text style for all keys. In practice that means:
 - `C47TextRenderer` resolves fitted-label size and final bounds through one
   internal resolved-metrics helper, so a fitted label reaches its final geometry
   without a second label-spec builder
+- every label is measured and aligned by its ink span, as upstream measures a
+  string it centers: `_calculateStringWidth` in `src/c47/charString.c`, with
+  both of its empty-column flags false, leaves out the first glyph's leading
+  blank columns and the last glyph's trailing ones, and `src/c47/softmenus.c`
+  centers a softkey label on that width. `C47TextRenderer.inkSpan` is the
+  label's advance less the first glyph's leading blank and the last glyph's
+  trailing blank, each read from the glyph's outline once per face and code
+  point. The span is the label's bounds, so it is the width the label fit,
+  the top-label lane solver, and a menu-label marker use, and
+  `LabelSpec.penOffsetX` moves the text call's pen so that the ink, not the
+  advance, sits where the alignment says. Most of the standard font's glyphs
+  end in a 2-design-pixel blank, the letter gap, and almost none start with
+  one, so centering the advance put a centered label one design pixel left of
+  center, two device pixels or more wherever a label is drawn at 2x or more.
+  `SmoothLabelsKeypadTest` measures every label's ink on its span, on its key,
+  and inside its box
 - main-key and softkey labels use the staged standard calculator font as the
   primary keypad typeface across all shipped lanes. One Keypad Layout switch,
   Smooth Labels (`smooth_labels`, on by default), shapes a label in that face:
@@ -643,24 +661,25 @@ hardcoding one text style for all keys. In practice that means:
   row or its column paper whole, so no pixel is lost and no gap narrows; a pixel
   with no ink neighbor is drawn as an octagon. Last, `AreaReducer` averages the
   area each device pixel covers, the label's only antialiasing. The label keeps
-  the vector path's anchor, alignment, and line metrics, snapped to whole device
-  pixels, so the label-fit math is unchanged, and its letters keep the design's
+  the vector path's anchor and line metrics, and its raster's ink, from its
+  first inked column to its last, is aligned as the vector path aligns its ink
+  span, then snapped to whole device pixels; its letters keep the design's
   spacing. So does vector text, spaced by the font's own advances
-  (`LINEAR_TEXT_FLAG`, below): the two options measure every label alike, and a
-  switch moves no label. Rasters are cached by text, face, and size, and scaled
-  bitmaps also by the label's size and horizontal scale. The raster covers the
-  label's ink, with its top at the line box's, so every label of one face and
-  size has its baseline on one raster row. A menu label's marker is not in it:
-  `KeyRenderPainter.drawMenuLabelMarker` draws the marker as a vector shape
-  beside the label, as on the vector path. A label in any other face, the tiny
-  fallback included, stays vector text. `ReplicaOverlayController` swaps the new
-  font set into the existing key views with no keypad rebuild, and puts it back
-  on the vector keys a rebuild makes. `PixelLabelScalerTest` holds the scaler's
-  properties, `ScaledPixelTextTest` holds the raster to the font's design pixels
-  and the placement to the vector path's, `SmoothLabelsKeypadTest` measures both
-  options on the assembled keypad, and
-  `scripts/r47_contracts/derive_key_font_policy.py` holds the native size to the
-  hydrated font
+  (`LINEAR_TEXT_FLAG`, below): the two options measure every label alike, at the
+  width it draws, and a switch moves no label. Rasters are cached by text, face,
+  and size, and scaled bitmaps also by the label's size and horizontal scale.
+  The raster covers the label's ink, with its top at the line box's, so every
+  label of one face and size has its baseline on one raster row. A menu label's
+  marker is not in it: `KeyRenderPainter.drawMenuLabelMarker` draws the marker
+  as a vector shape beside the label, as on the vector path. A label in any
+  other face, the tiny fallback included, stays vector text.
+  `ReplicaOverlayController` swaps the new font set into the existing key views
+  with no keypad rebuild, and puts it back on the vector keys a rebuild makes.
+  `PixelLabelScalerTest` holds the scaler's properties, `ScaledPixelTextTest`
+  holds the raster to the font's design pixels and the placement to the vector
+  path's, `SmoothLabelsKeypadTest` measures both options on the assembled
+  keypad, and `scripts/r47_contracts/derive_key_font_policy.py` holds the native
+  size to the hydrated font
 - all shipped keypad-label lanes fall back to the staged tiny calculator font
   only when the standard font is unavailable
 - numeric and softkey roles can diverge without changing geometry ownership
@@ -678,7 +697,7 @@ hardcoding one text style for all keys. In practice that means:
   and the label's color never shifts to mark a menu: a tone is a relative
   cue, unreadable when every label opens a menu.
   - Rounded Box, the default: a rounded rectangle outlined in the label's
-    color, `BOX_PAD_EM` outside the label's advance and outside the band of
+    color, `BOX_PAD_EM` outside the label's ink span and outside the band of
     its caps (`CAP_HEIGHT_EM`) and descent, that band centered on the caps,
     so a menu name, capitals almost always, sits midway between the top and
     bottom edges; a descender reaches past the bottom by half the descent
@@ -690,11 +709,11 @@ hardcoding one text style for all keys. In practice that means:
   - Reverse Video: the same box filled in the label's color, drawn before the
     label, which turns `REVERSE_TEXT_COLOR`, black, as the LCD inverts a
     submenu softkey.
-  - Tab: the underline's line and weight, centered under the label's advance
+  - Tab: the underline's line and weight, centered under the label's ink span
     and `TAB_WIDTH_EM` long at the unscaled top-label size, so a tab is one
     length under every label however far the solver shrank it, and no
     exported menu label is shorter.
-  - Underline: a bar under the label's advance, drawn after the label,
+  - Underline: a bar under the label's ink span, drawn after the label,
     `BAR_THICKNESS_EM` thick at the unscaled top-label size and a fixed
     distance under the line-box bottom, which every label of a lane shares, so
     a lane shows one weight on one line however far the solver shrank a label.
@@ -747,11 +766,13 @@ The current text-paint policy is also explicit:
   rounds to whole pixels, and where the design's advance is fractional the
   rounding adds up along a label and moves vector text off the design;
   `SmoothLabelsKeypadTest` holds vector text to within half a pixel of the
-  design on the assembled keypad. The official Android `Paint` docs describe the
-  flag as a smooth-scale helper that disables font hinting and glyph caching;
-  what that costs on a device, edges no longer snapped to whole pixels and the
-  cached glyphs, is unmeasured. With Smooth Labels on, a key draws a label as
-  vector text only when the standard face fails to load
+  design on the assembled keypad, and a smoothed label's measured span, from
+  `Paint.getRunAdvance`, which does not round to whole pixels as `measureText`
+  does, to within 0.1 px of the design's ink. The official Android `Paint` docs
+  describe the flag as a smooth-scale helper that disables font hinting and
+  glyph caching; what that costs on a device, edges no longer snapped to whole
+  pixels and the cached glyphs, is unmeasured. With Smooth Labels on, a key
+  draws a label as vector text only when the standard face fails to load
 - primary-label fit math still happens against the main-key body width, but the
   horizontal padding term is explicit in the checked-in Android UI contract
   JSON and the Python label-geometry payload rather than a Kotlin-only literal

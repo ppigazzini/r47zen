@@ -17,7 +17,7 @@ internal object MenuLabelMarkerGeometry {
     // holds it to the ink of "H" as the platform measures it.
     const val CAP_HEIGHT_EM = 0.6f
 
-    // A box sits this far outside the label's advance and outside the band of
+    // A box sits this far outside the label's ink span and outside the band of
     // its caps and descent, with corners of this radius, both at the label's
     // own size.
     const val BOX_PAD_EM = 0.09f
@@ -36,7 +36,7 @@ internal object MenuLabelMarkerGeometry {
     // color, the text the shell's black, as the LCD inverts a submenu softkey.
     const val REVERSE_TEXT_COLOR = Color.BLACK
 
-    // The pad a boxed style puts on each side of a marked label's advance, at
+    // The pad a boxed style puts on each side of a marked label's ink span, at
     // the label's size. The outline's stroke, from stroke(), adds half its width
     // outside that on each side.
     fun sidePad(style: MenuLabelMarkerStyle, labelSize: Float): Float {
@@ -64,7 +64,7 @@ internal object MenuLabelMarkerGeometry {
     // Lay a zero-width shape on the bar's line: at the unscaled top-label size,
     // a fixed distance under the line-box bottom, which every label of a lane
     // shares, so one lane shows one weight on one line however far the solver
-    // shrank a label, and under the label's advance, so it moves no label.
+    // shrank a label, and under the label's ink span, so it moves no label.
     // Unscaled, the bar is the font's underline, BAR_TOP_EM under the baseline.
     private fun underLabel(
         style: MenuLabelMarkerStyle,

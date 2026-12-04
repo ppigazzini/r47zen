@@ -21,9 +21,11 @@ import kotlin.math.roundToInt
 // The native raster is the glyph's own pixels: antialiasing and hinting are off,
 // and every outline edge of the pixel font lies on a pixel boundary at that
 // size. The scaler keeps every stroke of a glyph and bevels the stairs bilinear
-// scaling leaves. Metrics and placement are the vector path's, scaled from the
-// native size, so a label lands where C47TextRenderer.drawText puts it, snapped
-// to whole device pixels.
+// scaling leaves. The line metrics are the vector path's, scaled from the
+// native size. The raster's ink, from its first inked column to its last, is
+// aligned on the label's anchor as the vector path aligns its ink span: the
+// design's own pixels, where the platform measures advances only to 1/256 px.
+// The bitmap is then snapped to whole device pixels.
 // A menu label's marker is not text: KeyRenderPainter draws it as a vector
 // shape beside the label, never into the raster.
 //
@@ -39,7 +41,14 @@ internal object ScaledPixelText {
         val advance: Float,
         val ascent: Float,
         val descent: Float,
-    )
+    ) {
+        private val ink = inkColumns(inkOf(bitmap))
+
+        // Where the raster's ink starts past the text origin, and its width, in
+        // native pixels.
+        val inkLead: Float = if (ink.isEmpty()) 0f else (ink.first - originX).toFloat()
+        val inkWidth: Float = ink.count().toFloat()
+    }
 
     private data class RasterKey(
         val text: String,
@@ -85,11 +94,8 @@ internal object ScaledPixelText {
             C47TextRenderer.TEXT_ANCHOR_BOTTOM -> label.anchor.y - raster.descent * scaleY
             else -> label.anchor.y - (raster.ascent + raster.descent) / 2f * scaleY
         }
-        val originX = when (label.align) {
-            Paint.Align.LEFT -> label.anchor.x
-            Paint.Align.CENTER -> label.anchor.x - raster.advance * scaleX / 2f
-            Paint.Align.RIGHT -> label.anchor.x - raster.advance * scaleX
-        }
+        val inkLeft = label.anchor.x - C47TextRenderer.alignShare(label.align) * raster.inkWidth * scaleX
+        val originX = inkLeft - raster.inkLead * scaleX
         val bitmap = scaled(label, typeface, nativeEm)
         // An alpha-only bitmap draws in the paint's color.
         bitmapPaint.color = C47TextRenderer.colorWithAlpha(label.color, label.alpha)
@@ -158,6 +164,17 @@ internal object ScaledPixelText {
         bitmap.copyPixelsFromBuffer(rows)
         return bitmap
     }
+
+    // The columns from the first that holds ink to the last.
+    private fun inkColumns(pixels: DesignPixels): IntRange {
+        val first = (0 until pixels.width).firstOrNull { column -> hasInk(pixels, column) }
+            ?: return IntRange.EMPTY
+        val last = (pixels.width - 1 downTo first).first { column -> hasInk(pixels, column) }
+        return first..last
+    }
+
+    private fun hasInk(pixels: DesignPixels, column: Int): Boolean =
+        (0 until pixels.height).any { row -> pixels.inkAt(column, row) }
 
     private fun inkOf(bitmap: Bitmap): DesignPixels {
         val rows = ByteBuffer.allocate(bitmap.rowBytes * bitmap.height)

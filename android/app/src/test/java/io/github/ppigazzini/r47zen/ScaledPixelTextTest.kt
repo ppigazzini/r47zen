@@ -102,22 +102,26 @@ class ScaledPixelTextTest {
             Triple(Paint.Align.CENTER, C47TextRenderer.TEXT_ANCHOR_CENTER, NARROWED),
         )
         for ((align, verticalAnchor, scaleX) in cases) {
-            val spec = label("ASIN", align, verticalAnchor, scaleX)
-            val pixel = inkBounds { canvas -> ScaledPixelText.draw(canvas, spec, EM) }
-            val vector = inkBounds { canvas ->
-                C47TextRenderer.drawText(
-                    canvas = canvas,
-                    text = spec.text,
+            // Built and drawn as a key builds and draws it, so the vector text
+            // aligns its ink span on the anchor, as the bitmap does.
+            val spec = requireNotNull(
+                C47TextRenderer.buildLabelSpec(
+                    id = "test",
+                    text = "ASIN",
                     paint = C47TextRenderer.newTextPaint(),
                     typeface = standard,
-                    textSize = spec.textSize,
-                    x = spec.anchor.x,
-                    anchorY = spec.anchor.y,
-                    color = spec.color,
+                    textSize = TEXT_SIZE,
+                    x = CANVAS_WIDTH / 2f,
+                    anchorY = CANVAS_HEIGHT / 2f,
+                    color = INK,
                     align = align,
                     verticalAnchor = verticalAnchor,
                     textScaleX = scaleX,
-                )
+                ),
+            )
+            val pixel = inkBounds { canvas -> ScaledPixelText.draw(canvas, spec, EM) }
+            val vector = inkBounds { canvas ->
+                KeyRenderPainter.drawLabel(canvas, spec, C47TextRenderer.newTextPaint())
             }
             // The doublings bevel a corner by up to half a source pixel, and the
             // bitmap snaps to whole device pixels.

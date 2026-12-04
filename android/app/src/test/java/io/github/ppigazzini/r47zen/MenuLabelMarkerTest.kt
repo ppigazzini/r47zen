@@ -63,6 +63,9 @@ class MenuLabelMarkerTest {
     fun everyUnscaledMarkedLabelDrawsWhatThePlatformUnderlineDraws() {
         // A label the solver shrank keeps a full-weight bar, which is no longer
         // its own underline; barKeepsTheUnscaledWeightUnderTheLineBox holds those.
+        // The platform underlines the whole advance, the trailing letter gap
+        // included, and the bar only the ink span, so the two are compared over
+        // the columns wholly inside the span.
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         var compared = 0
         for (fixture in KeypadFixtureResources.loadAll()) {
@@ -73,7 +76,12 @@ class MenuLabelMarkerTest {
                 }
                 for ((labelSlot, label, marker) in unscaled) {
                     val where = "${fixture.name} key ${key.keyCode} ${labelSlot.name} '${label.text}'"
-                    assertEquals(where, platformUnderlined(label).pixels(), labelWithMarker(label, marker).pixels())
+                    val columns = insideInk(label)
+                    assertEquals(
+                        where,
+                        platformUnderlined(label).pixels(columns),
+                        labelWithMarker(label, marker).pixels(columns),
+                    )
                     compared++
                 }
             }
@@ -426,8 +434,10 @@ class MenuLabelMarkerTest {
         val (slot, label, marker) = marked
         val where = "${layout.where} key ${key.keyCode} ${slot.name} '${label.text}'"
         val glyphs = Rect(ink.measure(label))
+        // The measured span starts at the ink, the text's origin its leading
+        // blank before it.
+        val left = requireNotNull(label.bounds).left - C47TextRenderer.inkSpan(label.text, ink.paint).lead
         val capTop = ink.measure(label.copy(text = "H")).top
-        val left = requireNotNull(label.bounds).left
         val baseline = C47TextRenderer.baselineY(label, ink.paint)
         val box = marker.bounds
         val body = (key.currentMainKeyRenderSpecForTest()?.geometry as MainKeyGeometrySpec).bodyBounds
@@ -585,7 +595,8 @@ class MenuLabelMarkerTest {
                 textScaleX = label.textScaleX,
             )
             paint.isUnderlineText = true
-            canvas.drawText(label.text, label.anchor.x, C47TextRenderer.baselineY(label, Paint(paint)), paint)
+            val penX = label.anchor.x + label.penOffsetX
+            canvas.drawText(label.text, penX, C47TextRenderer.baselineY(label, Paint(paint)), paint)
         }
     }
 
@@ -612,9 +623,16 @@ class MenuLabelMarkerTest {
         return bitmap
     }
 
-    private fun Bitmap.pixels(): List<Int> {
-        val pixels = IntArray(width * height)
-        getPixels(pixels, 0, width, 0, 0, width, height)
+    // The bitmap's columns, from drawn(), wholly inside the label's ink span.
+    private fun insideInk(label: LabelSpec): IntRange {
+        val bounds = requireNotNull(label.bounds)
+        val left = floor(bounds.left).toInt() - MARGIN
+        return ceil(bounds.left).toInt() - left until floor(bounds.right).toInt() - left
+    }
+
+    private fun Bitmap.pixels(columns: IntRange): List<Int> {
+        val pixels = IntArray(columns.count() * height)
+        getPixels(pixels, 0, columns.count(), columns.first, 0, columns.count(), height)
         return pixels.toList()
     }
 

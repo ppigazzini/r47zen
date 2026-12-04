@@ -46,7 +46,7 @@ internal object KeyRenderPainter {
             paint = paint,
             typeface = label.typeface,
             textSize = label.textSize,
-            x = label.anchor.x,
+            x = label.anchor.x + label.penOffsetX,
             anchorY = label.anchor.y,
             color = label.color,
             align = label.align,

@@ -57,6 +57,9 @@ internal data class LabelSpec(
     val verticalAnchor: Int,
     val alpha: Float = 1f,
     val textScaleX: Float = 1f,
+    // The pen's place from the anchor that aligns the label's ink span, not
+    // its advance, on the anchor; bounds is that span.
+    val penOffsetX: Float = 0f,
 )
 
 internal sealed interface KeyRenderLabelSlot {

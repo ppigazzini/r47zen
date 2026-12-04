@@ -304,7 +304,7 @@ class CalculatorKeyView @JvmOverloads constructor(
             typeface = labelView.typeface,
             textSize = textSize,
         )
-        return mainKeyMeasurementPaint.measureText(text)
+        return C47TextRenderer.inkSpan(text, mainKeyMeasurementPaint).width
     }
 
     private fun fontMetricsHeight(labelView: TextView, typeface: Typeface?, textSize: Float): Float {
@@ -766,6 +766,13 @@ class CalculatorKeyView @JvmOverloads constructor(
         return fontSet
     }
 
+    internal fun currentSoftkeyRenderSpecForTest(): KeyRenderSpec? {
+        if (!isFnKey) {
+            return null
+        }
+        return softkeyPainter.buildRenderSpec(softkeyState, fontSet, width, height, isPressed)
+    }
+
     internal fun currentMainKeyRenderSpecForTest(): KeyRenderSpec? {
         refreshMainKeyRenderSpec()
         return mainKeyRenderSpec
@@ -851,7 +858,7 @@ class CalculatorKeyView @JvmOverloads constructor(
         val hasFLabel = fLabel.isVisible && fLabel.text.isNotBlank()
         val hasGLabel = hasFLabel && gLabel.isVisible && gLabel.text.isNotBlank()
         val baseTopLabelTextSize = R47LabelLayoutPolicy.TOP_F_G_LABEL_TEXT_SIZE * referenceCellToViewWidthScale
-        // Each label's share of the group: its advance and, inside a boxed
+        // Each label's share of the group: its ink span and, inside a boxed
         // marker, the pad and the outline's stroke on both sides, so the
         // intragap runs between the boxes. The solver sees the same widths.
         val fInset = markerSidePad(MainKeyLabelSlot.F, fLabel.textSize) +

@@ -494,21 +494,29 @@ source is missing from this page:
   runs on the host's renderer, not a device's
 - `SmoothLabelsKeypadTest.kt`: both Smooth Labels options on the assembled
   keypad: every scene the fixtures export, laid out on FHD+, HD+, and QHD+
-  phones in the default marker style, and the default scene in every other
-  style on FHD+. Each key is drawn as laid out, and every label it draws is
-  recorded, as a text call with the option off and, with it on, as what the
-  same label becomes, in the same order. On, every label in the standard face
-  is a bitmap and any other label the same text call. A stroke is a run of
-  design pixels whose two ends are the same on the two lines either side, and
-  its center is measured where coverage crosses half on each edge, so weight
-  does not move it. On, every stroke of every smoothed label lies within 0.1
-  px of the design scaled by the label's size, and the bitmap within half a
-  pixel of the design's origin. Off, every stroke lies within half a pixel of
-  where the platform's own advances put it, and of where the design puts it:
-  every key paint is linear, so the advances are the font's own. Every text
-  call's paint is linear, and a main key's label spans, in its spec, the width
-  its text call draws. It runs on the host's renderer, whose advances can differ
-  from a device's
+  phones in the default marker style, and the default scene in every other style
+  on FHD+. Each key is drawn as laid out, and every label it draws is recorded,
+  as a text call with the option off and, with it on, as what the same label
+  becomes, in the same order. On, every label in the standard face is a bitmap
+  and any other label the same text call. Each text call and each bitmap is
+  matched to the label of the key's render spec, softkeys' included, that draws
+  it. Every text call's paint is linear, and its outline, laid out from its pen,
+  spans the label's measured ink span to 0.001 px. Every label's ink, drawn, is
+  centered on that span, a primary label's on its key, and a boxed f or g
+  label's in its box, the same room either side: as text, within 0.4 px,
+  measured where the coverage crosses half; as a bitmap, within the half pixel
+  its snap costs, plus half the difference between its design width and its
+  measured span, itself under 0.1 px. Text is measured only where a design pixel
+  is two device pixels or more. Without the pen offset, or with a smoothed label
+  aligned by its advance, the test fails. A stroke is a run of design pixels
+  whose two ends are the same on the two lines either side, and its center is
+  measured where coverage crosses half on each edge, so weight does not move it.
+  On, every stroke of every smoothed label lies within 0.1 px of the design
+  scaled by the label's size, and the bitmap within half a pixel of where the
+  design's ink, aligned on the label's anchor, puts it. Off, every stroke lies
+  within half a pixel of where the platform's own advances put it, and of where
+  the design puts it: every key paint is linear, so the advances are the font's
+  own. It runs on the host's renderer, whose advances can differ from a device's
 - `PixelLabelScalerTest.kt`: the label scaler's four steps together on the
   plain JVM, at scale 4, where the result is the 4x image itself, unless a test
   says otherwise. A lone pixel becomes an octagon, its 4x block less the
@@ -537,19 +545,19 @@ source is missing from this page:
   underline. `BAR_TOP_EM` and `BAR_THICKNESS_EM` equal the standard font's
   underline metrics as `Paint` reads them at the target SDK; every unscaled
   marked label of every exported scene, laid out at FHD+, draws pixel for pixel
-  what one `drawText` with the paint's underline draws; a Kotest sweep over
-  label scales 0.3 to 1.0 holds the bar to the unscaled weight and distance
-  under the line-box bottom, and on the USER scene at three phone sizes every
-  bar of a lane has one top and one weight, within the third-decimal rounding
-  of whole-pixel key views; a marker exists exactly where the scene's f or g
-  role says
-  the label opens a menu, read from the roles and not through the code under
-  test; a key draws its marker as a rect at the spec's bounds and draws no
-  bitmap; and with Smooth Labels on, a key draws its labels as bitmaps and every
-  style's marker as a vector shape. For the two boxes: `CAP_HEIGHT_EM` equals
-  the ink height of "H" as `Paint.getTextBounds` measures it; on the default and
-  USER scenes every box holds its label's ink above the baseline and its
-  advance, centers on the caps as the ink of "H" at the label's size places
+  what one `drawText` with the paint's underline draws across the label's ink
+  span, the platform's underline running on under the trailing letter gap; a
+  Kotest sweep over label scales 0.3 to 1.0 holds the bar to the unscaled weight
+  and distance under the line-box bottom, and on the USER scene at three phone
+  sizes every bar of a lane has one top and one weight, within the third-decimal
+  rounding of whole-pixel key views; a marker exists exactly where the scene's f
+  or g role says the label opens a menu, read from the roles and not through the
+  code under test; a key draws its marker as a rect at the spec's bounds and
+  draws no bitmap; and with Smooth Labels on, a key draws its labels as bitmaps
+  and every style's marker as a vector shape. For the two boxes: `CAP_HEIGHT_EM`
+  equals the ink height of "H" as `Paint.getTextBounds` measures it; on the
+  default and USER scenes every box holds its label's ink above the baseline and
+  its ink span, centers on the caps as the ink of "H" at the label's size places
   them, stays above its key body, and carries the same stroke at every label
   scale; at FHD+, HD+, and QHD+ the boxes keep the intragap between f and g and
   twice it between keys, measured on the drawn boxes; the outline and the filled
