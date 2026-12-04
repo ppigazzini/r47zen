@@ -24,7 +24,7 @@ repos:
         args: [--fix]
       - id: ruff-format
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 00eaed0068329eb6ca6bcb8de7b46c372d8d1c19  # frozen: 0.13.9
+    rev: a4082238db3c89d91d857df2399780762c2cdf73  # frozen: 0.13.13
     hooks:
       - id: uv-lock
   - repo: https://github.com/shellcheck-py/shellcheck-py
@@ -40,7 +40,7 @@ repos:
         files: ^scripts/.*\.sh$
         args: [--external-sources, --severity=info, '--exclude=SC2016,SC2015']
   - repo: https://github.com/scop/pre-commit-shfmt
-    rev: 479be5958357ba5ab65ce47172117348516860e9  # frozen: v3.14.1-1
+    rev: f610ff2b04f2e83e576ee003a985cff981e338fe  # frozen: v3.15.0-1
     hooks:
       - id: shfmt
         # Format repo-owned shell scripts: 4-space indent, indented case bodies.

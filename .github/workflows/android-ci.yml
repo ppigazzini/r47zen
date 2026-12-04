@@ -386,10 +386,10 @@ jobs:
       # hash its requirements files too.
       # run_action_pin_consistency_contract.sh holds version and checksum.
       - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: '0.13.9'
-          checksum: 'a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5'
+          version: '0.13.13'
+          checksum: 'f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9'
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -2064,7 +2064,7 @@ jobs:
           fi
 
       - name: Create and publish prerelease
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.android-build-test-package.outputs.release_tag }}
           name: ${{ needs.android-build-test-package.outputs.release_title }}

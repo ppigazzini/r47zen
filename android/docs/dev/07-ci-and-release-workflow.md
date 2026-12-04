@@ -1532,6 +1532,13 @@ nothing fails: both copies still resolve. `run_action_pin_consistency_contract.s
 - every `setup-python` `python-version` against `pyproject.toml`'s
   `requires-python` floor, ruff `target-version`, and ty `python-version`.
 
+No contract holds a checksum to the version it belongs to. `shell-lint.yml`
+checks each download against the SHA-256 beside its version
+(`SHELLCHECK_SHA256`, `SHFMT_SHA256`, `ACTIONLINT_SHA256`), and each `setup-uv`
+step checks uv against its `checksum`, so a bump moves both, the checksum read
+from the release's asset digest. A stale checksum passes every offline check
+and fails only the lane's install step.
+
 Every third-party pre-commit hook runs from a commit, not a tag, as the actions do:
 `rev: <40 hex>  # frozen: <tag>`, the form `pre-commit autoupdate --freeze` writes,
 because a tag can be moved and a hook runs on the maintainer's machine.
