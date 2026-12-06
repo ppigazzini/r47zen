@@ -1025,8 +1025,10 @@ This workflow:
 
 The `dry_run` input, off by default, runs the release lane on any branch and
 publishes nothing, so a change to the lane runs before the release that needs it.
-`resolve-release-inputs` refuses a dry run with any `play_track` but `none`. The
-build and both verify jobs run as they would on `main`. `sign-production-release`,
+`resolve-release-inputs` refuses a dry run with any `play_track` but `none`, and
+a real release from any ref but `main`: every later job runs on `main` or in a
+dry run only, so such a dispatch would otherwise skip them all and read green.
+The build and both verify jobs run as they would on `main`. `sign-production-release`,
 `publish-production-release`, and `upload-to-play` never run in a dry run. A
 real release skips `sign-dry-run`, an ancestor of the last two through
 `verify-signed-artifacts`, and GitHub skips a job behind a skipped ancestor

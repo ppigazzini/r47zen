@@ -20,6 +20,9 @@
 #     secret and no Play variable, so it can neither reach the release key nor
 #     the Play identity;
 #   * a dry run refuses any play_track but none before anything builds;
+#   * a real release refuses any ref but main before anything builds: every job
+#     after resolve-release-inputs runs on main or in a dry run only, so a real
+#     dispatch from another ref would skip them all and still read green;
 #   * verify-signed-artifacts holds a real release to the tracked signer pin.
 #
 # The checker first proves it can fail: each seeded copy below must be flagged,
@@ -95,6 +98,10 @@ check_release_workflow() {
         ! grep -q 'a dry run takes play_track none' <<<"$block"; then
         echo "resolve-release-inputs does not refuse a dry run with a Play track"
     fi
+    if ! grep -q 'R47_DRY_RUN" != "true" && "\$GITHUB_REF" != "refs/heads/main"' <<<"$block" ||
+        ! grep -q 'a real release runs from main' <<<"$block"; then
+        echo "resolve-release-inputs does not refuse a real release off main"
+    fi
 
     block="$(workflow_job_block "$file" verify-signed-artifacts | strip_hash_comments)"
     if ! grep -q 'R47_DEFAULT_RELEASE_SIGNER_CERT_SHA256' <<<"$block"; then
@@ -126,10 +133,11 @@ seed dry-run-environment "/^  sign-dry-run:/,/^    if:/ s/^(    if: .*)$/\\1\\n 
 seed dry-run-secret "/^  sign-dry-run:/,/^  [a-z]/ s/R47_SIGNING_STORE_PASSWORD: throwaway/R47_SIGNING_STORE_PASSWORD: \${{ secrets.R47_RELEASE_STORE_PASSWORD }}/"
 seed dry-run-default-on "/^      dry_run:$/,/default:/ s/default: false/default: true/"
 seed no-play-refusal "s/a dry run takes play_track none/a dry run proceeds/"
+seed real-off-main "s/a real release runs from main/a real release runs anywhere/"
 
 violations="$(check_release_workflow "$RELEASE_WORKFLOW")"
 if [ -n "$violations" ]; then
     mapfile -t lines <<<"$violations"
     contract_fail "android-release.yml's dry run could publish or reach a credential:" "${lines[@]}"
 fi
-contract_pass "the release dry run publishes nothing and holds no credential (10 seeds flagged)."
+contract_pass "the release dry run publishes nothing and holds no credential (11 seeds flagged)."

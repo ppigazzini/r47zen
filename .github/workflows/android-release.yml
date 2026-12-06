@@ -95,6 +95,12 @@ jobs:
             echo "a dry run takes play_track none, got ${R47_PLAY_TRACK}." >&2
             exit 1
           fi
+          # Every job after this one runs on main or in a dry run only, so a real
+          # release dispatched from another ref would skip them all and read green.
+          if [[ "$R47_DRY_RUN" != "true" && "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "a real release runs from main; ${GITHUB_REF} takes dry_run true." >&2
+            exit 1
+          fi
           defaults_file="android/r47-defaults.properties"
 
           # The next release's two numbers live in the tracked defaults file
