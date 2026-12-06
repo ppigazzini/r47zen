@@ -10,12 +10,7 @@ MINI_GMP_FALLBACK_DIR="$PROJECT_ROOT/android/compat/mini-gmp-fallback"
 OUTPUT_PATH=""
 STAGED_CORE_VERSION="${R47_STAGED_CORE_VERSION:-unknown}"
 
-font_asset_files=(
-    "C47__NumericFont.ttf"
-    "C47__StandardFont.ttf"
-    "C47__TinyFont.ttf"
-    "sortingOrder.xlsx"
-)
+mapfile -t font_asset_files < <(r47_font_asset_files)
 
 mapfile -t generated_files < <(r47_sim_generated_files | sed "s|^|$PROJECT_ROOT/build.sim/|")
 

@@ -16,7 +16,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 # shellcheck source=scripts/keypad-fixtures/keypad_host_build.sh
 source "$SCRIPT_DIR/keypad_host_build.sh"
-STAGED_CPP_DIR="$PROJECT_ROOT/android/.staged-native/cpp"
+STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
 BUILD_DIR="$PROJECT_ROOT/android/build/keypad-fixtures-host"
 OUTPUT_DIR="$PROJECT_ROOT/android/app/src/test/resources/keypad-fixtures"
 

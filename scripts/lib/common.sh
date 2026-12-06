@@ -187,6 +187,24 @@ r47_android_sdk_root() {
     return 1
 }
 
+# Print the directory the staged native tree lives in: R47_ANDROID_STAGED_CPP_DIR,
+# which Gradle's prepareStagedNativeInputs exports, else
+# android/.staged-native/cpp.
+# Usage: r47_staged_cpp_dir
+r47_staged_cpp_dir() {
+    printf '%s\n' "${R47_ANDROID_STAGED_CPP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/android/.staged-native/cpp}"
+}
+
+# Print the font inputs the build reads from res/fonts, one name a line: the
+# three fonts the app ships, which android/app/build.gradle's
+# runtimeFontAssetNames also names for Gradle, and the sorting table the
+# generated catalogs read. run_common_lib_contract.sh holds the two lists
+# together.
+# Usage: r47_font_asset_files
+r47_font_asset_files() {
+    printf '%s\n' C47__NumericFont.ttf C47__StandardFont.ttf C47__TinyFont.ttf sortingOrder.xlsx
+}
+
 # Move TEMP over FINAL unless FINAL already holds the same bytes, in which case
 # drop TEMP and leave FINAL, and its mtime, alone: a generator that rewrites an
 # unchanged file would make every build that depends on it rerun.

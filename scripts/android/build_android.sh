@@ -47,16 +47,11 @@ source "$SCRIPT_DIR/../lib/android_abis.sh"
 ANDROID_PROJECT_DIR="$PROJECT_ROOT/android"
 SCRIPTS_DIR="$PROJECT_ROOT/scripts"
 ANDROID_SCRIPTS_DIR="$SCRIPTS_DIR/android"
-STAGED_CPP_DIR="$ANDROID_PROJECT_DIR/.staged-native/cpp"
+STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
 DEFAULTS_FILE="$ANDROID_PROJECT_DIR/r47-defaults.properties"
 STAGED_INPUTS_FILE="$STAGED_CPP_DIR/STAGED-INPUTS.properties"
 MINI_GMP_FALLBACK_DIR="$ANDROID_PROJECT_DIR/compat/mini-gmp-fallback"
-FONT_ASSET_FILES=(
-    "C47__NumericFont.ttf"
-    "C47__StandardFont.ttf"
-    "C47__TinyFont.ttf"
-    "sortingOrder.xlsx"
-)
+mapfile -t FONT_ASSET_FILES < <(r47_font_asset_files)
 RETIRED_LEGACY_CPP_PATHS=(
     "$ANDROID_PROJECT_DIR/app/src/main/cpp/c47"
     "$ANDROID_PROJECT_DIR/app/src/main/cpp/decNumberICU"

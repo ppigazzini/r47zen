@@ -44,12 +44,7 @@ SOURCE_CONFIG_PATH="${R47_UPSTREAM_SOURCE_FILE:-$PROJECT_ROOT/upstream.source}"
 LOCKFILE_PATH="${R47_UPSTREAM_LOCK_FILE:-$PROJECT_ROOT/upstream.lock}"
 DEFAULT_UPSTREAM_URL="https://gitlab.com/rpncalculators/c43.git"
 DEFAULT_UPSTREAM_REF="HEAD"
-UPSTREAM_FONT_FILES=(
-    "C47__NumericFont.ttf"
-    "C47__StandardFont.ttf"
-    "C47__TinyFont.ttf"
-    "sortingOrder.xlsx"
-)
+mapfile -t UPSTREAM_FONT_FILES < <(r47_font_asset_files)
 UPSTREAM_REQUIRED_DIRS=(
     "src/c47"
     "dep/decNumberICU"

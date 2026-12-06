@@ -805,7 +805,7 @@ fi
 # staged path, and records that meet under one key and hash add up. The suite's
 # own sources keep their relative keys: the Android build never compiles them.
 PROFILE_TEXT_PATH="${PROFILE_PATH%.profdata}.proftext"
-STAGED_CPP_ROOT="$PROJECT_ROOT/android/.staged-native/cpp"
+STAGED_CPP_ROOT="$(r47_staged_cpp_dir)"
 SOURCE_ROOT_FROM_BUILD="$(realpath --relative-to="$HOST_BUILD_DIR" "$PROJECT_ROOT")"
 SOURCE_ROOT_PATTERN="${SOURCE_ROOT_FROM_BUILD//./\\.}"
 "$LLVM_PROFDATA_BIN" merge --text --output="$PROFILE_TEXT_PATH" "${RAW_PROFILES[@]}"

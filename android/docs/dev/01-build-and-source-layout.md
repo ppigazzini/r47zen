@@ -958,3 +958,7 @@ Use `./scripts/android/build_android.sh` after any of the following:
   and Gradle cannot each use another SDK; with neither, `sdk.dir` in
   `android/local.properties`, then `~/.android/sdk` and `~/Android/Sdk`, the
   first that holds an SDK directory. A script's `--android-sdk-root` wins.
+  `r47_staged_cpp_dir` is the staged tree's one path, the
+  `R47_ANDROID_STAGED_CPP_DIR` Gradle exports or `android/.staged-native/cpp`,
+  and `r47_font_asset_files` the font inputs every script checks in
+  `res/fonts`; `build.gradle`'s `runtimeFontAssetNames` is held to its fonts.

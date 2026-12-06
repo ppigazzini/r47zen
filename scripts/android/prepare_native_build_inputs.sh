@@ -8,13 +8,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 ANDROID_PROJECT_DIR="$PROJECT_ROOT/android"
 DEFAULTS_FILE="$ANDROID_PROJECT_DIR/r47-defaults.properties"
-STAGED_CPP_DIR="${R47_ANDROID_STAGED_CPP_DIR:-$ANDROID_PROJECT_DIR/.staged-native/cpp}"
-FONT_ASSET_FILES=(
-    "C47__NumericFont.ttf"
-    "C47__StandardFont.ttf"
-    "C47__TinyFont.ttf"
-    "sortingOrder.xlsx"
-)
+STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
+mapfile -t FONT_ASSET_FILES < <(r47_font_asset_files)
 SIM_REQUIRED_SUBDIRS=(
     "src/c47"
     "src/ttf2RasterFonts"

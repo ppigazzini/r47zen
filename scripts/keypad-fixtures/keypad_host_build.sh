@@ -19,7 +19,7 @@ keypad_host_build() {
     shift 3
     local project_root staged_cpp_dir tracked_cpp_dir jdk_home c47_list
     project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-    staged_cpp_dir="$project_root/android/.staged-native/cpp"
+    staged_cpp_dir="$(r47_staged_cpp_dir)"
     tracked_cpp_dir="$project_root/android/app/src/main/cpp"
 
     # Objects are numbered by position in the source list, so an earlier

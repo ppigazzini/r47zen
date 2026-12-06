@@ -21,6 +21,9 @@
 #    and with neither reads local.properties' sdk.dir, escapes undone, then a
 #    default install path that holds an SDK directory, and refuses when none
 #    does.
+# 6. r47_staged_cpp_dir honors R47_ANDROID_STAGED_CPP_DIR, which Gradle exports,
+#    and defaults to android/.staged-native/cpp; the fonts r47_font_asset_files
+#    lists are the ones android/app/build.gradle's runtimeFontAssetNames ships.
 #
 # Pure host test: git only, no network.
 
@@ -146,8 +149,19 @@ mkdir -p "$work/home/Android/Sdk/build-tools"
 [ "$(sdk_root_in)" = "$work/home/Android/Sdk" ] ||
     failures+=("r47_android_sdk_root missed an SDK at a default install path")
 
+# --- 6. r47_staged_cpp_dir and r47_font_asset_files ---------------------------
+[ "$(R47_ANDROID_STAGED_CPP_DIR=/x r47_staged_cpp_dir)" = /x ] ||
+    failures+=("r47_staged_cpp_dir ignored R47_ANDROID_STAGED_CPP_DIR")
+[ "$(env -u R47_ANDROID_STAGED_CPP_DIR bash -c 'source "$1"; r47_staged_cpp_dir' _ "$PROJECT_ROOT/scripts/lib/common.sh")" = \
+    "$PROJECT_ROOT/android/.staged-native/cpp" ] || failures+=("r47_staged_cpp_dir has the wrong default")
+gradle_fonts="$(awk '/^def runtimeFontAssetNames = \[/ { on = 1; next } on && /^\]/ { exit }
+    on { gsub(/[ \t,'\'']/, ""); if ($0 != "") print }' "$PROJECT_ROOT/android/app/build.gradle" | sort)"
+[ -n "$gradle_fonts" ] || failures+=("found no runtimeFontAssetNames list in android/app/build.gradle")
+[ "$gradle_fonts" = "$(r47_font_asset_files | grep '\.ttf$' | sort)" ] ||
+    failures+=("android/app/build.gradle's runtimeFontAssetNames and r47_font_asset_files' fonts differ")
+
 if [ "${#failures[@]}" -ne 0 ]; then
     contract_fail "scripts/lib's helpers break a rule:" "${failures[@]}"
 fi
 contract_pass_count "$lib_count" "scripts/lib function" \
-    "none is redefined in ${#scripts[@]} scripts, and replace_if_different, r47_fetch_upstream_commit, r47_default, and r47_android_sdk_root behave as their callers rely on."
+    "none is redefined in ${#scripts[@]} scripts, and the shared readers behave as their callers rely on."

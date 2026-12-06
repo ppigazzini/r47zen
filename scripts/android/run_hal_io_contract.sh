@@ -22,7 +22,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/../lib/common.sh"
 TRACKED_CPP_DIR="$PROJECT_ROOT/android/app/src/main/cpp/r47zen"
-STAGED_CPP_DIR="${R47_ANDROID_STAGED_CPP_DIR:-$PROJECT_ROOT/android/.staged-native/cpp}"
+STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
 BUILD_DIR="${R47_HAL_IO_CONTRACT_BUILD_DIR:-$PROJECT_ROOT/android/build/hal-io-contract}"
 CC_BIN="${CC:-cc}"
 
