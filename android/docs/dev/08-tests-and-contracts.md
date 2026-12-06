@@ -1008,7 +1008,11 @@ source is missing from this page:
   just the example endpoints, and shrinks a failure before reporting it
 - `LcdThemePolicyTest.kt`: locks unknown theme fallback to the default display
   theme and keeps every shipped normal and inverse LCD palette above its
-  declared contrast floor across the supported luminance range
+  declared contrast floor and WCAG's 4.5:1 at every value of the luminance
+  slider, measured with `WcagContrast`'s own formula, not the `ColorUtils` call
+  the policy uses; and holds the luminance the slider sets, the background's
+  in the normal palette and the text's in the inverse one, on the line between
+  its two ends at every value, so a slider stuck at one end in between fails
 - `CalculatorKeyViewCanvasTest.kt`: draws a measured main key and asserts each
   of the primary, f, g, and fourth label lanes paints its text in its own
   color from the label state

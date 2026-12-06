@@ -94,6 +94,7 @@ MUT_FILES=(
     "$KEY_VIEW_FILE"
     "$MAGNIFIER_FILE"
     "$REDUCER_FILE"
+    "$THEME_FILE"
 )
 MUT_OLD=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state and own.inv() else state or own"
@@ -131,6 +132,7 @@ MUT_OLD=(
     "isEnabled = isFnKey || enabled || isPressed"
     "mainStep < antiStep -> Split.MAIN"
     "alpha[row * outWidth + column] = (value * FULL + HALF).toInt().toByte()"
+    "val fraction = ((luminancePercent - minLuminance) / (maxLuminance - minLuminance))"
 )
 MUT_NEW=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state or own else state and own.inv()"
@@ -168,6 +170,7 @@ MUT_NEW=(
     "isEnabled = enabled || isPressed"
     "mainStep <= antiStep -> Split.MAIN"
     "alpha[row * outWidth + column] = (value * FULL).toInt().toByte()"
+    "val fraction = ((luminancePercent - MIN_LUMINANCE_PERCENT) / (MAX_LUMINANCE_PERCENT - MIN_LUMINANCE_PERCENT)).toFloat()"
 )
 MUT_TESTS=(
     "$KEYS_TEST"
@@ -205,6 +208,7 @@ MUT_TESTS=(
     "$SOFTKEY_PRESS_TEST"
     "$PIXEL_LAWS_TEST"
     "$PIXEL_LAWS_TEST"
+    "$THEME_TEST"
 )
 MUT_DESC=(
     "PcKeys: a modifier's own bit goes with its press, not its release"
@@ -242,6 +246,7 @@ MUT_DESC=(
     "CalculatorKeyView: a blank softkey takes no press"
     "TriangulationMagnifier: prefer the main diagonal on a step tie, before the ink"
     "AreaReducer: truncate coverage to a byte instead of rounding it"
+    "LcdThemePolicy: divide the slider fraction as integers, so every value below the top sits at the bottom"
 )
 
 fail() {

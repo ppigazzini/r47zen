@@ -21,19 +21,16 @@ class LcdThemePolicyTest {
         )
     }
 
+    // Every value the slider can take, not its ends and default only, measured
+    // with WcagContrast's own formula rather than the ColorUtils call the
+    // policy itself uses.
     @Test
-    fun resolve_preservesReadableContrastAcrossSupportedThemes() {
-        val luminanceValues = listOf(
-            MainActivityPreferenceController.MIN_LCD_LUMINANCE,
-            MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE,
-            MainActivityPreferenceController.MAX_LCD_LUMINANCE,
-        )
-
+    fun resolve_preservesReadableContrastAtEverySliderValue() {
         for (theme in LcdTheme.entries) {
             for (isNegative in listOf(false, true)) {
-                for (luminance in luminanceValues) {
+                for (luminance in SLIDER) {
                     val palette = LcdThemePolicy.resolve(theme.storageValue, luminance, isNegative)
-                    val contrast = ColorUtils.calculateContrast(palette.text, palette.background)
+                    val contrast = WcagContrast.ratio(palette.text, palette.background)
 
                     assertTrue(
                         "${theme.storageValue} negative=$isNegative at $luminance% contrast was $contrast",
@@ -43,7 +40,36 @@ class LcdThemePolicyTest {
                     // cannot weaken this check with it.
                     assertTrue(
                         "${theme.storageValue} negative=$isNegative at $luminance% contrast $contrast is below WCAG AA",
-                        contrast >= WCAG_AA_TEXT_CONTRAST,
+                        contrast >= WcagContrast.SMALL_TEXT_MINIMUM,
+                    )
+                }
+            }
+        }
+    }
+
+    // The slider sets one luminance linearly between its two ends: the
+    // background's in the normal palette, the text's in the negative one. A
+    // value between the ends lands on the line between them, within what the
+    // tone search and 8-bit color can reach.
+    @Test
+    fun resolve_tracksTheSliderLinearly_atEveryValue() {
+        for (theme in LcdTheme.entries) {
+            for (isNegative in listOf(false, true)) {
+                val tracked = { luminance: Int ->
+                    val palette = LcdThemePolicy.resolve(theme.storageValue, luminance, isNegative)
+                    ColorUtils.calculateLuminance(if (isNegative) palette.text else palette.background)
+                }
+                val low = tracked(SLIDER.first)
+                val high = tracked(SLIDER.last)
+                for (luminance in SLIDER) {
+                    val fraction = (luminance - SLIDER.first).toDouble() / (SLIDER.last - SLIDER.first)
+                    val expected = low + (high - low) * fraction
+                    val actual = tracked(luminance)
+                    assertEquals(
+                        "${theme.storageValue} negative=$isNegative at $luminance%",
+                        expected,
+                        actual,
+                        LINEAR_TOLERANCE,
                     )
                 }
             }
@@ -97,7 +123,10 @@ class LcdThemePolicyTest {
     }
 
     private companion object {
-        /** WCAG 2 AA minimum contrast for normal-size text. */
-        const val WCAG_AA_TEXT_CONTRAST = 4.5
+        val SLIDER =
+            MainActivityPreferenceController.MIN_LCD_LUMINANCE..MainActivityPreferenceController.MAX_LCD_LUMINANCE
+        // The tone search lands a luminance within this of its target in every
+        // theme; amber's light background near the top lands farthest.
+        const val LINEAR_TOLERANCE = 0.03
     }
 }
