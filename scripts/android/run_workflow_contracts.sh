@@ -57,6 +57,7 @@ CONTRACTS=(
     run_build_deps_single_source_contract.sh
     run_toolchain_pin_coherence_contract.sh
     run_build_jdk_pin_coherence_contract.sh
+    run_gradle_properties_contract.sh
     run_action_pin_consistency_contract.sh
     run_setup_android_packages_contract.sh
     run_setup_android_composite_contract.sh
