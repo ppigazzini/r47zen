@@ -13,7 +13,10 @@ internal object KeyRenderPainter {
         fillPaint.style = Paint.Style.FILL
         fillPaint.color = chrome.fillColor
         canvas.drawRoundRect(
-            chrome.bounds.asRectF(),
+            chrome.bounds.left,
+            chrome.bounds.top,
+            chrome.bounds.right,
+            chrome.bounds.bottom,
             chrome.cornerRadius,
             chrome.cornerRadius,
             fillPaint,
@@ -98,7 +101,7 @@ internal object KeyRenderPainter {
         paint: Paint,
     ) {
         paint.style = Paint.Style.STROKE
-        paint.strokeCap = line.strokeCap
+        paint.strokeCap = line.strokeCap.toPaintCap()
         paint.strokeWidth = line.strokeWidth
         paint.color = line.color
         canvas.drawLine(

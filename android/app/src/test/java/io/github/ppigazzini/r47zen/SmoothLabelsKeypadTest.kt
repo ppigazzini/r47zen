@@ -23,7 +23,9 @@ import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.RectSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
 import io.github.ppigazzini.r47zen.render.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.render.TextAlign
 import io.github.ppigazzini.r47zen.render.adornment
+import io.github.ppigazzini.r47zen.render.toTextAlign
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
@@ -635,16 +637,16 @@ private object LabelOf {
         typeface = typeface,
         textSize = text.paint.textSize,
         color = Color.BLACK,
-        align = text.paint.textAlign,
+        align = text.paint.textAlign.toTextAlign(),
         verticalAnchor = C47TextRenderer.TEXT_ANCHOR_CENTER,
         textScaleX = text.paint.textScaleX,
     )
 
     // How much of the advance lies left of the anchor.
-    fun alignShare(align: Paint.Align): Float = when (align) {
-        Paint.Align.LEFT -> 0f
-        Paint.Align.CENTER -> HALF
-        Paint.Align.RIGHT -> 1f
+    fun alignShare(align: TextAlign): Float = when (align) {
+        TextAlign.LEFT -> 0f
+        TextAlign.CENTER -> HALF
+        TextAlign.RIGHT -> 1f
     }
 
     private const val HALF = 0.5f
@@ -731,7 +733,7 @@ private object VectorCheck {
         val scaleY = text.paint.textSize / LabelOf.EM
         val scaleX = scaleY * text.paint.textScaleX
         val pens = Pens(text, standard)
-        val origin = text.x - LabelOf.alignShare(text.paint.textAlign) * pens.total
+        val origin = text.x - LabelOf.alignShare(text.paint.textAlign.toTextAlign()) * pens.total
         val frameLeft = floor(origin - raster.originX * scaleX).toInt() - PAD
         val frameTop = floor(text.y - raster.baselineY * scaleY).toInt() - PAD
         // Room for the design's width and the gap between the two advances.

@@ -227,7 +227,7 @@ internal object SoftkeyMarks {
                 line = divider(bounds, em, leftKey = pairLeft),
                 color = textColor,
                 strokeWidth = stroke,
-                strokeCap = Paint.Cap.BUTT,
+                strokeCap = StrokeCap.BUTT,
             )
         }
         return marks

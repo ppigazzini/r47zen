@@ -2,7 +2,6 @@ package io.github.ppigazzini.r47zen
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
@@ -10,6 +9,7 @@ import io.github.ppigazzini.r47zen.render.KeypadFonts
 import io.github.ppigazzini.r47zen.render.LabelSpec
 import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
+import io.github.ppigazzini.r47zen.render.TextAlign
 import java.nio.ByteBuffer
 import java.util.Locale
 import kotlin.math.abs
@@ -102,7 +102,7 @@ class ScaledPixelFontTest {
         typeface = standard,
         textSize = EM * scale,
         color = INK,
-        align = Paint.Align.CENTER,
+        align = TextAlign.CENTER,
         verticalAnchor = C47TextRenderer.TEXT_ANCHOR_CENTER,
         textScaleX = 1f,
     )

@@ -16,6 +16,7 @@ import io.github.ppigazzini.r47zen.render.SoftkeyAdornmentSlot
 import io.github.ppigazzini.r47zen.render.SoftkeyOverlayAdornmentSpec
 import io.github.ppigazzini.r47zen.render.SoftkeyOverlayKind
 import io.github.ppigazzini.r47zen.render.SoftkeyOverlayPainter
+import io.github.ppigazzini.r47zen.render.TextAlign
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,7 +47,7 @@ class SoftkeyOverlayPainterTest {
                 typeface = null,
                 textSize = 8f,
                 color = Color.WHITE,
-                align = Paint.Align.CENTER,
+                align = TextAlign.CENTER,
                 verticalAnchor = C47TextRenderer.TEXT_ANCHOR_CENTER,
             ),
             underline = LineAdornmentSpec(

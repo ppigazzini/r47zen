@@ -29,6 +29,7 @@ import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
 import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
 import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.RectSpec
+import io.github.ppigazzini.r47zen.render.TextAlign
 import io.github.ppigazzini.r47zen.render.adornment
 import io.github.ppigazzini.r47zen.render.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
@@ -560,7 +561,7 @@ class MenuLabelMarkerTest {
             typeface = null,
             textSize = size,
             color = Color.WHITE,
-            align = Paint.Align.LEFT,
+            align = TextAlign.LEFT,
             verticalAnchor = C47TextRenderer.TEXT_ANCHOR_BOTTOM,
         )
     }

@@ -1,9 +1,13 @@
 package io.github.ppigazzini.r47zen.render
 
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import io.github.ppigazzini.r47zen.core.model.KeyRenderLabelSlot
+
+// A label's horizontal alignment on its anchor, the painter's to map to Android.
+internal enum class TextAlign { LEFT, CENTER, RIGHT }
+
+// How a stroked line ends, the painter's to map to Android.
+internal enum class StrokeCap { BUTT, ROUND, SQUARE }
 
 internal data class PointSpec(
     val x: Float,
@@ -27,10 +31,6 @@ internal data class RectSpec(
 
     val centerY: Float
         get() = (top + bottom) * 0.5f
-
-    fun asRectF(): RectF {
-        return RectF(left, top, right, bottom)
-    }
 }
 
 internal data class LineSpec(
@@ -54,7 +54,7 @@ internal data class LabelSpec(
     val typeface: Typeface?,
     val textSize: Float,
     val color: Int,
-    val align: Paint.Align,
+    val align: TextAlign,
     val verticalAnchor: Int,
     val alpha: Float = 1f,
     val textScaleX: Float = 1f,
@@ -99,7 +99,7 @@ internal data class LineAdornmentSpec(
     val line: LineSpec,
     val color: Int,
     val strokeWidth: Float,
-    val strokeCap: Paint.Cap = Paint.Cap.ROUND,
+    val strokeCap: StrokeCap = StrokeCap.ROUND,
 ) : AdornmentSpec
 
 // Several lines of one color and width, such as a hatch.

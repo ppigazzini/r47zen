@@ -1,6 +1,5 @@
 package io.github.ppigazzini.r47zen
 
-import android.graphics.Paint
 import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
 import io.github.ppigazzini.r47zen.render.AccessibilitySpec
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
@@ -11,6 +10,7 @@ import io.github.ppigazzini.r47zen.render.LineSpec
 import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.RectSpec
 import io.github.ppigazzini.r47zen.render.SoftkeyAdornmentSlot
+import io.github.ppigazzini.r47zen.render.TextAlign
 import io.github.ppigazzini.r47zen.render.adornment
 import io.github.ppigazzini.r47zen.render.label
 import org.junit.Assert.assertEquals
@@ -32,7 +32,7 @@ class KeyRenderSpecSlotTest {
             typeface = null,
             textSize = 8f,
             color = 0,
-            align = Paint.Align.RIGHT,
+            align = TextAlign.RIGHT,
             verticalAnchor = C47TextRenderer.TEXT_ANCHOR_TOP,
         )
         val previewLine = LineAdornmentSpec(

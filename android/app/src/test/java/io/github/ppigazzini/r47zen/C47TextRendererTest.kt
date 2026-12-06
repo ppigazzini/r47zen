@@ -4,6 +4,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
+import io.github.ppigazzini.r47zen.render.TextAlign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +32,7 @@ class C47TextRendererTest {
             paint,
             typeface = Typeface.MONOSPACE,
             textSize = 100f,
-            align = Paint.Align.LEFT,
+            align = TextAlign.LEFT,
             color = 0xFFFFFFFF.toInt(),
         )
 
@@ -62,7 +63,7 @@ class C47TextRendererTest {
                 anchorY = 32f,
                 color = 0xFFFFFFFF.toInt(),
                 minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
-                align = Paint.Align.RIGHT,
+                align = TextAlign.RIGHT,
                 verticalAnchor = C47TextRenderer.TEXT_ANCHOR_TOP,
             ),
         )
@@ -76,7 +77,7 @@ class C47TextRendererTest {
                 x = 120f,
                 anchorY = 32f,
                 color = 0xFFFFFFFF.toInt(),
-                align = Paint.Align.RIGHT,
+                align = TextAlign.RIGHT,
                 verticalAnchor = C47TextRenderer.TEXT_ANCHOR_TOP,
             ),
         )

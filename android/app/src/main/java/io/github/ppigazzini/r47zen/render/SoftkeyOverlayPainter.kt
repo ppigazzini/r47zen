@@ -42,12 +42,12 @@ internal object SoftkeyOverlayPainter {
 
             SoftkeyOverlayKind.CHECKBOX_FALSE -> {
                 val frame = requireNotNull(overlay.frameBounds)
-                canvas.drawRect(frame.asRectF(), decorPaint)
+                canvas.drawRect(frame.left, frame.top, frame.right, frame.bottom, decorPaint)
             }
 
             SoftkeyOverlayKind.CHECKBOX_TRUE -> {
                 val frame = requireNotNull(overlay.frameBounds)
-                canvas.drawRect(frame.asRectF(), decorPaint)
+                canvas.drawRect(frame.left, frame.top, frame.right, frame.bottom, decorPaint)
                 canvas.drawLine(
                     overlay.center.x - KeyVisualPolicy.SOFTKEY_OVERLAY_CHECK_LEFT_X,
                     overlay.center.y,
@@ -68,7 +68,10 @@ internal object SoftkeyOverlayPainter {
             SoftkeyOverlayKind.MENU_BADGE_TRUE -> {
                 val frame = requireNotNull(overlay.frameBounds)
                 canvas.drawRoundRect(
-                    frame.asRectF(),
+                    frame.left,
+                    frame.top,
+                    frame.right,
+                    frame.bottom,
                     KeyVisualPolicy.SOFTKEY_OVERLAY_MB_CORNER_RADIUS,
                     KeyVisualPolicy.SOFTKEY_OVERLAY_MB_CORNER_RADIUS,
                     decorPaint,

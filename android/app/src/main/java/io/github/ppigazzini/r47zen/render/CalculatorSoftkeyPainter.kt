@@ -226,14 +226,14 @@ internal class CalculatorSoftkeyPainter(
             // meeting at the divider; on two keys each half sits against the edge
             // they share, so "kg ->" and "<- lbs" still read as one pair.
             val primaryAlign = when {
-                keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_LEFT) -> Paint.Align.RIGHT
-                keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT) -> Paint.Align.LEFT
-                else -> Paint.Align.CENTER
+                keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_LEFT) -> TextAlign.RIGHT
+                keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT) -> TextAlign.LEFT
+                else -> TextAlign.CENTER
             }
             val primaryMaxWidth = softkeyBounds.width - reservedRight - KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
             val primaryX = when (primaryAlign) {
-                Paint.Align.RIGHT -> softkeyBounds.right - reservedRight
-                Paint.Align.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+                TextAlign.RIGHT -> softkeyBounds.right - reservedRight
+                TextAlign.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
                 else -> softkeyBounds.centerX
             }
             val primaryTypeface = C47TypefacePolicy.standardFirst(text = keyState.primaryLabel, fontSet = fontSet)

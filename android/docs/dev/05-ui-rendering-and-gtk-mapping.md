@@ -193,7 +193,11 @@ not from a copied GTK screen layout.
 
 Every key is a `CalculatorKeyView`, and the per-key draw path is spec-first.
 Main keys resolve one `KeyRenderSpec` before draw, then paint the body, labels,
-and accessibility output from that resolved spec.
+and accessibility output from that resolved spec. The spec holds its own value
+types, `TextAlign` and `StrokeCap`, and plain float rectangles; the painters map
+them to `Paint` at draw through `render/PaintMapping.kt`, the one place they
+meet Android's. Its labels still carry a `Typeface`, chosen where the key view
+measures text.
 
 Softkeys stay on a dedicated function-key renderer path because the native
 scene contract carries reverse-video, overlay, and preview rules that the

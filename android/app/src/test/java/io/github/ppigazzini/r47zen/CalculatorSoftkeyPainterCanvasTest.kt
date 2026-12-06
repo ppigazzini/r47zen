@@ -3,7 +3,6 @@ package io.github.ppigazzini.r47zen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
@@ -18,6 +17,7 @@ import io.github.ppigazzini.r47zen.render.LinesAdornmentSpec
 import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.SoftkeyAdornmentSlot
 import io.github.ppigazzini.r47zen.render.SoftkeyGeometrySpec
+import io.github.ppigazzini.r47zen.render.TextAlign
 import io.github.ppigazzini.r47zen.render.adornment
 import io.github.ppigazzini.r47zen.render.label
 import kotlin.math.abs
@@ -325,9 +325,9 @@ class CalculatorSoftkeyPainterCanvasTest {
         val leftLabel = requireNotNull(left.label(SoftkeyLabelSlot.PRIMARY))
         val rightLabel = requireNotNull(right.label(SoftkeyLabelSlot.PRIMARY))
         val plainLabel = requireNotNull(plain.label(SoftkeyLabelSlot.PRIMARY))
-        assertEquals(Paint.Align.RIGHT, leftLabel.align)
-        assertEquals(Paint.Align.LEFT, rightLabel.align)
-        assertEquals(Paint.Align.CENTER, plainLabel.align)
+        assertEquals(TextAlign.RIGHT, leftLabel.align)
+        assertEquals(TextAlign.LEFT, rightLabel.align)
+        assertEquals(TextAlign.CENTER, plainLabel.align)
         val leftBounds = requireNotNull(leftLabel.bounds)
         val rightBounds = requireNotNull(rightLabel.bounds)
         val plainBounds = requireNotNull(plainLabel.bounds)

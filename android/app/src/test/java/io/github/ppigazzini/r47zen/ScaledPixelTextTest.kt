@@ -16,6 +16,7 @@ import io.github.ppigazzini.r47zen.render.KeypadFonts
 import io.github.ppigazzini.r47zen.render.LabelSpec
 import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
+import io.github.ppigazzini.r47zen.render.TextAlign
 import kotlin.math.abs
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
@@ -103,10 +104,10 @@ class ScaledPixelTextTest {
     @Test
     fun scaledLabel_landsWhereVectorTextLands() {
         val cases = listOf(
-            Triple(Paint.Align.CENTER, C47TextRenderer.TEXT_ANCHOR_CENTER, 1f),
-            Triple(Paint.Align.LEFT, C47TextRenderer.TEXT_ANCHOR_TOP, 1f),
-            Triple(Paint.Align.RIGHT, C47TextRenderer.TEXT_ANCHOR_BOTTOM, 1f),
-            Triple(Paint.Align.CENTER, C47TextRenderer.TEXT_ANCHOR_CENTER, NARROWED),
+            Triple(TextAlign.CENTER, C47TextRenderer.TEXT_ANCHOR_CENTER, 1f),
+            Triple(TextAlign.LEFT, C47TextRenderer.TEXT_ANCHOR_TOP, 1f),
+            Triple(TextAlign.RIGHT, C47TextRenderer.TEXT_ANCHOR_BOTTOM, 1f),
+            Triple(TextAlign.CENTER, C47TextRenderer.TEXT_ANCHOR_CENTER, NARROWED),
         )
         for ((align, verticalAnchor, scaleX) in cases) {
             // Built and drawn as a key builds and draws it, so the vector text
@@ -171,7 +172,7 @@ class ScaledPixelTextTest {
 
     private fun label(
         text: String,
-        align: Paint.Align = Paint.Align.CENTER,
+        align: TextAlign = TextAlign.CENTER,
         verticalAnchor: Int = C47TextRenderer.TEXT_ANCHOR_CENTER,
         textScaleX: Float = 1f,
     ) = LabelSpec(

@@ -62,14 +62,14 @@ internal object C47TextRenderer {
         paint: Paint,
         typeface: Typeface?,
         textSize: Float,
-        align: Paint.Align,
+        align: TextAlign,
         color: Int,
         alpha: Float = 1f,
         textScaleX: Float = 1f,
     ) {
         paint.typeface = typeface
         paint.textSize = textSize
-        paint.textAlign = align
+        paint.textAlign = align.toPaintAlign()
         paint.color = colorWithAlpha(color, alpha)
         paint.textScaleX = textScaleX
     }
@@ -100,7 +100,7 @@ internal object C47TextRenderer {
         inkPath.reset()
         paint.getTextPath(text, 0, text.length, 0f, 0f, inkPath)
         inkPath.computeBounds(inkRect, true)
-        val pen = alignShare(paint.textAlign) * advance
+        val pen = alignShare(paint.textAlign.toTextAlign()) * advance
         return InkSpan(lead = inkRect.left + pen, width = inkRect.width(), advance = advance)
     }
 
@@ -120,10 +120,10 @@ internal object C47TextRenderer {
     }
 
     // How much of a label's span lies before its anchor.
-    fun alignShare(align: Paint.Align): Float = when (align) {
-        Paint.Align.LEFT -> 0f
-        Paint.Align.CENTER -> CENTER_SHARE
-        Paint.Align.RIGHT -> 1f
+    fun alignShare(align: TextAlign): Float = when (align) {
+        TextAlign.LEFT -> 0f
+        TextAlign.CENTER -> CENTER_SHARE
+        TextAlign.RIGHT -> 1f
     }
 
     private fun glyphInk(typeface: Typeface?, codePoint: Int): GlyphInk {
@@ -171,7 +171,7 @@ internal object C47TextRenderer {
         x: Float,
         anchorY: Float,
         color: Int,
-        align: Paint.Align = Paint.Align.CENTER,
+        align: TextAlign = TextAlign.CENTER,
         verticalAnchor: Int = TEXT_ANCHOR_CENTER,
         alpha: Float = 1f,
         textScaleX: Float = 1f,
@@ -220,7 +220,7 @@ internal object C47TextRenderer {
         anchorY: Float,
         color: Int,
         minScale: Float,
-        align: Paint.Align = Paint.Align.CENTER,
+        align: TextAlign = TextAlign.CENTER,
         verticalAnchor: Int = TEXT_ANCHOR_CENTER,
         alpha: Float = 1f,
         textScaleX: Float = 1f,
@@ -280,7 +280,7 @@ internal object C47TextRenderer {
         x: Float,
         anchorY: Float,
         color: Int,
-        align: Paint.Align = Paint.Align.CENTER,
+        align: TextAlign = TextAlign.CENTER,
         verticalAnchor: Int = TEXT_ANCHOR_CENTER,
         alpha: Float = 1f,
         textScaleX: Float = 1f,
@@ -329,7 +329,7 @@ internal object C47TextRenderer {
         paint: Paint,
         typeface: Typeface?,
         baseSize: Float,
-        align: Paint.Align,
+        align: TextAlign,
         textScaleX: Float,
         maxWidth: Float? = null,
         minScale: Float? = null,
@@ -377,14 +377,14 @@ internal object C47TextRenderer {
 
     // Where to put the pen, from the anchor, so the paint, aligning the whole
     // advance, aligns the ink span on the anchor instead.
-    private fun penOffset(span: InkSpan, align: Paint.Align): Float =
+    private fun penOffset(span: InkSpan, align: TextAlign): Float =
         -span.lead + alignShare(align) * (span.advance - span.width)
 
     private fun boundsFromResolvedMetrics(
         resolvedMetrics: ResolvedTextMetrics,
         x: Float,
         anchorY: Float,
-        align: Paint.Align,
+        align: TextAlign,
         verticalAnchor: Int,
     ): RectSpec {
         val width = resolvedMetrics.span.width

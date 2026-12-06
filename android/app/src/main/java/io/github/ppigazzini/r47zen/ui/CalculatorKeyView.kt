@@ -48,6 +48,7 @@ import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
 import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
 import io.github.ppigazzini.r47zen.render.PointSpec
 import io.github.ppigazzini.r47zen.render.RectSpec
+import io.github.ppigazzini.r47zen.render.TextAlign
 import io.github.ppigazzini.r47zen.render.TopLabelGroupSpec
 import io.github.ppigazzini.r47zen.render.label
 import kotlin.math.max
@@ -264,7 +265,7 @@ class CalculatorKeyView @JvmOverloads constructor(
             mainKeyMeasurementPaint,
             typeface = typeface,
             textSize = textSize,
-            align = Paint.Align.LEFT,
+            align = TextAlign.LEFT,
             color = labelView.currentTextColor,
             textScaleX = labelView.textScaleX,
         )
@@ -874,7 +875,7 @@ class CalculatorKeyView @JvmOverloads constructor(
                 x = groupLeft + fInset,
                 anchorY = targetTextBottomY,
                 color = labelColor(MainKeyLabelSlot.F, fLabel.currentTextColor),
-                align = Paint.Align.LEFT,
+                align = TextAlign.LEFT,
                 verticalAnchor = C47TextRenderer.TEXT_ANCHOR_BOTTOM,
                 alpha = fLabel.alpha,
                 textScaleX = fLabel.textScaleX,
@@ -893,7 +894,7 @@ class CalculatorKeyView @JvmOverloads constructor(
                 x = groupLeft + fWidth + topFgLabelHorizontalGap + gWidth - gInset,
                 anchorY = targetTextBottomY,
                 color = labelColor(MainKeyLabelSlot.G, gLabel.currentTextColor),
-                align = Paint.Align.RIGHT,
+                align = TextAlign.RIGHT,
                 verticalAnchor = C47TextRenderer.TEXT_ANCHOR_BOTTOM,
                 alpha = gLabel.alpha,
                 textScaleX = gLabel.textScaleX,
@@ -972,7 +973,7 @@ class CalculatorKeyView @JvmOverloads constructor(
                 x = anchor.x,
                 anchorY = anchor.y,
                 color = letterLabel.currentTextColor,
-                align = Paint.Align.LEFT,
+                align = TextAlign.LEFT,
                 verticalAnchor = C47TextRenderer.TEXT_ANCHOR_TOP,
                 alpha = letterLabel.alpha,
                 textScaleX = letterLabel.textScaleX,
