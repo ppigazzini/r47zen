@@ -134,6 +134,43 @@ retry_with_backoff() {
     done
 }
 
+# Move TEMP over FINAL unless FINAL already holds the same bytes, in which case
+# drop TEMP and leave FINAL, and its mtime, alone: a generator that rewrites an
+# unchanged file would make every build that depends on it rerun.
+# Usage: replace_if_different TEMP FINAL
+replace_if_different() {
+    local temp_path="$1"
+    local final_path="$2"
+
+    if [ -f "$final_path" ] && cmp -s "$temp_path" "$final_path"; then
+        rm -f "$temp_path"
+        return 0
+    fi
+
+    mv "$temp_path" "$final_path"
+}
+
+# Make COMMIT of the upstream repository at URL a local object of the git
+# repository at ROOT, through the one remote this repo names for upstream,
+# pointed at URL. A commit already local is not fetched again: every CI lane
+# syncs before it builds, and a fetch per build multiplied the upstream
+# requests into the host's rate limit (HTTP 429). A fetch is retried with
+# backoff, and the commit must be local after it.
+# Usage: r47_fetch_upstream_commit ROOT URL COMMIT
+r47_fetch_upstream_commit() {
+    local root="$1" url="$2" commit="$3" remote=r47-c43-upstream remotes
+    remotes="$(git -C "$root" remote)" || return 1
+    if grep -qx "$remote" <<<"$remotes"; then
+        git -C "$root" remote set-url "$remote" "$url" || return 1
+    else
+        git -C "$root" remote add "$remote" "$url" || return 1
+    fi
+    git -C "$root" cat-file -e "${commit}^{commit}" 2>/dev/null && return 0
+    retry_with_backoff "Fetch upstream ${commit}" \
+        git -C "$root" fetch --depth 1 "$remote" "$commit" || return 1
+    git -C "$root" cat-file -e "${commit}^{commit}"
+}
+
 # Print the home of a JDK whose JNI headers the host C harnesses compile
 # against: JAVA_HOME when it holds one, otherwise the JDK owning javac on
 # PATH. Fails (1) with an actionable message when neither yields a JDK, so a

@@ -44,7 +44,6 @@ SOURCE_CONFIG_PATH="${R47_UPSTREAM_SOURCE_FILE:-$PROJECT_ROOT/upstream.source}"
 LOCKFILE_PATH="${R47_UPSTREAM_LOCK_FILE:-$PROJECT_ROOT/upstream.lock}"
 DEFAULT_UPSTREAM_URL="https://gitlab.com/rpncalculators/c43.git"
 DEFAULT_UPSTREAM_REF="HEAD"
-UPSTREAM_REMOTE_NAME="r47-c43-upstream"
 UPSTREAM_FONT_FILES=(
     "C47__NumericFont.ttf"
     "C47__StandardFont.ttf"
@@ -217,18 +216,6 @@ read_lock_value() {
     read_file_value "$LOCKFILE_PATH" "$key" 2>/dev/null
 }
 
-replace_if_different() {
-    local temp_path="$1"
-    local final_path="$2"
-
-    if [ -f "$final_path" ] && cmp -s "$temp_path" "$final_path"; then
-        rm -f "$temp_path"
-        return 0
-    fi
-
-    mv "$temp_path" "$final_path"
-}
-
 write_lockfile() {
     local upstream_url="$1"
     local upstream_ref="$2"
@@ -263,18 +250,6 @@ resolve_latest_commit() {
     [ -n "$upstream_commit" ] || fail "Failed to parse a commit from ${upstream_ref} at ${upstream_url}"
 
     printf '%s\n' "$upstream_commit"
-}
-
-ensure_remote() {
-    local upstream_url="$1"
-    local remotes
-
-    remotes="$(git -C "$PROJECT_ROOT" remote)"
-    if grep -qx "$UPSTREAM_REMOTE_NAME" <<<"$remotes"; then
-        git -C "$PROJECT_ROOT" remote set-url "$UPSTREAM_REMOTE_NAME" "$upstream_url"
-    else
-        git -C "$PROJECT_ROOT" remote add "$UPSTREAM_REMOTE_NAME" "$upstream_url"
-    fi
 }
 
 restore_path_reowns_upstream_root_surface() {
@@ -388,11 +363,9 @@ commit, force, fail_after = sys.argv[4], sys.argv[5] == "true", sys.argv[6]
 rewritten = set(sys.argv[7].split("\n")) - {""}
 owned = {path.rstrip("/") for path in sys.argv[8:]}
 
-
 def fail(message, status=1):
     print(f"ERROR: {message}", file=sys.stderr)
     sys.exit(status)
-
 
 def wanted_members(tar):
     """Each file and link of the archive, outside this repo's own paths."""
@@ -406,14 +379,12 @@ def wanted_members(tar):
             fail(f"the archive holds {member.name}, neither a file, a link, nor a directory")
         yield member
 
-
 def content(tar, member):
     """A link's target, or a file's SHA-256 and, when executable, +x."""
     if member.issym():
         return "link:" + member.linkname
     digest = hashlib.sha256(tar.extractfile(member).read()).hexdigest()
     return digest + ("+x" if member.mode & 0o111 else "")
-
 
 def on_disk(name):
     path = root / name
@@ -424,16 +395,13 @@ def on_disk(name):
         return digest + ("+x" if path.stat().st_mode & 0o100 else "")
     return None
 
-
 def owned_by_this_repo(name):
     return name.split("/")[0] in owned
-
 
 def save(manifest):
     temp = manifest_path.with_suffix(".tmp")
     temp.write_text(json.dumps(manifest, indent=1, sort_keys=True))
     os.replace(temp, manifest_path)
-
 
 with tarfile.open(archive) as tar:
     new = {member.name: content(tar, member) for member in wanted_members(tar)}
@@ -707,12 +675,8 @@ sync_upstream() {
         echo "--- The hydrated tree is ${hydrated:-not a recorded sync}, not $RESOLVED_UPSTREAM_COMMIT; syncing. ---"
     fi
 
-    ensure_remote "$RESOLVED_UPSTREAM_URL"
-
     echo "--- Fetching authoritative upstream core (${RESOLVED_UPSTREAM_MODE} @ ${RESOLVED_UPSTREAM_COMMIT}) ---"
-    retry_with_backoff "Fetch upstream core ${RESOLVED_UPSTREAM_COMMIT}" \
-        git -C "$PROJECT_ROOT" fetch --depth 1 "$UPSTREAM_REMOTE_NAME" "$RESOLVED_UPSTREAM_COMMIT"
-    git -C "$PROJECT_ROOT" cat-file -e "$RESOLVED_UPSTREAM_COMMIT^{commit}"
+    r47_fetch_upstream_commit "$PROJECT_ROOT" "$RESOLVED_UPSTREAM_URL" "$RESOLVED_UPSTREAM_COMMIT"
 
     # The whole archive first, so a failed archive writes nothing.
     SYNC_ARCHIVE="$(mktemp)"
@@ -726,7 +690,7 @@ sync_upstream() {
         write_lockfile "$RESOLVED_UPSTREAM_URL" "$RESOLVED_UPSTREAM_REF" "$RESOLVED_UPSTREAM_COMMIT"
     fi
 
-    echo "--- Sync complete: upstream $RESOLVED_UPSTREAM_COMMIT hydrated through $UPSTREAM_REMOTE_NAME ---"
+    echo "--- Sync complete: upstream $RESOLVED_UPSTREAM_COMMIT hydrated ---"
 }
 
 main() {

@@ -921,3 +921,10 @@ Use `./scripts/android/build_android.sh` after any of the following:
   change the canonical owner first and restage the build-only Android tree.
 - Keep the Android artifact identity and the upstream-only simulator package
   identity aligned across workflow code, release notes, and docs.
+- A helper two scripts need lives in `scripts/lib`, and no script outside it
+  defines a function of the same name: `run_common_lib_contract.sh` fails on a
+  copy. `scripts/lib/common.sh`'s `r47_fetch_upstream_commit` is the one way a
+  script makes an upstream commit local: it owns the `r47-c43-upstream`
+  remote's name, points it at the URL it is given, and fetches only a commit
+  not already present, since every CI lane syncs first and a fetch per build
+  ran the upstream host into its rate limit (HTTP 429).

@@ -29,18 +29,6 @@ require_dir() {
     [ -d "$path" ] || fail "Missing ${description} at ${path}"
 }
 
-replace_if_different() {
-    local temp_path="$1"
-    local final_path="$2"
-
-    if [ -f "$final_path" ] && cmp -s "$temp_path" "$final_path"; then
-        rm -f "$temp_path"
-        return 0
-    fi
-
-    mv "$temp_path" "$final_path"
-}
-
 resolve_sha256_command() {
     if command -v sha256sum >/dev/null 2>&1; then
         SHA256_CMD=(sha256sum)

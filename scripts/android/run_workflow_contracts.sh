@@ -24,6 +24,7 @@ STAGED_TREE_CONTRACTS=(
 
 CONTRACTS=(
     run_ci_contract_lib_meta_test.sh
+    run_common_lib_contract.sh
     run_ndk_resolution_contract.sh
     run_release_abi_single_source_contract.sh
     run_published_artifacts_verifier_contract.sh

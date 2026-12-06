@@ -4,10 +4,11 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
 ANDROID_PROJECT_DIR="$PROJECT_ROOT/android"
 DEFAULTS_FILE="$ANDROID_PROJECT_DIR/r47-defaults.properties"
 STAGED_CPP_DIR="${R47_ANDROID_STAGED_CPP_DIR:-$ANDROID_PROJECT_DIR/.staged-native/cpp}"
-UPSTREAM_REMOTE_NAME="r47-c43-upstream"
 FONT_ASSET_FILES=(
     "C47__NumericFont.ttf"
     "C47__StandardFont.ttf"
@@ -61,35 +62,6 @@ read_default_value() {
     printf '%s\n' "$value"
 }
 
-normalize_job_count() {
-    local value="$1"
-
-    case "$value" in
-        '' | *[!0-9]*)
-            return 1
-            ;;
-        0)
-            return 1
-            ;;
-    esac
-
-    printf '%s\n' "$value"
-}
-
-detect_job_count() {
-    if command -v nproc >/dev/null 2>&1; then
-        nproc
-        return 0
-    fi
-
-    if command -v getconf >/dev/null 2>&1; then
-        getconf _NPROCESSORS_ONLN
-        return 0
-    fi
-
-    printf '1\n'
-}
-
 resolve_job_count() {
     local detected_jobs=""
 
@@ -140,16 +112,6 @@ resolve_upstream_state() {
     RESOLVED_UPSTREAM_SHORT_COMMIT=$(printf '%.8s\n' "$RESOLVED_UPSTREAM_COMMIT")
 }
 
-ensure_remote() {
-    local remotes
-    remotes="$(git -C "$PROJECT_ROOT" remote)"
-    if grep -qx "$UPSTREAM_REMOTE_NAME" <<<"$remotes"; then
-        git -C "$PROJECT_ROOT" remote set-url "$UPSTREAM_REMOTE_NAME" "$RESOLVED_UPSTREAM_URL"
-    else
-        git -C "$PROJECT_ROOT" remote add "$UPSTREAM_REMOTE_NAME" "$RESOLVED_UPSTREAM_URL"
-    fi
-}
-
 hydrate_missing_upstream_paths() {
     local need_fonts="false"
     local -a archive_paths=()
@@ -194,15 +156,7 @@ hydrate_missing_upstream_paths() {
     fi
 
     echo "--- Hydrating missing upstream paths for direct Gradle build ---"
-    ensure_remote
-
-    # Reuse the commit if it is already local (every CI lane runs upstream.sh
-    # sync first, which fetches it). Re-fetching here on every build multiplies
-    # upstream requests and can trigger the rate limiting (HTTP 429) that parallel
-    # release jobs hit. Fetch only when the commit is not already local.
-    if ! git -C "$PROJECT_ROOT" cat-file -e "${RESOLVED_UPSTREAM_COMMIT}^{commit}" 2>/dev/null; then
-        git -C "$PROJECT_ROOT" fetch --depth 1 "$UPSTREAM_REMOTE_NAME" "$RESOLVED_UPSTREAM_COMMIT"
-    fi
+    r47_fetch_upstream_commit "$PROJECT_ROOT" "$RESOLVED_UPSTREAM_URL" "$RESOLVED_UPSTREAM_COMMIT"
 
     git -C "$PROJECT_ROOT" archive --format=tar "$RESOLVED_UPSTREAM_COMMIT" "${archive_paths[@]}" | tar -C "$PROJECT_ROOT" -xf -
 
