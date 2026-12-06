@@ -1,6 +1,9 @@
 #include "host_services.h"
 #include "jni_bridge.h"
 #include "r47_thread_safety.h"
+#if defined(R47_TEST_BRIDGE)
+#include "jni_program_load_test.h"
+#endif
 
 #include <pthread.h>
 #include <stdatomic.h>

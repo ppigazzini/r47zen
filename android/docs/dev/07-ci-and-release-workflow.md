@@ -724,7 +724,10 @@ It:
   for `x86_64` with R8, resource shrinking, the profile, and no test bridge,
   signed with the throwaway key below, kept apart because the next build
   writes the same outputs with R8 off. It reads the APK's package, the `.dev`
-  one `android/app/build.gradle` adds, from AGP's `output-metadata.json`
+  one `android/app/build.gradle` adds, from AGP's `output-metadata.json`, and
+  runs `check_native_test_seams.sh` on the `x86_64` library before it is
+  stripped, since that next build compiles the library again with the test
+  bridge
 - runs one focused Gradle invocation for `:app:assembleRelease`,
   `:app:assembleReleaseAndroidTest`, `:app:testReleaseUnitTest`, and the Kover
   coverage reports (`:app:koverXmlReportRelease`, `:app:koverHtmlReportRelease`,

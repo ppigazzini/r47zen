@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Contract: every lock-free cross-thread signal in the Android bridge (the
-# display and refresh generations, the stop-refresh request, and the I/O
-# blocking flag) stays a C11 atomic and is only ever touched through an atomic
+# display and keypad generations, the requested keypad mode, and the file
+# request's state) stays a C11 atomic and is only ever touched through an atomic
 # call. These signals are written by one thread and sampled with no lock held
 # by another, so plain volatile, or a plain read or write of the atomic,
 # leaves the concurrent access a data race under the C memory model
@@ -25,7 +25,7 @@ source "$SCRIPT_DIR/../lib/ci_contract.sh"
 CPP_DIR="$PROJECT_ROOT/android/app/src/main/cpp/r47zen"
 LCD_C="$CPP_DIR/hal/lcd.c"
 KEYPAD_C="$CPP_DIR/keypad_scene.c"
-RUNTIME_C="$CPP_DIR/android_runtime.c"
+STORAGE_C="$CPP_DIR/jni_storage.c"
 
 fail() {
     echo "FAIL: $1" >&2
@@ -37,7 +37,7 @@ declare -A SIGNAL_HOME=(
     [packedDisplayGeneration]="$LCD_C"
     [publishedKeypadGeneration]="$KEYPAD_C"
     [requestedKeypadMode]="$KEYPAD_C"
-    [isCoreBlockingForIo]="$RUNTIME_C"
+    [fileRequest]="$STORAGE_C"
 )
 
 # Print "file:line: text" for each use of SIGNAL in FILE that is neither a

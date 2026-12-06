@@ -1,53 +1,101 @@
 #include "jni_storage.h"
 #include "jni_bridge.h"
 #include "host_services.h"
+#include "r47_thread_safety.h"
 
+#include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <unistd.h>
 
-static pthread_mutex_t r47_file_request_override_mutex =
-    PTHREAD_MUTEX_INITIALIZER;
-static int r47_file_request_override_fd = -1;
-static int r47_file_request_override_file_type = -1;
-static int r47_file_request_override_is_save = -1;
+// The file handoff. The calculator thread asks for a file and waits; the thread
+// that answers records the outcome and wakes it. Each change is made under
+// fileMutex, and hal/keys.c reads the state with no lock through
+// r47_file_request_pending.
+typedef enum {
+  FILE_REQUEST_IDLE,
+  // The calculator thread waits on fileCond for the answer.
+  FILE_REQUEST_WAITING,
+  // The answer: fileDescriptor holds the picked document, or the user canceled.
+  FILE_REQUEST_PICKED,
+  FILE_REQUEST_CANCELED,
+} fileRequest_t;
 
-static int takeFileRequestOverride(int isSave, int fileType) {
-  pthread_mutex_lock(&r47_file_request_override_mutex);
+static r47_mutex_t fileMutex = R47_MUTEX_INITIALIZER;
+static pthread_cond_t fileCond = PTHREAD_COND_INITIALIZER;
+static _Atomic fileRequest_t fileRequest = FILE_REQUEST_IDLE;
+static int fileDescriptor R47_GUARDED_BY(fileMutex) = -1;
+
+static fileRequest_t fileRequestState(void) {
+  return atomic_load_explicit(&fileRequest, memory_order_relaxed);
+}
+
+R47_REQUIRES(fileMutex) static void setFileRequest(fileRequest_t state) {
+  atomic_store_explicit(&fileRequest, state, memory_order_relaxed);
+}
+
+bool r47_file_request_pending(void) {
+  return fileRequestState() != FILE_REQUEST_IDLE;
+}
+
+#if defined(HOST_TOOL_BUILD) || defined(R47_TEST_BRIDGE)
+// The descriptor the next file request of one kind gets in place of the
+// picker. A test sets it; requestAndroidFile takes it on the calculator thread.
+typedef struct {
+  int fd;
+  int isSave;
+  int fileType;
+} fileOverride_t;
+
+static r47_mutex_t fileOverrideMutex = R47_MUTEX_INITIALIZER;
+static fileOverride_t fileOverride R47_GUARDED_BY(fileOverrideMutex) = {-1, -1,
+                                                                        -1};
+
+static int takeFileOverride(int isSave, int fileType) {
+  r47_lock(&fileOverrideMutex);
   int fd = -1;
-  if (r47_file_request_override_fd >= 0 &&
-      r47_file_request_override_is_save == isSave &&
-      r47_file_request_override_file_type == fileType) {
-    fd = r47_file_request_override_fd;
-    r47_file_request_override_fd = -1;
-    r47_file_request_override_file_type = -1;
-    r47_file_request_override_is_save = -1;
+  if (fileOverride.fd >= 0 && fileOverride.isSave == isSave &&
+      fileOverride.fileType == fileType) {
+    fd = fileOverride.fd;
+    fileOverride = (fileOverride_t){-1, -1, -1};
   }
-  pthread_mutex_unlock(&r47_file_request_override_mutex);
+  r47_unlock(&fileOverrideMutex);
   return fd;
 }
 
+// A descriptor set before and never taken is closed.
 void r47_set_file_request_override(int fd, int isSave, int fileType) {
-  pthread_mutex_lock(&r47_file_request_override_mutex);
-  if (r47_file_request_override_fd >= 0) {
-    close(r47_file_request_override_fd);
+  r47_lock(&fileOverrideMutex);
+  if (fileOverride.fd >= 0) {
+    close(fileOverride.fd);
   }
-  r47_file_request_override_fd = fd;
-  r47_file_request_override_is_save = isSave;
-  r47_file_request_override_file_type = fileType;
-  pthread_mutex_unlock(&r47_file_request_override_mutex);
+  fileOverride = (fileOverride_t){fd, isSave, fileType};
+  r47_unlock(&fileOverrideMutex);
 }
 
 void r47_clear_file_request_override(void) {
-  pthread_mutex_lock(&r47_file_request_override_mutex);
-  if (r47_file_request_override_fd >= 0) {
-    close(r47_file_request_override_fd);
-  }
-  r47_file_request_override_fd = -1;
-  r47_file_request_override_file_type = -1;
-  r47_file_request_override_is_save = -1;
-  pthread_mutex_unlock(&r47_file_request_override_mutex);
+  r47_set_file_request_override(-1, -1, -1);
 }
+#endif // HOST_TOOL_BUILD || R47_TEST_BRIDGE
+
+#if defined(HOST_TOOL_BUILD)
+void r47_file_request_begin_waiting(void) {
+  r47_lock(&fileMutex);
+  fileDescriptor = -1;
+  setFileRequest(FILE_REQUEST_WAITING);
+  r47_unlock(&fileMutex);
+}
+
+int r47_file_request_finish(void) {
+  r47_lock(&fileMutex);
+  const int fd =
+      fileRequestState() == FILE_REQUEST_PICKED ? fileDescriptor : -1;
+  fileDescriptor = -1;
+  setFileRequest(FILE_REQUEST_IDLE);
+  r47_unlock(&fileMutex);
+  return fd;
+}
+#endif // HOST_TOOL_BUILD
 
 // The name of the document the picker gave, which hal/io.c records for a read as
 // GTK records a file's name. The answer writes it under fileMutex, and only while
@@ -59,15 +107,6 @@ const char *r47_picked_file_name(void) {
   return pickedFileName;
 }
 
-static void failAndroidFileRequest(void) {
-  pthread_mutex_lock(&fileMutex);
-  atomic_store_explicit(&isCoreBlockingForIo, false, memory_order_relaxed);
-  fileReady = false;
-  fileCanceled = true;
-  fileDescriptor = -1;
-  pthread_mutex_unlock(&fileMutex);
-}
-
 // Ask the host for a file and park the calculator thread until it answers. The
 // process can die behind a picker, and no save can run while this thread waits, so
 // the state goes to disk first.
@@ -76,35 +115,38 @@ int requestAndroidFile(int isSave, const char *defaultName, int fileType) {
   LOGI("requestAndroidFile(isSave=%d, fileType=%d)", isSave, fileType);
 
   pickedFileName[0] = '\0';
-  int override_fd = takeFileRequestOverride(isSave, fileType);
-  if (override_fd >= 0) {
-    LOGI("requestAndroidFile: using test override fd=%d", override_fd);
-    return override_fd;
+#if defined(HOST_TOOL_BUILD) || defined(R47_TEST_BRIDGE)
+  const int overrideFd = takeFileOverride(isSave, fileType);
+  if (overrideFd >= 0) {
+    LOGI("requestAndroidFile: using test override fd=%d", overrideFd);
+    return overrideFd;
   }
+#endif // HOST_TOOL_BUILD || R47_TEST_BRIDGE
 
   r47_save_before_picker();
 
-  pthread_mutex_lock(&fileMutex);
-  atomic_store_explicit(&isCoreBlockingForIo, true, memory_order_relaxed);
-  fileReady = false;
-  fileCanceled = false;
+  r47_lock(&fileMutex);
   fileDescriptor = -1;
-  pthread_mutex_unlock(&fileMutex);
+  setFileRequest(FILE_REQUEST_WAITING);
+  r47_unlock(&fileMutex);
 
   if (!r47_upcall_request_file(isSave != 0, defaultName, fileType)) {
-    failAndroidFileRequest();
+    r47_lock(&fileMutex);
+    setFileRequest(FILE_REQUEST_IDLE);
+    r47_unlock(&fileMutex);
     return -1;
   }
 
-  pthread_mutex_lock(&fileMutex);
+  r47_lock(&fileMutex);
   LOGI("requestAndroidFile: Waiting for file result...");
-  while (!fileReady && !fileCanceled) {
-    pthread_cond_wait(&fileCond, &fileMutex);
+  while (fileRequestState() == FILE_REQUEST_WAITING) {
+    pthread_cond_wait(&fileCond, &fileMutex.m);
   }
-  int fd = fileDescriptor;
-  atomic_store_explicit(&isCoreBlockingForIo, false, memory_order_relaxed);
-  LOGI("requestAndroidFile: Resumed, fd=%d, canceled=%d", fd, fileCanceled);
-  pthread_mutex_unlock(&fileMutex);
+  const int fd = fileDescriptor;
+  LOGI("requestAndroidFile: Resumed, fd=%d, canceled=%d", fd,
+       fileRequestState() == FILE_REQUEST_CANCELED);
+  setFileRequest(FILE_REQUEST_IDLE);
+  r47_unlock(&fileMutex);
 
   return fd;
 }
@@ -129,16 +171,15 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(
   LOGI("onFileSelectedNative(fd=%d)", fd);
   const char *chars =
       name != NULL ? (*env)->GetStringUTFChars(env, name, NULL) : NULL;
-  pthread_mutex_lock(&fileMutex);
-  bool waiting =
-      atomic_load_explicit(&isCoreBlockingForIo, memory_order_relaxed);
+  r47_lock(&fileMutex);
+  const bool waiting = fileRequestState() == FILE_REQUEST_WAITING;
   if (waiting) {
     fileDescriptor = fd;
     keepNameEnd(chars != NULL ? chars : "");
-    fileReady = true;
+    setFileRequest(FILE_REQUEST_PICKED);
     pthread_cond_signal(&fileCond);
   }
-  pthread_mutex_unlock(&fileMutex);
+  r47_unlock(&fileMutex);
   if (chars != NULL) {
     (*env)->ReleaseStringUTFChars(env, name, chars);
   }
@@ -151,8 +192,10 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileCanceledNative(
   (void)env;
   (void)clazz;
   LOGI("onFileCanceledNative()");
-  pthread_mutex_lock(&fileMutex);
-  fileCanceled = true;
-  pthread_cond_signal(&fileCond);
-  pthread_mutex_unlock(&fileMutex);
+  r47_lock(&fileMutex);
+  if (fileRequestState() == FILE_REQUEST_WAITING) {
+    setFileRequest(FILE_REQUEST_CANCELED);
+    pthread_cond_signal(&fileCond);
+  }
+  r47_unlock(&fileMutex);
 }

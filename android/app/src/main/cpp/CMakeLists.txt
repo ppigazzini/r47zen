@@ -67,12 +67,13 @@ list(TRANSFORM R47_GLUE_SOURCES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/r47zen/
     OUTPUT_VARIABLE ANDROID_SOURCES)
 
 # The program-load test bridge backs androidTest's ProgramLoadTestBridge, which
-# loads this app library and binds these symbols on the release build type, so
-# it must stay in any build an instrumentation lane consumes. The published
-# release artifacts pass -DR47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE=OFF so the
-# reset/inject test entry points never ship to users.
+# loads this app library and binds these symbols on the release build type.
+# Gradle passes -DR47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE from
+# r47.includeProgramLoadTestBridge, which only the instrumentation lanes set, so
+# the reset/inject test entry points never ship to users; a build that passes
+# nothing leaves the bridge out too.
 if(NOT DEFINED R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE)
-    set(R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE ON)
+    set(R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE OFF)
 endif()
 if(R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE)
     list(APPEND ANDROID_SOURCES

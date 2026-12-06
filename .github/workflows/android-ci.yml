@@ -1596,6 +1596,10 @@ jobs:
           }
           cp "$apk_dir/$apk_file" ci-artifacts/smoke/r47zen-shipped-x86_64.apk
           echo "package=$package" >> "$GITHUB_OUTPUT"
+          # Every symbol of the library before it is stripped, read here because
+          # the next step builds the release again with the test bridge in.
+          bash scripts/android/check_native_test_seams.sh \
+            android/app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib/x86_64/libr47zen.so
 
       - name: Build Android dev-release artifacts and run JVM tests
         shell: bash

@@ -431,22 +431,19 @@ static int check_file_answer_with_no_request(void) {
             "FAIL: native took a file answer with no request waiting\n");
     failures++;
   }
-  if (fileReady || fileDescriptor == 77) {
+  if (r47_file_request_pending() || r47_file_request_finish() == 77) {
     fprintf(stderr,
             "FAIL: native kept a file answer with no request waiting\n");
     failures++;
   }
-  atomic_store(&isCoreBlockingForIo, true);
+  r47_file_request_begin_waiting();
   if (!Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(
           NULL, NULL, 77, NULL) ||
-      !fileReady || fileDescriptor != 77) {
+      r47_file_request_finish() != 77) {
     fprintf(stderr,
             "FAIL: native dropped a file answer a request was waiting for\n");
     failures++;
   }
-  atomic_store(&isCoreBlockingForIo, false);
-  fileReady = false;
-  fileDescriptor = -1;
   return failures;
 }
 
@@ -493,7 +490,7 @@ static int check_file_answer_name(void) {
   };
   stringsReleased = 0;
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
-    atomic_store(&isCoreBlockingForIo, true);
+    r47_file_request_begin_waiting();
     if (!Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(
             &env, NULL, 77, (jstring)(uintptr_t)cases[i].name) ||
         strcmp(r47_picked_file_name(), cases[i].want) != 0) {
@@ -507,9 +504,7 @@ static int check_file_answer_name(void) {
               (strlen(cases[i].want) > 16 ? strlen(cases[i].want) - 16 : 0));
       failures++;
     }
-    atomic_store(&isCoreBlockingForIo, false);
-    fileReady = false;
-    fileDescriptor = -1;
+    r47_file_request_finish();
   }
   if (stringsReleased != 2) {
     fprintf(stderr, "FAIL: native released %d of the 2 names it read\n",

@@ -29,6 +29,10 @@ hal/keys.c:saveIfHostStopped -> host_services.c:r47_services_save_pending
 hal/keys.c:saveIfHostStopped -> jni_lifecycle.c:r47_runtime_ready
 hal/keys.c:saveIfInPause -> host_services.c:r47_services_save_pending
 
+# A wait for a file is no silence: the poll watchdog asks whether a file
+# request is open before it counts the calculator's time since a poll.
+hal/keys.c:r47_keys_unanswered_ms -> jni_storage.c:r47_file_request_pending
+
 # A physical keyboard's events are the PC keyboard module's to translate.
 hal/keys.c:handlePcEvent -> pc_keyboard.c:r47_pc_key_cancel
 hal/keys.c:handlePcEvent -> pc_keyboard.c:r47_pc_key_handle

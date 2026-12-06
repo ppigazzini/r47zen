@@ -8,6 +8,9 @@
 #include "r47_thread_safety.h"
 #include "host_services.h"
 #include "jni_bridge.h"
+#if defined(R47_TEST_BRIDGE)
+#include "jni_program_load_test.h"
+#endif
 
 #include <pthread.h>
 #include <stdatomic.h>
@@ -523,8 +526,7 @@ static void answered(void) { atomic_store(&lastAnswerUs, monotonicUs()); }
 // file X names is: no key stops a provider that does not answer it.
 int64_t r47_keys_unanswered_ms(void) {
   const int64_t last = atomic_load(&lastAnswerUs);
-  if (last == 0 || atomic_load(&waitingForHost) ||
-      atomic_load_explicit(&isCoreBlockingForIo, memory_order_relaxed)) {
+  if (last == 0 || atomic_load(&waitingForHost) || r47_file_request_pending()) {
     return 0;
   }
   return (monotonicUs() - last) / 1000;

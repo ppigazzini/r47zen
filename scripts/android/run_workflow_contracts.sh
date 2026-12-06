@@ -42,6 +42,7 @@ CONTRACTS=(
     run_stale_release_assets_contract.sh
     run_evidence_abi_contract.sh
     run_shipped_symbols_contract.sh
+    run_native_test_seams_contract.sh
     run_shipped_build_smoke_contract.sh
     run_core_source_archive_contract.sh
     run_host_tools_record_contract.sh

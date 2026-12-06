@@ -428,15 +428,16 @@ that lost one to R8 fails `check_jni_surface.sh`.
   the live core to it.
 - `requestAndroidFile(...)` in `jni_storage.c` writes the state through
   `r47_save_before_picker()`, unless the user turned autosave off, since the process
-  can die behind a picker and no save can run while this thread waits. It then marks
-  `isCoreBlockingForIo = true`, calls the
-  `requestFile` up-call, and waits on `fileCond`. It holds no other lock, so nothing
+  can die behind a picker and no save can run while this thread waits. It then sets
+  the request's state, `fileRequest`, to `FILE_REQUEST_WAITING`, calls the
+  `requestFile` up-call, and waits on `fileCond` while the state stays there. It holds no other lock, so nothing
   unwinds around the wait. Keys pile up in the buffer, and requests in their queue,
   until the answer.
 - `Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(...)`
   and `Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileCanceledNative(...)`
-  wake that wait by updating `fileDescriptor`, `fileReady`, and
-  `fileCanceled` under `fileMutex`. `onFileSelectedNative` also keeps the document's
+  wake that wait under `fileMutex`: the state moves to `FILE_REQUEST_PICKED`, with
+  `fileDescriptor` holding the document, or to `FILE_REQUEST_CANCELED`, and only
+  from `FILE_REQUEST_WAITING`. `onFileSelectedNative` also keeps the document's
   name, its last 255 bytes, which `hal/io.c` records for a read as GTK's `ioFileOpen`
   records a file's, for STATE# to report. With no request waiting,
   `onFileSelectedNative` takes nothing and returns false, and its caller closes the

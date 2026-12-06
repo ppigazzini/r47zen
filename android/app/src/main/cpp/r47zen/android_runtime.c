@@ -1,18 +1,7 @@
 #include "android_runtime.h"
 #include "jni_bridge.h"
 
-#include <stdatomic.h>
 #include <stdlib.h>
-
-pthread_mutex_t fileMutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_cond_t fileCond = PTHREAD_COND_INITIALIZER;
-int fileDescriptor = -1;
-bool fileReady = false;
-bool fileCanceled = false;
-// True while the calculator thread is parked in requestAndroidFile, waiting on
-// fileCond. It writes this under fileMutex, and a late answer reads it to tell
-// whether anything still waits for the descriptor.
-_Atomic bool isCoreBlockingForIo = false;
 
 int16_t debugWindow = 0;
 int16_t screenStride = 400;

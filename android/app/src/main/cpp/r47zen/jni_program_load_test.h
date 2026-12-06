@@ -1,11 +1,15 @@
 #ifndef R47ZEN_JNI_PROGRAM_LOAD_TEST_H
 #define R47ZEN_JNI_PROGRAM_LOAD_TEST_H
 
-// The JNI entries of the instrumented tests' bridge, which jni_program_load_test.c
-// defines and includes first. The JVM finds them by name; check_jni_surface.sh
-// holds them to ProgramLoadTestBridge's external funs.
+// What the instrumented tests' bridge, jni_program_load_test.c, defines and
+// includes first: its JNI entries, which the JVM finds by name and
+// check_jni_surface.sh holds to ProgramLoadTestBridge's external funs, and the
+// call the app's own files make into it, each under R47_TEST_BRIDGE.
 
 #include <jni.h>
+
+// The calculator thread: copy out what an instrumented test watches.
+void r47_test_bridge_publish_state(void);
 
 JNIEXPORT jboolean JNICALL
 Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_isRuntimeReadyNative(

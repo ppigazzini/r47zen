@@ -90,8 +90,8 @@ tickets; `packedDisplayMutex` guards the rows behind `packedDisplayBuffer`;
 the back copy alone. `run_native_clang_tidy.sh` first sees the flag refuse a
 seeded unguarded write. The analysis sees only annotated glue: not the core, a
 function pointer, code an `#if` compiles out, or a condition wait, which takes
-`.m` and releases the lock inside. `fileMutex`, the program-load bridge's
-mutexes, and the calculator-thread rule itself are not annotated: the
+`.m` and releases the lock inside. The program-load bridge's mutexes and the
+calculator-thread rule itself are not annotated: the
 calculator-only functions are called from the core, which the analysis does not
 see, so the debug build's `R47_CALCULATOR_THREAD_ONLY` check and the harness case
 that calls each checked function off the thread hold that rule.
@@ -519,9 +519,10 @@ moved into the per-frame LCD path.
   that thread: a few provider calls, which take as long as the provider does, while
   the thread would wait for the picker anyway and the main thread is not held. It holds nothing else, so no lock unwinds around the
   wait.
-- While a file request is pending, `isCoreBlockingForIo` is true, a C11 atomic the
-  lock-free signal contract holds. A late answer reads it to tell whether anything still
-  waits for the descriptor.
+- While a file request is open, its state, `fileRequest`, is not
+  `FILE_REQUEST_IDLE`: a C11 atomic the lock-free signal contract holds, which
+  `hal/keys.c` reads through `r47_file_request_pending()`. An answer moves it only
+  from `FILE_REQUEST_WAITING`, so a late answer finds nothing waiting.
 - `hal/io.c::ioFileOpen(...)` is what sends state, program, RTF export,
   register data export and import, and manual-save traffic onto this boundary in
   the first place, and
@@ -537,7 +538,7 @@ moved into the per-frame LCD path.
 - A running program's `READP` and `IMPORTr` do not park. `hal/io.c` asks the
   `openNamedFile` up-call for the document X names, and the calculator thread waits in
   it for the provider's listing and the transfer worker's copy, behind any transfer
-  queued before it, with no save first. `isCoreBlockingForIo` stays false, so the
+  queued before it, with no save first. No file request is open, so the
   watchdog counts the wait as silence and offers its restart after 10 s; no gate and no
   key ends it sooner ([04](04-native-core-and-jni.md#file-io-boundary)).
 

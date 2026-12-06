@@ -42,8 +42,15 @@ keypad fixture exporter and every host harness through `r47_glue_sources` in
 `scripts/lib/common.sh`, so a new glue file is one line there.
 `scripts/android/run_glue_sources_contract.sh` fails when a glue `.c` is not
 listed, a listed file is missing, or a build keeps a list of its own. Only the
-program-load test bridge, `jni_program_load_test.c`, stays out of it; an
-instrumentation build adds it. The glue follows `r47zen/.clang-format` (LLVM style, includes kept in their order,
+program-load test bridge, `jni_program_load_test.c`, stays out of it: Gradle
+adds it only for `-Pr47.includeProgramLoadTestBridge=true`, and `CMakeLists.txt`
+leaves it out when no value is passed. Its call into the app's files, and the
+seams the host harnesses drive, such as the file-request override and the
+host-script queue, compile only under `R47_TEST_BRIDGE` or `HOST_TOOL_BUILD`,
+each declared in its owning header's block for that condition.
+`check_native_test_seams.sh` reads every symbol of the shipped-shape library
+before it is stripped and fails on any of them, a bridge name, or a library with
+no symbol table ([08](08-tests-and-contracts.md#host-ci-contracts)). The glue follows `r47zen/.clang-format` (LLVM style, includes kept in their order,
 comments as written), and so does the host C under `scripts/`, the contract
 tests and workload harnesses, which have no `.clang-format` of their own;
 `scripts/android/check_native_format.sh` checks both with
@@ -223,8 +230,7 @@ appears below; `run_docs_lint.sh` fails when one does not:
   `backToDMCP`, which ends the main loop, and the other two are empty
 - `jni_storage.c` for SAF-backed blocking file handoff
 - `jni_registration.c` for `JNI_OnLoad()` and explicit native registration
-- `android_runtime.c` for the `fileMutex` and `fileCond` globals and
-  `isCoreBlockingForIo`, and a few symbols upstream's `PC_BUILD` code expects
+- `android_runtime.c` for a few symbols upstream's `PC_BUILD` code expects
 - `glib_clock.c` for `g_get_monotonic_time()` and `g_get_real_time()`, the two GLib
   calls the core makes. It needs no JNI, so the arm64 build of upstream's suite
   links it as the app does
@@ -254,8 +260,7 @@ appears below; `run_docs_lint.sh` fails when one does not:
 compiles it, for `ProgramLoadTestBridge`. A glue file that defines what other
 files call owns a header that declares it and includes that header first:
 `hal/r47_io.h`, `hal/lcd.h`, `jni_storage.h`, `jni_upcalls.h` (the up-calls into
-`CalculatorEngine`), `android_runtime.h` (the file handoff and the wrapped
-`exit`), `legacy_printf.h` (with the wrapped `sprintf` family), and
+`CalculatorEngine`), `android_runtime.h` (the wrapped `exit`), `legacy_printf.h` (with the wrapped `sprintf` family), and
 `jni_program_load_test.h`. C links a call to a definition by name alone, so the
 glue compiles with `-Werror=missing-prototypes` and
 `-Werror=missing-variable-declarations`: a definition no declaration its callers
@@ -430,7 +435,8 @@ on it, but neither looks for a race.
   `publishedKeypadMutex` in `keypad_scene.c` guards the swap of the keypad's two
   copies. The calculator thread holds each for one row or one compare and swap, and
   the main thread only ever trylocks them.
-- `fileMutex` and `fileCond` carry a file answer to the parked calculator thread.
+- `fileMutex` and `fileCond` in `jni_storage.c` carry a file answer to the parked
+  calculator thread.
 - `r47_init_runtime(...)` sets `r47_runtime_ready()` last (a release store, read
   with acquire). The display copies return early until it is true, because the UI
   thread is live before init finishes: `MainActivity` posts a keypad refresh after
@@ -451,7 +457,7 @@ on it, but neither looks for a race.
   building one logical keypad scene through multiple JNI calls.
 - The lock-free signals, `packedDisplayGeneration` in `hal/lcd.c`,
   `publishedKeypadGeneration` and `requestedKeypadMode` in `keypad_scene.c`, and
-  `isCoreBlockingForIo` in `android_runtime.c`, are C11 atomics, not plain
+  `fileRequest` in `jni_storage.c`, are C11 atomics, not plain
   `volatile`. One thread writes each and another samples it with no lock; the
   mutexes carry the happens-before for the payloads, so the generations stay relaxed
   hints. Plain `volatile` would leave that concurrent access a data race under the C
@@ -752,7 +758,7 @@ case-sensitive as its file system.
 
 The calculator thread waits for the provider and the copy with no progress shown, and
 no key ends the wait: the run polls no key until the read returns, and
-`NativeFileRequestGate` never sees the read. `isCoreBlockingForIo` stays false, so
+`NativeFileRequestGate` never sees the read. No file request is open, so
 `CalculatorWatchdog` counts the wait as silence, as it counts a SOLVE that never
 converges, and after 10 s offers its restart, which ends a provider that never answers
 at the cost of what changed since the last save
@@ -883,7 +889,7 @@ device question.
 | capture file, `<base>/snap.bmp` | `hal/io.c` | upstream's `fnScreenDump` | `r47_offer_snap` | deleted when its offer ends; arming at init drops one a dead process left |
 | capture name, `_ioFileNameOverride` | `hal/io.c` | `r47_arm_snap`, `r47_offer_snap`; `fnScreenDump` clears it | `fnScreenDump`, `r47_offer_snap` | going empty; all on the calculator thread |
 | `NativeFileRequestGate.state` | the gate | calculator, main, and worker threads | main and worker threads | atomic; `TRANSFERRING` marks a load in flight |
-| `fileDescriptor`, `fileReady`, `fileCanceled` | `jni_storage.c` | the calculator thread at a request; the main or worker thread at an answer | the calculator thread | `fileCond` under `fileMutex`; `isCoreBlockingForIo` tells an answer whether a request is waiting |
+| `fileRequest`, `fileDescriptor` | `jni_storage.c` | the calculator thread at a request; the main or worker thread at an answer | the calculator thread; `hal/keys.c` reads `fileRequest` through `r47_file_request_pending()` | `fileCond` under `fileMutex`; an answer moves `fileRequest` only from `FILE_REQUEST_WAITING` |
 
 Upstream's HAL write and close return nothing, and upstream reports only a
 failed open, so `hal/io.c` checks every write, the flush, `fsync`, and the

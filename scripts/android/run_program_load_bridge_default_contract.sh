@@ -39,6 +39,14 @@ if ! grep -Eq "readBooleanProperty\('r47\.includeProgramLoadTestBridge',[[:space
     fail "build.gradle no longer defaults includeProgramLoadTestBridge to false (the bridge would ship by default)."
 fi
 
+# CMake, run with no value from Gradle, must leave the bridge out too.
+CMAKE_LISTS="$PROJECT_ROOT/android/app/src/main/cpp/CMakeLists.txt"
+live_cmake="$(strip_hash_comments <"$CMAKE_LISTS")"
+if ! grep -Eq 'set\(R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE OFF\)' <<<"$live_cmake" ||
+    grep -Eq 'set\(R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE ON\)' <<<"$live_cmake"; then
+    fail "CMakeLists.txt no longer leaves the bridge out when Gradle passes no value."
+fi
+
 # The published release workflow must never opt the bridge in.
 live_release="$(strip_hash_comments <"$RELEASE_WORKFLOW")"
 if grep -Eq 'includeProgramLoadTestBridge=true' <<<"$live_release"; then
