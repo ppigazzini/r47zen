@@ -3,8 +3,8 @@
 # Mutation spot-check for the hardened seams: the physical-key ids and
 # shortcuts, the graph-gesture flusher and accumulator, the keypad decoder, the LCD theme and
 # raster, Paste Number's tokens, the native file-request gate, the document
-# transfer, the work directory's lookup of a name, the saved manual's grant, and
-# softkeys' press path.
+# transfer, the work directory's lookup of a name, the saved manual's grant,
+# softkeys' press path, and the label magnifier's and area reducer's laws.
 # It applies a small set of compile-clean semantic mutations to those seams and
 # asserts each one is KILLED by the JVM unit tests: an empirical measure of
 # assertion strength -- do the tests actually fail when the production logic is
@@ -45,6 +45,8 @@ TRANSFER_FILE="$KOTLIN_ROOT/DocumentTransfer.kt"
 MIRROR_FILE="$KOTLIN_ROOT/DataFolderMirror.kt"
 MANUAL_FILE="$KOTLIN_ROOT/SavedManual.kt"
 KEY_VIEW_FILE="$KOTLIN_ROOT/CalculatorKeyView.kt"
+MAGNIFIER_FILE="$KOTLIN_ROOT/TriangulationMagnifier.kt"
+REDUCER_FILE="$KOTLIN_ROOT/AreaReducer.kt"
 PASTE_TEST="io.github.ppigazzini.r47zen.PasteNumberTest"
 GATE_TEST="io.github.ppigazzini.r47zen.NativeFileRequestGateTest"
 TRANSFER_TEST="io.github.ppigazzini.r47zen.DocumentTransferTest"
@@ -52,6 +54,7 @@ MIRROR_TEST="io.github.ppigazzini.r47zen.DataFolderMirrorTest"
 PROVIDER_TEST="io.github.ppigazzini.r47zen.WorkDirectoryProviderTest"
 MANUAL_TEST="io.github.ppigazzini.r47zen.SavedManualTest"
 SOFTKEY_PRESS_TEST="io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest"
+PIXEL_LAWS_TEST="io.github.ppigazzini.r47zen.PixelLabelLawsTest"
 
 # Parallel mutation records: file, exact unique old text, mutated text, the test
 # class that must catch it, and a human description.
@@ -89,6 +92,8 @@ MUT_FILES=(
     "$MIRROR_FILE"
     "$MANUAL_FILE"
     "$KEY_VIEW_FILE"
+    "$MAGNIFIER_FILE"
+    "$REDUCER_FILE"
 )
 MUT_OLD=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state and own.inv() else state or own"
@@ -124,6 +129,8 @@ MUT_OLD=(
     "return matches.singleOrNull()?.second"
     "if (previous != null && previous != uri) {"
     "isEnabled = isFnKey || enabled || isPressed"
+    "mainStep < antiStep -> Split.MAIN"
+    "alpha[row * outWidth + column] = (value * FULL + HALF).toInt().toByte()"
 )
 MUT_NEW=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state or own else state and own.inv()"
@@ -159,6 +166,8 @@ MUT_NEW=(
     "return matches.firstOrNull()?.second"
     "if (previous != null && previous == uri) {"
     "isEnabled = enabled || isPressed"
+    "mainStep <= antiStep -> Split.MAIN"
+    "alpha[row * outWidth + column] = (value * FULL).toInt().toByte()"
 )
 MUT_TESTS=(
     "$KEYS_TEST"
@@ -194,6 +203,8 @@ MUT_TESTS=(
     "$PROVIDER_TEST"
     "$MANUAL_TEST"
     "$SOFTKEY_PRESS_TEST"
+    "$PIXEL_LAWS_TEST"
+    "$PIXEL_LAWS_TEST"
 )
 MUT_DESC=(
     "PcKeys: a modifier's own bit goes with its press, not its release"
@@ -229,6 +240,8 @@ MUT_DESC=(
     "TreeDocumentFolder: a name two documents match finds the first"
     "SavedManual: release the new grant on a repick, keep the old one on a change"
     "CalculatorKeyView: a blank softkey takes no press"
+    "TriangulationMagnifier: prefer the main diagonal on a step tie, before the ink"
+    "AreaReducer: truncate coverage to a byte instead of rounding it"
 )
 
 fail() {
