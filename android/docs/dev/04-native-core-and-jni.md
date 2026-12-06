@@ -277,6 +277,28 @@ API 33, above the app's `minSdk`, so the stub's `backtrace()` reports no frames 
 its `backtrace_symbols()` returns a real two-entry array, because upstream's
 `freeList.c` prints `strs[1]` whatever the frame count, then frees it.
 
+### Direction
+
+The glue has three tiers. The ports, `android_runtime.c`, `glib_clock.c`,
+`legacy_printf.c`, and `jni_upcalls.c`, sit below everything and may be called
+from anywhere. The calculator side, the HAL under `hal/` and the services, the
+keypad scene, and the softkey capture, is one component by design: the core
+calls only the HAL, and `sys_sleep` is where the calculator thread runs the
+services at rest, so the HAL calls up into them. The JNI edge, each `jni_*`
+file's entries and `jni_registration.c`, sits on top; the four `jni_*` files
+that also hold calculator-thread work are part of the calculator side for those
+functions.
+
+Each call from the HAL up into another glue module is a line of
+`scripts/r47_contracts/data/glue_upward_edges.txt`, caller and callee by module
+and function, grouped by why it exists. `jni_core_reach.py --direction`, which
+`build_calculator_thread_harness.sh` runs on the glue objects it compiles, fails
+on an upward call the ledger does not name and on a ledger line no relocation
+shows, and first sees both fail on seeds: a call from `hal/lcd.c` into
+`jni_input.c`, and a line no call has. It reads the host build, so a call only
+the app's build compiles is not seen; a new upward call is a reviewed ledger
+line, not a silent edge.
+
 ## JNI contract
 
 JNI registration is explicit. `JNI_OnLoad()` stores the JVM handle and calls

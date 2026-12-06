@@ -1,0 +1,44 @@
+# Every call the HAL (android/app/src/main/cpp/r47zen/hal/) makes up into the
+# rest of the glue, one line each: caller module:function -> callee
+# module:function. The core calls only the HAL, so each line is a place where
+# the core's callback has to reach the shell. The ports (android_runtime,
+# glib_clock, legacy_printf, jni_upcalls) are below everything and not listed.
+#
+# jni_core_reach.py --direction reads the relocations of the glue objects
+# build_calculator_thread_harness.sh compiles, the host build, and fails on an
+# upward call not listed here and on a line no relocation shows. A call the
+# app's build makes and the host build compiles out is not seen.
+
+# sys_sleep is where the core rests: the calculator thread runs the service
+# queue, the checkpoints, and the keypad publication from it.
+hal/keys.c:sys_sleep -> host_services.c:r47_services_checkpoint
+hal/keys.c:sys_sleep -> host_services.c:r47_services_checkpoint_due_ms
+hal/keys.c:sys_sleep -> host_services.c:r47_services_pending
+hal/keys.c:sys_sleep -> host_services.c:r47_services_run
+hal/keys.c:sys_sleep -> host_services.c:r47_services_save_waiting
+hal/keys.c:sys_sleep -> keypad_scene.c:r47_keypad_publish_at_rest
+
+# A key the core pops is input: it moves the checkpoint clock and marks the
+# keypad for publication.
+hal/keys.c:popKey -> host_services.c:r47_services_note_input
+hal/keys.c:popKey -> keypad_scene.c:r47_keypad_mark_input
+
+# A stopped host or a pause saves the state through the pending save, once
+# the runtime is ready.
+hal/keys.c:saveIfHostStopped -> host_services.c:r47_services_save_pending
+hal/keys.c:saveIfHostStopped -> jni_lifecycle.c:r47_runtime_ready
+hal/keys.c:saveIfInPause -> host_services.c:r47_services_save_pending
+
+# A physical keyboard's events are the PC keyboard module's to translate.
+hal/keys.c:handlePcEvent -> pc_keyboard.c:r47_pc_key_cancel
+hal/keys.c:handlePcEvent -> pc_keyboard.c:r47_pc_key_handle
+hal/keys.c:translateHostEvent -> pc_keyboard.c:r47_pc_key_in_text_entry
+
+# What the core draws marks the keypad scene and the softkey capture.
+hal/lcd.c:LCD_write_line -> keypad_scene.c:r47_keypad_mark_dirty
+hal/lcd.c:lcd_clear_buf -> softkey_capture.c:r47_softkey_capture_note_fill
+hal/lcd.c:lcd_fill_rect -> softkey_capture.c:r47_softkey_capture_note_fill
+hal/lcd.c:lcd_refresh -> keypad_scene.c:r47_keypad_publish_if_due
+
+# A snapshot the core offers asks Android for the file to write.
+hal/io.c:r47_offer_snap -> jni_storage.c:requestAndroidFile

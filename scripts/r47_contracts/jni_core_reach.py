@@ -10,6 +10,15 @@ relocation section belongs to one definition.
 Usage: jni_core_reach.py <glue object dir> <core object dir> [allowed symbol ...]
 Each argument after the two directories is a core symbol an entry may refer to.
 build_calculator_thread_harness.sh runs it, since it needs the staged core's objects.
+
+Usage: jni_core_reach.py --direction <glue object dir> <ledger>
+The glue's direction: the HAL (hal/) sits below the services, the scene, and the
+JNI files, and calls up into them only where the core's callback has to reach the
+shell. Each such call, caller and callee by module and function, is a line of
+the ledger, with why it exists. This fails on a call from the HAL into another
+glue module the ledger does not name, and on a ledger line no relocation shows.
+The ports (android_runtime, glib_clock, legacy_printf, jni_upcalls) are below
+everything and may be called from anywhere.
 """
 
 from __future__ import annotations
@@ -129,8 +138,67 @@ def violations(glue_dir: Path, core: set[str], allowed: set[str]) -> list[str]:
     return sorted(found)
 
 
+PORTS = frozenset(
+    {"android_runtime.c", "glib_clock.c", "legacy_printf.c", "jni_upcalls.c"},
+)
+
+
+def module_of(path: Path) -> str:
+    """Name the glue file an object was compiled from, as `hal/lcd.c`."""
+    tail = path.name.removesuffix(".o").rsplit("_r47zen_", 1)[-1]
+    return "hal/" + tail.removeprefix("hal_") if tail.startswith("hal_") else tail
+
+
+def upward_edges(glue_dir: Path) -> set[str]:
+    """Return each call from a HAL function into a glue module above it."""
+    objects = sorted(glue_dir.glob("*.o"))
+    owner = {
+        name: path
+        for path in objects
+        for name, kind in defined_symbols(path)
+        if kind.isupper()
+    }
+    edges = set()
+    for path in objects:
+        caller_module = module_of(path)
+        if not caller_module.startswith("hal/"):
+            continue
+        for caller, targets in references(path).items():
+            for target in targets:
+                home = owner.get(target)
+                if home is None:
+                    continue
+                module = module_of(home)
+                if module.startswith("hal/") or module in PORTS:
+                    continue
+                edges.add(f"{caller_module}:{caller} -> {module}:{target}")
+    return edges
+
+
+def ledger_lines(ledger: Path) -> set[str]:
+    """Return the ledger's edges, comments and blank lines dropped."""
+    lines = (line.split("#", 1)[0].strip() for line in ledger.read_text().splitlines())
+    return {" ".join(line.split()) for line in lines if line}
+
+
+def direction_main(glue_dir: Path, ledger: Path) -> int:
+    """Report the HAL's upward calls the ledger does not name, and stale lines."""
+    edges, named = upward_edges(glue_dir), ledger_lines(ledger)
+    hal = [path for path in glue_dir.glob("*.o") if module_of(path).startswith("hal/")]
+    if not named or not hal:
+        sys.stderr.write("no ledger line or no HAL object: nothing to compare\n")
+        return 2
+    for edge in sorted(edges - named):
+        sys.stdout.write(f"not in the ledger: {edge}\n")
+    for edge in sorted(named - edges):
+        sys.stdout.write(f"in the ledger, not in the code: {edge}\n")
+    return 1 if edges != named else 0
+
+
 def main() -> int:
     """Report every route from a JNI entry to core code."""
+    if len(sys.argv) == 4 and sys.argv[1] == "--direction":  # noqa: PLR2004
+        return direction_main(Path(sys.argv[2]), Path(sys.argv[3]))
     if len(sys.argv) <= _DIRECTORY_ARGUMENTS:
         sys.stderr.write(
             f"usage: {sys.argv[0]} <glue object dir> <core object dir> [allowed ...]\n",

@@ -385,7 +385,9 @@ runs. What each one locks:
   16 KB smoke, and the dev publish all run on `upstream-release-gate`'s
   `publishes` output, so every published pair has run both rows
 - `jni_core_reach.py` is a tool, not a test: `build_calculator_thread_harness.sh` runs
-  it over the glue it compiles, because it needs the staged core's objects
+  it over the glue it compiles, because it needs the staged core's objects, for
+  the reach check and, with `--direction`, for the glue's direction against
+  `data/glue_upward_edges.txt`
 - `test_upstream_provenance_contract.py`: the provenance ledger covers exactly
   the upstream inputs the contract modules declare (see below)
 
@@ -1245,7 +1247,10 @@ Android compatibility layer.
   reads core state on the calculator thread at rest, so the harness holds the app's
   rule too. Before it links, the script compiles the glue again with a section per
   definition and runs `jni_core_reach.py` over it, which fails on any route from a
-  JNI entry to a core symbol and first proves itself on a seeded entry. The cases are its
+  JNI entry to a core symbol and first proves itself on a seeded entry, then
+  with `--direction`, which fails on a call from the HAL up into the glue that
+  `glue_upward_edges.txt` does not name, or a ledger line no call has, each seen
+  on a seed first ([04](04-native-core-and-jni.md#direction)). The cases are its
   `cases[]` table: every function in the `entries[]` table of
   `caseACoreCallOffItsThreadAborts`, each of which checks its thread, aborts when
   called off the calculator thread; `sendKey` and `copyRegistersNative` refuse a

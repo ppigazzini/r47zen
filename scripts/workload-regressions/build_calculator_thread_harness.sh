@@ -236,6 +236,40 @@ if ! routes="$(core_reach "$REACH_DIR/glue" "$REACH_DIR/core")"; then
     exit 1
 fi
 
+# The glue's direction: each call from the HAL up into the rest of the glue is a
+# line of the ledger, and the check sees two seeds fail first, a call from
+# hal/lcd.c into jni_input.c and a ledger line no call has.
+LEDGER="$SCRIPT_DIR/../r47_contracts/data/glue_upward_edges.txt"
+mkdir -p "$REACH_DIR/seeded-direction"
+cp "$REACH_DIR"/glue/*.o "$REACH_DIR/seeded-direction/"
+cat >"$REACH_DIR/seed_r47zen_hal_lcd.c" <<'C'
+void r47_apply_graph_gesture(float dxNorm, float dyNorm, float scale);
+void seeded_lcd_call(void) { r47_apply_graph_gesture(0.0f, 0.0f, 1.0f); }
+C
+"$CC_BIN" "${REACH_FLAGS[@]}" -c "$REACH_DIR/seed_r47zen_hal_lcd.c" \
+    -o "$REACH_DIR/seeded-direction/seed_r47zen_hal_lcd.c.o"
+seed_direction="$(core_reach --direction "$REACH_DIR/seeded-direction" "$LEDGER" || true)"
+grep -qxF 'not in the ledger: hal/lcd.c:seeded_lcd_call -> jni_input.c:r47_apply_graph_gesture' \
+    <<<"$seed_direction" || {
+        echo "ERROR: the direction check did not see its seeded call: $seed_direction" >&2
+        exit 1
+    }
+{
+    cat "$LEDGER"
+    printf 'hal/keys.c:seeded -> host_services.c:seeded\n'
+} >"$REACH_DIR/seeded-ledger.txt"
+seed_direction="$(core_reach --direction "$REACH_DIR/glue" "$REACH_DIR/seeded-ledger.txt" || true)"
+grep -qxF 'in the ledger, not in the code: hal/keys.c:seeded -> host_services.c:seeded' \
+    <<<"$seed_direction" || {
+        echo "ERROR: the direction check did not see its seeded ledger line: $seed_direction" >&2
+        exit 1
+    }
+if ! direction="$(core_reach --direction "$REACH_DIR/glue" "$LEDGER")"; then
+    echo "ERROR: the HAL's upward calls and $LEDGER disagree:" >&2
+    echo "$direction" >&2
+    exit 1
+fi
+
 "$CC_BIN" "${COVERAGE_FLAGS[@]}" -pthread -fsanitize=address,undefined \
     -Wl,--wrap=exit \
     -Wl,--wrap=remove \
