@@ -46,7 +46,7 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-cd "$REPO_ROOT" || exit 1
+cd "$REPO_ROOT" || exit 2
 
 log() { printf '[%s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 fail=0
@@ -63,10 +63,10 @@ readonly ALLOWED_NON_ASCII='·'
 mapfile -t DOCS < <(git ls-files '*.md')
 # A run that finds no tracked markdown (broken .git, exported tarball, wrong cwd)
 # would iterate every check over nothing and report PASS. That is a fail-open on
-# a gate; refuse to pass instead.
+# a gate; exit 2, could not run, which is neither a pass nor a found failure.
 if [[ ${#DOCS[@]} -eq 0 ]]; then
     echo "docs rot gate: no tracked markdown found (is this a git checkout?)" >&2
-    exit 1
+    exit 2
 fi
 log "docs rot gate over ${#DOCS[@]} tracked markdown files and, for checks 8 and 9, all tracked text"
 

@@ -1,0 +1,95 @@
+#!/bin/bash
+# Contract: scripts/docs/run_docs_lint.sh fails on each rot class it claims, and
+# says it could not run when it could not.
+#
+# A copy of the tracked tree, as a git repository, takes one seeded failure per
+# check, and the lint must exit 1 with that check's report: a broken link, a dead
+# path, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a
+# CLAUDE.md that no longer imports AGENTS.md, a dead anchor, a workflow no page
+# lists, a British spelling, and a private tracker ID. The clean copy must pass,
+# and a copy that is not a git checkout must exit 2: a lint that read no
+# markdown checked nothing. Checks 7, 8, and 9 also seed themselves inside the
+# lint; checks 1 to 6 have no other negative control. Pure host test.
+
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/lib/ci_contract.sh
+source "$SCRIPT_DIR/../lib/ci_contract.sh"
+
+# Run from a pre-commit hook, git exports GIT_INDEX_FILE and the other
+# repository-local variables; clear them before driving the copy's repository.
+mapfile -t git_local_vars < <(git rev-parse --local-env-vars)
+unset "${git_local_vars[@]}"
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+tree="$work/tree"
+mkdir -p "$tree"
+tracked="$(git -C "$PROJECT_ROOT" ls-files -z | tr '\0' '\n')" ||
+    contract_fail "git cannot list the tracked files"
+[ -n "$tracked" ] || contract_fail "git lists no tracked file"
+(cd "$PROJECT_ROOT" && tr '\n' '\0' <<<"$tracked" | tar --null -T - -cf -) | tar -x -C "$tree"
+
+GIT=(git -C "$tree" -c user.name=contract -c user.email=contract@example.org
+    -c commit.gpgsign=false -c core.hooksPath=/dev/null)
+"${GIT[@]}" -c init.defaultBranch=main init -q
+"${GIT[@]}" add -A
+"${GIT[@]}" commit -qm tree
+
+run_lint() {
+    local status=0
+    (cd "$tree" && bash scripts/docs/run_docs_lint.sh) >"$work/out" 2>&1 || status=$?
+    printf '%s' "$status"
+}
+
+failures=()
+seeds=0
+
+# expect_caught NAME REPORT EDIT: apply EDIT in the copy, stage it, and require
+# exit 1 with a REPORT line; then put the copy back.
+expect_caught() {
+    local name="$1" report="$2" edit="$3" status
+    (cd "$tree" && eval "$edit")
+    "${GIT[@]}" add -A
+    status="$(run_lint)"
+    seeds=$((seeds + 1))
+    if [ "$status" -ne 1 ] || ! grep -q "docs-lint: $report" "$work/out"; then
+        failures+=("$name: expected exit 1 with '$report', got exit $status")
+    fi
+    "${GIT[@]}" reset -q --hard
+    "${GIT[@]}" clean -fdq
+}
+
+page=android/docs/dev/README.md
+status="$(run_lint)"
+[ "$status" -eq 0 ] || failures+=("the clean copy failed, exit $status: $(tail -3 "$work/out")")
+
+expect_caught "check 1, a broken link" "BROKEN LINK" \
+    "printf '\n[gone](no-such-page.md)\n' >>$page"
+expect_caught "check 2, a dead path" "DEAD PATH" \
+    "printf '\nSee \`scripts/android/no_such_script.sh\`.\n' >>$page"
+expect_caught "check 3, a non-ASCII byte" "NON-ASCII" \
+    "printf '\ncaf\303\251\n' >>$page"
+expect_caught "check 4, a pointer into the maintainer directory" "CITES __DEV/" \
+    "printf '\nSee __%s/notes.md.\n' DEV >>$page"
+expect_caught "check 5, a CLAUDE.md that imports nothing" "IMPORT DEAD" \
+    "printf 'Read AGENTS.md.\n' >CLAUDE.md"
+expect_caught "check 6, a dead anchor" "DEAD ANCHOR" \
+    "printf '\n[gone](00-project-and-upstream.md#no-such-heading)\n' >>$page"
+expect_caught "check 7, a workflow no page lists" "UNLISTED" \
+    "printf 'name: Seeded\non: push\njobs: {}\n' >.github/workflows/zz-seeded.yml"
+expect_caught "check 8, a British spelling" "BRITISH" \
+    "printf '\nThe %s of the key.\n' colo''ur >>$page"
+expect_caught "check 9, a private tracker ID" "PRIVATE-ID" \
+    "printf '\nAs %s says.\n' REPORT-''42 >>$page"
+
+rm -rf "$tree/.git"
+status="$(run_lint)"
+[ "$status" -eq 2 ] || failures+=("a copy that is not a git checkout exited $status, not 2")
+
+if [ "${#failures[@]}" -ne 0 ]; then
+    contract_fail "run_docs_lint.sh gives a wrong verdict:" "${failures[@]}"
+fi
+contract_pass_count "$seeds" "seeded docs-lint check" \
+    "each fails with its own report, the clean tree passes, and a copy with no git exits 2."

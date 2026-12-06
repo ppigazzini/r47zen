@@ -392,6 +392,12 @@ runs in seconds on every pull request and on every push to `main` or
    self-test proves the matcher on seeded lines first, this repo's look-alikes
    (`c47`, `C17`, a fixture's `S1`, a version's `M2`) included.
 
+It exits 1 on any of these and 2 when it could not run, as in a directory that
+is not a git checkout, where it reads no markdown.
+`scripts/android/run_docs_lint_contract.sh` seeds one failure per check into a
+copy of the tracked tree and requires each to fail with its own report, the
+clean copy to pass, and a copy without git to exit 2.
+
 External links are not in it: a page outside this repo moves with no commit
 here, so `scripts/docs/check_external_links.sh` checks every one weekly in the
 `Docs Lint` workflow. It fails only on a 404, a 410, or a host that does not
