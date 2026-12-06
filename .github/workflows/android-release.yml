@@ -246,21 +246,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_version=$(bash ./scripts/android/read_upstream_version.sh src/c47/defines.h \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}")" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Set profile metadata
         id: meta
@@ -434,21 +423,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_version=$(bash ./scripts/android/read_upstream_version.sh src/c47/defines.h \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}")" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Set release metadata
         id: meta
@@ -982,18 +960,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Download the release PGO profile
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

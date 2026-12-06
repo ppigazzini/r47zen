@@ -1,0 +1,47 @@
+name: Sync the upstream core
+description: Hydrate the resolved upstream commit and its submodules, and name it by URL, commit, and C47 release.
+
+inputs:
+  url:
+    description: Upstream repository URL, resolve-upstream-core's upstream_url.
+    required: true
+  commit:
+    description: Full upstream commit SHA, resolve-upstream-core's upstream_commit.
+    required: true
+
+outputs:
+  upstream_url:
+    description: The upstream repository URL the job synced.
+    value: ${{ steps.sync.outputs.upstream_url }}
+  upstream_commit:
+    description: The upstream commit the job synced.
+    value: ${{ steps.sync.outputs.upstream_commit }}
+  upstream_version:
+    description: The C47 release the commit is, or empty when it is no release (scripts/android/read_upstream_version.sh).
+    value: ${{ steps.sync.outputs.upstream_version }}
+
+runs:
+  using: composite
+  steps:
+    # The inputs reach the shell through env, never pasted into it. The Windows
+    # simulator lane keeps its own step: it runs in MSYS2, and a composite's bash
+    # there would be Git for Windows, another git and other paths.
+    - name: Sync and hydrate the upstream core
+      id: sync
+      shell: bash
+      env:
+        R47_UPSTREAM_URL: ${{ inputs.url }}
+        R47_UPSTREAM_COMMIT: ${{ inputs.commit }}
+      run: |
+        set -euo pipefail
+
+        bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
+          --url "$R47_UPSTREAM_URL" --commit "$R47_UPSTREAM_COMMIT"
+        bash ./scripts/upstream-sync/hydrate_submodules.sh "$R47_UPSTREAM_COMMIT" "$R47_UPSTREAM_URL"
+        version="$(bash ./scripts/android/read_upstream_version.sh src/c47/defines.h \
+          "$R47_UPSTREAM_URL" "$R47_UPSTREAM_COMMIT")"
+        {
+          echo "upstream_url=$R47_UPSTREAM_URL"
+          echo "upstream_commit=$R47_UPSTREAM_COMMIT"
+          echo "upstream_version=$version"
+        } >> "$GITHUB_OUTPUT"

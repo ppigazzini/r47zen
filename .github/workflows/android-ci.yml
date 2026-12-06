@@ -255,16 +255,10 @@ jobs:
           jobs: ${{ steps.jobs.outputs.jobs }}
 
       - name: Sync authoritative upstream core
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       # Upstream's Makefile runs ninja with no flags, so ninja picks its own job
       # count; the suite itself is one testSuite process.
@@ -303,16 +297,10 @@ jobs:
           persist-credentials: false
 
       - name: Sync authoritative upstream core
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Set up Python 3.15
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -477,18 +465,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Set profile metadata
         id: meta
@@ -691,21 +671,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_version=$(bash ./scripts/android/read_upstream_version.sh src/c47/defines.h \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}")" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Set build metadata
         id: meta
@@ -1432,18 +1401,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Download the dev PGO profile
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

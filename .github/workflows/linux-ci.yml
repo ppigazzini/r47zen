@@ -201,18 +201,10 @@ jobs:
 
       - name: Sync authoritative upstream core
         id: upstream
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
-          echo "upstream_url=${{ needs.resolve-upstream-core.outputs.upstream_url }}" >> "$GITHUB_OUTPUT"
-          echo "upstream_commit=${{ needs.resolve-upstream-core.outputs.upstream_commit }}" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Set artifact metadata
         id: meta
@@ -429,16 +421,10 @@ jobs:
           jobs: ${{ steps.jobs.outputs.jobs }}
 
       - name: Sync authoritative upstream core
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
-            --url "${{ needs.resolve-upstream-core.outputs.upstream_url }}" \
-            --commit "${{ needs.resolve-upstream-core.outputs.upstream_commit }}"
-          bash ./scripts/upstream-sync/hydrate_submodules.sh \
-            "${{ needs.resolve-upstream-core.outputs.upstream_commit }}" \
-            "${{ needs.resolve-upstream-core.outputs.upstream_url }}"
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       - name: Run host workload runtime regressions
         shell: bash

@@ -119,7 +119,7 @@ find_signing_isolation_violations() {
                 has_secret = 1
             }
         }
-        injobs && job != "" && ($0 ~ /upstream\.sh|hydrate_submodules|build_android\.sh|gradlew|build_sim_assets|prepare_native_build_inputs|stage_native_sources|collect_host_pgo_profile|run_workload_regressions|run_connected_android_tests|android-emulator-runner|setup-xlsxio-toolchain|install_linux_build_deps/ ||
+        injobs && job != "" && ($0 ~ /upstream\.sh|hydrate_submodules|build_android\.sh|gradlew|build_sim_assets|prepare_native_build_inputs|stage_native_sources|collect_host_pgo_profile|run_workload_regressions|run_connected_android_tests|android-emulator-runner|setup-xlsxio-toolchain|sync-upstream-core|install_linux_build_deps/ ||
             $0 ~ /(^|[^[:alnum:]_.\/-])(make|meson|ninja|cmake|gcc|clang)[[:space:]]/) {
             hits[++nhits] = "runs upstream-facing work at line " FNR ": " $0
         }
@@ -164,6 +164,16 @@ jobs:
   sign:
     steps:
       - run: bash ./scripts/upstream-sync/upstream.sh sync --auto
+      - run: echo sign
+        env:
+          KS: ${{ secrets.R47_PRERELEASE_STORE_FILE_BASE64 }}
+EOF
+
+cat >"$fixture_dir/prerelease-sync-composite.yml" <<'EOF'
+jobs:
+  sign:
+    steps:
+      - uses: ./.github/actions/sync-upstream-core
       - run: echo sign
         env:
           KS: ${{ secrets.R47_PRERELEASE_STORE_FILE_BASE64 }}
@@ -350,7 +360,7 @@ jobs:
           workload_identity_provider: ${{ vars.R47_PLAY_WIF_PROVIDER }}
 EOF
 
-for fixture in release-gradle prerelease-sync release-make workflow-env play-gradle play-workflow-env \
+for fixture in release-gradle prerelease-sync prerelease-sync-composite release-make workflow-env play-gradle play-workflow-env \
     release-sdk-cache prerelease-cache release-java-cache release-run-expression \
     prerelease-comment-expression publish-inline-expression all-secrets-json indexed-secret \
     inherit-secrets release-environment; do

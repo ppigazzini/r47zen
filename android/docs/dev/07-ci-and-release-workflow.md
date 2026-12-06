@@ -1494,7 +1494,12 @@ core.
 not a required status check: `main` takes direct pushes, so every row above
 reports and none blocks a push.
 
-Three composite actions carry setup shared by several jobs:
+Four composite actions carry setup shared by several jobs:
+`./.github/actions/sync-upstream-core` (syncs and hydrates the commit
+`resolve-upstream-core` named, its inputs reaching the shell through `env`, and
+outputs its URL, commit, and C47 release; every Linux job that syncs uses it,
+and the Windows simulator lane keeps its own step, since it runs in MSYS2,
+where the composite's `bash` would be Git for Windows),
 `./.github/actions/setup-signing-tools` (the pinned build-tools, fresh, for
 the two signing jobs; see [Signing isolation](#signing-isolation)),
 `./.github/actions/setup-android-sdk` (writable SDK root, license acceptance,
