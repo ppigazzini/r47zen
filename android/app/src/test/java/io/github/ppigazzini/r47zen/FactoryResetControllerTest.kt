@@ -1,9 +1,9 @@
 package io.github.ppigazzini.r47zen
 
 import android.app.AlarmManager
+import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.ActivityInfo
-import android.content.pm.ResolveInfo
+import android.content.IntentFilter
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
 import org.junit.Assert.assertEquals
@@ -117,16 +117,13 @@ class FactoryResetControllerTest {
     }
 
     private fun registerLaunchActivity() {
-        val launcher = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .setPackage(activity.packageName)
-        val info = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = activity.packageName
-                name = MainActivity::class.java.name
-            }
-        }
-        shadowOf(activity.packageManager).addResolveInfoForIntent(launcher, info)
+        val component = ComponentName(activity.packageName, MainActivity::class.java.name)
+        val packageManager = shadowOf(activity.packageManager)
+        packageManager.addActivityIfNotPresent(component)
+        packageManager.addIntentFilterForActivity(
+            component,
+            IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
+        )
     }
 
     private fun controller(onResetRequested: () -> Unit = {}): FactoryResetController {

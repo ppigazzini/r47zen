@@ -21,8 +21,8 @@ class KeypadFixtureContractTest {
     fun manifestListsExactlyTheExportedSceneFiles() {
         // The exporter writes one file a scene and a manifest naming them, so a
         // scene file the manifest leaves out is a scene no test reads.
-        val root = File(requireNotNull(javaClass.classLoader?.getResource("keypad-fixtures/manifest.json")).toURI())
-            .parentFile
+        val manifest = File(requireNotNull(javaClass.classLoader?.getResource("keypad-fixtures/manifest.json")).toURI())
+        val root = checkNotNull(manifest.parentFile)
         val sceneFiles = root.listFiles { file -> file.extension == "json" && file.name != "manifest.json" }
             .orEmpty()
             .map { it.name }

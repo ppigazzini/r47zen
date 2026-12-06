@@ -943,6 +943,10 @@ Use `./scripts/android/build_android.sh` after any of the following:
   change the canonical owner first and restage the build-only Android tree.
 - Keep the Android artifact identity and the upstream-only simulator package
   identity aligned across workflow code, release notes, and docs.
+- A Kotlin warning fails the compile in every source set:
+  `android/app/build.gradle` sets `allWarningsAsErrors` on each Kotlin compile
+  task, and the JVM tests, the one source set with kotest on its classpath, opt
+  in to kotest's experimental property API there, once.
 - `knownR47Properties` in `android/app/build.gradle` lists every `r47.*` Gradle
   property the build reads. Configuration fails on a passed name the list
   lacks, so a mistyped `-Pr47.*` is refused instead of ignored, and on a

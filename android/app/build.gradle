@@ -922,6 +922,16 @@ tasks.register('checkLibraryMinSdk', CheckLibraryMinSdk) { task ->
     task.report.set(layout.buildDirectory.file('reports/library-min-sdk.txt'))
 }
 
+// A Kotlin warning fails the compile, so none accumulates: every source set
+// compiles with none today. The JVM tests opt in to kotest's property API once,
+// here, the only source set whose classpath holds kotest.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { task ->
+    task.compilerOptions.allWarningsAsErrors.set(true)
+    if (task.name.contains('UnitTest')) {
+        task.compilerOptions.optIn.add('io.kotest.common.ExperimentalKotest')
+    }
+}
+
 androidComponents {
     onVariants(selector().all()) { variant ->
         def licensesTask = tasks.named("${variant.name}OssLicensesTask", LicensesTask)
