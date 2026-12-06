@@ -49,7 +49,12 @@ the pinned NDK's `clang-format`, in CI and as the `native-format` pre-commit
 hook, and `--fix` applies it.
 `scripts/android/run_native_clang_tidy.sh` runs the pinned NDK's `clang-tidy`
 with `r47zen/.clang-tidy`, which enables the static analyzer and the bugprone
-checks and says why it turns each other check off, and fails on any finding. Of
+checks and says why it turns each other check off, and fails on any finding.
+A build without the bridge compiles neither `jni_program_load_test.c` nor the
+code `R47_TEST_BRIDGE` guards in other glue files, so the runner replays the
+build's recorded CMake configure step with the bridge on, which writes a
+second compile database and builds nothing, checks every glue file with it,
+and fails when a tracked glue `.c` is in no database. Of
 the analyzer's insecure-API checks, only the Annex K one is off, so a new `strcpy`,
 `gets`, or `mktemp` fails it. `cert-err33-c` is on too, so a return such as
 `snprintf`'s or `fclose`'s is handled: a file path or a name is built with

@@ -3,9 +3,12 @@
 # Run clang-tidy over the Android-owned native glue with the pinned NDK's
 # clang-tidy and android/app/src/main/cpp/r47zen/.clang-tidy, and fail on any
 # finding. It reads the compile commands of an earlier native build, so run it
-# after ./gradlew assembleDebug (or any build of an arm64-v8a variant); each
-# glue file is checked with the command of the first build that compiled it.
-# The staged upstream core is not checked: upstream owns it.
+# after ./gradlew assembleDebug (or any build of an arm64-v8a variant). That
+# build may leave out the program-load test bridge, so the runner replays its
+# recorded CMake configure step with the bridge on, which writes a second
+# database and builds nothing; each glue file is checked with that database's
+# command, and a tracked glue .c no database compiles fails the run. The staged
+# upstream core is not checked: upstream owns it.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
 
@@ -29,6 +32,33 @@ cd "$PROJECT_ROOT"
 mapfile -t databases < <(find android/app/.cxx -path '*/arm64-v8a/compile_commands.json' 2>/dev/null | sort)
 [ "${#databases[@]}" -gt 0 ] || fail "no arm64-v8a compile_commands.json under android/app/.cxx; build the app first."
 
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+
+# The app build compiles the program-load test bridge only for an
+# instrumentation lane, and R47_TEST_BRIDGE also guards code in other glue
+# files. AGP records each database's configure command beside it: replay the
+# first one's with the bridge on and the outputs in scratch. The defines then
+# differ only by the bridge, which only ever adds code, so its database goes
+# first and each glue file is checked with the bridge compiled in.
+record="$(dirname "${databases[0]}")/metadata_generation_command.txt"
+[ -f "$record" ] || fail "no CMake configure record beside ${databases[0]}"
+mapfile -t configure < <(sed -E 's/^[[:space:]]+//' "$record" | grep -E '^-' | sed -E \
+    -e "s#^-B.*#-B$scratch/bridge#" \
+    -e "s#^(-DCMAKE_(LIBRARY|RUNTIME)_OUTPUT_DIRECTORY=).*#\1$scratch/obj#" \
+    -e 's#^(-DR47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE=).*#\1ON#')
+configure_lines="$(printf '%s\n' "${configure[@]}")"
+grep -qx -- '-DR47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE=ON' <<<"$configure_lines" ||
+    fail "$record sets no R47_INCLUDE_PROGRAM_LOAD_TEST_BRIDGE to replay"
+make_program="$(sed -n 's/^-DCMAKE_MAKE_PROGRAM=//p' <<<"$configure_lines")"
+cmake="$(dirname "$make_program")/cmake"
+[ -x "$cmake" ] || fail "no cmake beside the recorded make program: $cmake"
+"$cmake" "${configure[@]}" >"$scratch/configure.log" 2>&1 || {
+    tail -20 "$scratch/configure.log" >&2
+    fail "the bridge-on configure replay failed"
+}
+databases=("$scratch/bridge/compile_commands.json" "${databases[@]}")
+
 # One "database-dir<TAB>file" line per glue translation unit.
 mapfile -t units < <(
     python3 - "${databases[@]}" <<'PY'
@@ -45,8 +75,14 @@ PY
 )
 [ "${#units[@]}" -gt 0 ] || fail "the compile databases list no native glue file."
 
-log="$(mktemp)"
-trap 'rm -f "$log"' EXIT
+# A glue file no database compiles is never checked, and the runner would not
+# say so: every tracked glue .c must be a unit.
+mapfile -t glue_files < <(git ls-files 'android/app/src/main/cpp/r47zen/*.c')
+unchecked="$(comm -23 <(printf '%s\n' "${glue_files[@]}" | sort) \
+    <(printf '%s\n' "${units[@]}" | cut -f2 | sed "s#^$PROJECT_ROOT/##" | sort))"
+[ -z "$unchecked" ] || fail "no compile database compiles these glue files, so clang-tidy would skip them: $unchecked"
+
+log="$scratch/tidy.log"
 status=0
 for unit in "${units[@]}"; do
     directory="${unit%%$'\t'*}"
