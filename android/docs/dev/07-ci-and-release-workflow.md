@@ -118,7 +118,9 @@ upstream commit and applies a release gate:
   dispatched from an older ref runs that ref's older resolution logic
 - `upstream-release-gate` computes the downstream Android prerelease tag from
   the resolved upstream commit plus the current Android repository commit, then
-  decides whether the heavy lanes run:
+  decides with `scripts/android/decide_dev_build.sh` whether the heavy lanes
+  run, from the event, the ref, and the APK count `gh release view` gives for
+  the tag; a call that fails gives no count, which runs them:
   - a `workflow_dispatch` is an explicit rebuild request and always proceeds
   - a `push` usually moves the Android commit, and with it the tag, so it
     proceeds; but a push at a commit pair already published, such as

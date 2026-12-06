@@ -104,66 +104,21 @@ jobs:
           release_tag="$R47_ANDROID_DEV_RELEASE_TAG"
           echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
 
-          # A dev build is a SemVer pre-release of the next production
-          # release, which android/r47-defaults.properties names:
-          # <version>-<run>.<attempt>, with the run number as its version code,
-          # which only goes up.
-          dev_build_token="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
-          dev_version_code="$GITHUB_RUN_NUMBER"
-          dev_version_name="$(sed -n 's/^R47_DEFAULT_ANDROID_VERSION_NAME=//p' ./android/r47-defaults.properties)"
-
-          # Gradle appends -<token>, so the base must be a bare
-          # major.minor.patch; anything else reaches file and tag names unchecked.
-          if [[ ! "$dev_version_name" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "R47_DEFAULT_ANDROID_VERSION_NAME must be major.minor.patch. Got: '$dev_version_name'" >&2
-            exit 1
-          fi
-
-          echo "dev_version_code=$dev_version_code" >> "$GITHUB_OUTPUT"
-          echo "dev_version_name=$dev_version_name" >> "$GITHUB_OUTPUT"
-          echo "dev_version=${dev_version_name}-${dev_build_token}" >> "$GITHUB_OUTPUT"
-          echo "dev_build_token=$dev_build_token" >> "$GITHUB_OUTPUT"
-
-          # release_tag is keyed on the resolved upstream short commit and the
-          # Android overlay short commit. When neither has changed since the last
-          # publish the prerelease already exists, so a run has nothing new to
-          # build or test and we skip the heavy lanes. Only a manual dispatch,
-          # an explicit rebuild request, always proceeds. A push usually moves
-          # ANDROID_COMMIT, and so the tag, but one at a commit pair already
-          # published (github_ci pushed at a commit main published) skips too,
-          # and ci-required reports it green.
-          # A release only counts as published once it carries its APK: a
-          # publish canceled between creating the release and uploading the
-          # asset leaves a release with no APK, which the next run must redo.
+          # Whether this run builds, whether it publishes the pair's -dev
+          # release, and the dev build's numbers: decide_dev_build.sh, which
+          # run_dev_build_decision_contract.sh holds to its table. It reads the
+          # APK count of the pair's -dev release; a failed call leaves it
+          # empty, which builds.
           published_apks="$(gh release view "$release_tag" --repo "$GITHUB_REPOSITORY" \
             --json assets --jq '[.assets[] | select(.name | endswith(".apk"))] | length' \
             2>/dev/null || true)"
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo "Manual dispatch: building regardless of existing $release_tag." >&2
-            should_run=true
-          elif [[ "${published_apks:-0}" =~ ^[1-9][0-9]*$ ]]; then
-            echo "Release $release_tag already exists with its APK: no new upstream" >&2
-            echo "or overlay commit since the last publish. Skipping the" >&2
-            echo "build/test/publish lanes." >&2
-            should_run=false
-          else
-            echo "No published APK for $release_tag yet: building a new artifact." >&2
-            should_run=true
-          fi
-
-          echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
-
-          # The runs that publish the pair's -dev release, the only proof
-          # android-release accepts for a commit pair. Every check that guards
-          # what a release ships, the minSdk row and the 16 KB smoke included,
-          # runs on them, so no pair is published, and released, untested by it.
-          publishes=false
-          if [[ "$should_run" == true && "$GITHUB_REF" == refs/heads/main ]] &&
-            [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == schedule ||
-              "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            publishes=true
-          fi
-          echo "publishes=$publishes" >> "$GITHUB_OUTPUT"
+          decision="$(bash ./scripts/android/decide_dev_build.sh \
+            --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF" \
+            --published-apks "$published_apks" \
+            --defaults android/r47-defaults.properties \
+            --run-number "$GITHUB_RUN_NUMBER" --run-attempt "$GITHUB_RUN_ATTEMPT")"
+          printf '%s\n' "$decision" >> "$GITHUB_OUTPUT"
+          should_run="$(sed -n 's/^should_run=//p' <<<"$decision")"
 
           # Surface a newly detected upstream commit so a scheduled build is a
           # visible drift event, not a silent rebuild. The skip gate above means
