@@ -69,13 +69,21 @@ the analyzer's insecure-API checks, only the Annex K one is off, so a new `strcp
 `snprintf`'s or `fclose`'s is handled: a file path or a name is built with
 `r47_format` in `host_services.h`, which fails the operation when the text does not
 fit, since a cut path would name another file. The whole library builds as gnu17, set on the target: upstream's meson
-build names no C standard, so the core compiles as the compiler default, and
-the host harnesses build the same sources as gnu17 too. The whole library
+build names no C standard, so the core compiles as the compiler default. The whole library
 compiles with `-fsigned-char -fno-strict-aliasing`, the language flags of the
 firmware's two `cross_arm_gcc.build` files: arm64 makes a plain `char` unsigned
 and clang's `-O3` assumes strict aliasing, so without them the app would run the
-core in a dialect the shipping calculator never runs. The PGO collector, the fuzzer,
-and the calculator thread harness compile with both too.
+core in a dialect the shipping calculator never runs. Every host build that
+compiles the core or the glue, the workload harnesses, the fuzzer, the keypad
+fixture exporter, the site screen renderer, and three native contract tests,
+takes the standard, the definitions, these flags, the forced `android_mocks.h`,
+and the include directories from `CMakeLists.txt` through `r47_host_core_flags`
+in `scripts/lib/common.sh`, and the C files through `r47_host_core_sources`.
+It reads only what CMake applies to every configuration, so not the test
+bridge's define, and fails on a flag it does not sort;
+`run_host_core_build_contract.sh` holds it and refuses a build script that keeps
+its own copy. The PGO collector, which builds upstream's simulator, compiles
+with both flags too.
 `run_core_language_flags_contract.sh` holds the app and the collector to the list,
 and sorts every other `-f` flag of the cross files as code layout only. With the
 flags, the arm64 ThinLTO library's `.text` is 604 bytes smaller (measured, no PGO);

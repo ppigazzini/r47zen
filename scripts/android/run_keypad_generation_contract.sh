@@ -24,24 +24,14 @@ if [ ! -f "$STAGED_CPP_DIR/c47/defines.h" ]; then
 fi
 
 jdk_home="$(resolve_jdk_home)"
+# The app's compile flags, read from its CMakeLists.txt.
+host_flags="$(r47_host_core_flags "$PROJECT_ROOT/android/app/src/main/cpp" "$STAGED_CPP_DIR" "$jdk_home")"
+mapfile -t CORE_FLAGS <<<"$host_flags"
 
 mkdir -p "$BUILD_DIR"
 output="$BUILD_DIR/keypad-generation-contract"
 
-"$CC_BIN" -std=gnu17 -O0 -g -pthread \
-    -DANDROID_BUILD -DHOST_TOOL_BUILD -DPC_BUILD -DLINUX -DOS64BIT -DCALCMODEL=USER_R47 \
-    -I"$jdk_home/include" \
-    -I"$jdk_home/include/linux" \
-    -I"$TRACKED_CPP_DIR/stubs" \
-    -I"$STAGED_CPP_DIR/c47" \
-    -I"$STAGED_CPP_DIR/c47/core" \
-    -I"$STAGED_CPP_DIR/c47/hal" \
-    -I"$STAGED_CPP_DIR/c47/ui" \
-    -I"$STAGED_CPP_DIR/decNumberICU" \
-    -I"$STAGED_CPP_DIR/generated" \
-    -I"$TRACKED_CPP_DIR" \
-    -I"$STAGED_CPP_DIR/gmp" \
-    -include "$TRACKED_CPP_DIR/android_mocks.h" \
+"$CC_BIN" "${CORE_FLAGS[@]}" -O0 -g -pthread -DHOST_TOOL_BUILD \
     "$SCRIPT_DIR/keypad_generation_contract_test.c" \
     "$TRACKED_CPP_DIR/hal/lcd.c" \
     -lm \

@@ -335,6 +335,163 @@ r47_core_c47_sources() {
     sed "s#^#$c47_dir/#" <<<"$listed"
 }
 
+# Print the flags the app's CMakeLists.txt gives every file it compiles, one
+# per line, for a host build: its C standard, its definitions, its -f flags
+# and forced include, and its include directories in their order, read from
+# CPP_DIR/CMakeLists.txt with STAGED_DIR for the staged tree, so a host build
+# compiles the core in the app's language. Only what CMake applies to every
+# configuration counts: a call inside an if() or a loop is one configuration's,
+# and a generator expression, the test bridge's, is left out.
+# R47_SOFTKEY_CAPTURE_REQUIRED is the caller's to add, since it holds only with
+# softmenus.c built under softkey_capture_redirect.h. The host adds JDK_HOME's
+# jni.h directories, which the NDK gives the app, and _GNU_SOURCE and
+# _DEFAULT_SOURCE, with which glibc declares what bionic declares by default;
+# HOST_TOOL_BUILD is the caller's too. Fails, printing nothing, on a block it
+# cannot read or an item it does not know, so a new flag in CMakeLists.txt is
+# sorted here, not taken or dropped unseen. run_host_core_build_contract.sh
+# holds it.
+r47_host_core_flags() {
+    local cpp_dir="$1" staged_dir="$2" jdk_home="$3"
+    local cmake="$cpp_dir/CMakeLists.txt" flags
+    if [ ! -f "$cmake" ]; then
+        echo "No $cmake to read the app's compile flags from." >&2
+        return 1
+    fi
+    flags="$(awk -v cpp="$cpp_dir" -v staged="$staged_dir" -v jdk="$jdk_home" '
+        function fail(message) { print cmake_name ": " message > "/dev/stderr"; bad = 1 }
+        function expand(word,    name) {
+            while (match(word, /\$\{[A-Za-z0-9_]+\}/)) {
+                name = substr(word, RSTART + 2, RLENGTH - 3)
+                if (!(name in value)) { fail("no host value for ${" name "}"); return word }
+                word = substr(word, 1, RSTART - 1) value[name] substr(word, RSTART + RLENGTH)
+            }
+            return word
+        }
+        # Split TEXT into words, a quoted string being one word.
+        function words(text, out,    n, i, c, word, quoted) {
+            n = 0; word = ""; quoted = 0
+            for (i = 1; i <= length(text); i++) {
+                c = substr(text, i, 1)
+                if (c == "\"") { quoted = !quoted; continue }
+                if (!quoted && (c == " " || c == "\t")) {
+                    if (word != "") out[++n] = word
+                    word = ""
+                    continue
+                }
+                word = word c
+            }
+            if (word != "") out[++n] = word
+            return n
+        }
+        function take(kind, text,    n, list, i, word, parts, m, j) {
+            n = words(text, list)
+            for (i = 1; i <= n; i++) {
+                word = list[i]
+                if (kind == "definitions") {
+                    if (word ~ /^\$</ || word == "R47_SOFTKEY_CAPTURE_REQUIRED") continue
+                    defines[++defineCount] = "-D" expand(word)
+                } else if (kind == "options") {
+                    if (word ~ /^SHELL:-include /) {
+                        m = split(substr(word, 7), parts, " ")
+                        for (j = 1; j <= m; j++) options[++optionCount] = expand(parts[j])
+                    } else if (word ~ /^-f[A-Za-z0-9_=-]+$/) {
+                        options[++optionCount] = word
+                    } else {
+                        fail("an option this reader does not sort: " word)
+                    }
+                } else if (kind == "includes") {
+                    word = expand(word)
+                    includes[++includeCount] = "-I" (word ~ /^\// ? word : cpp "/" word)
+                } else if (kind == "properties") {
+                    if (word == "C_STANDARD") standard = list[i + 1]
+                    if (word == "C_EXTENSIONS") extensions = list[i + 1]
+                }
+            }
+        }
+        BEGIN {
+            cmake_name = "CMakeLists.txt"
+            value["CMAKE_CURRENT_SOURCE_DIR"] = cpp
+            value["R47_STAGED_C47_DIR"] = staged "/c47"
+            value["R47_STAGED_DECNUMBER_DIR"] = staged "/decNumberICU"
+            value["R47_STAGED_GENERATED_DIR"] = staged "/generated"
+            value["R47_STAGED_GMP_DIR"] = staged "/gmp"
+            # The app builds two 64-bit ABIs, and a host harness runs 64-bit.
+            value["R47_ANDROID_BITNESS_DEFINE"] = "OS64BIT"
+        }
+        { sub(/#.*/, "") }
+        /^[[:space:]]*(if|foreach|while|function|macro)[[:space:]]*\(/ { depth++ }
+        /^[[:space:]]*(endif|endforeach|endwhile|endfunction|endmacro)[[:space:]]*\(/ { depth--; next }
+        kind != "" {
+            text = text " " $0
+            if ($0 ~ /\)[[:space:]]*$/) { sub(/\)[[:space:]]*$/, "", text); take(kind, text); kind = "" }
+            next
+        }
+        depth == 0 && match($0, /^[[:space:]]*(target_compile_definitions|target_compile_options|target_include_directories)\(r47zen PRIVATE|^[[:space:]]*set_target_properties\(r47zen PROPERTIES/) {
+            call = $0
+            kind = call ~ /definitions/ ? "definitions" : call ~ /options/ ? "options" : call ~ /include_directories/ ? "includes" : "properties"
+            text = substr($0, RSTART + RLENGTH)
+            if (text ~ /\)[[:space:]]*$/) { sub(/\)[[:space:]]*$/, "", text); take(kind, text); kind = "" }
+        }
+        END {
+            if (standard == "") fail("no C_STANDARD on the r47zen target")
+            if (defineCount == 0) fail("no target_compile_definitions(r47zen PRIVATE ...) outside an if()")
+            if (optionCount == 0) fail("no target_compile_options(r47zen PRIVATE ...) outside an if()")
+            if (includeCount == 0) fail("no target_include_directories(r47zen PRIVATE ...) outside an if()")
+            if (bad) exit 1
+            print "-std=" (extensions == "ON" ? "gnu" : "c") standard
+            print "-D_GNU_SOURCE"
+            print "-D_DEFAULT_SOURCE"
+            for (i = 1; i <= defineCount; i++) print defines[i]
+            for (i = 1; i <= optionCount; i++) print options[i]
+            print "-I" jdk "/include"
+            print "-I" jdk "/include/linux"
+            for (i = 1; i <= includeCount; i++) print includes[i]
+        }
+    ' "$cmake")" || return 1
+    printf '%s\n' "$flags"
+}
+
+# Print every C file the app's library compiles, one absolute path per line, in
+# the order CMakeLists.txt adds them: the core's (r47_core_c47_sources),
+# decNumber's as CMakeLists.txt lists them in DEC_SOURCES, the generated tables,
+# the glue (r47_glue_sources), and mini-gmp, the last three as the staged tree
+# and glue_sources.txt hold them. CPP_DIR holds CMakeLists.txt; STAGED_DIR is
+# the staged tree. Fails, printing nothing, when a list is missing or names a
+# file that does not exist.
+r47_host_core_sources() {
+    local cpp_dir="$1" staged_dir="$2" c47 dec generated glue gmp file
+    c47="$(r47_core_c47_sources "$staged_dir/c47")" || return 1
+    dec="$(awk -v dir="$staged_dir/decNumberICU" '
+        { sub(/#.*/, "") }
+        /^set\(DEC_SOURCES[[:space:]]*$/ { inside = 1; next }
+        inside && /^[[:space:]]*\)/ { exit }
+        inside && NF {
+            line = $0
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", line)
+            if (sub(/^\$\{R47_STAGED_DECNUMBER_DIR\}/, dir, line) != 1) { print "unknown entry " line > "/dev/stderr"; exit 1 }
+            print line
+        }
+    ' "$cpp_dir/CMakeLists.txt")" || return 1
+    if [ -z "$dec" ]; then
+        echo "$cpp_dir/CMakeLists.txt lists no DEC_SOURCES." >&2
+        return 1
+    fi
+    while IFS= read -r file; do
+        if [ ! -f "$file" ]; then
+            echo "CMakeLists.txt lists $file in DEC_SOURCES, which does not exist." >&2
+            return 1
+        fi
+    done <<<"$dec"
+    generated="$(find "$staged_dir/generated" -type f -name '*.c' | LC_ALL=C sort)"
+    gmp="$(find "$staged_dir/gmp" -type f -name '*.c' | LC_ALL=C sort)"
+    if [ -z "$generated" ] || [ -z "$gmp" ]; then
+        echo "No generated or mini-gmp sources under $staged_dir." >&2
+        return 1
+    fi
+    glue="$(r47_glue_sources "$cpp_dir")" || return 1
+    printf '%s\n' "$c47" "$dec" "$generated" "$glue" "$gmp"
+}
+
 # Print the files the Android build takes from upstream's simulator build
 # (build.sim), relative to its build directory: the generated tables the staged
 # core compiles against. Each is a ninja target, so build_sim_assets.sh

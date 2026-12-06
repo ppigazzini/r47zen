@@ -28,35 +28,20 @@ read -r -a TARGETS <<<"${R47_FUZZ_TARGETS:-program backup state data}"
 
 JDK_HOME="$(resolve_jdk_home)"
 
-c47_list="$(r47_core_c47_sources "$STAGED_CPP_DIR/c47")"
-mapfile -t SOURCES < <(
-    printf '%s\n' "$c47_list"
-    find "$STAGED_CPP_DIR/generated" "$STAGED_CPP_DIR/gmp" -type f -name '*.c'
-    for name in decContext decDouble decNumber decPacked decQuad decimal128 decimal32 decimal64; do
-        echo "$STAGED_CPP_DIR/decNumberICU/$name.c"
-    done
-    r47_glue_sources "$TRACKED_CPP_DIR"
-)
+# The app's compile flags and C files, read from its CMakeLists.txt.
+host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME")"
+mapfile -t CORE_FLAGS <<<"$host_flags"
+host_sources="$(r47_host_core_sources "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR")"
+mapfile -t SOURCES <<<"$host_sources"
 
 OBJECT_DIR="$BUILD_DIR/objects"
 rm -rf "$BUILD_DIR"
 mkdir -p "$OBJECT_DIR" "$BUILD_DIR/artifacts" "$BUILD_DIR/tmp"
 COMPILE_FLAGS=(
-    -std=gnu17 -O1 -g -pthread -w -fsigned-char -fno-strict-aliasing
+    "${CORE_FLAGS[@]}" -O1 -g -pthread -w
     "-fsanitize=fuzzer-no-link,address,undefined" -fno-sanitize=alignment
     -fno-omit-frame-pointer
-    -D_GNU_SOURCE -D_DEFAULT_SOURCE
-    -DANDROID_BUILD -DHOST_TOOL_BUILD -DPC_BUILD -DLINUX -DOS64BIT -DCALCMODEL=USER_R47
-    -I"$JDK_HOME/include" -I"$JDK_HOME/include/linux"
-    -I"$TRACKED_CPP_DIR/r47zen/stubs"
-    -I"$STAGED_CPP_DIR/c47" -I"$STAGED_CPP_DIR/c47/core" -I"$STAGED_CPP_DIR/c47/hal"
-    -I"$STAGED_CPP_DIR/c47/ui" -I"$STAGED_CPP_DIR/c47/logicalOps"
-    -I"$STAGED_CPP_DIR/c47/mathematics" -I"$STAGED_CPP_DIR/c47/programming"
-    -I"$STAGED_CPP_DIR/c47/solver" -I"$STAGED_CPP_DIR/c47/browsers"
-    -I"$STAGED_CPP_DIR/c47/distributions" -I"$STAGED_CPP_DIR/c47/c47Extensions"
-    -I"$STAGED_CPP_DIR/decNumberICU" -I"$STAGED_CPP_DIR/generated"
-    -I"$TRACKED_CPP_DIR/r47zen" -I"$STAGED_CPP_DIR/gmp"
-    -include "$TRACKED_CPP_DIR/r47zen/android_mocks.h"
+    -DHOST_TOOL_BUILD
 )
 printf '"%s"\n' "${COMPILE_FLAGS[@]}" >"$BUILD_DIR/compile.rsp"
 
