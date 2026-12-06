@@ -4,8 +4,8 @@
 //
 // For every softmenu, every page of it, and all three softkey rows, in each
 // calculator state of STATES, the lane records what upstream draws and reads
-// what the keypad scene exports through r47_get_keypad_meta and
-// r47_get_keypad_labels (the app's own reads).
+// what the keypad scene exports through r47_fill_keypad_snapshot, the scene
+// the app publishes, in the default label mode ON.
 //
 // Upstream's drawing is recorded at link time; run_softkey_parity_contract.sh
 // passes the --wrap list. Each wrapper records, then calls the real function:
@@ -941,8 +941,7 @@ static void exportRow(int row) {
   bool_t f = shiftF, g = shiftG;
   shiftF = row == 1;
   shiftG = row == 2;
-  r47_get_keypad_meta(meta, true);
-  r47_get_keypad_labels(labels, true);
+  r47_fill_keypad_snapshot(meta, labels, R47_KEYPAD_MAIN_LABEL_MODE_ON);
   shiftF = f;
   shiftG = g;
   if (injected >= 0) {

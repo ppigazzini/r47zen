@@ -1,6 +1,7 @@
 package io.github.ppigazzini.r47zen
 
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
@@ -20,6 +21,8 @@ internal data class KeypadFixtureManifest(
 
 internal data class ExportedKeypadFixture(
     val scenario: KeypadFixtureManifestEntry,
+    // The label mode the core resolved the scene in.
+    val mode: MainKeyDynamicMode,
     val meta: IntArray,
     val labels: Array<String>,
 ) {
@@ -47,8 +50,10 @@ internal object KeypadFixtureResources {
 
     private fun load(scenario: KeypadFixtureManifestEntry): ExportedKeypadFixture {
         val json = TestJsonResources.readObject("$RESOURCE_ROOT/${scenario.fileName}")
+        val mode = json.requireString("mode")
         return ExportedKeypadFixture(
             scenario = scenario,
+            mode = MainKeyDynamicMode.entries.single { it.storageValue == mode },
             meta = json.getValue("meta").jsonArray.map { it.asInt() }.toIntArray(),
             labels = json.getValue("labels").jsonArray.map { it.asString() }.toTypedArray(),
         )

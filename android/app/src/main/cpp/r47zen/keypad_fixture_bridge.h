@@ -79,6 +79,12 @@ enum {
   R47_KEYPAD_SCENE_FLAG_DOUBLE_DIVIDER = 1 << 17,
   // Upstream drew the key's strikes in the LCD's light ink, not its dark ink.
   R47_KEYPAD_SCENE_FLAG_STRIKE_LIGHT_INK = 1 << 18,
+  // The main-key label modes a scene is resolved in, as MainKeyDynamicMode
+  // numbers them in nativeCode.
+  R47_KEYPAD_MAIN_LABEL_MODE_ON = 0,
+  R47_KEYPAD_MAIN_LABEL_MODE_ALPHA = 1,
+  R47_KEYPAD_MAIN_LABEL_MODE_USER = 2,
+  R47_KEYPAD_MAIN_LABEL_MODE_OFF = 3,
 };
 
 void r47_native_preinit_path(const char *path);
@@ -88,16 +94,20 @@ void r47_force_refresh(void);
 void r47_send_sim_key(const char *keyId, bool isFn, bool isRelease);
 bool r47_paste_number(const char *tokens);
 void r47_fill_keyboard_state(int32_t *fill);
-void r47_get_keypad_meta(int32_t *fill, bool isDynamic);
+// The keypad scene in a main-key label mode, as the app publishes it: fill takes
+// R47_KEYPAD_META_LENGTH lanes. A mode outside R47_KEYPAD_MAIN_LABEL_MODE_*
+// reads as ON. It reads core state with no lock: the calculator thread only, or
+// a host tool that runs the core on one thread.
+void r47_fill_keypad_snapshot(
+    int32_t *fill,
+    char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
+               [R47_KEYPAD_LABEL_CAPACITY],
+    int32_t mainKeyDynamicMode);
 bool r47_try_copy_app_keypad_snapshot(
     int32_t *fill,
     char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
                [R47_KEYPAD_LABEL_CAPACITY],
     int32_t mainKeyDynamicMode);
-void r47_get_keypad_labels(
-    char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
-               [R47_KEYPAD_LABEL_CAPACITY],
-    bool isDynamic);
 // Softkeys that showed their menu entry since startup because a draw put a
 // menu on the rows and the softkey capture recorded no string of it;
 // run_softkey_parity_contract.sh fails on any. Calculator thread only.

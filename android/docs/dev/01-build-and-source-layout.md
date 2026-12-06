@@ -613,7 +613,10 @@ Internal helpers:
   `R47_SOFTKEY_CAPTURE_REQUIRED`, so the softkey capture records there as in
   the app ([03](03-upstream-interface-surfaces.md#softkey-capture)); the other
   host builds of the glue leave both out, and the capture records nothing. It writes the
-  tracked test resources, or `--output-dir`. A scene sets its state through
+  tracked test resources, or `--output-dir`. Each scene names the label mode
+  the app's scene entry, `r47_fill_keypad_snapshot`, resolves it in. A scene
+  in a mode other than ON that shows what ON shows in its state fails the
+  export, so each mode's scene tests that mode. A scene sets its state through
   the core's functions, or presses keys through `r47_send_sim_key`, the app's
   key path, as the parity contract's `seq-` states do: CONST by g +, FLAGS by
   f 3, the register browser by g up, alpha entry in PEM by f R/S and f XEQ.

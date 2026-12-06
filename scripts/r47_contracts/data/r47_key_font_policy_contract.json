@@ -7,7 +7,7 @@
       37
     ],
     "manifest_path": "android/app/src/test/resources/keypad-fixtures/manifest.json",
-    "scenario_count": 22,
+    "scenario_count": 25,
     "style_numeric_role": {
       "name": "STYLE_NUMERIC",
       "value": 5

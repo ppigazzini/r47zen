@@ -267,14 +267,14 @@ flowchart LR
   of the visible LCD contract.
 - A theme change never reaches native: the palette lives only in the
   overlay's `PackedLcdRaster`, which recolors the frame it holds.
-- `r47_get_keypad_meta(..., bool isDynamic)` and
-  `r47_get_keypad_labels(..., bool isDynamic)` in `keypad_fixture_bridge.h`
-  are the fixture-export contract the keypad fixture exporter reads. They read core
-  state with no lock, so only a single-threaded host tool may call them. They take
-  a two-state `isDynamic` where the app's `r47_try_copy_app_keypad_snapshot` takes
-  the `mainKeyDynamicMode` int, and resolve the main labels through
-  `buildLegacyMainLabelPresentation` in `keypad_scene.c`, so the fixture goldens do
-  not move with the app's label modes.
+- `r47_fill_keypad_snapshot(..., mainKeyDynamicMode)` in `keypad_fixture_bridge.h`
+  is the one scene entry. `publishKeypad` fills the copy the app reads through it,
+  and the keypad fixture exporter, the softkey parity lane, and the
+  calculator-thread harness read the scene through it, so a fixture shows what the
+  app shows in the fixture's label mode. The mode is one of
+  `R47_KEYPAD_MAIN_LABEL_MODE_*`, numbered as `MainKeyDynamicMode.nativeCode`; the
+  core reads any other code as ON. It reads core state with no lock, so only the
+  calculator thread, or a host tool that runs the core on one thread, may call it.
 - Kotlin converts the copied buffers into `KeypadSnapshot`, and the renderer
   uses named fields from that model instead of indexing raw native arrays
   again. `ReplicaOverlayController` then applies any `virtuoso` keypad-label

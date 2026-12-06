@@ -32,6 +32,7 @@ from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import KEYPAD_FIXTURES_ROOT, REPO_ROOT
 
 _KOTLIN_SNAPSHOT: Final = kotlin_sources_declaring("KeypadSceneContract")[0]
+_KOTLIN_LABEL_MODES: Final = kotlin_sources_declaring("MainKeyDynamicMode")[0]
 _FIXTURE_MANIFEST: Final = KEYPAD_FIXTURES_ROOT / "manifest.json"
 
 _KOTLIN_CONST: Final = re.compile(r"const val (?P<name>\w+)\s*=\s*(?P<expr>.+)")
@@ -102,6 +103,37 @@ def mark_problems(upstream: dict[str, int], kotlin: dict[str, int]) -> list[str]
         for name in sorted(upstream.keys() | kotlin.keys())
         if upstream.get(name) != kotlin.get(name)
     ]
+
+
+def kotlin_label_modes(text: str) -> dict[str, int]:
+    """Return every MainKeyDynamicMode entry's nativeCode, a borrowed one resolved."""
+    body = re.search(r"enum class MainKeyDynamicMode\(.*?\) \{(.*?);", text, re.DOTALL)
+    codes: dict[str, int] = {}
+    for name, code in re.findall(
+        r'\b([A-Z]+)\(storageValue = "\w+", nativeCode = (\d+|[A-Z]+\.nativeCode)\)',
+        body.group(1) if body else "",
+    ):
+        borrowed = code.removesuffix(".nativeCode")
+        codes[name] = int(code) if code.isdigit() else codes[borrowed]
+    return codes
+
+
+def label_mode_problems(native: dict[str, int], kotlin: dict[str, int]) -> list[str]:
+    """Return each native mode Kotlin numbers otherwise, and each code native lacks."""
+    if not native or not kotlin:
+        counts = f"{len(native)} native and {len(kotlin)} Kotlin label modes"
+        return [f"parsed {counts}, so compared none"]
+    problems = [
+        f"{name}: native {code}, Kotlin {kotlin.get(name)}"
+        for name, code in sorted(native.items())
+        if kotlin.get(name) != code
+    ]
+    problems += [
+        f"{name}: Kotlin's code {code} is no native mode"
+        for name, code in sorted(kotlin.items())
+        if code not in native.values()
+    ]
+    return problems
 
 
 def _manifest() -> dict[str, object]:
@@ -242,6 +274,30 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         no_value = _kotlin_int("NO_VALUE")
         if noval is None or int(noval.group(1)) != no_value:
             problems.append(f"upstream NOVAL is not the decoder's NO_VALUE {no_value}")
+        if problems:
+            raise AssertionError("\n".join(problems))
+
+    def test_main_label_modes_match_kotlin(self) -> None:
+        """Every label mode the core resolves is the MainKeyDynamicMode of its code.
+
+        The mode crosses JNI as MainKeyDynamicMode.nativeCode, and the core reads
+        a code it does not know as ON, so a drift shows the wrong labels, not an
+        error. VIRTUOSO borrows OFF's code.
+        """
+        native = {
+            name.removeprefix("MAIN_LABEL_MODE_"): value
+            for name, value in _native_constants().items()
+            if name.startswith("MAIN_LABEL_MODE_")
+        }
+        kotlin = kotlin_label_modes(_KOTLIN_LABEL_MODES.read_text(encoding="utf-8"))
+        renumbered = {**native, "ALPHA": 2}
+        if not label_mode_problems(renumbered, kotlin) or not label_mode_problems(
+            {},
+            kotlin,
+        ):
+            message = "the mode comparison passed a seeded drift or an empty parse"
+            raise AssertionError(message)
+        problems = label_mode_problems(native, kotlin)
         if problems:
             raise AssertionError("\n".join(problems))
 

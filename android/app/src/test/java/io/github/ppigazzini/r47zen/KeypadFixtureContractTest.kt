@@ -3,6 +3,7 @@ package io.github.ppigazzini.r47zen
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.labelRole
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -35,6 +36,14 @@ class KeypadFixtureContractTest {
 
         assertEquals(sceneFiles, listed.sorted())
         assertEquals(listed.size, listed.toSet().size)
+    }
+
+    @Test
+    fun everyLabelModeTheCoreResolvesReachesAFixture() {
+        // The app's scene is resolved in one of the core's label modes, and a
+        // mode no fixture is exported in is a presentation no test reads.
+        val exported = KeypadFixtureResources.loadAll().map { it.mode.nativeCode }.toSortedSet()
+        assertEquals(MainKeyDynamicMode.entries.map { it.nativeCode }.toSortedSet(), exported)
     }
 
     @Test

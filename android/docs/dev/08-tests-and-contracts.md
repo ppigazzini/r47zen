@@ -273,7 +273,10 @@ runs. What each one locks:
   order, total meta length, and every meta lane offset agree between
   `keypad_fixture_bridge.h`, `KeypadSnapshot.kt`, and the exported fixture
   manifest, and each scene flag is the same bit in the header and in Kotlin,
-  with none on one side alone. Each softkey mark upstream's
+  with none on one side alone. Each label mode the header names is the
+  `MainKeyDynamicMode` of its code, and every Kotlin code is a native mode, so
+  a renumbered mode, which the core would read as ON, fails here; a seeded
+  renumbering and an empty parse fail first. Each softkey mark upstream's
   `radioButtonCatalog.h` numbers is a `SoftkeyMark` of the same code, both
   ways, and its `NOVAL` is the decoder's `NO_VALUE`, so a mark upstream adds
   fails here rather than draw as `UNKNOWN`; a seeded new mark, a renumbered
@@ -549,8 +552,9 @@ source is missing from this page:
 - `KeypadFixtureContractTest.kt`: asserts that the exported keypad-fixture
   manifest still matches `KeypadSnapshot` contract values such as scene version,
   metadata length, key count, and labels-per-key, that it lists exactly the
-  scene files beside it, so a scene no test reads cannot hide there, and that
-  the USER scene's assigned labels carry the f and g menu roles and reach the
+  scene files beside it, so a scene no test reads cannot hide there, that
+  every label mode the core resolves reaches a scene, and that the USER
+  scene's assigned labels carry the f and g menu roles and reach the
   7-glyph name the core's `validateName` allows
 - `KeypadSnapshotDecoderTest.kt`: asserts the fixed metadata-lane decode and
   label fallback behavior of `KeypadSnapshot.fromNative(...)`
@@ -1594,8 +1598,8 @@ Android compatibility layer.
   strikes and the dotted row, as single pixels at `bitblt24`; a conversion
   pair's divider and the ASSIGN corner rivets, as fills; and the tick of a
   blocked double press or of the stopwatch's top row, at `plotline1`. It
-  compares that with what `r47_get_keypad_meta` and `r47_get_keypad_labels`
-  export. Each difference falls in a class. A class at zero today is enforced
+  compares that with what `r47_fill_keypad_snapshot` exports in label mode ON,
+  the scene the app publishes. Each difference falls in a class. A class at zero today is enforced
   and fails the run, but in the states its exemption table names, each for a
   known departure. A child that dies or does not finish, a state that compares
   no softkey, and a fresh calculator with fewer than 9,000 softkeys compared

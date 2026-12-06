@@ -13,7 +13,8 @@
 typedef struct {
   const char *name;
   const char *description;
-  bool is_dynamic;
+  // The main-key label mode the scene is resolved in, as the app resolves it.
+  int32_t mode;
   bool (*apply)(void);
 } scenario_definition_t;
 
@@ -22,6 +23,21 @@ typedef struct {
   char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
              [R47_KEYPAD_LABEL_CAPACITY];
 } scenario_capture_t;
+
+// The name MainKeyDynamicMode stores a label mode under; the core reads any
+// other code as ON.
+static const char *label_mode_name(int32_t mode) {
+  switch (mode) {
+  case R47_KEYPAD_MAIN_LABEL_MODE_ALPHA:
+    return "alpha";
+  case R47_KEYPAD_MAIN_LABEL_MODE_USER:
+    return "user";
+  case R47_KEYPAD_MAIN_LABEL_MODE_OFF:
+    return "off";
+  default:
+    return "on";
+  }
+}
 
 static void usage(const char *argv0) {
   fprintf(stderr, "Usage: %s --output-dir <dir> --upstream-commit <sha>\n",
@@ -91,8 +107,9 @@ static bool write_scene_file(const char *output_dir,
   json_write_string(stream, scenario->name);
   fprintf(stream, ",\n  \"description\": ");
   json_write_string(stream, scenario->description);
-  fprintf(stream, ",\n  \"dynamic\": %s,\n",
-          scenario->is_dynamic ? "true" : "false");
+  fprintf(stream, ",\n  \"mode\": ");
+  json_write_string(stream, label_mode_name(scenario->mode));
+  fprintf(stream, ",\n");
   fprintf(stream, "  \"meta\": [");
   for (int index = 0; index < R47_KEYPAD_META_LENGTH; index++) {
     fprintf(stream, "%s%d", index == 0 ? "" : ", ", capture->meta[index]);
@@ -225,6 +242,8 @@ static bool apply_catalog_state(void) {
 
 static bool apply_dotted_row_state(void) {
   int32_t meta[R47_KEYPAD_META_LENGTH];
+  static char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
+                    [R47_KEYPAD_LABEL_CAPACITY];
 
   shiftF = false;
   shiftG = false;
@@ -236,7 +255,7 @@ static bool apply_dotted_row_state(void) {
 
   showSoftmenu(-MNU_BITS);
   r47_force_refresh();
-  r47_get_keypad_meta(meta, true);
+  r47_fill_keypad_snapshot(meta, labels, R47_KEYPAD_MAIN_LABEL_MODE_ON);
   if (meta[R47_KEYPAD_META_SOFTMENU_DOTTED_ROW] >= 0) {
     return true;
   }
@@ -424,8 +443,7 @@ static bool apply_user_menus_scene(void) {
   r47_force_refresh();
 
   // Refuse a scene in which the core did not show what was assigned.
-  r47_get_keypad_meta(meta, true);
-  r47_get_keypad_labels(labels, true);
+  r47_fill_keypad_snapshot(meta, labels, R47_KEYPAD_MAIN_LABEL_MODE_ON);
   if (meta[R47_KEYPAD_META_USER_MODE] == 0) {
     fprintf(stderr, "ERROR: the USER keyboard is not on\n");
     return false;
@@ -445,15 +463,37 @@ static bool apply_user_menus_scene(void) {
   return true;
 }
 
+// The USER keyboard with f held: with no shift held, label mode USER shows what
+// ON shows.
+static bool apply_user_menus_shift_f(void) {
+  if (!apply_user_menus_scene()) {
+    return false;
+  }
+  shiftF = true;
+  return refresh_after_state_change();
+}
+
 static bool capture_scenario(const scenario_definition_t *scenario,
                              scenario_capture_t *capture) {
+  static scenario_capture_t in_on;
+
   r47_init_runtime();
   if (!scenario->apply()) {
     return false;
   }
 
-  r47_get_keypad_meta(capture->meta, scenario->is_dynamic);
-  r47_get_keypad_labels(capture->labels, scenario->is_dynamic);
+  r47_fill_keypad_snapshot(capture->meta, capture->labels, scenario->mode);
+  if (scenario->mode == R47_KEYPAD_MAIN_LABEL_MODE_ON) {
+    return true;
+  }
+  // A scene in another mode that shows what ON shows tests nothing of its mode.
+  r47_fill_keypad_snapshot(in_on.meta, in_on.labels,
+                           R47_KEYPAD_MAIN_LABEL_MODE_ON);
+  if (memcmp(&in_on, capture, sizeof(in_on)) == 0) {
+    fprintf(stderr, "ERROR: %s shows in mode %s what it shows in mode on\n",
+            scenario->name, label_mode_name(scenario->mode));
+    return false;
+  }
   return true;
 }
 
@@ -474,40 +514,56 @@ int main(int argc, char **argv) {
   scenario_capture_t capture;
 
   const scenario_definition_t scenarios[] = {
-      {"default-keypad", "Default keypad scene", true, apply_default_keypad},
-      {"shift-f-preview", "F-shift preview row", true, apply_shift_f_preview},
-      {"shift-g-preview", "G-shift preview row", true, apply_shift_g_preview},
-      {"alpha-upper", "Uppercase alpha keypad", true, apply_alpha_upper},
-      {"alpha-lower", "Lowercase alpha keypad", true, apply_alpha_lower},
+      {"default-keypad", "Default keypad scene", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_default_keypad},
+      {"shift-f-preview", "F-shift preview row", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_shift_f_preview},
+      {"shift-g-preview", "G-shift preview row", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_shift_g_preview},
+      {"alpha-upper", "Uppercase alpha keypad", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_alpha_upper},
+      {"alpha-lower", "Lowercase alpha keypad", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_alpha_lower},
       {"alpha-prog-transition", "Alphabetic transition with PROG-facing layout",
-       true, apply_alpha_prog_transition},
-      {"catalog-state", "Catalog-driven alpha scene", true,
-       apply_catalog_state},
-      {"dotted-row-state", "Softmenu scene with dotted-row indicator", true,
-       apply_dotted_row_state},
-      {"static-single-scene", "Static-single top-label layout scene", true,
-       apply_static_single_scene},
-      {"tam-scene", "TAM layout-class scene", true, apply_tam_scene},
-      {"user-menus-scene", "USER keyboard with user menus on f and g", true,
-       apply_user_menus_scene},
-      {"cnst-catalog", "CONST, reached by g +", true, apply_cnst_catalog},
-      {"conversion-mass", "Mass conversion pairs", true, apply_conversion_mass},
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_alpha_prog_transition},
+      {"catalog-state", "Catalog-driven alpha scene",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_catalog_state},
+      {"dotted-row-state", "Softmenu scene with dotted-row indicator",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_dotted_row_state},
+      {"static-single-scene", "Static-single top-label layout scene",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_static_single_scene},
+      {"tam-scene", "TAM layout-class scene", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_tam_scene},
+      {"user-menus-scene", "USER keyboard with user menus on f and g",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_user_menus_scene},
+      {"cnst-catalog", "CONST, reached by g +", R47_KEYPAD_MAIN_LABEL_MODE_ON,
+       apply_cnst_catalog},
+      {"conversion-mass", "Mass conversion pairs",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_conversion_mass},
       {"sysfl-checkboxes", "System flags as check boxes and radio buttons",
-       true, apply_sysfl_checkboxes},
-      {"flags-cpxj", "FLAGS, reached by f 3, with CPXj set", true,
-       apply_flags_cpxj},
-      {"mim-index", "Matrix editor on a 2 by 2 matrix", true, apply_mim_index},
-      {"tam-key-numbers", "KEYG waiting for a key number", true,
-       apply_tam_key_numbers},
-      {"register-browser", "Register browser, reached by g up", true,
-       apply_register_browser},
-      {"pem-alpha", "Alpha entry in PEM, reached by f R/S, f XEQ", true,
-       apply_pem_alpha},
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_sysfl_checkboxes},
+      {"flags-cpxj", "FLAGS, reached by f 3, with CPXj set",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_flags_cpxj},
+      {"mim-index", "Matrix editor on a 2 by 2 matrix",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_mim_index},
+      {"tam-key-numbers", "KEYG waiting for a key number",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_tam_key_numbers},
+      {"register-browser", "Register browser, reached by g up",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_register_browser},
+      {"pem-alpha", "Alpha entry in PEM, reached by f R/S, f XEQ",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_pem_alpha},
       {"doubletap-alpha", "Alpha entry with the blocked-double-press tick",
-       true, apply_doubletap_alpha},
-      {"assign-rivets", "ASSIGN with SIN picked, over MyAlpha", true,
-       apply_assign_rivets},
-      {"tvm", "TVM variables", true, apply_tvm},
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_doubletap_alpha},
+      {"assign-rivets", "ASSIGN with SIN picked, over MyAlpha",
+       R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_assign_rivets},
+      {"tvm", "TVM variables", R47_KEYPAD_MAIN_LABEL_MODE_ON, apply_tvm},
+      {"shift-f-preview-alpha-mode", "F-shift preview row, labels in ALPHA",
+       R47_KEYPAD_MAIN_LABEL_MODE_ALPHA, apply_shift_f_preview},
+      {"user-menus-shift-f-user-mode",
+       "USER keyboard with user menus and f held, labels in USER",
+       R47_KEYPAD_MAIN_LABEL_MODE_USER, apply_user_menus_shift_f},
+      {"alpha-upper-off-mode", "Uppercase alpha keypad, labels OFF",
+       R47_KEYPAD_MAIN_LABEL_MODE_OFF, apply_alpha_upper},
   };
 
   for (int index = 1; index < argc; index++) {

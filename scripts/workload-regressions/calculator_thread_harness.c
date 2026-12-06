@@ -1017,7 +1017,8 @@ static void readAimFacesAtRest(void *arg) {
   } else {
     clearSystemFlag(FLAG_NUMLOCK);
   }
-  r47_get_keypad_labels(faces->labels, true);
+  int32_t meta[R47_KEYPAD_META_LENGTH];
+  r47_fill_keypad_snapshot(meta, faces->labels, R47_KEYPAD_MAIN_LABEL_MODE_ON);
 }
 
 static const char *aimFace(const aimFaces_t *faces, int key, int slot) {

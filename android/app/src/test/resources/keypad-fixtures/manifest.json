@@ -25,6 +25,9 @@
     {"name": "pem-alpha", "file": "pem-alpha.json", "description": "Alpha entry in PEM, reached by f R/S, f XEQ"},
     {"name": "doubletap-alpha", "file": "doubletap-alpha.json", "description": "Alpha entry with the blocked-double-press tick"},
     {"name": "assign-rivets", "file": "assign-rivets.json", "description": "ASSIGN with SIN picked, over MyAlpha"},
-    {"name": "tvm", "file": "tvm.json", "description": "TVM variables"}
+    {"name": "tvm", "file": "tvm.json", "description": "TVM variables"},
+    {"name": "shift-f-preview-alpha-mode", "file": "shift-f-preview-alpha-mode.json", "description": "F-shift preview row, labels in ALPHA"},
+    {"name": "user-menus-shift-f-user-mode", "file": "user-menus-shift-f-user-mode.json", "description": "USER keyboard with user menus and f held, labels in USER"},
+    {"name": "alpha-upper-off-mode", "file": "alpha-upper-off-mode.json", "description": "Uppercase alpha keypad, labels OFF"}
   ]
 }

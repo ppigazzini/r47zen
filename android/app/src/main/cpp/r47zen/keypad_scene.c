@@ -95,10 +95,10 @@ typedef struct {
 } keypadMainLabel_t;
 
 typedef enum {
-  KEYPAD_MAIN_LABEL_MODE_ON = 0,
-  KEYPAD_MAIN_LABEL_MODE_ALPHA = 1,
-  KEYPAD_MAIN_LABEL_MODE_USER = 2,
-  KEYPAD_MAIN_LABEL_MODE_OFF = 3,
+  KEYPAD_MAIN_LABEL_MODE_ON = R47_KEYPAD_MAIN_LABEL_MODE_ON,
+  KEYPAD_MAIN_LABEL_MODE_ALPHA = R47_KEYPAD_MAIN_LABEL_MODE_ALPHA,
+  KEYPAD_MAIN_LABEL_MODE_USER = R47_KEYPAD_MAIN_LABEL_MODE_USER,
+  KEYPAD_MAIN_LABEL_MODE_OFF = R47_KEYPAD_MAIN_LABEL_MODE_OFF,
 } keypadMainLabelMode_t;
 
 typedef struct {
@@ -169,13 +169,6 @@ makeMainLabelPresentation(bool_t showAlphaLabels, bool_t showTamLabels,
       showAlphaLabels, showTamLabels, enableShiftPreview, useUserKeyboard,
       allowDynamicUserText};
   return presentation;
-}
-
-static keypadMainLabelPresentation_t
-buildLegacyMainLabelPresentation(bool_t isDynamic, bool_t alphaOn,
-                                 bool_t userKeyboardEnabled) {
-  return makeMainLabelPresentation(alphaOn, tam.mode && !alphaOn, isDynamic,
-                                   isDynamic && userKeyboardEnabled, isDynamic);
 }
 
 static keypadMainLabelMode_t normalizeMainLabelMode(jint mainLabelMode) {
@@ -1242,14 +1235,6 @@ static void fillKeypadMetaForPresentation(
   }
 }
 
-static void fillKeypadMeta(jint *fill, jboolean isDynamic) {
-  bool_t alphaOn = isAlphaKeyboardActive();
-  bool_t userKeyboardEnabled = isUserKeyboardEnabled();
-  keypadMainLabelPresentation_t presentation = buildLegacyMainLabelPresentation(
-      isDynamic != 0, alphaOn, userKeyboardEnabled);
-  fillKeypadMetaForPresentation(fill, &presentation);
-}
-
 static void setExportedKeypadLabel(
     char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
                [R47_KEYPAD_LABEL_CAPACITY],
@@ -1373,57 +1358,13 @@ void r47_fill_keyboard_state(int32_t *fill) {
   fill[4] = (jint)isAlphaKeyboardActive();
 }
 
-void r47_get_keypad_meta(int32_t *fill, bool isDynamic) {
-  if (fill == NULL) {
-    return;
-  }
-
-  memset(fill, 0, sizeof(int32_t) * R47_KEYPAD_META_LENGTH);
-  if (!ram) {
-    return;
-  }
-
-  fillKeypadMeta((jint *)fill, isDynamic ? JNI_TRUE : JNI_FALSE);
-}
-
-void r47_get_keypad_labels(
+void r47_fill_keypad_snapshot(
+    int32_t *fill,
     char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
                [R47_KEYPAD_LABEL_CAPACITY],
-    bool isDynamic) {
-  if (labels == NULL) {
-    return;
-  }
-
-  memset(labels, 0,
-         sizeof(char) * R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY *
-             R47_KEYPAD_LABEL_CAPACITY);
-  if (!ram) {
-    return;
-  }
-
-  bool_t alphaOn = isAlphaKeyboardActive();
-  bool_t userKeyboardEnabled = isUserKeyboardEnabled();
-  keypadMainLabelPresentation_t presentation = buildLegacyMainLabelPresentation(
-      isDynamic ? JNI_TRUE : JNI_FALSE, alphaOn, userKeyboardEnabled);
-  const calcKey_t *keys = getVisibleKeyTable(&presentation);
-
-  for (int keyCode = 1; keyCode <= 37; keyCode++) {
-    const calcKey_t *key = &keys[keyCode - 1];
-    for (int labelType = 0; labelType < KEYPAD_LABELS_PER_KEY; labelType++) {
-      keypadMainLabel_t label =
-          resolveMainKeyLabelInfo(key, keyCode, labelType, &presentation);
-      setExportedMainKeypadLabel(labels, keyCode, labelType, key, &label,
-                                 &presentation);
-    }
-  }
-
-  for (int fnKeyIndex = 1; fnKeyIndex <= 6; fnKeyIndex++) {
-    keypadSoftkeyScene_t scene;
-    int keyCode = 37 + fnKeyIndex;
-    resolveSoftkeyScene(fnKeyIndex, &scene);
-    setExportedKeypadLabel(labels, keyCode, KEYPAD_LABEL_PRIMARY,
-                           scene.primaryLabel);
-  }
+    int32_t mainKeyDynamicMode) {
+  R47_CALCULATOR_THREAD_ONLY();
+  fillAppKeypadSnapshot((jint *)fill, labels, (jint)mainKeyDynamicMode);
 }
 
 // The keypad as the main thread sees it. The calculator thread resolves the scene
@@ -1468,8 +1409,7 @@ void r47_keypad_mark_input(void) {
 }
 
 static void publishKeypad(void) {
-  fillAppKeypadSnapshot((jint *)backKeypad->fill, backKeypad->labels,
-                        (jint)publishedMode);
+  r47_fill_keypad_snapshot(backKeypad->fill, backKeypad->labels, publishedMode);
   backKeypad->mode = publishedMode;
   keypadDirty = false;
   lastPublishMs = sys_current_ms();
