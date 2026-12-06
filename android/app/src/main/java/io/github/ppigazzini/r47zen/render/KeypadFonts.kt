@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 
 // Load the keypad's font set from the staged runtime fonts. Any font that fails
-// to load is null, which C47TypefacePolicy falls past.
+// to load is null, which KeypadFontSet.labelFace falls past.
 internal object KeypadFonts {
     // The size at which one design-grid cell of C47__StandardFont.ttf is one
     // pixel: its unitsPerEm over its grid pitch. ScaledPixelText rasterizes
@@ -35,4 +35,9 @@ internal data class KeypadFontSet(
     val numeric: Typeface?,
     val tiny: Typeface?,
     val smoothLabels: Boolean = false,
-)
+) {
+    // Every key label is set in the standard face; a set whose standard face
+    // failed to load sets them in the tiny one.
+    val labelFace: Typeface?
+        get() = standard ?: tiny
+}

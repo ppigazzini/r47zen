@@ -2,10 +2,26 @@ package io.github.ppigazzini.r47zen.render
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import io.github.ppigazzini.r47zen.core.geometry.AccessibilitySpec
+import io.github.ppigazzini.r47zen.core.geometry.AdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyChromeSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
 import io.github.ppigazzini.r47zen.core.geometry.R47KeySurfacePolicy
 import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
 import io.github.ppigazzini.r47zen.core.geometry.R47ReferenceGeometry
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyGeometrySpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayKind
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
+import io.github.ppigazzini.r47zen.core.geometry.adornment
+import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.core.model.KeySpeech
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
@@ -45,6 +61,7 @@ internal class CalculatorSoftkeyPainter(
     private val softkeyDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+    private val overlayPainter = SoftkeyOverlayPainter(softkeyDecorPaint, softkeyDotPaint, softkeyAuxPaint)
 
     // Upstream's tick, hatch, rivets, and divider: each draw sets its width, cap, and
     // style here, so it leaves the paints above, which SoftkeyOverlayPainter takes as
@@ -236,12 +253,11 @@ internal class CalculatorSoftkeyPainter(
                 TextAlign.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
                 else -> softkeyBounds.centerX
             }
-            val primaryTypeface = C47TypefacePolicy.standardFirst(text = keyState.primaryLabel, fontSet = fontSet)
             fun primarySpec(size: Float, minScale: Float, textScaleX: Float) = C47TextRenderer.buildFittedLabelSpec(
                 id = SoftkeyLabelSlot.PRIMARY.id,
                 text = keyState.primaryLabel,
                 paint = softkeyTextPaint,
-                typeface = primaryTypeface,
+                typeface = fontSet.labelFace,
                 baseSize = size,
                 maxWidth = primaryMaxWidth,
                 x = primaryX,
@@ -399,10 +415,7 @@ internal class CalculatorSoftkeyPainter(
             id = SoftkeyLabelSlot.OVERLAY_MENU.id,
             text = "M",
             paint = softkeyAuxPaint,
-            typeface = C47TypefacePolicy.standardFirst(
-                text = "M",
-                fontSet = fontSet,
-            ),
+            typeface = fontSet.labelFace,
             baseSize = height * KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_SIZE_RATIO,
             maxWidth = KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_MAX_WIDTH,
             x = center.x,
@@ -480,13 +493,7 @@ internal class CalculatorSoftkeyPainter(
 
         renderSpec.adornment(SoftkeyAdornmentSlot.OVERLAY)?.let { overlay ->
             if (overlay is SoftkeyOverlayAdornmentSpec) {
-                SoftkeyOverlayPainter.draw(
-                    canvas = canvas,
-                    overlay = overlay,
-                    decorPaint = softkeyDecorPaint,
-                    dotPaint = softkeyDotPaint,
-                    auxPaint = softkeyAuxPaint,
-                )
+                overlayPainter.draw(canvas, overlay, fontSet)
             }
         }
 

@@ -1,6 +1,10 @@
 package io.github.ppigazzini.r47zen.render
 
 import android.graphics.Color
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 
 // The mark that says an f or g faceplate label opens a menu, which

@@ -5,18 +5,19 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayKind
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
-import io.github.ppigazzini.r47zen.render.LabelSpec
-import io.github.ppigazzini.r47zen.render.LineAdornmentSpec
-import io.github.ppigazzini.r47zen.render.LineSpec
-import io.github.ppigazzini.r47zen.render.PointSpec
-import io.github.ppigazzini.r47zen.render.RectSpec
-import io.github.ppigazzini.r47zen.render.SoftkeyAdornmentSlot
-import io.github.ppigazzini.r47zen.render.SoftkeyOverlayAdornmentSpec
-import io.github.ppigazzini.r47zen.render.SoftkeyOverlayKind
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.render.SoftkeyOverlayPainter
-import io.github.ppigazzini.r47zen.render.TextAlign
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,7 +45,6 @@ class SoftkeyOverlayPainterTest {
                 visible = true,
                 anchor = PointSpec(24f, 23.5f),
                 bounds = null,
-                typeface = null,
                 textSize = 8f,
                 color = Color.WHITE,
                 align = TextAlign.CENTER,
@@ -61,9 +61,7 @@ class SoftkeyOverlayPainterTest {
             ),
         )
 
-        SoftkeyOverlayPainter.draw(
-            canvas = Canvas(bitmap),
-            overlay = overlay,
+        SoftkeyOverlayPainter(
             decorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = KeyVisualPolicy.SOFTKEY_DECOR_STROKE_WIDTH
@@ -72,7 +70,7 @@ class SoftkeyOverlayPainterTest {
                 style = Paint.Style.FILL
             },
             auxPaint = C47TextRenderer.newTextPaint(Paint.Align.CENTER),
-        )
+        ).draw(Canvas(bitmap), overlay, KeypadFontSet(standard = null, numeric = null, tiny = null))
 
         assertRegionContainsColor(bitmap, 24, 24, Color.WHITE, tolerance = 32)
         assertRegionContainsColor(bitmap, 28, 28, Color.WHITE, tolerance = 20)

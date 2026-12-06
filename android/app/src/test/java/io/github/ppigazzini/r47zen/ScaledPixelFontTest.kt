@@ -6,10 +6,10 @@ import android.graphics.Typeface
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
 import io.github.ppigazzini.r47zen.render.KeypadFonts
-import io.github.ppigazzini.r47zen.render.LabelSpec
-import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
-import io.github.ppigazzini.r47zen.render.TextAlign
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import java.nio.ByteBuffer
 import java.util.Locale
 import kotlin.math.abs
@@ -99,7 +99,6 @@ class ScaledPixelFontTest {
         visible = true,
         anchor = PointSpec(0f, 0f),
         bounds = null,
-        typeface = standard,
         textSize = EM * scale,
         color = INK,
         align = TextAlign.CENTER,

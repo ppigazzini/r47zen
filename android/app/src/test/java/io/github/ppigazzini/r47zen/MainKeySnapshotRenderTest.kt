@@ -13,10 +13,10 @@ import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.labelRole
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.render.MainKeyAdornmentSlot
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
-import io.github.ppigazzini.r47zen.render.adornment
-import io.github.ppigazzini.r47zen.render.label
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.core.geometry.adornment
+import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay

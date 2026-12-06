@@ -10,7 +10,7 @@ import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.applyMainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.labelRole
-import io.github.ppigazzini.r47zen.render.label
+import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay

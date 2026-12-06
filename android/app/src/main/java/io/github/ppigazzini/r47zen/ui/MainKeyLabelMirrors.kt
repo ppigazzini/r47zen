@@ -5,7 +5,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.TextView
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.render.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
 
 internal class MainKeyLabelMirrors(
     context: Context,
@@ -43,7 +43,7 @@ internal class MainKeyLabelMirrors(
 
     fun applyFonts(fonts: KeypadFontSet) {
         forEachMirror { labelView ->
-            labelView.typeface = fonts.standard
+            labelView.typeface = fonts.labelFace
         }
     }
 

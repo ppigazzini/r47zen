@@ -2,7 +2,18 @@ package io.github.ppigazzini.r47zen.render
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import io.github.ppigazzini.r47zen.core.geometry.AdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.DotsAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
+import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineSpec
+import io.github.ppigazzini.r47zen.core.geometry.LinesAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.StrokeCap
+import io.github.ppigazzini.r47zen.core.geometry.adornment
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
 import io.github.ppigazzini.r47zen.core.model.hasSceneFlag

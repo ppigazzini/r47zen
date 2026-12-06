@@ -29,28 +29,27 @@ import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.core.model.labelRole
 import io.github.ppigazzini.r47zen.core.model.opensMenu
-import io.github.ppigazzini.r47zen.render.AccessibilitySpec
+import io.github.ppigazzini.r47zen.core.geometry.AccessibilitySpec
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
-import io.github.ppigazzini.r47zen.render.C47TypefacePolicy
 import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
-import io.github.ppigazzini.r47zen.render.KeyChromeSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyChromeSpec
 import io.github.ppigazzini.r47zen.render.KeyRenderPainter
-import io.github.ppigazzini.r47zen.render.KeyRenderSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.render.LabelSpec
-import io.github.ppigazzini.r47zen.render.LineAdornmentSpec
-import io.github.ppigazzini.r47zen.render.LineSpec
-import io.github.ppigazzini.r47zen.render.MainKeyAdornmentSlot
-import io.github.ppigazzini.r47zen.render.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineSpec
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyGeometrySpec
 import io.github.ppigazzini.r47zen.render.MarkedLabel
 import io.github.ppigazzini.r47zen.render.MenuLabelMarkerGeometry
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
-import io.github.ppigazzini.r47zen.render.PointSpec
-import io.github.ppigazzini.r47zen.render.RectSpec
-import io.github.ppigazzini.r47zen.render.TextAlign
-import io.github.ppigazzini.r47zen.render.TopLabelGroupSpec
-import io.github.ppigazzini.r47zen.render.label
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelGroupSpec
+import io.github.ppigazzini.r47zen.core.geometry.label
 import kotlin.math.max
 
 // With smoothLabels, every label set in the standard face is drawn through
@@ -491,27 +490,13 @@ class CalculatorKeyView @JvmOverloads constructor(
         buttonView.layoutParams = buttonParams
     }
 
-    private fun primaryTypefaceFor(): Typeface? {
-        return C47TypefacePolicy.standardFirst(
-            text = mainKeyState.primaryLabel,
-            fontSet = fontSet,
-        )
-    }
-
     private fun applyLabelRole(
         labelView: TextView,
         role: Int,
         defaultColor: Int,
         forcedColor: Int? = null,
     ) {
-        labelView.typeface = when (labelView) {
-            primaryLabel -> primaryTypefaceFor()
-            fLabel, gLabel, letterLabel -> C47TypefacePolicy.standardFirst(
-                text = labelView.text,
-                fontSet = fontSet,
-            )
-            else -> fontSet.standard
-        }
+        labelView.typeface = fontSet.labelFace
         labelView.setTextColor(
             forcedColor ?: when (role) {
                 KeypadSceneContract.TEXT_ROLE_LONGPRESS -> longPressColor
@@ -529,7 +514,7 @@ class CalculatorKeyView @JvmOverloads constructor(
 
     private fun applySceneStyling(keyState: KeypadKeySnapshot) {
         primaryLabel.setTextColor(mainKeyStyleSpec(keyState.styleRole).primaryTextColor)
-        primaryLabel.typeface = primaryTypefaceFor()
+        primaryLabel.typeface = fontSet.labelFace
         val forcedStaticSingleShiftBadgeColor = if (usesStaticSingleShiftBadgeColorOverride(keyState)) {
             letterColor
         } else {
@@ -1012,7 +997,7 @@ class CalculatorKeyView @JvmOverloads constructor(
         }
         val marked = MarkedLabel(
             label = spec,
-            baselineY = C47TextRenderer.baselineY(spec, mainKeyMeasurementPaint),
+            baselineY = C47TextRenderer.baselineY(spec, fontSet.labelFace, mainKeyMeasurementPaint),
             color = C47TextRenderer.colorWithAlpha(labelColor, spec.alpha),
             unscaledLabelSize = unscaledLabelSize,
         )

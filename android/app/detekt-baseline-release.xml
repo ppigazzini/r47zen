@@ -74,7 +74,6 @@
     <ID>MaxLineLength:TopLabelLaneLayout.kt:TopLabelLaneLayout$compareBy&lt;Pair&lt;TopLabelLaneShiftTarget, Int&gt;&gt;({ it.first.overrun }, { it.second }, { it.first.offenderIndex })</ID>
     <ID>MaxLineLength:TopLabelLaneLayout.kt:TopLabelLaneLayout$if</ID>
     <ID>ReturnCount:C47TextRenderer.kt:C47TextRenderer$fun fittedTextSize: Float</ID>
-    <ID>ReturnCount:C47TypefacePolicy.kt:C47TypefacePolicy$fun standardFirst: Typeface?</ID>
     <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$internal fun buildTopLabelLaneInput: TopLabelLaneGroupInput?</ID>
     <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$internal fun currentMainKeyBodyHorizontalBounds: Pair&lt;Float, Float&gt;?</ID>
     <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$internal fun currentMainKeyBodyWidthForTest: Float</ID>
@@ -111,7 +110,6 @@
     <ID>TooManyFunctions:ReplicaOverlay.kt:ReplicaOverlay : ViewGroup</ID>
     <ID>TooManyFunctions:ReplicaOverlayController.kt:ReplicaOverlayController</ID>
     <ID>TooManyFunctions:TopLabelLaneLayout.kt:TopLabelLaneLayout</ID>
-    <ID>UnusedParameter:C47TypefacePolicy.kt:C47TypefacePolicy$text: CharSequence</ID>
     <ID>VariableNaming:MainActivity.kt:MainActivity$private val TAG = "R47Activity"</ID>
     <ID>WildcardImport:ReplicaOverlay.kt:import android.graphics.*</ID>
   </CurrentIssues>

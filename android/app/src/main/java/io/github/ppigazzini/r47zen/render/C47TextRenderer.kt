@@ -6,6 +6,10 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import kotlin.math.roundToInt
 
 // A label is measured, aligned, and fitted by its ink span, as upstream
@@ -199,7 +203,6 @@ internal object C47TextRenderer {
                 verticalAnchor = verticalAnchor,
             ),
             penOffsetX = penOffset(resolvedMetrics.span, align),
-            typeface = typeface,
             textSize = resolvedMetrics.textSize,
             color = color,
             align = align,
@@ -250,7 +253,6 @@ internal object C47TextRenderer {
                 verticalAnchor = verticalAnchor,
             ),
             penOffsetX = penOffset(resolvedMetrics.span, align),
-            typeface = typeface,
             textSize = resolvedMetrics.textSize,
             color = color,
             align = align,
@@ -317,9 +319,10 @@ internal object C47TextRenderer {
 
     fun baselineY(
         label: LabelSpec,
+        typeface: Typeface?,
         paint: Paint,
     ): Float {
-        paint.typeface = label.typeface
+        paint.typeface = typeface
         paint.textSize = label.textSize
         return baselineY(paint.fontMetrics, label.anchor.y, label.verticalAnchor)
     }

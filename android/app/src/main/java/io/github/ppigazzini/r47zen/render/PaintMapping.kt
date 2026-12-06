@@ -1,6 +1,8 @@
 package io.github.ppigazzini.r47zen.render
 
 import android.graphics.Paint
+import io.github.ppigazzini.r47zen.core.geometry.StrokeCap
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 
 // The spec's own types as Android's, at the one place a painter needs them.
 

@@ -1,6 +1,5 @@
-package io.github.ppigazzini.r47zen.render
+package io.github.ppigazzini.r47zen.core.geometry
 
-import android.graphics.Typeface
 import io.github.ppigazzini.r47zen.core.model.KeyRenderLabelSlot
 
 // A label's horizontal alignment on its anchor, the painter's to map to Android.
@@ -51,7 +50,6 @@ internal data class LabelSpec(
     val visible: Boolean,
     val anchor: PointSpec,
     val bounds: RectSpec?,
-    val typeface: Typeface?,
     val textSize: Float,
     val color: Int,
     val align: TextAlign,

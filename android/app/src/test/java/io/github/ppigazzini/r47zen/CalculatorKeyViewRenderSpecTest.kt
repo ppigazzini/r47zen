@@ -12,8 +12,8 @@ import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadTopology
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.render.MainKeyGeometrySpec
-import io.github.ppigazzini.r47zen.render.label
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import org.junit.Assert.assertEquals
 import org.junit.Test

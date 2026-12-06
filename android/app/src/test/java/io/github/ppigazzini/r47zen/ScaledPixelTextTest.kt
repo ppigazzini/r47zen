@@ -13,10 +13,10 @@ import io.github.ppigazzini.r47zen.render.C47TextRenderer
 import io.github.ppigazzini.r47zen.render.KeyRenderPainter
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.render.KeypadFonts
-import io.github.ppigazzini.r47zen.render.LabelSpec
-import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
-import io.github.ppigazzini.r47zen.render.TextAlign
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import kotlin.math.abs
 import kotlin.math.ceil
 import org.junit.Assert.assertEquals
@@ -127,9 +127,15 @@ class ScaledPixelTextTest {
                     textScaleX = scaleX,
                 ),
             )
-            val pixel = inkBounds { canvas -> ScaledPixelText.draw(canvas, spec, EM) }
+            val pixel = inkBounds { canvas -> ScaledPixelText.draw(canvas, spec, standard, EM) }
             val vector = inkBounds { canvas ->
-                KeyRenderPainter.drawLabel(canvas, spec, C47TextRenderer.newTextPaint())
+                KeyRenderPainter.drawLabel(
+                    canvas,
+                    spec,
+                    C47TextRenderer.newTextPaint(),
+                    KeypadFontSet(standard = standard, numeric = null, tiny = null),
+                    scaledPixels = false,
+                )
             }
             // The doublings bevel a corner by up to half a source pixel, and the
             // bitmap snaps to whole device pixels.
@@ -165,9 +171,12 @@ class ScaledPixelTextTest {
         assertEquals(listOf("text"), recordedDraws { KeyRenderPainter.drawLabel(it, spec, Paint(), vector) })
         assertEquals(
             listOf("text"),
-            recordedDraws { KeyRenderPainter.drawLabel(it, spec.copy(typeface = tiny), Paint(), smooth) },
+            recordedDraws { KeyRenderPainter.drawLabel(it, spec, Paint(), smooth.copy(standard = null)) },
         )
-        assertEquals(listOf("text"), recordedDraws { KeyRenderPainter.drawLabel(it, spec, Paint()) })
+        assertEquals(
+            listOf("text"),
+            recordedDraws { KeyRenderPainter.drawLabel(it, spec, Paint(), smooth, scaledPixels = false) },
+        )
     }
 
     private fun label(
@@ -181,7 +190,6 @@ class ScaledPixelTextTest {
         visible = true,
         anchor = PointSpec(CANVAS_WIDTH / 2f, CANVAS_HEIGHT / 2f),
         bounds = null,
-        typeface = standard,
         textSize = TEXT_SIZE,
         color = INK,
         align = align,

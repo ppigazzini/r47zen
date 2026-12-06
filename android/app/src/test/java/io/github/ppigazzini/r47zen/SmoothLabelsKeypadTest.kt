@@ -12,19 +12,19 @@ import android.view.View
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
-import io.github.ppigazzini.r47zen.render.KeyRenderSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.render.KeypadFonts
-import io.github.ppigazzini.r47zen.render.LabelSpec
-import io.github.ppigazzini.r47zen.render.MainKeyAdornmentSlot
-import io.github.ppigazzini.r47zen.render.MainKeyGeometrySpec
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
-import io.github.ppigazzini.r47zen.render.PointSpec
-import io.github.ppigazzini.r47zen.render.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
-import io.github.ppigazzini.r47zen.render.SoftkeyOverlayAdornmentSpec
-import io.github.ppigazzini.r47zen.render.TextAlign
-import io.github.ppigazzini.r47zen.render.adornment
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
+import io.github.ppigazzini.r47zen.core.geometry.adornment
 import io.github.ppigazzini.r47zen.render.toTextAlign
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
@@ -234,7 +234,7 @@ private class KeyDraws(
                     )
                     is DrawnBitmap -> call.drawing(
                         take {
-                            standard != null && it.typeface === standard &&
+                            standard != null &&
                                 ScaledPixelText.scaled(it, standard, LabelOf.EM) === call.bitmap
                         },
                     )
@@ -628,13 +628,12 @@ private class Coverage(val width: Int, val height: Int, private val values: Floa
 private object LabelOf {
     const val EM = KeypadFonts.STANDARD_NATIVE_EM_PX
 
-    fun spec(text: DrawnText, typeface: Typeface) = LabelSpec(
+    fun spec(text: DrawnText) = LabelSpec(
         id = "recorded",
         text = text.text,
         visible = true,
         anchor = PointSpec(text.x, text.y),
         bounds = null,
-        typeface = typeface,
         textSize = text.paint.textSize,
         color = Color.BLACK,
         align = text.paint.textAlign.toTextAlign(),
@@ -678,7 +677,7 @@ private object SmoothCheck {
         val design = LabelDesign.of(raster.bitmap)
         val left = designPen(spec, raster, design, scaleX) - raster.originX * scaleX
         // The baseline the vector text would take.
-        val top = C47TextRenderer.baselineY(spec, Paint()) - raster.baselineY * scaleY
+        val top = C47TextRenderer.baselineY(spec, standard, Paint()) - raster.baselineY * scaleY
         val failures = mutableListOf<String>()
         if (abs(drawn.left - left) > SNAP || abs(drawn.top - top) > SNAP) {
             failures += "$where: at (${drawn.left}, ${drawn.top}), " +
@@ -729,7 +728,7 @@ private object VectorCheck {
     }
 
     fun check(where: String, text: DrawnText, standard: Typeface, tally: Tally): List<String> {
-        val raster = ScaledPixelText.raster(LabelOf.spec(text, standard), standard, LabelOf.EM)
+        val raster = ScaledPixelText.raster(LabelOf.spec(text), standard, LabelOf.EM)
         val scaleY = text.paint.textSize / LabelOf.EM
         val scaleX = scaleY * text.paint.textScaleX
         val pens = Pens(text, standard)

@@ -657,7 +657,10 @@ hardcoding one text style for all keys. In practice that means:
   `SmoothLabelsKeypadTest` measures every label's ink on its span, on its key,
   and inside its box
 - main-key and softkey labels use the staged standard calculator font as the
-  primary keypad typeface across all shipped lanes. One Keypad Layout switch,
+  primary keypad typeface across all shipped lanes. The render spec carries no
+  face: `KeypadFontSet.labelFace`, the standard face, or the tiny one when the
+  standard failed to load, is the face every label is measured and drawn in,
+  so the spec holds no Android type. One Keypad Layout switch,
   Smooth Labels (`smooth_labels`, on by default), shapes a label in that face:
   on, `KeyRenderPainter.drawLabel` draws it from the font's own pixels, and off
   it stays vector text, the design pixels hard-edged. `ScaledPixelText`
@@ -685,8 +688,9 @@ hardcoding one text style for all keys. In practice that means:
   The raster covers the label's ink, with its top at the line box's, so every
   label of one face and size has its baseline on one raster row. A menu label's
   marker is not in it: `KeyRenderPainter.drawMenuLabelMarker` draws the marker
-  as a vector shape beside the label, as on the vector path. A label in any
-  other face, the tiny fallback included, stays vector text.
+  as a vector shape beside the label, as on the vector path. A set whose
+  standard face failed to load sets its labels in the tiny face, and they stay
+  vector text; so does a softkey overlay's menu letter.
   `ReplicaOverlayController` swaps the new font set into the existing key views
   with no keypad rebuild, and puts it back on the vector keys a rebuild makes.
   `PixelLabelScalerTest` holds the scaler's properties, `ScaledPixelTextTest`

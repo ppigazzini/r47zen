@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.util.LruCache
 import androidx.core.graphics.createBitmap
 import io.github.ppigazzini.r47zen.core.geometry.DesignPixels
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
 import io.github.ppigazzini.r47zen.core.geometry.PixelLabelScaler
 import java.nio.ByteBuffer
 import kotlin.math.floor
@@ -83,9 +84,8 @@ internal object ScaledPixelText {
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val inkBounds = Rect()
 
-    fun draw(canvas: Canvas, label: LabelSpec, nativeEm: Float) {
-        val typeface = label.typeface
-        if (typeface == null || !isDrawable(label, nativeEm)) {
+    fun draw(canvas: Canvas, label: LabelSpec, typeface: Typeface, nativeEm: Float) {
+        if (!isDrawable(label, nativeEm)) {
             return
         }
         val raster = raster(label, typeface, nativeEm)

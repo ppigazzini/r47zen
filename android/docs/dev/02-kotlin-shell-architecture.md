@@ -40,8 +40,8 @@ points one way and the pure core is testable on the plain JVM:
 | package | holds | may import |
 |---|---|---|
 | `core.model` | the native scene's projection, label modes and slots, settings and their defaults, the LCD themes, watchdog and gesture state | nothing of the app's, and no Android |
-| `core.geometry` | keypad geometry and policy, the top-label lane solver, the pixel-label scaler | `core.model`, no Android |
-| `render` | text, key, and softkey painting, fonts, the render spec, the LCD palette and raster | `core.*` |
+| `core.geometry` | keypad geometry and policy, the top-label lane solver, the pixel-label scaler, the render spec | `core.model`, no Android |
+| `render` | text, key, and softkey painting, fonts, the LCD palette and raster | `core.*` |
 | `ui` | the key view and the replica overlay | `render`, `core.*` |
 | `storage` | the work directory, document transfer, the saved manual | `core.model` |
 | the root | `CalculatorEngine`, the JNI-bound class, its display loop, file gate, and audio | `core.*`, `storage` |

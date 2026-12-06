@@ -44,7 +44,7 @@ _STYLE_NUMERIC = 5
 
 _FONT_LOADER_PATH = kotlin_sources_declaring("KeypadFonts")[0]
 _TEXT_RENDERER_PATH = kotlin_sources_declaring("C47TextRenderer")[0]
-_TYPEFACE_POLICY_PATH = kotlin_sources_declaring("C47TypefacePolicy")[0]
+_KEY_PAINTER_PATH = kotlin_sources_declaring("KeyRenderPainter")[0]
 _MAIN_KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
 _SOFTKEY_PAINTER_PATH = kotlin_sources_declaring("CalculatorSoftkeyPainter")[0]
 
@@ -349,6 +349,8 @@ def _validate_owner_contracts() -> None:
                 for font_name in _FONT_ASSETS.values()
             ),
             f"const val STANDARD_NATIVE_EM_PX = {standard_em}f",
+            "val labelFace: Typeface?",
+            "get() = standard ?: tiny",
         ),
     )
     _require_source_snippets(
@@ -359,21 +361,14 @@ def _validate_owner_contracts() -> None:
         ),
     )
     _require_source_snippets(
-        _TYPEFACE_POLICY_PATH,
-        (
-            "fun standardFirst(",
-            "val standardTypeface = fontSet.standard",
-            "return standardTypeface",
-            "val tinyTypeface = fontSet.tiny",
-            "return tinyTypeface",
-        ),
+        _KEY_PAINTER_PATH,
+        ("typeface = fontSet.labelFace,",),
     )
     _require_source_snippets(
         _MAIN_KEY_VIEW_PATH,
         (
-            "return C47TypefacePolicy.standardFirst(",
-            "text = mainKeyState.primaryLabel",
-            "fLabel, gLabel, letterLabel -> C47TypefacePolicy.standardFirst(",
+            "labelView.typeface = fontSet.labelFace",
+            "primaryLabel.typeface = fontSet.labelFace",
             "override fun drawChild(",
             "drawMainKeyLabels(canvas)",
             "C47TextRenderer.buildLabelSpec(",
@@ -386,7 +381,7 @@ def _validate_owner_contracts() -> None:
             "C47TextRenderer.newTextPaint(",
             "C47TextRenderer.buildFittedLabelSpec(",
             "KeyRenderPainter.drawLabel(",
-            "typeface = C47TypefacePolicy.standardFirst(",
+            "typeface = fontSet.labelFace,",
             "text = keyState.primaryLabel",
             'text = "M"',
         ),

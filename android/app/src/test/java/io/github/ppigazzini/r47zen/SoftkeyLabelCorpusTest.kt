@@ -12,8 +12,8 @@ import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
 import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
 import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.render.SoftkeyGeometrySpec
-import io.github.ppigazzini.r47zen.render.label
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyGeometrySpec
+import io.github.ppigazzini.r47zen.core.geometry.label
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -3,15 +3,18 @@ package io.github.ppigazzini.r47zen.render
 import android.graphics.Canvas
 import android.graphics.Paint
 import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayKind
 
-internal object SoftkeyOverlayPainter {
-    fun draw(
-        canvas: Canvas,
-        overlay: SoftkeyOverlayAdornmentSpec,
-        decorPaint: Paint,
-        dotPaint: Paint,
-        auxPaint: Paint,
-    ) {
+// Draws a softkey's overlay, the radio, the checkbox, or the menu badge, in the
+// paints its softkey painter set up; the badge's letter is vector text in the
+// font set's label face.
+internal class SoftkeyOverlayPainter(
+    private val decorPaint: Paint,
+    private val dotPaint: Paint,
+    private val auxPaint: Paint,
+) {
+    fun draw(canvas: Canvas, overlay: SoftkeyOverlayAdornmentSpec, fontSet: KeypadFontSet) {
         decorPaint.color = overlay.color
         dotPaint.color = overlay.color
 
@@ -77,7 +80,7 @@ internal object SoftkeyOverlayPainter {
                     decorPaint,
                 )
                 overlay.label?.let { label ->
-                    KeyRenderPainter.drawLabel(canvas, label, auxPaint)
+                    KeyRenderPainter.drawLabel(canvas, label, auxPaint, fontSet, scaledPixels = false)
                 }
                 overlay.underline?.let { underline ->
                     KeyRenderPainter.drawLine(canvas, underline, decorPaint)

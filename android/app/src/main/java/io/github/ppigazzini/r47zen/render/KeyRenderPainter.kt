@@ -2,6 +2,13 @@ package io.github.ppigazzini.r47zen.render
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import io.github.ppigazzini.r47zen.core.geometry.DotsAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyChromeSpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.LinesAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
 
 internal object KeyRenderPainter {
     fun drawChrome(
@@ -26,20 +33,23 @@ internal object KeyRenderPainter {
         }
     }
 
-    // A label set in the standard face of a font set that smooths its labels is
-    // drawn from the font's pixels by ScaledPixelText; every other label, the
-    // tiny fallback face included, is vector text.
+    // A label of a font set that smooths its labels is drawn from the standard
+    // face's pixels by ScaledPixelText; a set whose standard face failed to load
+    // has no pixels to draw, so its labels, set in the tiny face, are vector
+    // text, as is every label of a set that does not smooth.
     fun drawLabel(
         canvas: Canvas,
         label: LabelSpec,
         paint: Paint,
-        fontSet: KeypadFontSet? = null,
+        fontSet: KeypadFontSet,
+        scaledPixels: Boolean = fontSet.smoothLabels,
     ) {
         if (!label.visible) {
             return
         }
-        if (fontSet != null && drawsAsScaledPixels(label, fontSet)) {
-            ScaledPixelText.draw(canvas, label, KeypadFonts.STANDARD_NATIVE_EM_PX)
+        val standard = fontSet.standard
+        if (scaledPixels && standard != null) {
+            ScaledPixelText.draw(canvas, label, standard, KeypadFonts.STANDARD_NATIVE_EM_PX)
             return
         }
 
@@ -47,7 +57,7 @@ internal object KeyRenderPainter {
             canvas = canvas,
             text = label.text,
             paint = paint,
-            typeface = label.typeface,
+            typeface = fontSet.labelFace,
             textSize = label.textSize,
             x = label.anchor.x + label.penOffsetX,
             anchorY = label.anchor.y,
@@ -86,13 +96,6 @@ internal object KeyRenderPainter {
                 )
             }
         }
-    }
-
-    // A set whose standard face failed to load draws nothing as pixels: a null
-    // typeface would otherwise match a null standard face.
-    private fun drawsAsScaledPixels(label: LabelSpec, fontSet: KeypadFontSet): Boolean {
-        val standard = fontSet.standard ?: return false
-        return fontSet.smoothLabels && label.typeface === standard
     }
 
     fun drawLine(

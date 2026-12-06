@@ -10,7 +10,18 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
+import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
+import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.core.geometry.PointSpec
+import io.github.ppigazzini.r47zen.core.geometry.RectSpec
+import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import io.github.ppigazzini.r47zen.core.geometry.TopLabelLanePlacement
+import io.github.ppigazzini.r47zen.core.geometry.adornment
+import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.core.model.KeypadLane
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
 import io.github.ppigazzini.r47zen.core.model.KeypadTopology
@@ -19,19 +30,9 @@ import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.core.model.labelRole
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
 import io.github.ppigazzini.r47zen.render.KeyRenderPainter
-import io.github.ppigazzini.r47zen.render.KeyRenderSpec
-import io.github.ppigazzini.r47zen.render.LabelSpec
-import io.github.ppigazzini.r47zen.render.MainKeyAdornmentSlot
-import io.github.ppigazzini.r47zen.render.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.render.MarkedLabel
 import io.github.ppigazzini.r47zen.render.MenuLabelMarkerGeometry
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
-import io.github.ppigazzini.r47zen.render.PointSpec
-import io.github.ppigazzini.r47zen.render.RectSpec
-import io.github.ppigazzini.r47zen.render.TextAlign
-import io.github.ppigazzini.r47zen.render.adornment
-import io.github.ppigazzini.r47zen.render.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
@@ -102,10 +103,11 @@ class MenuLabelMarkerTest {
                 for ((labelSlot, label, marker) in unscaled) {
                     val where = "${fixture.name} key ${key.keyCode} ${labelSlot.name} '${label.text}'"
                     val columns = insideInk(label)
+                    val fonts = key.currentFontSetForTest()
                     assertEquals(
                         where,
-                        platformUnderlined(label).pixels(columns),
-                        labelWithMarker(label, marker).pixels(columns),
+                        platformUnderlined(label, fonts).pixels(columns),
+                        labelWithMarker(label, marker, fonts).pixels(columns),
                     )
                     compared++
                 }
@@ -435,10 +437,10 @@ class MenuLabelMarkerTest {
         val paint: Paint = C47TextRenderer.newTextPaint()
         val bounds = Rect()
 
-        fun measure(label: LabelSpec): Rect {
+        fun measure(label: LabelSpec, face: Typeface?): Rect {
             C47TextRenderer.configureTextPaint(
                 paint,
-                label.typeface,
+                face,
                 label.textSize,
                 label.align,
                 label.color,
@@ -458,12 +460,13 @@ class MenuLabelMarkerTest {
     ) {
         val (slot, label, marker) = marked
         val where = "${layout.where} key ${key.keyCode} ${slot.name} '${label.text}'"
-        val glyphs = Rect(ink.measure(label))
+        val face = key.currentFontSetForTest().labelFace
+        val glyphs = Rect(ink.measure(label, face))
         // The measured span starts at the ink, the text's origin its leading
         // blank before it.
         val left = requireNotNull(label.bounds).left - C47TextRenderer.inkSpan(label.text, ink.paint).lead
-        val capTop = ink.measure(label.copy(text = "H")).top
-        val baseline = C47TextRenderer.baselineY(label, ink.paint)
+        val capTop = ink.measure(label.copy(text = "H"), face).top
+        val baseline = C47TextRenderer.baselineY(label, face, ink.paint)
         val box = marker.bounds
         val body = (key.currentMainKeyRenderSpecForTest()?.geometry as MainKeyGeometrySpec).bodyBounds
         assertTrue("$where: ink left", box.left <= left + glyphs.left)
@@ -558,7 +561,6 @@ class MenuLabelMarkerTest {
             visible = true,
             anchor = PointSpec(10f, bottom),
             bounds = RectSpec(10f, bottom - size, 10f + 2f * size, bottom),
-            typeface = null,
             textSize = size,
             color = Color.WHITE,
             align = TextAlign.LEFT,
@@ -609,12 +611,12 @@ class MenuLabelMarkerTest {
 
     // Draw the label with the platform's underline: one drawText with the
     // paint's underline on.
-    private fun platformUnderlined(label: LabelSpec): Bitmap {
+    private fun platformUnderlined(label: LabelSpec, fonts: KeypadFontSet): Bitmap {
         return drawn(label) { canvas ->
             val paint = C47TextRenderer.newTextPaint()
             C47TextRenderer.configureTextPaint(
                 paint,
-                typeface = label.typeface,
+                typeface = fonts.labelFace,
                 textSize = label.textSize,
                 align = label.align,
                 color = label.color,
@@ -623,13 +625,13 @@ class MenuLabelMarkerTest {
             )
             paint.isUnderlineText = true
             val penX = label.anchor.x + label.penOffsetX
-            canvas.drawText(label.text, penX, C47TextRenderer.baselineY(label, Paint(paint)), paint)
+            canvas.drawText(label.text, penX, C47TextRenderer.baselineY(label, fonts.labelFace, Paint(paint)), paint)
         }
     }
 
-    private fun labelWithMarker(label: LabelSpec, marker: MenuLabelMarkerSpec): Bitmap {
+    private fun labelWithMarker(label: LabelSpec, marker: MenuLabelMarkerSpec, fonts: KeypadFontSet): Bitmap {
         return drawn(label) { canvas ->
-            KeyRenderPainter.drawLabel(canvas, label, C47TextRenderer.newTextPaint())
+            KeyRenderPainter.drawLabel(canvas, label, C47TextRenderer.newTextPaint(), fonts, scaledPixels = false)
             KeyRenderPainter.drawMenuLabelMarker(canvas, marker, Paint(Paint.ANTI_ALIAS_FLAG))
         }
     }
