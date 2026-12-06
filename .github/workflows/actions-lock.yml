@@ -32,6 +32,40 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Refuse a locked action moved to another repository unnamed
+        # A repository deleted and its name registered again, or transferred,
+        # changes owner_id or repo_id, and a regenerated lockfile records that as
+        # a routine bump; check_actions_lock_identity.sh says how it tells. A pull
+        # request compares with its base, a push to main with the commit it
+        # replaced, any other branch with main, so a force-pushed branch is
+        # compared whole. The compare API gives the merge base and every message
+        # on the branch, so this needs no full clone.
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          case "$EVENT:$REF" in
+            pull_request:*) base="$PR_BASE" ;;
+            push:refs/heads/main) base="$BEFORE" ;;
+            *) base=main ;;
+          esac
+          work="$(mktemp -d)"
+          merge_base="$(gh api "repos/$REPO/compare/$base...$HEAD_SHA" --jq '.merge_base_commit.sha')"
+          gh api --paginate "repos/$REPO/compare/$base...$HEAD_SHA?per_page=100" \
+            --jq '.commits[].commit.message' >"$work/messages"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$REPO/contents/.github/workflows/actions.lock?ref=$merge_base" >"$work/old"
+          bash scripts/android/check_actions_lock_identity.sh --files \
+            "$work/old" .github/workflows/actions.lock "$work/messages"
+
       - name: Verify every workflow's locked actions
         shell: bash
         env:

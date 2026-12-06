@@ -117,6 +117,15 @@ repos:
         language: script
         always_run: true
         pass_filenames: false
+      - id: actions-lock-identity
+        # A staged lockfile that moves a locked action to another repository,
+        # refused unless the message names it. Opt-in like commit-message below;
+        # the Actions Lock workflow runs the same check on every push.
+        name: actions.lock identity moves
+        entry: scripts/android/check_actions_lock_identity.sh --staged
+        language: script
+        stages: [commit-msg]
+        always_run: true
       - id: commit-message
         # The commit rules in android/docs/dev/10-writing.md that a script can
         # check. Opt-in: this file sets no default_install_hook_types, so a

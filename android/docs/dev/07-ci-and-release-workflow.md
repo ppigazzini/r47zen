@@ -1386,7 +1386,7 @@ The rest, and what each one gates:
 | `windows-ci.yml` | push to `main` and `github_ci`, nightly schedule, dispatch, which may pin `upstream_commit` | `windows-simulator` builds `make dist_windows` under MSYS2 UCRT64 and bundles the stripped runtime with `scripts/windows/bundle_stripped_runtime.sh`, adding the `c47.cmd` and `r47.cmd` launchers from `.github/project/windows-launchers/`; same nightly marker as Linux | nothing requires it; it reports |
 | `shell-lint.yml` | push to `main` and `github_ci`, pull request | `shellcheck` at info severity (SC2016 and SC2015 excluded, as idioms; the pre-commit hook runs the same) and `shfmt -i 4 -ci -d` over `scripts/**/*.sh`, then `actionlint` and `zizmor --no-online-audits --min-severity=medium` over the workflows, the composite actions, and `.github/dependabot.yml`; both jobs download the one `shellcheck` release the workflow-level `SHELLCHECK_VERSION` pins, never the runner image's copy | nothing requires it; it reports |
 | `docs-lint.yml` | push to `main` and `github_ci`, pull request, weekly schedule | `scripts/docs/run_docs_lint.sh` (see [10-writing.md](10-writing.md#the-gates)); on the schedule and on dispatch, `external-links` runs `scripts/docs/check_external_links.sh` | nothing requires it; it reports |
-| `actions-lock.yml` | push to `main` or `github_ci` and pull request on `main` that touch `.github/`, weekly schedule, dispatch | `gh actions-lock --verify --ignore-local-actions` with the extension pinned to v0.5.1: the lockfile covers every workflow and each pin verifies upstream ([Actions lockfile](#actions-lockfile)) | nothing requires it; it reports |
+| `actions-lock.yml` | push to `main` or `github_ci` and pull request on `main` that touch `.github/`, weekly schedule, dispatch | `gh actions-lock --verify --ignore-local-actions` with the extension pinned to v0.5.1: the lockfile covers every workflow and each pin verifies upstream; on a push or pull request, no locked action moved to another repository unnamed ([Actions lockfile](#actions-lockfile)) | nothing requires it; it reports |
 | `codeql.yml` | push and pull request on `main`, weekly schedule | CodeQL with `build-mode: none`, one job per language: `c-cpp` over repo-owned C, `python` over the contract suite, the repository's only Python, `actions` over the workflows and composites, beside zizmor; ignoring `src`, `dep`, `tools`, and the staged tree; findings go to the Security tab. On the weekly schedule alone, `analyze-core` hydrates the core at the resolved upstream commit and runs `security-extended` over `src` and `dep/decNumberICU`, most of the C the app ships; its own category keeps it apart. Kotlin is not scanned: CodeQL needs a real Kotlin compile, which this lane does not run | advisory |
 | `toolchain-smoke.yml` | push and pull request that touch the host toolchain installers or `smoke_host_toolchain.sh` | runs `scripts/android/smoke_host_toolchain.sh` against a clean runner | nothing requires it; it reports |
 | `prune-dev-releases.yml` | daily schedule, dispatch | see [Dev pre-release retention](#dev-pre-release-retention) | -- |
@@ -1535,6 +1535,18 @@ touches `.github/`, weekly, and on dispatch: the lockfile covers every workflow 
 each pin still verifies upstream. `run_actions_lock_coverage_contract.sh`, in
 the `workflow-contracts` pre-commit hook, checks the coverage offline,
 composites included.
+
+A pin proves the commit, not who owns the repository. Each dependency entry
+records the `owner_id` and `repo_id` GitHub gave the repository: a rename keeps
+both, a repository deleted and its name registered again gets a new `repo_id`,
+and a transfer keeps the `repo_id` under a new `owner_id`. `gh actions-lock`
+re-records whatever it resolves, so a regenerated lockfile shows such a move as
+a routine bump. `scripts/android/check_actions_lock_identity.sh` refuses one
+unless a commit message carries `Action-Identity-Moved: owner/repo` for it. On
+a push or pull request `actions-lock.yml` runs it on the branch against its
+base, reading the base's lockfile and the branch's messages through the
+compare API, and the opt-in `actions-lock-identity` commit-msg hook runs it on
+the staged lockfile; `run_actions_lock_identity_contract.sh` seeds each move.
 
 ### Pins that live in more than one file
 

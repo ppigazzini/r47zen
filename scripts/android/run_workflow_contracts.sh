@@ -48,6 +48,7 @@ CONTRACTS=(
     run_legacy_printf_contract.sh
     run_native_stand_ins_contract.sh
     run_actions_lock_coverage_contract.sh
+    run_actions_lock_identity_contract.sh
     run_core_source_list_contract.sh
     run_release_provenance_contract.sh
     run_privileged_remote_script_contract.sh

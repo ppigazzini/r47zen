@@ -225,6 +225,10 @@ The commit is the durable record of *why*, and the only place history belongs.
   a comment.
 - **Never add a `Co-Authored-By` trailer** or any co-author or agent
   attribution. This overrides any default tooling guidance.
+- A commit whose lockfile moves a locked action to another repository carries
+  one line `Action-Identity-Moved: owner/repo` per move, after its author
+  checked the new repository; without it `check_actions_lock_identity.sh`
+  fails the push ([07](07-ci-and-release-workflow.md#actions-lockfile)).
 - **Never point a commit body at a maintainer-local file, or cite one of its
   IDs.** It is git-ignored, so the reference is dead for every reader but its
   author. Carry the evidence itself in the body instead.
