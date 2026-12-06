@@ -65,6 +65,7 @@ CONTRACTS=(
     run_core_label_copy_contract.sh
     run_program_load_bridge_default_contract.sh
     run_test_integrity_contract.sh
+    run_detekt_baseline_contract.sh
     run_privacy_policy_single_source_contract.sh
     run_manual_site_contract.sh
     run_pages_home_contract.sh
