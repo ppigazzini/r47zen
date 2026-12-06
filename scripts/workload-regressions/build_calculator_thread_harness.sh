@@ -263,7 +263,7 @@ cp "$SCRIPT_DIR"/fixtures/*.cfg.gz "$FIXTURES_DIR/"
 
 echo "Built: $BUILD_DIR/calculator-thread-harness"
 echo "Running under ASan/UBSan..."
-rm -rf "$BUILD_DIR/run"
+rm -rf "${BUILD_DIR:?}/run"
 ASAN_OPTIONS="abort_on_error=1:halt_on_error=1:detect_leaks=0" \
     UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
     R47_STATE_FIXTURES="$FIXTURES_DIR" \

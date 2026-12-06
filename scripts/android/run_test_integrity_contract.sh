@@ -491,7 +491,7 @@ selection_mismatch() {
 
 android_test_dir="$PROJECT_ROOT/android/app/src/androidTest"
 seeded_tests="$tmp/seeded-androidTest"
-cp -r "$android_test_dir" "$seeded_tests"
+cp -R "$android_test_dir" "$seeded_tests"
 seeded_dir="$(dirname "$(find "$seeded_tests" -name 'FactorsInstrumentedTest.kt' -print -quit)")"
 printf 'package io.github.ppigazzini.r47zen\n\nclass NewInstrumentedTest {\n    @Test\n    fun runs() {}\n}\n' \
     >"$seeded_dir/NewInstrumentedTest.kt"
