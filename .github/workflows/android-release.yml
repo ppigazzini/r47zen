@@ -278,9 +278,9 @@ jobs:
     # The release builds whatever upstream HEAD is at dispatch, so a green
     # android-ci on the overlay alone proves nothing about the core it ships with.
     # android-ci publishes the pair's -dev release, with its APK, only after its
-    # build job and device tests passed on it; the contract suite and the arm64
-    # suite gate ci-required, not that publish. A dry run off main has none, and
-    # warns.
+    # build job and device tests passed on it, and the build job needs the
+    # contract suite; the arm64 suite gates ci-required, not that publish. A dry
+    # run off main has none, and warns.
     needs:
       - resolve-release-inputs
       - resolve-upstream-core

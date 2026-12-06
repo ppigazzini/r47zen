@@ -820,8 +820,10 @@ instrumentation fixtures, or Android-only test seams.
 ### `publish-main-snapshot`
 
 This job runs only on `main` after the release gate, the simulator sanity lane,
-the build, the dev signing, and the device tests succeed. It does not wait on
-`python-contracts` or `upstream-suite-arm64`, which `ci-required` also names.
+the build, the dev signing, and the device tests succeed. It waits on
+`python-contracts` through the build job, which needs it, so a failed contract
+suite publishes nothing. It does not wait on `upstream-suite-arm64`, which only
+`ci-required` names.
 
 It publishes on `main` for push, schedule, and manual-dispatch CI runs after
 the required verification lanes pass.
@@ -1049,8 +1051,9 @@ release carries an APK: android-ci publishes it only after the build job and
 the device tests passed on that pair, so a core that moved since the last run on
 `main` stops here instead of shipping untested by the format check, clang-tidy,
 detekt, and the coverage gate, none of which the release lane runs; it runs its
-own hardening check on the signed library. The contract suite and the arm64
-suite gate `ci-required` but not that publish, so they do not stop a release. `scripts/android/require_green_ci_pair.sh`
+own hardening check on the signed library. The contract suite gates that
+publish through the build job, so it stops a release too; the arm64 suite gates
+`ci-required` but not the publish, so it does not. `scripts/android/require_green_ci_pair.sh`
 reads the release, and `run_green_ci_pair_contract.sh` holds it on fixtures. A
 dry run off `main`, which android-ci publishes nothing for, gets a warning.
 

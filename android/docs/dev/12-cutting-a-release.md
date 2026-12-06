@@ -19,8 +19,8 @@ resolve jobs runs only on `main`, except in a dry run, which publishes nothing.
    ref's overlay with the newest upstream HEAD, and its `require-green-ci` job
    refuses the run unless android-ci published the `-dev` release, with its
    APK, for exactly that pair, which it does only when the build job and the
-   device tests passed; the contract suite and the arm64 suite turn
-   `ci-required` red without stopping it, so check them on that run too. When
+   device tests passed, which the contract suite gates too; the arm64 suite
+   turns `ci-required` red without stopping it, so check it on that run too. When
    upstream moved since the last run on `main`, run android-ci on
    `main` first, or pin `upstream_commit` to a pair it passed.
 
