@@ -67,8 +67,18 @@ status="$(run_lint)"
 
 expect_caught "check 1, a broken link" "BROKEN LINK" \
     "printf '\n[gone](no-such-page.md)\n' >>$page"
+expect_caught "check 1, a broken link with a title" "BROKEN LINK" \
+    "printf '\n[gone](no-such-page.md \"title\")\n' >>$page"
+expect_caught "check 1, a broken reference link" "BROKEN LINK" \
+    "printf '\n[gone][r]\n\n[r]: no-such-page.md\n' >>$page"
+expect_caught "checks 1 and 6, no link read at all" "EMPTY SET" \
+    "git ls-files '*.md' | xargs sed -i 's/\\](/] (/g'"
 expect_caught "check 2, a dead path" "DEAD PATH" \
     "printf '\nSee \`scripts/android/no_such_script.sh\`.\n' >>$page"
+expect_caught "check 2, a dead path in parentheses" "DEAD PATH" \
+    "printf '\nThe script (scripts/android/no_such_script.sh) runs.\n' >>$page"
+expect_caught "check 2, a dead page in a code span" "DEAD PATH" \
+    "printf '\nSee \`13-no-such-page.md\`.\n' >>$page"
 expect_caught "check 3, a non-ASCII byte" "NON-ASCII" \
     "printf '\ncaf\303\251\n' >>$page"
 expect_caught "check 4, a pointer into the maintainer directory" "CITES __DEV/" \
@@ -79,10 +89,14 @@ expect_caught "check 6, a dead anchor" "DEAD ANCHOR" \
     "printf '\n[gone](00-project-and-upstream.md#no-such-heading)\n' >>$page"
 expect_caught "check 7, a workflow no page lists" "UNLISTED" \
     "printf 'name: Seeded\non: push\njobs: {}\n' >.github/workflows/zz-seeded.yml"
+expect_caught "check 7, a member named only inside a longer name" "UNLISTED" \
+    "sed -i 's/\`WorkDirectoryTest\\.kt\`/\`Gone.kt\`/g' android/docs/dev/08-tests-and-contracts.md"
 expect_caught "check 8, a British spelling" "BRITISH" \
     "printf '\nThe %s of the key.\n' colo''ur >>$page"
 expect_caught "check 9, a private tracker ID" "PRIVATE-ID" \
     "printf '\nAs %s says.\n' REPORT-''42 >>$page"
+expect_caught "check 9, an audit row ID" "PRIVATE-ID" \
+    "printf '\nAs %s found.\n' K-''01 >>$page"
 
 rm -rf "$tree/.git"
 status="$(run_lint)"

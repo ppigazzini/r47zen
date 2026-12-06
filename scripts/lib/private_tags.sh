@@ -12,10 +12,10 @@
 # other words pass, and so does an ID of a shape not listed here.
 
 # Print the one PCRE that matches a private tracker ID: a family prefix, a dash,
-# and a number; a reviewer's or report's name; a plan item in parentheses; or a
-# numbered decision.
+# and a number, a one-letter family taking a two-digit row; a reviewer's or
+# report's name; a plan item in parentheses; or a numbered decision.
 private_tag_re() {
     local families='KT|NAT|BLD|CI|TEST|SEC|SEAM|SCR|UP|DOC|G[1-5]|V2[A-Z]'
-    printf '%s' "\\b(?:(?:${families})-[0-9]{1,3}|V2K-K[0-9]|REPORT-[0-9]+|V-(?:NAT|KT|CI|BLD))\\b"
+    printf '%s' "\\b(?:(?:${families})-[0-9]{1,3}|[A-Z]-[0-9]{2}|V2K-K[0-9]|REPORT-[0-9]+|V-(?:NAT|KT|CI|BLD))\\b"
     printf '%s' "|\\(P[0-9]{1,2}\\)|\\b[Dd]ecision [0-9]+\\b"
 }

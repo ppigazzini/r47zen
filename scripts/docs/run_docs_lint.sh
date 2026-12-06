@@ -70,15 +70,25 @@ if [[ ${#DOCS[@]} -eq 0 ]]; then
 fi
 log "docs rot gate over ${#DOCS[@]} tracked markdown files and, for checks 8 and 9, all tracked text"
 
+# Print every link target in markdown FILE: an inline link's target, a title
+# after it dropped, and a reference definition's target. A target is read up to
+# the first space, so "[x](page.md \"title\")" is read as page.md.
+link_targets() {
+    grep -oE '\]\([^) ]+( "[^"]*")?\)' "$1" | sed -E 's/^\]\(//; s/ "[^"]*"\)$//; s/\)$//'
+    grep -oE '^\[[^]]+\]:[[:space:]]+[^[:space:]]+' "$1" | sed -E 's/^\[[^]]+\]:[[:space:]]+//'
+}
+
 # --- 1. every internal link resolves ------------------------------------------
 # Resolve relative to the LINKING FILE's directory, not the cwd: README.md links
 # to "01-build-and-source-layout.md", which only exists as
 # android/docs/dev/01-build-and-source-layout.md. Checking these from the repo
 # root reports every one of them as broken.
 n=0
+links=0
 for f in "${DOCS[@]}"; do
     dir="$(dirname "$f")"
     while IFS= read -r target; do
+        links=$((links + 1))
         case "$target" in http* | mailto* | "") continue ;; esac
         path="${target%%#*}"         # strip the #anchor
         [[ -n "$path" ]] || continue # a bare #anchor is intra-file
@@ -86,8 +96,13 @@ for f in "${DOCS[@]}"; do
             note "BROKEN LINK   $f -> $target"
             n=$((n + 1))
         }
-    done < <(grep -oE '\]\([^) ]+\)' "$f" | sed 's/^](//; s/)$//')
+    done < <(link_targets "$f")
 done
+# A check that read no link compared nothing; refuse to pass on it.
+if [[ "$links" -eq 0 ]]; then
+    note "EMPTY SET     check 1 read no link in ${#DOCS[@]} pages"
+    n=$((n + 1))
+fi
 log "check 1: internal links resolve ($n broken)"
 
 # --- 2. every repo path named in a doc is tracked -----------------------------
@@ -121,8 +136,14 @@ while IFS= read -r p; do
     git check-ignore -q -- "$p/" && continue
     note "DEAD PATH     $p (named in a tracked doc, not tracked in this repo)"
     n=$((n + 1))
-done < <(grep -ohP '(?:^|(?<=[\s`"\x27=]))(?:\./)?(?:scripts|\.github|android)/[A-Za-z0-9_/.-]++(?![*{<$\[])' "${DOCS[@]}" |
+done < <(grep -ohP '(?:^|(?<=[\s`"\x27=(]))(?:\./)?(?:scripts|\.github|android)/[A-Za-z0-9_/.-]++(?![*{<$\[])' "${DOCS[@]}" |
     sed -E 's#^\./##; s#[./]+$##' | sort -u)
+# A numbered page named in a code span is a page of android/docs/dev.
+while IFS= read -r name; do
+    [[ -n "${TRACKED_PATH["android/docs/dev/$name"]+set}" ]] && continue
+    note "DEAD PATH     $name (a page named in a tracked doc, not in android/docs/dev/)"
+    n=$((n + 1))
+done < <(grep -ohE '`[0-9]{2}-[a-z0-9-]+\.md`' "${DOCS[@]}" | tr -d '`' | sort -u)
 log "check 2: repo paths named in a doc are tracked ($n dead)"
 
 # --- 3. tracked docs are ASCII, bar the documented placeholder ----------------
@@ -180,6 +201,7 @@ log "check 5: the AGENTS.md/CLAUDE.md contract is loadable ($n problems)"
 # "-1", "-2". Headings inside fenced blocks are code, not headings. Only
 # tracked markdown targets are checked; a "#L10" into a source file is GitHub's.
 n=0
+anchored=0
 # Print every heading anchor of markdown FILE, one per line.
 heading_anchors() {
     awk '
@@ -202,6 +224,7 @@ for f in "${DOCS[@]}"; do
     dir="$(dirname "$f")"
     while IFS= read -r target; do
         case "$target" in http* | mailto*) continue ;; *'#'*) ;; *) continue ;; esac
+        anchored=$((anchored + 1))
         path="${target%%#*}"
         anchor="${target#*#}"
         page="$f"
@@ -212,8 +235,12 @@ for f in "${DOCS[@]}"; do
             note "DEAD ANCHOR   $f -> $target (no such heading in $page)"
             n=$((n + 1))
         }
-    done < <(grep -oE '\]\([^) ]+\)' "$f" | sed 's/^](//; s/)$//')
+    done < <(link_targets "$f")
 done
+if [[ "$anchored" -eq 0 ]]; then
+    note "EMPTY SET     check 6 read no link with an anchor in ${#DOCS[@]} pages"
+    n=$((n + 1))
+fi
 log "check 6: intra-repo anchors name a heading ($n dead)"
 
 # --- 7. a page that inventories a set names every member ---------------------
@@ -223,7 +250,8 @@ log "check 6: intra-repo anchors name a heading ($n dead)"
 # complete and is not sends a reader past the file that matters. Each set is
 # read from the file that defines it, never kept here, and a member counts as
 # named when its file name (a composite action: its .github/actions/ path)
-# appears anywhere on the page.
+# appears on the page as a whole word: SettingsWorkDirectoryTest.kt does not
+# name WorkDirectoryTest.kt.
 n=0
 # Print the entries of the bash array NAME=( ... ) in FILE, one per line.
 array_entries() {
@@ -238,12 +266,12 @@ inventory_gaps() {
     local page="$1" member
     while IFS= read -r member; do
         [[ -n "$member" ]] || continue
-        grep -qF -- "$member" "$page" || printf '%s\n' "$member"
+        grep -qwF -- "$member" "$page" || printf '%s\n' "$member"
     done
 }
 # Prove the checker fails before trusting its silence.
 seeded="$(mktemp)"
-printf 'names alpha.c only\n' >"$seeded"
+printf 'names alpha.c and prebeta.c only\n' >"$seeded"
 seeded_gaps="$(printf 'alpha.c\nbeta.c\n' | inventory_gaps "$seeded")"
 rm -f "$seeded"
 if [[ "$seeded_gaps" != "beta.c" ]]; then
@@ -333,10 +361,10 @@ source "$REPO_ROOT/scripts/lib/private_tags.sh"
 tag_re="$(private_tag_re)"
 # Prove the matcher before trusting its silence. A seed is built from halves so
 # this file holds no ID of its own; the good seeds are this repo's look-alikes.
-seed_bad="$(printf '%s\n' "local (NAT""-09)." "BLD""-03 named" "by decis""ion 11" "(P""5)")"
+seed_bad="$(printf '%s\n' "local (NAT""-09)." "BLD""-03 named" "by decis""ion 11" "(P""5)" "as K""-01 found")"
 seed_good="$(printf '%s\n' "c47, C17, C23, and C11" "S1=HEAD in a fixture" \
     "junit-bom-5.11.0-M2" "UP-TO-DATE" "the CI lane" "a P5 fixture" "the decision")"
-if [[ "$(grep -cP -- "$tag_re" <<<"$seed_bad")" -ne 4 ]] ||
+if [[ "$(grep -cP -- "$tag_re" <<<"$seed_bad")" -ne 5 ]] ||
     grep -qP -- "$tag_re" <<<"$seed_good"; then
     note "SELF-TEST     check 9 gave a wrong verdict on a seeded line"
     n=$((n + 1))

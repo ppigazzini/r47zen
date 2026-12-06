@@ -350,12 +350,16 @@ runs in seconds on every pull request and on every push to `main` or
 `github_ci`, and it settles these mechanical rot classes:
 
 1. a dead internal link, resolved relative to the linking file's own directory,
+   an inline link with or without a title and a reference definition alike, and
+   a run that read no link at all,
 2. a `scripts/...`, `.github/...`, or `android/...` path, in prose, a code span,
    a command, or a fenced block, that the tracked tree does not hold - a bare
    filename is **not** checked, so write the path if you want the gate to hold
    it; a git-ignored path (the staged tree, build outputs) is skipped because a
    clean checkout lacks it by design; and an ellipsis (`scripts/...`), a glob,
-   or a variable marks a shape, not a file,
+   or a variable marks a shape, not a file. A path inside parentheses counts,
+   and so does a numbered page in a code span, `08-tests-and-contracts.md`,
+   resolved against this directory,
 3. a non-ASCII byte in a tracked doc, save the one documented placeholder
    codepoint U+00B7 that the keypad legend pages carry on purpose,
 4. a pointer to a file with an extension in the maintainer-local tree that
@@ -367,7 +371,8 @@ runs in seconds on every pull request and on every push to `main` or
    whole contract,
 6. a `page.md#anchor` or `#anchor` link whose anchor matches no heading of the
    target page, slugged as GitHub slugs it - a retitled heading otherwise lands
-   the reader at the top of the page with no error,
+   the reader at the top of the page with no error; a run that read no anchored
+   link fails,
 7. a member of a set a page inventories that the page does not name: a file in
    `r47zen/glue_sources.txt` on
    [04-native-core-and-jni.md](04-native-core-and-jni.md), a workflow or
@@ -376,7 +381,8 @@ runs in seconds on every pull request and on every push to `main` or
    contract, a contract suite module, or a Kotlin test source on
    [08-tests-and-contracts.md](08-tests-and-contracts.md). It reads each set
    from the file that defines it, and it checks that the page names the
-   member, not that the page says anything true about it,
+   member as a whole word, so a longer name that contains it does not count,
+   not that the page says anything true about it,
 8. a British spelling that `scripts/lib/american_spelling.sh` lists, in any
    tracked text file. A source file is read whole. In markdown a fenced block,
    a code span, and a quoted span are skipped, since a quotation keeps the
