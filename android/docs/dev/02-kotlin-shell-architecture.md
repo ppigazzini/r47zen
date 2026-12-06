@@ -301,7 +301,10 @@ The Kotlin shell accepts input from five paths:
   other glyph by the define in upstream's `src/c47/fonts.h` that spells it
   (U+0378 is `STD_x_BAR`, "x BAR"), from a table the build's
   `generateUpstreamGlyphNames` writes from that file, and Zen or hidden
-  softkey labels keep the name of the labels they hide
+  softkey labels keep the name of the labels they hide. A main key's name has
+  one writer, `CalculatorKeyView.refreshMainKeyRenderSpec`, which every layout
+  pass and press runs, so the name Zen keeps survives both
+  (`ReplicaOverlayControllerLabelModeTest.kt`)
 - physical keyboard events, which `PhysicalKeyboardInputController` sends as PC
   keys in `PcKeys`' X11 terms
 - the projected top-bezel main-menu button coordinated by

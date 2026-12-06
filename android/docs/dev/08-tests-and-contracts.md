@@ -696,7 +696,8 @@ source is missing from this page:
 - `ReplicaOverlayControllerLabelModeTest.kt`: locks main-key mode routing into
   the app-facing whole-snapshot export, the single-snapshot USER-mode
   contract that keeps printed main-key legends, the Virtuoso blank-keycap
-  composition, and the Kotlin-side softkey `graphic` and `off` scene masks,
+  composition and the main-key names it keeps through a layout pass and a
+  press, and the Kotlin-side softkey `graphic` and `off` scene masks,
   `off` dropping upstream's tick, hatch, rivets, pair, and strike-ink flags and
   `graphic` keeping them,
   including the requirement that those masks keep enabled blank capsules

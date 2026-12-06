@@ -635,9 +635,6 @@ class CalculatorKeyView @JvmOverloads constructor(
             refreshMainKeyRenderSpec()
             requestLayout()
             invalidate()
-            contentDescription = keyState.spokenLabel
-                ?: mainKeyRenderSpec?.accessibility?.contentDescription
-                ?: KeySpeech.mainKey(keyState)
         }
     }
 
@@ -793,9 +790,11 @@ class CalculatorKeyView @JvmOverloads constructor(
         }
         mainKeyRenderSpec = buildMainKeyRenderSpec()
         syncLabelMirrorGeometry(mainKeyRenderSpec)
-        mainKeyRenderSpec?.let { renderSpec ->
-            contentDescription = renderSpec.accessibility.contentDescription
-        }
+        // The only writer of a main key's name. A layout pass and a press rebuild the
+        // spec, so a second writer would be overwritten by whichever ran last.
+        contentDescription = mainKeyRenderSpec?.accessibility?.contentDescription
+            ?: mainKeyState.spokenLabel
+            ?: KeySpeech.mainKey(mainKeyState)
     }
 
     private fun buildMainKeyRenderSpec(): KeyRenderSpec? {
@@ -1061,8 +1060,9 @@ class CalculatorKeyView @JvmOverloads constructor(
         fSpec: LabelSpec?,
         gSpec: LabelSpec?,
     ): AccessibilitySpec {
+        // A label mode that blanks the drawn labels keeps the key's name in spokenLabel.
         return AccessibilitySpec(
-            KeySpeech.mainKey(
+            mainKeyState.spokenLabel ?: KeySpeech.mainKey(
                 primary = primarySpec?.text.orEmpty(),
                 f = fSpec?.text,
                 g = gSpec?.text,
