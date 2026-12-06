@@ -47,6 +47,7 @@ CONTRACTS=(
     run_core_source_archive_contract.sh
     run_host_tools_record_contract.sh
     run_native_exports_contract.sh
+    run_native_hardening_imports_contract.sh
     run_legacy_printf_contract.sh
     run_native_stand_ins_contract.sh
     run_actions_lock_coverage_contract.sh

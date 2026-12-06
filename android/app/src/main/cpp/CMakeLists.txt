@@ -246,8 +246,9 @@ target_link_libraries(r47zen PRIVATE log m)
 # -fstack-protector-strong, -D_FORTIFY_SOURCE=2, -Wformat
 # -Werror=format-security and -fPIC to every compile, and links with full
 # RELRO and a non-executable stack. scripts/security/check_native_hardening.sh
-# verifies the link-time half, and the BTI/PAC this file adds, on the packaged
-# library. This file adds stack-clash protection and AArch64 BTI/PAC above.
+# verifies the link-time half, the compile-time half through the imports it
+# leaves (__stack_chk_fail and libc's __*_chk entries), and the BTI/PAC this
+# file adds, on the packaged library. This file adds stack-clash protection and AArch64 BTI/PAC above.
 
 # Rely on the NDK toolchain's default 16 KB alignment; do not add a raw linker
 # flag here. scripts/android/collect_packaging_evidence.sh checks the packaged APK.

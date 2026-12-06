@@ -101,6 +101,21 @@ if grep -qx '__android_log_print' <<<"$imports"; then
 else
     failc "imports no __android_log_print: native logging reaches nothing"
 fi
+# The compile-time half the NDK adds, seen in what the library calls:
+# -fstack-protector-strong calls __stack_chk_fail on a smashed canary, and
+# _FORTIFY_SOURCE turns each string and format call it can bound into one of
+# libc's __*_chk entries. A build that lost either flag imports none.
+if grep -qx '__stack_chk_fail' <<<"$imports"; then
+    pass "imports __stack_chk_fail (stack protector)"
+else
+    failc "imports no __stack_chk_fail: the stack protector is off"
+fi
+fortified="$(grep -cE '^__[A-Za-z0-9_]+_chk$' <<<"$imports" || true)"
+if [[ "$fortified" -gt 0 ]]; then
+    pass "imports $fortified __*_chk entries (_FORTIFY_SOURCE)"
+else
+    failc "imports no __*_chk entry: _FORTIFY_SOURCE is off"
+fi
 if grep -qx 'exit' <<<"$imports"; then
     failc "imports exit: a core error would end the app with no log"
 else
