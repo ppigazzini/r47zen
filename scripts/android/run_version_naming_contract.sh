@@ -227,9 +227,11 @@ fi
 got="$(grep -oE -- "$dev_version_regex" <<<"$dev_title" | tail -n 1)"
 [ "$got" = "0.1.14-53.1" ] ||
     contract_fail "the README's dev version regex cuts '$got' from the title $dev_title, not 0.1.14-53.1."
+# The release takes its tag from check_next_release.sh, whose own contract runs it.
 release_workflow="$(strip_hash_comments <"$PROJECT_ROOT/.github/workflows/android-release.yml")"
-grep -qF -- 'release_tag="r47zen-v${version_name}"' <<<"$release_workflow" ||
-    contract_fail "android-release.yml no longer tags a production release r47zen-v<version>, the string the README's release version regex reads."
+grep -qF -- 'scripts/android/check_next_release.sh' <<<"$release_workflow" &&
+    grep -qF -- 'release_tag="r47zen-v${version_name}"' "$SCRIPT_DIR/check_next_release.sh" ||
+    contract_fail "android-release.yml no longer tags a production release r47zen-v<version> through check_next_release.sh, the string the README's release version regex reads."
 got="$(grep -oE -- "$release_version_regex" <<<"r47zen-v0.1.13" | tail -n 1)"
 [ "$got" = "0.1.13" ] ||
     contract_fail "the README's release version regex cuts '$got' from the tag r47zen-v0.1.13, not 0.1.13."

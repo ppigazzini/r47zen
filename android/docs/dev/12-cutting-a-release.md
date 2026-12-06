@@ -155,7 +155,9 @@ is published until both pass.
 
 `resolve-release-inputs` checks the inputs before anything builds, so most
 refusals cost a minute. Read the failed step's log; each message names its
-cause.
+cause. The refusals of the version code, the version, the previous release's
+evidence, and the tag are `scripts/android/check_next_release.sh`'s, and
+`run_next_release_contract.sh` checks each of their messages.
 
 | message | what it means | do this |
 |---|---|---|

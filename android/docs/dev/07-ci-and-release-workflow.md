@@ -137,11 +137,14 @@ upstream commit and applies a release gate:
   manual dispatch takes the upstream commit, which its run title names, and
   two booleans, `sixteen_kb_smoke` and `min_sdk_tests`
 - its `Check the next release numbers` step runs the release lane's checks
-  against the previous production release and warns, without failing, when
-  the next release would refuse the file's numbers: a code that is not the
-  previous code plus one, or a version that is not the next step under the
+  on the file alone, `scripts/android/check_next_release.sh --warn`, against
+  the previous production release and warns, without failing, when the next
+  release would refuse the file's numbers: a code that is not the previous
+  code plus one, or a version that is not the next step under the
   [version rules](10-writing.md#version-numbers), a forgotten "open the next
-  release" commit included
+  release" commit included. A check that could not run, such as a `gh` call
+  that failed, fails the step, which `continue-on-error` keeps from failing
+  the job
 
 ### Dev pre-release retention
 
@@ -1012,9 +1015,11 @@ This workflow:
   [Signing isolation](#signing-isolation))
 - takes the release's two numbers from `android/r47-defaults.properties`,
   which names the next release: `R47_DEFAULT_ANDROID_VERSION_CODE` and
-  `R47_DEFAULT_ANDROID_VERSION_NAME`. `resolve-release-inputs` refuses the run
-  unless the dispatch's `confirm_version_code` and `confirm_version` equal
-  them, so a typo stops before anything builds
+  `R47_DEFAULT_ANDROID_VERSION_NAME`. `resolve-release-inputs` runs
+  `scripts/android/check_next_release.sh`, which holds every check on the two
+  numbers below and refuses the run unless the dispatch's
+  `confirm_version_code` and `confirm_version` equal them, so a typo stops
+  before anything builds
 - holds the code to a plain counter for Play uploads: exactly the previous
   production release's code plus one. `resolve-release-inputs` reads the
   previous code, tag, and version with
@@ -1035,8 +1040,9 @@ This workflow:
   evidence), and the PATCH step otherwise. The diff and the log need that
   commit, so `resolve-release-inputs` checks out with `fetch-depth: 0`
 - derives the release tag `r47zen-v<version>` and the title
-  `R47 Zen <version>` once, in `resolve-release-inputs`, which runs no
-  upstream code; the tag-exists guard and the publish step read the same value
+  `R47 Zen <version>` once, in `check_next_release.sh`, which
+  `resolve-release-inputs` runs with no upstream code; the tag-exists guard
+  and the publish step read the same value
 - follows Android's own split: each release uses a higher integer
   `versionCode`, and `versionName` is the user-visible string, here a SemVer
   version

@@ -29,6 +29,7 @@ CONTRACTS=(
     run_release_abi_single_source_contract.sh
     run_published_artifacts_verifier_contract.sh
     run_previous_release_contract.sh
+    run_next_release_contract.sh
     run_version_naming_contract.sh
     run_production_signing_scope_contract.sh
     run_signing_isolation_contract.sh
