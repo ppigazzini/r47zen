@@ -112,15 +112,19 @@ runtime fallback arrays.
 To check an external GIMP export, pass its JSON path to
 `validate_geometry_dataset.py`; no GIMP dataset is tracked in this repository.
 
-Three helper modules serve the suite:
+Five helper modules serve the suite:
 `scripts/r47_contracts/_kotlin_sources.py` finds the Kotlin file that declares
 each type a contract reads, by its top-level declaration rather than its path,
 so a file moved into a package keeps its contract, and a name declared twice or
 not at all fails the contract that asked;
 `scripts/r47_contracts/_kotlin_consts.py` reads `const val` expressions out of
-those files; and `scripts/r47_contracts/runtime_fonts.py` finds the font files
-the font and visual-policy derivers read, hydrated `res/fonts` first, then the
-app's assets.
+those files; `scripts/r47_contracts/_workflows.py` loads each workflow with
+PyYAML as the runner reads it and lists the `needs` each job reads, and
+`scripts/r47_contracts/_expressions.py` evaluates a `${{ }}` expression as the
+runner does, refusing a form it does not read rather than reading it as true,
+so a CI contract checks what a workflow does rather than how it is spelled; and
+`scripts/r47_contracts/runtime_fonts.py` finds the font files the font and
+visual-policy derivers read, hydrated `res/fonts` first, then the app's assets.
 
 The two hand-maintained inputs have a declared shape, and the loader is the
 gate. `scripts/r47_contracts/_contract_data.py` owns a valgebra schema for each:
@@ -283,6 +287,13 @@ runs. What each one locks:
   `R47_DEFAULT_ANDROID_MIN_SDK` up to below the target, so every other Robolectric
   class runs at the targetSdk; it proves its scanner and its level reader on
   seeded text first
+- `test_workflow_model_contract.py`: every tracked workflow loads with its
+  triggers under `on`, and no job needs an undefined job or reads the result or
+  output of a job it does not need, or an output that job does not declare, over
+  every `needs` read in `.github/workflows/`, failing when it finds none; seeded
+  workflows prove each refusal; and the evaluator reads `&&`, `||`, `!`, `==`,
+  and an unset property as the runner does and refuses a function it does not
+  know
 - `test_kotlin_sources_contract.py`: `kotlin_sources_declaring` finds a
   declaration in a package directory, returns files once each in the order of
   their names, and refuses a name declared twice, a name declared nowhere, and a
