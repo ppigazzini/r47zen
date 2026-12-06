@@ -527,12 +527,23 @@ instead of Android focus search on keypad descendants.
   have. The root
   consumes the insets, so no descendant pads for them again, and
   `ReplicaOverlay` projects the calculator into whatever size that leaves
+- Every stored setting but the three haptic ones has one descriptor in
+  `ShellSettings.kt`, its key, its default, and how a stored value reads: a
+  boolean as stored, a number clamped to its range, a choice parsed with an
+  unknown string reading as the default, and the LCD theme moved from the
+  legacy `lcd_mode` key. `ShellSettings.read` reads them all into one immutable
+  value and returns, beside it, the fixes that store a value read as another
+  back, so Settings shows what the shell applies; it names no Android type.
+  `MainActivityPreferenceController.kt` reads the value on start and after
+  each change, stores the fixes in one edit, and applies the changed key's
+  effect; `MainActivity.kt` and `SettingsActivity.kt` read a setting through
+  its descriptor. `HapticFeedbackController.kt` reads the haptic settings
+  together, since the Android default applies only at the default strength
 - LCD appearance stays on a curated Android-local theme list owned by
-  `LcdThemePolicy.kt`; `MainActivityPreferenceController.kt` normalizes stored
-  `lcd_theme` values, clamps `lcd_luminance` to
-  `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`, and routes the optional
-  `lcd_negative` inverse-display toggle before `MainActivity.kt` applies the
-  selected palette
+  `LcdThemePolicy.kt`; the `lcd_theme` descriptor normalizes stored values,
+  `lcd_luminance` is clamped to `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`, and the
+  controller routes the optional `lcd_negative` inverse-display toggle before
+  `MainActivity.kt` applies the selected palette
 - `show_developer_performance_hud` is a developer-only Android setting.
   `MainActivityPreferenceController.kt` reads that toggle plus the companion
   `developer_performance_hud_window_millis` slider, pushes the toggle to

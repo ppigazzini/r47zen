@@ -61,180 +61,96 @@ internal class MainActivityPreferenceController(
         internal const val KEY_SMOOTH_LABELS = "smooth_labels"
         internal const val KEY_SOFTKEY_DYNAMIC_MODE = "softkey_dynamic_mode"
         internal const val KEY_MENU_LABEL_MARKER = "menu_label_marker"
-        private const val LEGACY_KEY_LCD_MODE = "lcd_mode"
     }
 
-    var beeperVolume = DEFAULT_BEEPER_VOLUME
-        private set
+    // Every setting the shell applies, read in one pass by ShellSettings.read;
+    // the properties below are views of it.
+    private var settings: ShellSettings = ShellSettings.read(EmptySettingsSource).value
 
-    var isBeeperEnabled = DEFAULT_BEEPER_ENABLED
-        private set
-
-    var lcdTheme = DEFAULT_LCD_THEME
-        private set
-
-    var lcdLuminance = DEFAULT_LCD_LUMINANCE
-        private set
-
-    var isLcdNegative = DEFAULT_LCD_NEGATIVE
-        private set
-
-    var isLcdGraphTouchEnabled = DEFAULT_LCD_GRAPH_TOUCH_ENABLED
-        private set
-
-    var developerPerformanceHudWindowMillis = DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS
-        private set
-
-    var mainKeyDynamicMode = DEFAULT_MAIN_KEY_DYNAMIC_MODE
-        private set
-
-    var showDeveloperPerformanceHud = DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD
-        private set
-
-    var showTouchZones = DEFAULT_SHOW_TOUCH_ZONES
-        private set
-
-    var softkeyDynamicMode = DEFAULT_SOFTKEY_DYNAMIC_MODE
-        private set
-
-    var menuLabelMarkerStyle = DEFAULT_MENU_LABEL_MARKER_STYLE
-        private set
-
-    private val mainKeyDynamicModeChoice = StoredChoice(
-        KEY_MAIN_KEY_DYNAMIC_MODE,
-        DEFAULT_MAIN_KEY_DYNAMIC_MODE,
-        MainKeyDynamicMode::fromStorageValue,
-        MainKeyDynamicMode::storageValue,
-    )
-    private val softkeyDynamicModeChoice = StoredChoice(
-        KEY_SOFTKEY_DYNAMIC_MODE,
-        DEFAULT_SOFTKEY_DYNAMIC_MODE,
-        SoftkeyDynamicMode::fromStorageValue,
-        SoftkeyDynamicMode::storageValue,
-    )
-    private val menuLabelMarkerChoice = StoredChoice(
-        KEY_MENU_LABEL_MARKER,
-        DEFAULT_MENU_LABEL_MARKER_STYLE,
-        MenuLabelMarkerStyle::fromStorageValue,
-        MenuLabelMarkerStyle::storageValue,
-    )
-    var smoothLabels = DEFAULT_SMOOTH_LABELS
-        private set
+    val beeperVolume get() = settings.beeperVolume
+    val isBeeperEnabled get() = settings.beeperEnabled
+    val lcdTheme get() = settings.lcdTheme
+    val lcdLuminance get() = settings.lcdLuminance
+    val isLcdNegative get() = settings.lcdNegative
+    val isLcdGraphTouchEnabled get() = settings.lcdGraphTouchEnabled
+    val developerPerformanceHudWindowMillis get() = settings.developerPerformanceHudWindowMillis
+    val mainKeyDynamicMode get() = settings.mainKeyDynamicMode
+    val showDeveloperPerformanceHud get() = settings.showDeveloperPerformanceHud
+    val showTouchZones get() = settings.showTouchZones
+    val softkeyDynamicMode get() = settings.softkeyDynamicMode
+    val menuLabelMarkerStyle get() = settings.menuLabelMarkerStyle
+    val smoothLabels get() = settings.smoothLabels
 
     fun applyInitialPreferences() {
         hapticFeedbackController.syncFromPreferences(preferences)
+        settings = preferences.readShellSettings()
 
-        beeperVolume = readNormalizedBeeperVolume()
-        isBeeperEnabled = preferences.getBoolean(KEY_BEEPER_ENABLED, DEFAULT_BEEPER_ENABLED)
-        lcdTheme = readNormalizedLcdTheme()
-        lcdLuminance = readNormalizedLcdLuminance()
-        isLcdNegative = preferences.getBoolean(KEY_LCD_NEGATIVE, DEFAULT_LCD_NEGATIVE)
-        isLcdGraphTouchEnabled = preferences.getBoolean(KEY_LCD_GRAPH_TOUCH_ENABLED, DEFAULT_LCD_GRAPH_TOUCH_ENABLED)
-        developerPerformanceHudWindowMillis = readNormalizedDeveloperPerformanceHudWindowMillis()
-        mainKeyDynamicMode = mainKeyDynamicModeChoice.read(preferences)
-        showDeveloperPerformanceHud =
-            preferences.getBoolean(KEY_SHOW_DEVELOPER_PERFORMANCE_HUD, DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD)
-        showTouchZones = preferences.getBoolean(KEY_SHOW_TOUCH_ZONES, DEFAULT_SHOW_TOUCH_ZONES)
-        softkeyDynamicMode = softkeyDynamicModeChoice.read(preferences)
-        menuLabelMarkerStyle = menuLabelMarkerChoice.read(preferences)
-        smoothLabels = preferences.getBoolean(KEY_SMOOTH_LABELS, DEFAULT_SMOOTH_LABELS)
-
-        applyKeepScreenOn(preferences.getBoolean(KEY_KEEP_SCREEN_ON, DEFAULT_KEEP_SCREEN_ON))
-        windowModeController.applyFullscreenMode(preferences.getBoolean(KEY_FULLSCREEN_MODE, DEFAULT_FULLSCREEN_MODE))
-        syncAudioSettings(isBeeperEnabled, beeperVolume)
-        applyKeypadLabelModes(mainKeyDynamicMode, softkeyDynamicMode)
-        applyMenuLabelMarkerStyle(menuLabelMarkerStyle)
-        applySmoothLabels(smoothLabels)
+        applyKeepScreenOn(settings.keepScreenOn)
+        windowModeController.applyFullscreenMode(settings.fullscreenMode)
+        syncAudioSettings(settings.beeperEnabled, settings.beeperVolume)
+        applyKeypadLabelModes(settings.mainKeyDynamicMode, settings.softkeyDynamicMode)
+        applyMenuLabelMarkerStyle(settings.menuLabelMarkerStyle)
+        applySmoothLabels(settings.smoothLabels)
         // Here, not in the deferred overlay pass: MainActivity runs this before
         // the overlay's first draw, so no frame shows the default palette under
         // another stored theme.
-        applyLcdTheme(lcdTheme, lcdLuminance, isLcdNegative)
+        applyLcdTheme(settings.lcdTheme, settings.lcdLuminance, settings.lcdNegative)
     }
 
     fun applyDeferredOverlayPreferences() {
-        applyShowTouchZones(showTouchZones)
-        applyShowDeveloperPerformanceHud(showDeveloperPerformanceHud)
-        applyLcdGraphTouchEnabled(isLcdGraphTouchEnabled)
+        applyShowTouchZones(settings.showTouchZones)
+        applyShowDeveloperPerformanceHud(settings.showDeveloperPerformanceHud)
+        applyLcdGraphTouchEnabled(settings.lcdGraphTouchEnabled)
     }
 
     fun onPreferenceChanged(key: String): Boolean {
-        if (hapticFeedbackController.onPreferenceChanged(preferences, key) || onKeypadLayoutPreferenceChanged(key)) {
+        if (hapticFeedbackController.onPreferenceChanged(preferences, key)) {
             return true
         }
-
-        when (key) {
-            KEY_BEEPER_VOLUME -> {
-                beeperVolume = readNormalizedBeeperVolume(key)
-                syncAudioSettings(isBeeperEnabled, beeperVolume)
-            }
-            KEY_KEEP_SCREEN_ON -> {
-                applyKeepScreenOn(preferences.getBoolean(key, DEFAULT_KEEP_SCREEN_ON))
-            }
-            KEY_BEEPER_ENABLED -> {
-                isBeeperEnabled = preferences.getBoolean(key, DEFAULT_BEEPER_ENABLED)
-                syncAudioSettings(isBeeperEnabled, beeperVolume)
-            }
-            KEY_LCD_THEME,
-            LEGACY_KEY_LCD_MODE,
-            -> {
-                lcdTheme = readNormalizedLcdTheme()
-                applyLcdTheme(lcdTheme, lcdLuminance, isLcdNegative)
-            }
-            KEY_LCD_LUMINANCE -> {
-                lcdLuminance = readNormalizedLcdLuminance()
-                applyLcdTheme(lcdTheme, lcdLuminance, isLcdNegative)
-            }
-            KEY_LCD_NEGATIVE -> {
-                isLcdNegative = preferences.getBoolean(key, DEFAULT_LCD_NEGATIVE)
-                applyLcdTheme(lcdTheme, lcdLuminance, isLcdNegative)
-            }
-            KEY_LCD_GRAPH_TOUCH_ENABLED -> {
-                isLcdGraphTouchEnabled = preferences.getBoolean(key, DEFAULT_LCD_GRAPH_TOUCH_ENABLED)
-                applyLcdGraphTouchEnabled(isLcdGraphTouchEnabled)
-            }
-            KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS -> {
-                developerPerformanceHudWindowMillis = readNormalizedDeveloperPerformanceHudWindowMillis()
-            }
-            KEY_SHOW_DEVELOPER_PERFORMANCE_HUD -> {
-                showDeveloperPerformanceHud = preferences.getBoolean(key, DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD)
-                applyShowDeveloperPerformanceHud(showDeveloperPerformanceHud)
-            }
-            KEY_SHOW_TOUCH_ZONES -> {
-                showTouchZones = preferences.getBoolean(key, DEFAULT_SHOW_TOUCH_ZONES)
-                applyShowTouchZones(showTouchZones)
-            }
-            KEY_FULLSCREEN_MODE -> {
-                windowModeController.applyFullscreenMode(preferences.getBoolean(key, DEFAULT_FULLSCREEN_MODE))
-            }
-            else -> return false
-        }
-
+        val effect = effectOf(key) ?: return false
+        settings = preferences.readShellSettings()
+        effect()
         return true
     }
 
-    // The Keypad Layout settings: the label modes, the menu-label marker, and
-    // the smooth labels.
-    private fun onKeypadLayoutPreferenceChanged(key: String): Boolean {
-        when (key) {
-            KEY_MAIN_KEY_DYNAMIC_MODE -> {
-                mainKeyDynamicMode = mainKeyDynamicModeChoice.read(preferences)
-                applyKeypadLabelModes(mainKeyDynamicMode, softkeyDynamicMode)
-            }
-            KEY_SOFTKEY_DYNAMIC_MODE -> {
-                softkeyDynamicMode = softkeyDynamicModeChoice.read(preferences)
-                applyKeypadLabelModes(mainKeyDynamicMode, softkeyDynamicMode)
-            }
-            KEY_MENU_LABEL_MARKER -> {
-                menuLabelMarkerStyle = menuLabelMarkerChoice.read(preferences)
-                applyMenuLabelMarkerStyle(menuLabelMarkerStyle)
-            }
-            KEY_SMOOTH_LABELS -> {
-                smoothLabels = preferences.getBoolean(key, DEFAULT_SMOOTH_LABELS)
-                applySmoothLabels(smoothLabels)
-            }
-            else -> return false
+    // What a change to KEY applies, from the settings read after it; null for a
+    // key the controller does not apply.
+    private fun effectOf(key: String): (() -> Unit)? = when (key) {
+        KEY_BEEPER_VOLUME, KEY_BEEPER_ENABLED -> {
+            { syncAudioSettings(settings.beeperEnabled, settings.beeperVolume) }
         }
-        return true
+        KEY_KEEP_SCREEN_ON -> {
+            { applyKeepScreenOn(settings.keepScreenOn) }
+        }
+        KEY_LCD_THEME, ShellSettings.LEGACY_KEY_LCD_MODE, KEY_LCD_LUMINANCE, KEY_LCD_NEGATIVE -> {
+            { applyLcdTheme(settings.lcdTheme, settings.lcdLuminance, settings.lcdNegative) }
+        }
+        KEY_LCD_GRAPH_TOUCH_ENABLED -> {
+            { applyLcdGraphTouchEnabled(settings.lcdGraphTouchEnabled) }
+        }
+        // Read where the HUD draws; nothing to apply.
+        KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS -> {
+            {}
+        }
+        KEY_SHOW_DEVELOPER_PERFORMANCE_HUD -> {
+            { applyShowDeveloperPerformanceHud(settings.showDeveloperPerformanceHud) }
+        }
+        KEY_SHOW_TOUCH_ZONES -> {
+            { applyShowTouchZones(settings.showTouchZones) }
+        }
+        KEY_FULLSCREEN_MODE -> {
+            { windowModeController.applyFullscreenMode(settings.fullscreenMode) }
+        }
+        KEY_MAIN_KEY_DYNAMIC_MODE, KEY_SOFTKEY_DYNAMIC_MODE -> {
+            { applyKeypadLabelModes(settings.mainKeyDynamicMode, settings.softkeyDynamicMode) }
+        }
+        KEY_MENU_LABEL_MARKER -> {
+            { applyMenuLabelMarkerStyle(settings.menuLabelMarkerStyle) }
+        }
+        KEY_SMOOTH_LABELS -> {
+            { applySmoothLabels(settings.smoothLabels) }
+        }
+        else -> null
     }
 
     private fun applyKeepScreenOn(enabled: Boolean) {
@@ -244,75 +160,50 @@ internal class MainActivityPreferenceController(
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
-
-    private fun readNormalizedBeeperVolume(key: String = KEY_BEEPER_VOLUME): Int {
-        val storedVolume = preferences.getInt(key, DEFAULT_BEEPER_VOLUME)
-        val normalizedVolume = storedVolume.coerceIn(MIN_BEEPER_VOLUME, MAX_BEEPER_VOLUME)
-        if (storedVolume != normalizedVolume) {
-            preferences.edit { putInt(key, normalizedVolume) }
-        }
-        return normalizedVolume
-    }
-
-    private fun readNormalizedLcdLuminance(): Int {
-        val storedLuminance = preferences.getInt(KEY_LCD_LUMINANCE, DEFAULT_LCD_LUMINANCE)
-        val normalizedLuminance = storedLuminance.coerceIn(MIN_LCD_LUMINANCE, MAX_LCD_LUMINANCE)
-        if (storedLuminance != normalizedLuminance) {
-            preferences.edit { putInt(KEY_LCD_LUMINANCE, normalizedLuminance) }
-        }
-        return normalizedLuminance
-    }
-
-    private fun readNormalizedDeveloperPerformanceHudWindowMillis(): Int {
-        val storedWindowMillis = preferences.getInt(
-            KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-            DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-        )
-        val normalizedWindowMillis = storedWindowMillis.coerceIn(
-            MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-            MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-        )
-        if (storedWindowMillis != normalizedWindowMillis) {
-            preferences.edit {
-                putInt(KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS, normalizedWindowMillis)
-            }
-        }
-        return normalizedWindowMillis
-    }
-
-    private fun readNormalizedLcdTheme(): String {
-        val hasCurrentKey = preferences.contains(KEY_LCD_THEME)
-        val storedTheme = if (hasCurrentKey) {
-            preferences.getString(KEY_LCD_THEME, DEFAULT_LCD_THEME)
-        } else {
-            preferences.getString(LEGACY_KEY_LCD_MODE, DEFAULT_LCD_THEME)
-        }
-        val normalizedTheme = LcdThemePolicy.normalizeStorageValue(storedTheme)
-        val needsWriteBack = !hasCurrentKey || storedTheme != normalizedTheme || preferences.contains(LEGACY_KEY_LCD_MODE)
-        if (needsWriteBack) {
-            preferences.edit {
-                putString(KEY_LCD_THEME, normalizedTheme)
-                remove(LEGACY_KEY_LCD_MODE)
-            }
-        }
-        return normalizedTheme
-    }
 }
 
-// A stored choice among an enum's values. Reading a value no choice has stores
-// back the one it falls back to, so Settings shows the choice the shell applies.
-private class StoredChoice<T>(
-    val key: String,
-    val default: T,
-    val parse: (String?) -> T,
-    val storageValue: (T) -> String,
-) {
-    fun read(preferences: SharedPreferences): T {
-        val stored = preferences.getString(key, storageValue(default))
-        val normalized = parse(stored)
-        if (stored != storageValue(normalized)) {
-            preferences.edit { putString(key, storageValue(normalized)) }
+// SharedPreferences as the source ShellSettings reads. The names avoid the
+// key/default spelling a settings read takes, so this adapter is not one.
+internal fun SharedPreferences.asSettingsSource(): SettingsSource = object : SettingsSource {
+    override fun contains(name: String) = this@asSettingsSource.contains(name)
+
+    override fun getBoolean(name: String, fallback: Boolean) = this@asSettingsSource.getBoolean(name, fallback)
+
+    override fun getInt(name: String, fallback: Int) = this@asSettingsSource.getInt(name, fallback)
+
+    override fun getString(name: String, fallback: String?) = this@asSettingsSource.getString(name, fallback)
+}
+
+// What SETTING reads now, with no fix stored: for a reader that only looks.
+internal fun <T> Setting<T>.valueIn(preferences: SharedPreferences): T = read(preferences.asSettingsSource()).value
+
+// Read every setting and store the fixes the read found, in one edit.
+private fun SharedPreferences.readShellSettings(): ShellSettings {
+    val read = ShellSettings.read(asSettingsSource())
+    if (read.fixes.isNotEmpty()) {
+        edit {
+            read.fixes.forEach { fix ->
+                when (fix) {
+                    is StoredFix.Remove -> remove(fix.key)
+                    is StoredFix.Put -> when (val value = fix.value) {
+                        is Int -> putInt(fix.key, value)
+                        is Boolean -> putBoolean(fix.key, value)
+                        else -> putString(fix.key, value.toString())
+                    }
+                }
+            }
         }
-        return normalized
     }
+    return read.value
+}
+
+// Nothing stored: the defaults, before the first read.
+private object EmptySettingsSource : SettingsSource {
+    override fun contains(name: String) = false
+
+    override fun getBoolean(name: String, fallback: Boolean) = fallback
+
+    override fun getInt(name: String, fallback: Int) = fallback
+
+    override fun getString(name: String, fallback: String?) = fallback
 }

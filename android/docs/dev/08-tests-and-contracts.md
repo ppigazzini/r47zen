@@ -238,8 +238,11 @@ runs. What each one locks:
   `get*` call whose key is the `KEY_` constant of a preference that declares a
   default in `root_preferences.xml`, or a change handler's `key`, passes a named
   `DEFAULT` constant, not a literal of its own; every such setting has a `KEY_`
-  constant, and the scanner is proven on seeded literals first. A read through
-  another variable or a helper is out of its reach
+  constant, and the scanner is proven on seeded literals first. A
+  `ShellSettings` descriptor's read forwards its own `default`, so each
+  descriptor's construction must name a `DEFAULT` constant instead, seeded
+  with a literal first. A read through another variable or another helper is
+  out of its reach
 - `test_spdx_inventory_contract.py`: `spdx_inventory.py`, which the packaging
   evidence runs on each artifact's `THIRD-PARTY.spdx.json`, passes
   `data/spdx_inventory_fixture.json`, cut from a generated inventory, and fails
@@ -905,12 +908,21 @@ source is missing from this page:
   `root_preferences.xml` to the `MainActivityPreferenceController` constants
   (`lcdPreferences_declareTheControllerLimitsAndDefaults`). It also walks every
   preference that holds a value and holds the value Settings shows with nothing
-  stored to the `DEFAULT_` constant the shell reads, failing on one it does not
-  pair (`everySetting_showsTheDefaultTheShellReads`); the read contract above
-  holds the reads to those constants. Menu Labels offers every
+  stored to the default the shell reads, from `ShellSettings.ALL` and
+  `HapticFeedbackController.SETTING_DEFAULTS`, both ways: a preference with no
+  descriptor and a descriptor with no preference each fail
+  (`everySetting_showsTheDefaultTheShellReads`); the read contract above holds
+  the descriptors to named constants. Menu Labels offers every
   `MenuLabelMarkerStyle` by its storage value, the default first and the rest
   by name, starts on the default, and is disabled under Zen, which blanks the
   labels it would mark
+- `ShellSettingsTest.kt`: `ShellSettings.read` over a map standing in for
+  the stored settings: nothing stored reads every default and stores only the
+  LCD theme; values in range read as stored with no fix; a number out of range
+  reads as its bound and an unknown choice as its default, each with the fix
+  that stores it; a theme stored only under the legacy `lcd_mode` key moves to
+  `lcd_theme`, and a legacy key beside it is removed; each key has one
+  descriptor
 - `HapticFeedbackControllerTest.kt` and `ReplicaKeypadLayoutHapticsTest.kt`:
   lock the `haptic_enabled` gate, the `haptic_use_android_default` toggle, the
   `haptic_keypress_duration_ms` `0..100` clamp, the Android-default versus

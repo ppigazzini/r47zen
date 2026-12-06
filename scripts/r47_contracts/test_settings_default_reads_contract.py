@@ -8,8 +8,13 @@ its own that the test never sees. A read is `getBoolean`, `getInt`, `getLong`,
 `getFloat`, or `getString` whose key is a setting's `KEY_` constant, or the
 variable `key` of a change handler, which in this tree names only settings.
 
-Limits: a read through another variable, or through a helper that takes the
-default as a parameter, is not seen.
+ShellSettings reads every setting through a descriptor, `BooleanSetting`,
+`IntSetting`, or `ChoiceSetting`, whose read passes the descriptor's own
+`default`. Such a read is the descriptor forwarding what it was built with, so
+the default checked is the one each descriptor's construction names.
+
+Limits: a read through another variable, or through any other helper that
+takes the default as a parameter, is not seen.
 """
 
 from __future__ import annotations
@@ -31,6 +36,13 @@ _READ: Final = re.compile(
     re.DOTALL,
 )
 _NAMED_DEFAULT: Final = re.compile(r"\bDEFAULT\w*\b")
+_DESCRIPTOR: Final = re.compile(
+    r"\b(?:Boolean|Int|Choice)Setting\(\s*(?P<key>[\w.]+)\s*,\s*"
+    r"(?P<default>[^,()]+?)\s*[,)]",
+    re.DOTALL,
+)
+# The parameter a descriptor's read forwards; its value is the construction's.
+_FORWARDED: Final = "default"
 
 
 def settings_with_defaults(xml: str) -> set[str]:
@@ -61,10 +73,26 @@ def literal_reads(kotlin: str, label: str, constants: set[str]) -> list[str]:
         if key not in constants and key != "key":
             continue
         default = read.group("default").strip()
+        if default == _FORWARDED:
+            continue
         if _NAMED_DEFAULT.search(default) is None:
             line = kotlin.count("\n", 0, read.start()) + 1
             findings.append(
                 f"{label}:{line}: {key} is read with the literal default {default}",
+            )
+    return findings
+
+
+def literal_descriptors(kotlin: str, label: str) -> list[str]:
+    """Return one finding per settings descriptor built with an unnamed default."""
+    findings: list[str] = []
+    for built in _DESCRIPTOR.finditer(kotlin):
+        default = built.group("default").strip()
+        if _NAMED_DEFAULT.search(default) is None:
+            line = kotlin.count("\n", 0, built.start()) + 1
+            key = built.group("key").rsplit(".", 1)[-1]
+            findings.append(
+                f"{label}:{line}: {key}'s descriptor has the literal default {default}",
             )
     return findings
 
@@ -100,7 +128,9 @@ class SettingsDefaultReadsContractTest(unittest.TestCase):
         findings = [
             finding
             for label, text in sources.items()
-            for finding in literal_reads(text, label, constants)
+            for finding in (
+                literal_reads(text, label, constants) + literal_descriptors(text, label)
+            )
         ]
         if findings:
             raise AssertionError("\n".join(findings))
@@ -120,6 +150,27 @@ class SettingsDefaultReadsContractTest(unittest.TestCase):
             "seed:1: KEY_FULLSCREEN_MODE is read with the literal default true",
             "seed:2: KEY_BEEPER_VOLUME is read with the literal default 20",
             "seed:6: key is read with the literal default false",
+        ]
+        if findings != expected:
+            message = f"the scanner found {findings}, want {expected}"
+            raise AssertionError(message)
+
+    def test_scanner_finds_a_descriptor_built_with_a_literal(self) -> None:
+        """A descriptor names its default; its forwarding read is not a finding."""
+        seeded = (
+            "BooleanSetting(KEY_FULLSCREEN_MODE, true)\n"
+            "IntSetting(\n    Owner.KEY_BEEPER_VOLUME,\n"
+            "    Owner.DEFAULT_BEEPER_VOLUME,\n    0..1,\n)\n"
+            "class BooleanSetting(key: String, default: Boolean)\n"
+            "source.getBoolean(key, default)\n"
+        )
+        findings = literal_descriptors(seeded, "seed") + literal_reads(
+            seeded,
+            "seed",
+            {"KEY_FULLSCREEN_MODE"},
+        )
+        expected = [
+            "seed:1: KEY_FULLSCREEN_MODE's descriptor has the literal default true",
         ]
         if findings != expected:
             message = f"the scanner found {findings}, want {expected}"

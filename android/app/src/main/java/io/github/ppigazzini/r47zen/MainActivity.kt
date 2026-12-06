@@ -362,10 +362,7 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
 
     private fun syncAutoSaveSetting() {
         CalculatorEngine.setAutoSaveNative(
-            appPreferences.getBoolean(
-                MainActivityPreferenceController.KEY_AUTO_SAVE_MINIMIZE,
-                MainActivityPreferenceController.DEFAULT_AUTO_SAVE_MINIMIZE,
-            ),
+            ShellSettings.AUTO_SAVE_MINIMIZE.valueIn(appPreferences),
         )
     }
 
@@ -490,10 +487,7 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         CalculatorEngine.onHostStopped(
             stopping = this,
             saveState = !factoryResetController.isResetInProgress &&
-                appPreferences.getBoolean(
-                    MainActivityPreferenceController.KEY_AUTO_SAVE_MINIMIZE,
-                    MainActivityPreferenceController.DEFAULT_AUTO_SAVE_MINIMIZE,
-                ),
+                ShellSettings.AUTO_SAVE_MINIMIZE.valueIn(appPreferences),
         )
         super.onStop()
     }
@@ -505,10 +499,7 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
     override fun onCalculatorOff() {
         Log.i(TAG, "The calculator switched off")
         mainHandler.post {
-            val forceClose = appPreferences.getBoolean(
-                MainActivityPreferenceController.KEY_FORCE_CLOSE_ON_EXIT,
-                MainActivityPreferenceController.DEFAULT_FORCE_CLOSE_ON_EXIT,
-            )
+            val forceClose = ShellSettings.FORCE_CLOSE_ON_EXIT.valueIn(appPreferences)
             if (forceClose) {
                 finishAndRemoveTask()
             } else {

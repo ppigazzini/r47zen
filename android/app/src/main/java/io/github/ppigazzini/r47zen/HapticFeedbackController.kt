@@ -23,6 +23,14 @@ internal class HapticFeedbackController(
         internal const val DEFAULT_HAPTIC_KEYPRESS_DURATION_MS = 0
         internal const val MAX_HAPTIC_KEYPRESS_DURATION_MS = 100
 
+        // The haptic settings and their defaults as root_preferences.xml stores
+        // them; ShellSettings.ALL holds every other setting.
+        internal val SETTING_DEFAULTS: Map<String, Any> = mapOf(
+            KEY_HAPTIC_ENABLED to DEFAULT_HAPTIC_ENABLED,
+            KEY_HAPTIC_USE_ANDROID_DEFAULT to DEFAULT_HAPTIC_USE_ANDROID_DEFAULT,
+            KEY_HAPTIC_KEYPRESS_DURATION_MS to DEFAULT_HAPTIC_KEYPRESS_DURATION_MS,
+        )
+
         internal fun normalizePreferences(preferences: SharedPreferences) {
             val storedDuration = preferences.getInt(
                 KEY_HAPTIC_KEYPRESS_DURATION_MS,

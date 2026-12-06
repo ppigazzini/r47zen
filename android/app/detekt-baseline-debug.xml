@@ -7,7 +7,6 @@
     <ID>CyclomaticComplexMethod:AudioEngine.kt:AudioEngine$@Synchronized fun start</ID>
     <ID>CyclomaticComplexMethod:CalculatorKeyView.kt:CalculatorKeyView$private fun buildMainKeyRenderSpec: KeyRenderSpec?</ID>
     <ID>CyclomaticComplexMethod:CalculatorSoftkeyPainter.kt:CalculatorSoftkeyPainter$private fun buildRenderSpecUncached: KeyRenderSpec</ID>
-    <ID>CyclomaticComplexMethod:MainActivityPreferenceController.kt:MainActivityPreferenceController$fun onPreferenceChanged: Boolean</ID>
     <ID>CyclomaticComplexMethod:NativeDisplayRefreshLoop.kt:NativeDisplayRefreshLoop$internal fun refreshFrame</ID>
     <ID>CyclomaticComplexMethod:ReplicaKeypadLayout.kt:ReplicaKeypadLayout$private fun addDynamicKeypad</ID>
     <ID>CyclomaticComplexMethod:ReplicaOverlay.kt:ReplicaOverlay$@SuppressLint("ClickableViewAccessibility") override fun onTouchEvent: Boolean</ID>
@@ -69,7 +68,6 @@
     <ID>MagicNumber:ReplicaOverlay.kt:ReplicaOverlay$0.5</ID>
     <ID>MagicNumber:SettingsSwitchPreference.kt:SettingsSwitchPreference$110</ID>
     <ID>MagicNumber:SettingsSwitchPreference.kt:SettingsSwitchPreference$140</ID>
-    <ID>MaxLineLength:MainActivityPreferenceController.kt:MainActivityPreferenceController$val needsWriteBack = !hasCurrentKey || storedTheme != normalizedTheme || preferences.contains(LEGACY_KEY_LCD_MODE)</ID>
     <ID>MaxLineLength:ReplicaKeypadLayout.kt:ReplicaKeypadLayout$KeypadKeyFamily.BASE_OPERATOR</ID>
     <ID>MaxLineLength:ReplicaKeypadLayout.kt:ReplicaKeypadLayout$maxRightEdge = if (slotIndex == laneSlots.lastIndex) overlay.width.toFloat() else Float.POSITIVE_INFINITY</ID>
     <ID>MaxLineLength:ReplicaOverlay.kt:ReplicaOverlay$developerPerformanceTextPaint.textSize</ID>

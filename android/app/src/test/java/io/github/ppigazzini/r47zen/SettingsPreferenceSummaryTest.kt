@@ -200,34 +200,13 @@ class SettingsPreferenceSummaryTest {
 
     // Settings shows a preference's XML default while nothing is stored, and the shell
     // reads the key with its own default: a drift shows one value and applies another,
-    // and a seek bar then stores the shown one on first open. Every preference that
-    // holds a value is paired here, so a new one cannot miss the check.
+    // and a seek bar then stores the shown one on first open. The shell's settings are
+    // ShellSettings' descriptors and the haptic controller's three, so a preference
+    // with a value and no reader, or a reader with no preference, fails here.
     @Test
     fun everySetting_showsTheDefaultTheShellReads() {
-        val main = MainActivityPreferenceController
-        val haptic = HapticFeedbackController
-        val shellDefaults = mapOf<String, Any>(
-            main.KEY_FULLSCREEN_MODE to main.DEFAULT_FULLSCREEN_MODE,
-            main.KEY_LCD_GRAPH_TOUCH_ENABLED to main.DEFAULT_LCD_GRAPH_TOUCH_ENABLED,
-            main.KEY_LCD_THEME to main.DEFAULT_LCD_THEME,
-            main.KEY_LCD_NEGATIVE to main.DEFAULT_LCD_NEGATIVE,
-            main.KEY_LCD_LUMINANCE to main.DEFAULT_LCD_LUMINANCE,
-            main.KEY_MAIN_KEY_DYNAMIC_MODE to main.DEFAULT_MAIN_KEY_DYNAMIC_MODE.storageValue,
-            main.KEY_SOFTKEY_DYNAMIC_MODE to main.DEFAULT_SOFTKEY_DYNAMIC_MODE.storageValue,
-            main.KEY_MENU_LABEL_MARKER to main.DEFAULT_MENU_LABEL_MARKER_STYLE.storageValue,
-            haptic.KEY_HAPTIC_ENABLED to haptic.DEFAULT_HAPTIC_ENABLED,
-            haptic.KEY_HAPTIC_USE_ANDROID_DEFAULT to haptic.DEFAULT_HAPTIC_USE_ANDROID_DEFAULT,
-            haptic.KEY_HAPTIC_KEYPRESS_DURATION_MS to haptic.DEFAULT_HAPTIC_KEYPRESS_DURATION_MS,
-            main.KEY_BEEPER_ENABLED to main.DEFAULT_BEEPER_ENABLED,
-            main.KEY_BEEPER_VOLUME to main.DEFAULT_BEEPER_VOLUME,
-            main.KEY_KEEP_SCREEN_ON to main.DEFAULT_KEEP_SCREEN_ON,
-            main.KEY_AUTO_SAVE_MINIMIZE to main.DEFAULT_AUTO_SAVE_MINIMIZE,
-            main.KEY_FORCE_CLOSE_ON_EXIT to main.DEFAULT_FORCE_CLOSE_ON_EXIT,
-            main.KEY_SHOW_DEVELOPER_PERFORMANCE_HUD to main.DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD,
-            main.KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS to main.DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-            main.KEY_SHOW_TOUCH_ZONES to main.DEFAULT_SHOW_TOUCH_ZONES,
-            main.KEY_SMOOTH_LABELS to main.DEFAULT_SMOOTH_LABELS,
-        )
+        val shellDefaults = ShellSettings.ALL.associate { it.key to it.storageDefault } +
+            HapticFeedbackController.SETTING_DEFAULTS
 
         val shown = valuedPreferences(launchSettings().preferenceScreen).associate { it.key to shownValue(it) }
 
