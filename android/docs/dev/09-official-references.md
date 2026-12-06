@@ -201,6 +201,15 @@ flowchart TD
   official Android guidance for TalkBack, Switch Access, Accessibility
   Scanner, pre-launch accessibility reports, and other verification surfaces to
   use when a UI change claims accessibility improvement.
+- [Check accessibility with Espresso](https://developer.android.com/training/testing/espresso/accessibility-checking):
+  `AccessibilityChecks.enable()`, `setRunChecksFromRootView(true)`, and
+  `setSuppressingResultMatcher()`; the checks run on Espresso's view actions
+  only, which is why `AccessibilityChecksInstrumentedTest` calls the validator
+  itself.
+- [Accessibility Test Framework for Android](https://github.com/google/Accessibility-Test-Framework-for-Android):
+  the checks Accessibility Scanner, Play's pre-launch report, and Espresso run,
+  and the `AccessibilityValidator` the device test calls. Espresso 3.7.0 brings
+  its 3.1.2, without `TextSizeCheck` or `UnexposedTextCheck`; the app pins 4.1.1.
 - [Get a result from an activity](https://developer.android.com/training/basics/intents/result):
   Activity Result API registration and lifecycle contract for SAF launchers.
 - [ActivityResultCaller](https://developer.android.com/reference/androidx/activity/result/ActivityResultCaller):
@@ -797,6 +806,9 @@ Current repository icon surfaces:
   canonical secondary accessibility reference for minimum text contrast ratios;
   use this after the Android implementation docs when a palette decision needs
   an explicit contrast floor.
+- [WCAG 2.2 Target Size (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html):
+  a pointer target at least 24 by 24 CSS pixels, the floor every key view
+  keeps on a screen 320 dp wide, where Android's 48 dp check excuses them.
 - [WCAG 2.2 Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html):
   canonical secondary accessibility reference for avoiding color-only meaning;
   use this after the Android implementation docs when evaluating whether a UI

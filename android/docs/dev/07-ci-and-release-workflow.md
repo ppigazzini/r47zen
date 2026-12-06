@@ -816,14 +816,14 @@ The hosted instrumentation lane relies on:
   `ClipboardRoundTripInstrumentedTest`, `DisplayDescriptionInstrumentedTest`,
   `DisplayLifecycleInstrumentedTest`, `DocumentLoopInstrumentedTest`,
   `GraphRedrawInstrumentedTest`, `GraphTouchStressInstrumentedTest`,
-  `KeypadTouchInstrumentedTest`, `StorageAccessCoordinatorInstrumentedTest`, and
-  `SystemBarInsetsInstrumentedTest` for Android math, Copy and Paste through
-  the clipboard, the LCD's text for a screen reader, passive lifecycle LCD
-  preservation, the file loop through the
+  `KeypadTouchInstrumentedTest`, `StorageAccessCoordinatorInstrumentedTest`,
+  `SystemBarInsetsInstrumentedTest`, and `AccessibilityChecksInstrumentedTest`
+  for Android math, Copy and Paste through the clipboard, the LCD's text for a
+  screen reader, passive lifecycle LCD preservation, the file loop through the
   core, redraw-path sanity, extreme graph-touch restore-bounds stress, key
-  touches on the real activity, SAF coordination, and system-bar insets on the
-  same signed release test
-  install path
+  touches on the real activity, SAF coordination, system-bar insets, and
+  Google's accessibility checks in every label mode on the same signed release
+  test install path
 
 The JVM segment of this lane also keeps graph-touch gating regression coverage
 in the same run through `GraphGestureAccumulatorTest`,

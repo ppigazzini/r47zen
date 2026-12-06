@@ -506,7 +506,8 @@ on it, but neither looks for a race.
   `ClipboardRoundTripInstrumentedTest`, `DisplayDescriptionInstrumentedTest`,
   `DisplayLifecycleInstrumentedTest`,
   `DocumentLoopInstrumentedTest`, `GraphRedrawInstrumentedTest`,
-  `GraphTouchStressInstrumentedTest`, and `KeypadTouchInstrumentedTest`. It runs
+  `GraphTouchStressInstrumentedTest`, `KeypadTouchInstrumentedTest`, and
+  `AccessibilityChecksInstrumentedTest`. It runs
   everything that touches core state on the calculator thread at rest through
   `r47_run_at_rest`, and provides function starts, such as READP, SAVEST, and
   LOADST, and RUN starts that return at once, a seed

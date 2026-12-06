@@ -572,6 +572,8 @@ dependencies {
     androidTestImplementation libs.androidx.test.core
     androidTestImplementation libs.androidx.test.ext.junit
     androidTestImplementation libs.androidx.test.runner
+    // AccessibilityChecksInstrumentedTest runs its validator on the emulator.
+    androidTestImplementation libs.accessibility.test.framework
 }
 
 // Coverage report. Kover instruments the JVM unit tests and writes a per-class

@@ -37,6 +37,7 @@ NON_FIXTURE_TEST_CLASSES=(
     "io.github.ppigazzini.r47zen.KeypadTouchInstrumentedTest"
     "io.github.ppigazzini.r47zen.StorageAccessCoordinatorInstrumentedTest"
     "io.github.ppigazzini.r47zen.SystemBarInsetsInstrumentedTest"
+    "io.github.ppigazzini.r47zen.AccessibilityChecksInstrumentedTest"
 )
 # Every connected selection is required: a timeout in any one fails the Android
 # lane, never downgrades to a warning. The list is filled from the selection

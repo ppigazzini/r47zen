@@ -48,6 +48,7 @@ flowchart TD
 | the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
 | rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `KeypadFonts.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyLabelCorpusTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| the main screen against Google's accessibility checks, in every label mode | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `ReplicaOverlay.kt`, `KeySpeech.kt`, `MainActivity.kt`, `KeypadLabelModes.kt` | `AccessibilityChecksInstrumentedTest.kt` | the `android-tests` job of `android-ci.yml`, or `scripts/android/run_connected_android_tests.sh` on an emulator |
 | physical keyboard: Android events to X11 keysyms, GTK's handler on the calculator thread, and first-key shell focus routing | `PhysicalKeyboardInput.kt`, `PhysicalKeyboardInputController.kt`, `pc_keyboard.c`, `hal/keys.c`, `ReplicaOverlay.kt` | `PcKeysTest.kt`, `test_physical_keyboard_contract.py`, the PC cases of `calculator_thread_harness.c`, `ReplicaOverlayVisualPolicyTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PcKeysTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayVisualPolicyTest`; `bash ./scripts/r47_contracts/run_contract_suite.sh`; `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh` |
 | calculator thread, key buffer, service queue, and display loop | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_lifecycle.c`, `jni_display.c`, `hal/keys.c`, `host_services.c`, `keypad_scene.c` | `build_calculator_thread_harness.sh`, `scripts/workload-regressions/build_bridge_tsan_harness.sh`, `NativeDisplayRefreshLoopTest.kt`, `NativeKeypadSnapshotStoreTest.kt`, `GraphRedrawInstrumentedTest.kt`, `KeypadTouchInstrumentedTest.kt`, `run_workload_regressions.sh` | the two harnesses first, then the focused JVM tests, then the host workload lane when long runs moved |
 | what `hal/keys.c` assumes about who sleeps (upstream's `sys_sleep` callers against `calculatorAtRest`) | `hal/keys.c`, upstream `src/c47/c47.c` and `src/c47/programming/input.c` | `run_upstream_hal_contract.sh` | `bash ./scripts/android/run_upstream_hal_contract.sh "$PWD/src"` after an upstream sync |
@@ -1149,6 +1150,18 @@ Each instrumentation source and what it covers:
   the flags, with the node marked as an error (1/x of 0 answers Infinity, since
   the R47 profile sets special results), each
   through `describeDisplayNative`, the calculator thread, and `onDisplayText`
+- `AccessibilityChecksInstrumentedTest.kt`: Google's Accessibility Test
+  Framework 4.1.1, through its `AccessibilityValidator` from the root view, over
+  the real `MainActivity` in each of the 15 pairings of the main-key and softkey
+  label modes, written to the preferences as Settings writes them, and again
+  after a key press; any result of type ERROR fails, as in Espresso's
+  `AccessibilityChecks`. It calls the validator itself because Espresso's hook
+  runs only on Espresso view actions, which these tests do not use. One finding
+  is excused, with its reason: the touch-target size of a key view, since the
+  replica draws the R47's keys to scale and a finger's touch goes by the larger
+  zone around each key. A second test seeds a 10 dp button with no label and
+  requires both a touch-target and a speakable-text error on it, so the checks
+  are shown to run on the device and the excuse to stop at key views
 - `KeypadTouchInstrumentedTest.kt`: the real `MainActivity` from a touch to the
   core. It injects a press and a release at the center of the key views for 1, 2,
   ENTER, 3, and +, which run each key's touch listener,
