@@ -41,6 +41,7 @@ TEST_MODULES=(
     r47_contracts.test_release_mode_contract
     r47_contracts.test_lane_coverage_contract
     r47_contracts.test_contract_schemas
+    r47_contracts.test_deriver_laws_contract
 )
 
 cd "$PROJECT_ROOT"

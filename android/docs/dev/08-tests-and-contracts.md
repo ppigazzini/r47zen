@@ -81,7 +81,8 @@ The maintained entry point is
 `bash ./scripts/r47_contracts/run_contract_suite.sh`.
 That runner uses the repo-managed Python environment through
 `uv run --locked --group dev ...` so `ruff`, `ty`, and the `fontTools`-backed font
-derivation scripts all use the same maintained dependency set.
+derivation scripts all use the same maintained dependency set. The `dev` group
+includes the `test` group, which holds `hypothesis` for the property tests.
 The `python-contracts` job in `android-ci.yml` calls that runner, so the
 keyboard-layout audit stays in the standard execution lane.
 `pyproject.toml` owns the `ruff` rule set (`select = ["ALL"]` plus a short
@@ -314,6 +315,16 @@ runs. What each one locks:
   non-hex color; `validate_geometry_dataset.analyze` finds nothing in the
   canonical dataset and refuses a dataset with no entry, a matrix key moved
   7 px under a misspelled family, and a dataset with no `enter` entry
+- `test_deriver_laws_contract.py`: hypothesis properties, run derandomized
+  with no example database, on the pure helpers a golden or a gate rests on:
+  the font golden's codepoint ranges expand back to their codepoints and are
+  sorted, disjoint, and maximal; the touch grid's centerline boundaries are
+  one more than the centers, increasing, frame each center, and move with a
+  translation; a Kotlin ARGB constant's int32 wrap stays in range, congruent
+  modulo 2^32, with the range's edges as explicit examples; the 16 KB gate's
+  varint reader decodes an independent encoder's bytes; and a module group
+  resolves from Google's repository exactly when it is a listed group or its
+  subgroup, never a mere prefix
 - `test_lane_coverage_contract.py`: every tracked `*.sh` runs in a lane, its
   name appearing outside a comment in a workflow, a composite action,
   `.pre-commit-config.yaml`, or a script a lane runs, or is named in its
