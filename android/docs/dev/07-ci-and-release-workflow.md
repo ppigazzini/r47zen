@@ -156,16 +156,21 @@ pair, the set grows over time. GitHub has no native release or tag TTL, so
 schedule (after the nightly build lanes) and on manual dispatch, and deletes
 `-dev` pre-releases published more than a TTL ago (default 7 days) while always
 retaining the newest few (default 3), newest by `publishedAt`: `createdAt` is the
-date of the release's commit, which builds of one commit share. It removes each deleted release's git tag with
-`gh release delete --cleanup-tag`, so no orphan tags remain.
+date of the release's commit, which builds of one commit share.
+`scripts/android/select_dev_releases_to_prune.sh` chooses which go, from the
+release list `gh` wrote to a file, so a failed listing fails the run instead of
+reading as no releases, and it refuses a `keep_min` below 1. The job removes
+each deleted release's git tag with `gh release delete --cleanup-tag`, so no
+orphan tags remain.
 
 The filter matches only `isPrerelease` releases whose tag ends in `-dev`, so
 it can never touch a production release, a full release tagged
 `r47zen-v<version>`, and retaining the
 newest pre-releases preserves the recent tags that `upstream-release-gate`
 relies on as its rebuild-idempotency key. A `dry_run` dispatch input lists
-what would be deleted without deleting. The job uses only the first-party
-`gh` CLI and needs `contents: write`.
+what would be deleted without deleting. The job checks out the repository for
+the script, lists and deletes with the first-party `gh` CLI alone, and needs
+`contents: write`.
 
 Production signing does not run in `.github/workflows/android-ci.yml`.
 The separate protected workflow `.github/workflows/android-release.yml` owns
