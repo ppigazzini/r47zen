@@ -12,6 +12,11 @@ internal class DesignPixels(val ink: BooleanArray, val width: Int, val height: I
 // with the outline at 0.5, or the ink PixelLabelScaler cuts from it. Outside is
 // paper.
 internal class MagnifiedImage(val values: FloatArray, val width: Int, val height: Int) {
+    companion object {
+        // Each design pixel is cut into this many pixels a side before the reduction.
+        const val MAGNIFICATION = 4
+    }
+
     fun at(column: Int, row: Int): Float =
         if (column in 0 until width && row in 0 until height) values[row * width + column] else 0f
 }

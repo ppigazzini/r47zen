@@ -52,7 +52,7 @@ class SettingsActivity : AppCompatActivity() {
 class SettingsFragment : PreferenceFragmentCompat() {
 
     private val preferenceChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == MainActivityPreferenceController.KEY_MAIN_KEY_DYNAMIC_MODE) {
+        if (key == ShellSettings.KEY_MAIN_KEY_DYNAMIC_MODE) {
             updateKeypadDesignPreferences()
         }
     }
@@ -273,9 +273,9 @@ class SettingsFragment : PreferenceFragmentCompat() {
         // Zen blanks every key label, so neither setting has anything to style.
         val showsKeyLabels =
             ShellSettings.MAIN_KEY_DYNAMIC_MODE.valueIn(sharedPreferences) != MainKeyDynamicMode.VIRTUOSO
-        findPreference<ListPreference>(MainActivityPreferenceController.KEY_SOFTKEY_DYNAMIC_MODE)
+        findPreference<ListPreference>(ShellSettings.KEY_SOFTKEY_DYNAMIC_MODE)
             ?.isEnabled = showsKeyLabels
-        findPreference<ListPreference>(MainActivityPreferenceController.KEY_MENU_LABEL_MARKER)
+        findPreference<ListPreference>(ShellSettings.KEY_MENU_LABEL_MARKER)
             ?.isEnabled = showsKeyLabels
     }
 

@@ -36,6 +36,7 @@ TEST_MODULES=(
     r47_contracts.test_physical_keyboard_contract
     r47_contracts.test_upstream_provenance_contract
     r47_contracts.test_kotlin_sources_contract
+    r47_contracts.test_kotlin_cycles_contract
     r47_contracts.test_workflow_model_contract
     r47_contracts.test_required_jobs_contract
     r47_contracts.test_release_mode_contract

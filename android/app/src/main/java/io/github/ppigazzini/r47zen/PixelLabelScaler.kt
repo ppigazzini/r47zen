@@ -7,7 +7,6 @@ package io.github.ppigazzini.r47zen
 // is the label's only antialiasing and no step blurs an edge.
 internal object PixelLabelScaler {
     // The grid every step works on: two doublings of the design pixels.
-    const val MAGNIFICATION = 4
 
     // The triangulated surface crosses this level at the outline.
     private const val OUTLINE = 0.5f
@@ -15,7 +14,8 @@ internal object PixelLabelScaler {
     fun scale(pixels: DesignPixels, scaleX: Float, scaleY: Float): DeviceCoverage {
         val coverage = cut(TriangulationMagnifier.magnify(pixels))
         DesignPixelGuards.apply(pixels, coverage)
-        return AreaReducer.reduce(coverage, scaleX / MAGNIFICATION, scaleY / MAGNIFICATION)
+        val magnification = MagnifiedImage.MAGNIFICATION
+        return AreaReducer.reduce(coverage, scaleX / magnification, scaleY / magnification)
     }
 
     private fun cut(surface: MagnifiedImage): MagnifiedImage {

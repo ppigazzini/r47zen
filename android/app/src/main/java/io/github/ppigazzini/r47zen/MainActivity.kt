@@ -155,7 +155,7 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences?, key: String?) {
         if (prefs == null || key == null) return
-        if (key == MainActivityPreferenceController.KEY_AUTO_SAVE_MINIMIZE) {
+        if (key == ShellSettings.KEY_AUTO_SAVE_MINIMIZE) {
             syncAutoSaveSetting()
         }
         preferenceController.onPreferenceChanged(key)

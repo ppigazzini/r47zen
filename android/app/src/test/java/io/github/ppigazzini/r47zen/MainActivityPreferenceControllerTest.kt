@@ -112,17 +112,17 @@ class MainActivityPreferenceControllerTest {
         controllerState.controller.applyInitialPreferences()
         controllerState.controller.applyDeferredOverlayPreferences()
 
-        assertEquals(MainActivityPreferenceController.DEFAULT_LCD_THEME, controllerState.controller.lcdTheme)
+        assertEquals(ShellSettings.DEFAULT_LCD_THEME, controllerState.controller.lcdTheme)
         assertEquals(
-            MainActivityPreferenceController.DEFAULT_LCD_THEME,
+            ShellSettings.DEFAULT_LCD_THEME,
             preferences.getString("lcd_theme", null),
         )
         assertEquals(
             listOf(
                 LcdThemeCall(
-                    MainActivityPreferenceController.DEFAULT_LCD_THEME,
-                    MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE,
-                    MainActivityPreferenceController.DEFAULT_LCD_NEGATIVE,
+                    ShellSettings.DEFAULT_LCD_THEME,
+                    ShellSettings.DEFAULT_LCD_LUMINANCE,
+                    ShellSettings.DEFAULT_LCD_NEGATIVE,
                 ),
             ),
             controllerState.lcdThemeCalls,
@@ -143,17 +143,17 @@ class MainActivityPreferenceControllerTest {
 
         assertTrue(controllerState.controller.onPreferenceChanged("lcd_theme"))
 
-        assertEquals(MainActivityPreferenceController.DEFAULT_LCD_THEME, controllerState.controller.lcdTheme)
+        assertEquals(ShellSettings.DEFAULT_LCD_THEME, controllerState.controller.lcdTheme)
         assertEquals(
-            MainActivityPreferenceController.DEFAULT_LCD_THEME,
+            ShellSettings.DEFAULT_LCD_THEME,
             preferences.getString("lcd_theme", null),
         )
         assertEquals(
             listOf(
                 LcdThemeCall(
-                    MainActivityPreferenceController.DEFAULT_LCD_THEME,
-                    MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE,
-                    MainActivityPreferenceController.DEFAULT_LCD_NEGATIVE,
+                    ShellSettings.DEFAULT_LCD_THEME,
+                    ShellSettings.DEFAULT_LCD_LUMINANCE,
+                    ShellSettings.DEFAULT_LCD_NEGATIVE,
                 ),
             ),
             controllerState.lcdThemeCalls,
@@ -172,17 +172,17 @@ class MainActivityPreferenceControllerTest {
         controllerState.controller.applyInitialPreferences()
         controllerState.controller.applyDeferredOverlayPreferences()
 
-        assertEquals(MainActivityPreferenceController.MIN_LCD_LUMINANCE, controllerState.controller.lcdLuminance)
+        assertEquals(ShellSettings.MIN_LCD_LUMINANCE, controllerState.controller.lcdLuminance)
         assertEquals(
-            MainActivityPreferenceController.MIN_LCD_LUMINANCE,
+            ShellSettings.MIN_LCD_LUMINANCE,
             preferences.getInt("lcd_luminance", -1),
         )
         assertEquals(
             listOf(
                 LcdThemeCall(
-                    MainActivityPreferenceController.DEFAULT_LCD_THEME,
-                    MainActivityPreferenceController.MIN_LCD_LUMINANCE,
-                    MainActivityPreferenceController.DEFAULT_LCD_NEGATIVE,
+                    ShellSettings.DEFAULT_LCD_THEME,
+                    ShellSettings.MIN_LCD_LUMINANCE,
+                    ShellSettings.DEFAULT_LCD_NEGATIVE,
                 ),
             ),
             controllerState.lcdThemeCalls,
@@ -207,8 +207,8 @@ class MainActivityPreferenceControllerTest {
         assertEquals(
             listOf(
                 LcdThemeCall(
-                    MainActivityPreferenceController.DEFAULT_LCD_THEME,
-                    MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE,
+                    ShellSettings.DEFAULT_LCD_THEME,
+                    ShellSettings.DEFAULT_LCD_LUMINANCE,
                     true,
                 ),
             ),
@@ -279,11 +279,11 @@ class MainActivityPreferenceControllerTest {
         controllerState.controller.applyInitialPreferences()
 
         assertEquals(
-            MainActivityPreferenceController.MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            ShellSettings.MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
             controllerState.controller.developerPerformanceHudWindowMillis,
         )
         assertEquals(
-            MainActivityPreferenceController.MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            ShellSettings.MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
             preferences.getInt("developer_performance_hud_window_millis", -1),
         )
     }
@@ -302,11 +302,11 @@ class MainActivityPreferenceControllerTest {
         assertTrue(controllerState.controller.onPreferenceChanged("developer_performance_hud_window_millis"))
 
         assertEquals(
-            MainActivityPreferenceController.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            ShellSettings.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
             controllerState.controller.developerPerformanceHudWindowMillis,
         )
         assertEquals(
-            MainActivityPreferenceController.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            ShellSettings.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
             preferences.getInt("developer_performance_hud_window_millis", -1),
         )
     }
@@ -392,11 +392,11 @@ class MainActivityPreferenceControllerTest {
         controllerState.smoothLabelsCalls.clear()
 
         preferences.edit()
-            .putBoolean(MainActivityPreferenceController.KEY_SMOOTH_LABELS, false)
+            .putBoolean(ShellSettings.KEY_SMOOTH_LABELS, false)
             .commit()
 
         val controller = controllerState.controller
-        assertTrue(controller.onPreferenceChanged(MainActivityPreferenceController.KEY_SMOOTH_LABELS))
+        assertTrue(controller.onPreferenceChanged(ShellSettings.KEY_SMOOTH_LABELS))
         assertEquals(listOf(false), controllerState.smoothLabelsCalls)
         assertEquals(false, controller.smoothLabels)
     }

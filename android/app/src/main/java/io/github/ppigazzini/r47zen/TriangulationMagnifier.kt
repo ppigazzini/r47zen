@@ -23,7 +23,7 @@ internal object TriangulationMagnifier {
 
     private const val HALF = 0.5f
 
-    // Two doublings make PixelLabelScaler.MAGNIFICATION.
+    // Two doublings make MagnifiedImage.MAGNIFICATION.
     fun magnify(pixels: DesignPixels): MagnifiedImage {
         val levels = FloatArray(pixels.ink.size) { if (pixels.ink[it]) 1f else 0f }
         return double(double(MagnifiedImage(levels, pixels.width, pixels.height)))

@@ -170,7 +170,7 @@ class PixelLabelScalerTest {
 
     private companion object {
         const val FOUR = 4f
-        const val MAGNIFIED = PixelLabelScaler.MAGNIFICATION
+        const val MAGNIFIED = MagnifiedImage.MAGNIFICATION
         const val FULL = 255
         const val HALF = 128
         const val SOLID = 8

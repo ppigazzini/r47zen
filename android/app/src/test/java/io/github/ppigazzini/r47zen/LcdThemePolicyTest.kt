@@ -81,7 +81,7 @@ class LcdThemePolicyTest {
         for (theme in LcdTheme.entries) {
             val palette = LcdThemePolicy.resolve(
                 theme.storageValue,
-                MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE,
+                ShellSettings.DEFAULT_LCD_LUMINANCE,
                 true,
             )
 
@@ -97,12 +97,12 @@ class LcdThemePolicyTest {
         for (theme in LcdTheme.entries) {
             val minimumPalette = LcdThemePolicy.resolve(
                 theme.storageValue,
-                MainActivityPreferenceController.MIN_LCD_LUMINANCE,
+                ShellSettings.MIN_LCD_LUMINANCE,
                 false,
             )
             val maximumPalette = LcdThemePolicy.resolve(
                 theme.storageValue,
-                MainActivityPreferenceController.MAX_LCD_LUMINANCE,
+                ShellSettings.MAX_LCD_LUMINANCE,
                 false,
             )
             val luminanceDelta = abs(
@@ -124,7 +124,7 @@ class LcdThemePolicyTest {
 
     private companion object {
         val SLIDER =
-            MainActivityPreferenceController.MIN_LCD_LUMINANCE..MainActivityPreferenceController.MAX_LCD_LUMINANCE
+            ShellSettings.MIN_LCD_LUMINANCE..ShellSettings.MAX_LCD_LUMINANCE
         // The tone search lands a luminance within this of its target in every
         // theme; amber's light background near the top lands farthest.
         const val LINEAR_TOLERANCE = 0.03

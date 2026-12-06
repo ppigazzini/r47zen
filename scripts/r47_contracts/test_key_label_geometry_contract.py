@@ -13,6 +13,7 @@ _KOTLIN_SOFTKEY_PAINTER_PATH = kotlin_sources_declaring("CalculatorSoftkeyPainte
 _KOTLIN_SOFTKEY_MARKS_PATH = kotlin_sources_declaring("SoftkeyMarks")[0]
 _KOTLIN_GEOMETRY_PATH = kotlin_sources_declaring("R47ReferenceGeometry")[0]
 _KOTLIN_KEYPAD_POLICY_PATH = kotlin_sources_declaring("R47KeySurfacePolicy")[0]
+_KOTLIN_KEY_VISUAL_POLICY_PATH = kotlin_sources_declaring("KeyVisualPolicy")[0]
 
 
 def _assert_float_equal(actual: float, expected: float, *, places: int = 6) -> None:
@@ -76,6 +77,7 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             [
                 _KOTLIN_GEOMETRY_PATH,
                 _KOTLIN_KEYPAD_POLICY_PATH,
+                _KOTLIN_KEY_VISUAL_POLICY_PATH,
                 _KOTLIN_KEY_VIEW_PATH,
             ],
         )

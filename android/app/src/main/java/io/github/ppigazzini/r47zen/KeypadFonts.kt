@@ -29,3 +29,10 @@ internal object KeypadFonts {
         }
     }
 }
+
+internal data class KeypadFontSet(
+    val standard: Typeface?,
+    val numeric: Typeface?,
+    val tiny: Typeface?,
+    val smoothLabels: Boolean = false,
+)

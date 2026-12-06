@@ -19,12 +19,6 @@ import kotlin.math.max
 // ScaledPixelText, from the font's pixels, its stairs straightened by
 // triangulation; without it, as vector text, the font's design pixels
 // hard-edged.
-internal data class KeypadFontSet(
-    val standard: Typeface?,
-    val numeric: Typeface?,
-    val tiny: Typeface?,
-    val smoothLabels: Boolean = false,
-)
 
 private data class MainKeyStyleSpec(
     val fontSize: Float,
@@ -32,37 +26,6 @@ private data class MainKeyStyleSpec(
     val idleFillColor: Int,
     val pressedFillColor: Int,
 )
-
-internal object KeyVisualPolicy {
-    // Softkey-only presentation tuning values.
-    const val SOFTKEY_DECOR_STROKE_WIDTH = 2f
-    const val SOFTKEY_OUTER_INSET = 2f
-    const val SOFTKEY_PREVIEW_LINE_SIDE_INSET = 10f
-    const val SOFTKEY_PREVIEW_LINE_BOTTOM_INSET = 4f
-    const val SOFTKEY_OVERLAY_CENTER_RIGHT_INSET = 10f
-    const val SOFTKEY_OVERLAY_CENTER_BOTTOM_INSET = 12f
-    const val SOFTKEY_PRIMARY_SIDE_INSET = 8f
-    const val SOFTKEY_PRIMARY_RIGHT_RESERVE_WITH_OVERLAY = 16f
-    const val SOFTKEY_STRIKE_SIDE_INSET = 8f
-    const val SOFTKEY_STRIKE_OUT_SIDE_INSET = 7f
-    const val SOFTKEY_STRIKE_OUT_VERTICAL_INSET = 10f
-    const val SOFTKEY_OVERLAY_SIZE = 7f
-    const val SOFTKEY_OVERLAY_MARK_HALF_EXTENT_RATIO = 0.7f
-    const val SOFTKEY_OVERLAY_MARK_DOT_RATIO = 0.28f
-    const val SOFTKEY_OVERLAY_CHECK_LEFT_X = 3f
-    const val SOFTKEY_OVERLAY_CHECK_MID_X = 1f
-    const val SOFTKEY_OVERLAY_CHECK_DELTA_Y = 3f
-    const val SOFTKEY_OVERLAY_CHECK_RIGHT_X = 4f
-    const val SOFTKEY_OVERLAY_MB_HALF_WIDTH = 6.5f
-    const val SOFTKEY_OVERLAY_MB_HALF_HEIGHT = 5.2f
-    const val SOFTKEY_OVERLAY_MB_CORNER_RADIUS = 3f
-    const val SOFTKEY_OVERLAY_MB_TEXT_SIZE_RATIO = 0.12f
-    const val SOFTKEY_OVERLAY_MB_TEXT_MAX_WIDTH = 9f
-    const val SOFTKEY_OVERLAY_MB_TEXT_BASELINE_OFFSET = 0.5f
-    const val SOFTKEY_OVERLAY_MB_UNDERLINE_START_X = 1f
-    const val SOFTKEY_OVERLAY_MB_UNDERLINE_END_X = 6f
-    const val SOFTKEY_OVERLAY_MB_UNDERLINE_Y = 4f
-}
 
 class CalculatorKeyView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0

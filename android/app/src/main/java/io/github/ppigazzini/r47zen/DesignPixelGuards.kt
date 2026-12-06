@@ -18,7 +18,7 @@ package io.github.ppigazzini.r47zen
 // its area; it is drawn as an octagon instead, its 4x block less the corners,
 // so the reduction keeps it a round dot.
 internal object DesignPixelGuards {
-    private const val SIZE = PixelLabelScaler.MAGNIFICATION
+    private const val SIZE = MagnifiedImage.MAGNIFICATION
 
     // The inner 2x2 of a 4x block, a design pixel's center, and the whole block.
     private val CENTER_SPAN = 1..2

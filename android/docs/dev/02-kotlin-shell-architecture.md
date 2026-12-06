@@ -88,6 +88,13 @@ flowchart LR
 - JNI signatures, up-call bindings, and the thread rule are native-interface
   contracts owned by `04-native-core-and-jni.md` and
   `03-upstream-interface-surfaces.md`
+- no two Kotlin files depend on each other through their types, so each can
+  change and be tested alone: a declaration two files share lives in a third,
+  the setting defaults in `ShellSettings` beside the descriptors that read them,
+  the softkey tuning in `KeyVisualPolicy.kt`, and the font set in
+  `KeypadFonts.kt`. `test_kotlin_cycles_contract.py` fails on a file cycle
+  outside its allowed table, which holds one: the three Activities, which name
+  each other's classes in their intents
 
 ## Main coordination flow
 

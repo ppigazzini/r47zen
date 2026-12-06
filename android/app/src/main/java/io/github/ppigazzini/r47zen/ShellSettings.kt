@@ -105,91 +105,133 @@ internal data class ShellSettings(
     val menuLabelMarkerStyle: MenuLabelMarkerStyle,
 ) {
     companion object {
+        const val DEFAULT_BEEPER_VOLUME = 20
+        const val DEFAULT_BEEPER_ENABLED = true
+        const val DEFAULT_FULLSCREEN_MODE = true
+        const val DEFAULT_KEEP_SCREEN_ON = false
+        const val DEFAULT_AUTO_SAVE_MINIMIZE = true
+        const val DEFAULT_FORCE_CLOSE_ON_EXIT = false
+        const val DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD = false
+        const val DEFAULT_SHOW_TOUCH_ZONES = false
+        const val DEFAULT_SMOOTH_LABELS = true
+        const val MIN_BEEPER_VOLUME = 0
+        const val MAX_BEEPER_VOLUME = 100
+        const val DEFAULT_LCD_NEGATIVE = LcdThemePolicy.DEFAULT_NEGATIVE
+        const val DEFAULT_LCD_THEME = DEFAULT_LCD_THEME_STORAGE_VALUE
+        const val DEFAULT_LCD_LUMINANCE = LcdThemePolicy.DEFAULT_LUMINANCE_PERCENT
+        const val DEFAULT_LCD_GRAPH_TOUCH_ENABLED = true
+        const val DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = 500
+        val DEFAULT_MAIN_KEY_DYNAMIC_MODE = MainKeyDynamicMode.DEFAULT
+        const val MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = 100
+        const val MIN_LCD_LUMINANCE = LcdThemePolicy.MIN_LUMINANCE_PERCENT
+        const val MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = 1000
+        const val MAX_LCD_LUMINANCE = LcdThemePolicy.MAX_LUMINANCE_PERCENT
+        val DEFAULT_SOFTKEY_DYNAMIC_MODE = SoftkeyDynamicMode.DEFAULT
+        val DEFAULT_MENU_LABEL_MARKER_STYLE = MenuLabelMarkerStyle.DEFAULT
+
+        internal const val KEY_AUTO_SAVE_MINIMIZE = "auto_save_minimize"
+        internal const val KEY_FORCE_CLOSE_ON_EXIT = "force_close_on_exit"
+        internal const val KEY_BEEPER_ENABLED = "beeper_enabled"
+        internal const val KEY_BEEPER_VOLUME = "beeper_volume"
+        internal const val KEY_FULLSCREEN_MODE = "fullscreen_mode"
+        internal const val KEY_LCD_NEGATIVE = "lcd_negative"
+        internal const val KEY_LCD_GRAPH_TOUCH_ENABLED = "lcd_graph_touch_enabled"
+        internal const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        internal const val KEY_LCD_THEME = "lcd_theme"
+        internal const val KEY_LCD_LUMINANCE = "lcd_luminance"
+        internal const val KEY_MAIN_KEY_DYNAMIC_MODE = "main_key_dynamic_mode"
+        internal const val KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = "developer_performance_hud_window_millis"
+        internal const val KEY_SHOW_DEVELOPER_PERFORMANCE_HUD = "show_developer_performance_hud"
+        internal const val KEY_SHOW_TOUCH_ZONES = "show_touch_zones"
+        internal const val KEY_SMOOTH_LABELS = "smooth_labels"
+        internal const val KEY_SOFTKEY_DYNAMIC_MODE = "softkey_dynamic_mode"
+        internal const val KEY_MENU_LABEL_MARKER = "menu_label_marker"
+
         // The key the LCD theme was stored under before; a change to it is a
         // change to the theme.
         const val LEGACY_KEY_LCD_MODE = "lcd_mode"
 
         val BEEPER_ENABLED = BooleanSetting(
-            MainActivityPreferenceController.KEY_BEEPER_ENABLED,
-            MainActivityPreferenceController.DEFAULT_BEEPER_ENABLED,
+            KEY_BEEPER_ENABLED,
+            DEFAULT_BEEPER_ENABLED,
         )
         val BEEPER_VOLUME = IntSetting(
-            MainActivityPreferenceController.KEY_BEEPER_VOLUME,
-            MainActivityPreferenceController.DEFAULT_BEEPER_VOLUME,
-            MainActivityPreferenceController.MIN_BEEPER_VOLUME..MainActivityPreferenceController.MAX_BEEPER_VOLUME,
+            KEY_BEEPER_VOLUME,
+            DEFAULT_BEEPER_VOLUME,
+            MIN_BEEPER_VOLUME..MAX_BEEPER_VOLUME,
         )
         val FULLSCREEN_MODE = BooleanSetting(
-            MainActivityPreferenceController.KEY_FULLSCREEN_MODE,
-            MainActivityPreferenceController.DEFAULT_FULLSCREEN_MODE,
+            KEY_FULLSCREEN_MODE,
+            DEFAULT_FULLSCREEN_MODE,
         )
         val KEEP_SCREEN_ON = BooleanSetting(
-            MainActivityPreferenceController.KEY_KEEP_SCREEN_ON,
-            MainActivityPreferenceController.DEFAULT_KEEP_SCREEN_ON,
+            KEY_KEEP_SCREEN_ON,
+            DEFAULT_KEEP_SCREEN_ON,
         )
         val AUTO_SAVE_MINIMIZE = BooleanSetting(
-            MainActivityPreferenceController.KEY_AUTO_SAVE_MINIMIZE,
-            MainActivityPreferenceController.DEFAULT_AUTO_SAVE_MINIMIZE,
+            KEY_AUTO_SAVE_MINIMIZE,
+            DEFAULT_AUTO_SAVE_MINIMIZE,
         )
         val FORCE_CLOSE_ON_EXIT = BooleanSetting(
-            MainActivityPreferenceController.KEY_FORCE_CLOSE_ON_EXIT,
-            MainActivityPreferenceController.DEFAULT_FORCE_CLOSE_ON_EXIT,
+            KEY_FORCE_CLOSE_ON_EXIT,
+            DEFAULT_FORCE_CLOSE_ON_EXIT,
         )
 
         // The parse is a lambda, so reading the descriptor list does not load the
         // theme table and its colors.
         val LCD_THEME = ChoiceSetting(
-            MainActivityPreferenceController.KEY_LCD_THEME,
-            MainActivityPreferenceController.DEFAULT_LCD_THEME,
+            KEY_LCD_THEME,
+            DEFAULT_LCD_THEME,
             parse = { LcdThemePolicy.normalizeStorageValue(it) },
             storageValue = { it },
             legacyKey = LEGACY_KEY_LCD_MODE,
         )
         val LCD_LUMINANCE = IntSetting(
-            MainActivityPreferenceController.KEY_LCD_LUMINANCE,
-            MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE,
-            MainActivityPreferenceController.MIN_LCD_LUMINANCE..MainActivityPreferenceController.MAX_LCD_LUMINANCE,
+            KEY_LCD_LUMINANCE,
+            DEFAULT_LCD_LUMINANCE,
+            MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE,
         )
         val LCD_NEGATIVE = BooleanSetting(
-            MainActivityPreferenceController.KEY_LCD_NEGATIVE,
-            MainActivityPreferenceController.DEFAULT_LCD_NEGATIVE,
+            KEY_LCD_NEGATIVE,
+            DEFAULT_LCD_NEGATIVE,
         )
         val LCD_GRAPH_TOUCH_ENABLED = BooleanSetting(
-            MainActivityPreferenceController.KEY_LCD_GRAPH_TOUCH_ENABLED,
-            MainActivityPreferenceController.DEFAULT_LCD_GRAPH_TOUCH_ENABLED,
+            KEY_LCD_GRAPH_TOUCH_ENABLED,
+            DEFAULT_LCD_GRAPH_TOUCH_ENABLED,
         )
         val DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = IntSetting(
-            MainActivityPreferenceController.KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-            MainActivityPreferenceController.DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
-            MainActivityPreferenceController.MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS..
-                MainActivityPreferenceController.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
+            MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS..
+                MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS,
         )
         val SHOW_DEVELOPER_PERFORMANCE_HUD = BooleanSetting(
-            MainActivityPreferenceController.KEY_SHOW_DEVELOPER_PERFORMANCE_HUD,
-            MainActivityPreferenceController.DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD,
+            KEY_SHOW_DEVELOPER_PERFORMANCE_HUD,
+            DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD,
         )
         val SHOW_TOUCH_ZONES = BooleanSetting(
-            MainActivityPreferenceController.KEY_SHOW_TOUCH_ZONES,
-            MainActivityPreferenceController.DEFAULT_SHOW_TOUCH_ZONES,
+            KEY_SHOW_TOUCH_ZONES,
+            DEFAULT_SHOW_TOUCH_ZONES,
         )
         val SMOOTH_LABELS = BooleanSetting(
-            MainActivityPreferenceController.KEY_SMOOTH_LABELS,
-            MainActivityPreferenceController.DEFAULT_SMOOTH_LABELS,
+            KEY_SMOOTH_LABELS,
+            DEFAULT_SMOOTH_LABELS,
         )
         val MAIN_KEY_DYNAMIC_MODE = ChoiceSetting(
-            MainActivityPreferenceController.KEY_MAIN_KEY_DYNAMIC_MODE,
-            MainActivityPreferenceController.DEFAULT_MAIN_KEY_DYNAMIC_MODE,
+            KEY_MAIN_KEY_DYNAMIC_MODE,
+            DEFAULT_MAIN_KEY_DYNAMIC_MODE,
             MainKeyDynamicMode::fromStorageValue,
             MainKeyDynamicMode::storageValue,
         )
         val SOFTKEY_DYNAMIC_MODE = ChoiceSetting(
-            MainActivityPreferenceController.KEY_SOFTKEY_DYNAMIC_MODE,
-            MainActivityPreferenceController.DEFAULT_SOFTKEY_DYNAMIC_MODE,
+            KEY_SOFTKEY_DYNAMIC_MODE,
+            DEFAULT_SOFTKEY_DYNAMIC_MODE,
             SoftkeyDynamicMode::fromStorageValue,
             SoftkeyDynamicMode::storageValue,
         )
         val MENU_LABEL_MARKER = ChoiceSetting(
-            MainActivityPreferenceController.KEY_MENU_LABEL_MARKER,
-            MainActivityPreferenceController.DEFAULT_MENU_LABEL_MARKER_STYLE,
+            KEY_MENU_LABEL_MARKER,
+            DEFAULT_MENU_LABEL_MARKER_STYLE,
             MenuLabelMarkerStyle::fromStorageValue,
             MenuLabelMarkerStyle::storageValue,
         )

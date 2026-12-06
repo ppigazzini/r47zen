@@ -357,6 +357,11 @@ runs. What each one locks:
   that step, run on planted results, passes when every job succeeded or the
   release gate skipped the lane, fails when any needed job failed, was skipped,
   or was canceled, and exits 2 on an empty context
+- `test_kotlin_cycles_contract.py`: the main Kotlin files, joined when one
+  names another's top-level type or object outside a comment, form no cycle
+  but those its `ALLOWED` table names with a reason, and every allowed cycle
+  still exists; seeded graphs show a new cycle and a stale entry each fail.
+  A whole-word match can join files a string or a shadowing name does not
 - `test_kotlin_sources_contract.py`: `kotlin_sources_declaring` finds a
   declaration in a package directory, returns files once each in the order of
   their names, and refuses a name declared twice, a name declared nowhere, and a

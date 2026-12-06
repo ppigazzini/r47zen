@@ -103,7 +103,7 @@ class SystemBarInsetsInstrumentedTest {
     }
 
     private companion object {
-        private const val KEY_FULLSCREEN = MainActivityPreferenceController.KEY_FULLSCREEN_MODE
+        private const val KEY_FULLSCREEN = ShellSettings.KEY_FULLSCREEN_MODE
         private const val LAYOUT_TIMEOUT_MS = 5_000L
         private const val POLL_INTERVAL_MS = 50L
     }

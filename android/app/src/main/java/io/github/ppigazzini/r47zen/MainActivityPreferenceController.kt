@@ -19,50 +19,6 @@ internal class MainActivityPreferenceController(
     private val applyMenuLabelMarkerStyle: (MenuLabelMarkerStyle) -> Unit,
     private val applySmoothLabels: (Boolean) -> Unit,
 ) {
-    companion object {
-        const val DEFAULT_BEEPER_VOLUME = 20
-        const val DEFAULT_BEEPER_ENABLED = true
-        const val DEFAULT_FULLSCREEN_MODE = true
-        const val DEFAULT_KEEP_SCREEN_ON = false
-        const val DEFAULT_AUTO_SAVE_MINIMIZE = true
-        const val DEFAULT_FORCE_CLOSE_ON_EXIT = false
-        const val DEFAULT_SHOW_DEVELOPER_PERFORMANCE_HUD = false
-        const val DEFAULT_SHOW_TOUCH_ZONES = false
-        const val DEFAULT_SMOOTH_LABELS = true
-        const val MIN_BEEPER_VOLUME = 0
-        const val MAX_BEEPER_VOLUME = 100
-        const val DEFAULT_LCD_NEGATIVE = LcdThemePolicy.DEFAULT_NEGATIVE
-        const val DEFAULT_LCD_THEME = DEFAULT_LCD_THEME_STORAGE_VALUE
-        const val DEFAULT_LCD_LUMINANCE = LcdThemePolicy.DEFAULT_LUMINANCE_PERCENT
-        const val DEFAULT_LCD_GRAPH_TOUCH_ENABLED = true
-        const val DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = 500
-        val DEFAULT_MAIN_KEY_DYNAMIC_MODE = MainKeyDynamicMode.DEFAULT
-        const val MIN_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = 100
-        const val MIN_LCD_LUMINANCE = LcdThemePolicy.MIN_LUMINANCE_PERCENT
-        const val MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = 1000
-        const val MAX_LCD_LUMINANCE = LcdThemePolicy.MAX_LUMINANCE_PERCENT
-        val DEFAULT_SOFTKEY_DYNAMIC_MODE = SoftkeyDynamicMode.DEFAULT
-        val DEFAULT_MENU_LABEL_MARKER_STYLE = MenuLabelMarkerStyle.DEFAULT
-
-        internal const val KEY_AUTO_SAVE_MINIMIZE = "auto_save_minimize"
-        internal const val KEY_FORCE_CLOSE_ON_EXIT = "force_close_on_exit"
-        internal const val KEY_BEEPER_ENABLED = "beeper_enabled"
-        internal const val KEY_BEEPER_VOLUME = "beeper_volume"
-        internal const val KEY_FULLSCREEN_MODE = "fullscreen_mode"
-        internal const val KEY_LCD_NEGATIVE = "lcd_negative"
-        internal const val KEY_LCD_GRAPH_TOUCH_ENABLED = "lcd_graph_touch_enabled"
-        internal const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
-        internal const val KEY_LCD_THEME = "lcd_theme"
-        internal const val KEY_LCD_LUMINANCE = "lcd_luminance"
-        internal const val KEY_MAIN_KEY_DYNAMIC_MODE = "main_key_dynamic_mode"
-        internal const val KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS = "developer_performance_hud_window_millis"
-        internal const val KEY_SHOW_DEVELOPER_PERFORMANCE_HUD = "show_developer_performance_hud"
-        internal const val KEY_SHOW_TOUCH_ZONES = "show_touch_zones"
-        internal const val KEY_SMOOTH_LABELS = "smooth_labels"
-        internal const val KEY_SOFTKEY_DYNAMIC_MODE = "softkey_dynamic_mode"
-        internal const val KEY_MENU_LABEL_MARKER = "menu_label_marker"
-    }
-
     // Every setting the shell applies, read in one pass by ShellSettings.read;
     // the properties below are views of it.
     private var settings: ShellSettings = ShellSettings.read(EmptySettingsSource).value
@@ -116,38 +72,42 @@ internal class MainActivityPreferenceController(
     // What a change to KEY applies, from the settings read after it; null for a
     // key the controller does not apply.
     private fun effectOf(key: String): (() -> Unit)? = when (key) {
-        KEY_BEEPER_VOLUME, KEY_BEEPER_ENABLED -> {
+        ShellSettings.KEY_BEEPER_VOLUME, ShellSettings.KEY_BEEPER_ENABLED -> {
             { syncAudioSettings(settings.beeperEnabled, settings.beeperVolume) }
         }
-        KEY_KEEP_SCREEN_ON -> {
+        ShellSettings.KEY_KEEP_SCREEN_ON -> {
             { applyKeepScreenOn(settings.keepScreenOn) }
         }
-        KEY_LCD_THEME, ShellSettings.LEGACY_KEY_LCD_MODE, KEY_LCD_LUMINANCE, KEY_LCD_NEGATIVE -> {
+        ShellSettings.KEY_LCD_THEME,
+        ShellSettings.LEGACY_KEY_LCD_MODE,
+        ShellSettings.KEY_LCD_LUMINANCE,
+        ShellSettings.KEY_LCD_NEGATIVE,
+        -> {
             { applyLcdTheme(settings.lcdTheme, settings.lcdLuminance, settings.lcdNegative) }
         }
-        KEY_LCD_GRAPH_TOUCH_ENABLED -> {
+        ShellSettings.KEY_LCD_GRAPH_TOUCH_ENABLED -> {
             { applyLcdGraphTouchEnabled(settings.lcdGraphTouchEnabled) }
         }
         // Read where the HUD draws; nothing to apply.
-        KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS -> {
+        ShellSettings.KEY_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS -> {
             {}
         }
-        KEY_SHOW_DEVELOPER_PERFORMANCE_HUD -> {
+        ShellSettings.KEY_SHOW_DEVELOPER_PERFORMANCE_HUD -> {
             { applyShowDeveloperPerformanceHud(settings.showDeveloperPerformanceHud) }
         }
-        KEY_SHOW_TOUCH_ZONES -> {
+        ShellSettings.KEY_SHOW_TOUCH_ZONES -> {
             { applyShowTouchZones(settings.showTouchZones) }
         }
-        KEY_FULLSCREEN_MODE -> {
+        ShellSettings.KEY_FULLSCREEN_MODE -> {
             { windowModeController.applyFullscreenMode(settings.fullscreenMode) }
         }
-        KEY_MAIN_KEY_DYNAMIC_MODE, KEY_SOFTKEY_DYNAMIC_MODE -> {
+        ShellSettings.KEY_MAIN_KEY_DYNAMIC_MODE, ShellSettings.KEY_SOFTKEY_DYNAMIC_MODE -> {
             { applyKeypadLabelModes(settings.mainKeyDynamicMode, settings.softkeyDynamicMode) }
         }
-        KEY_MENU_LABEL_MARKER -> {
+        ShellSettings.KEY_MENU_LABEL_MARKER -> {
             { applyMenuLabelMarkerStyle(settings.menuLabelMarkerStyle) }
         }
-        KEY_SMOOTH_LABELS -> {
+        ShellSettings.KEY_SMOOTH_LABELS -> {
             { applySmoothLabels(settings.smoothLabels) }
         }
         else -> null

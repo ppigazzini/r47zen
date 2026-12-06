@@ -21,7 +21,7 @@ class ShellSettingsTest {
 
     private fun read(vararg stored: Pair<String, Any>) = ShellSettings.read(MapSource(stored.toMap()))
 
-    private val main = MainActivityPreferenceController
+    private val main = ShellSettings
 
     @Test
     fun nothingStored_readsEveryDefault_andStoresOnlyTheTheme() {

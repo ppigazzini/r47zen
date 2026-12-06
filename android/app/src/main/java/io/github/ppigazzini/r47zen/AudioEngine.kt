@@ -11,7 +11,7 @@ object AudioEngine {
 
     // beeperVolume runs 0 to 100, and a full-volume beep peaks at 16384, half
     // of Short's range, so the square wave never clips.
-    private const val MAX_BEEPER_VOLUME = MainActivityPreferenceController.MAX_BEEPER_VOLUME
+    private const val MAX_BEEPER_VOLUME = ShellSettings.MAX_BEEPER_VOLUME
     private const val FULL_VOLUME_AMPLITUDE = 16384
     private const val MILLIS_PER_SECOND = 1000
 
@@ -26,10 +26,10 @@ object AudioEngine {
 
     // The settings' defaults until syncAudioSettings brings the stored ones.
     @Volatile
-    private var isBeeperEnabled = MainActivityPreferenceController.DEFAULT_BEEPER_ENABLED
+    private var isBeeperEnabled = ShellSettings.DEFAULT_BEEPER_ENABLED
 
     @Volatile
-    private var beeperVolume = MainActivityPreferenceController.DEFAULT_BEEPER_VOLUME
+    private var beeperVolume = ShellSettings.DEFAULT_BEEPER_VOLUME
 
     @Volatile
     private var runningCheck: () -> Boolean = { false }

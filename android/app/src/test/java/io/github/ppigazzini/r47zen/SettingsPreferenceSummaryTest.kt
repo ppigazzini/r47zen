@@ -191,11 +191,11 @@ class SettingsPreferenceSummaryTest {
         val theme = requireNotNull(settings.findPreference<ListPreference>("lcd_theme"))
         val negative = requireNotNull(settings.findPreference<SwitchPreferenceCompat>("lcd_negative"))
 
-        assertEquals(MainActivityPreferenceController.MIN_LCD_LUMINANCE, luminance.min)
-        assertEquals(MainActivityPreferenceController.MAX_LCD_LUMINANCE, luminance.max)
-        assertEquals(MainActivityPreferenceController.DEFAULT_LCD_LUMINANCE, luminance.value)
-        assertEquals(MainActivityPreferenceController.DEFAULT_LCD_THEME, theme.value)
-        assertEquals(MainActivityPreferenceController.DEFAULT_LCD_NEGATIVE, negative.isChecked)
+        assertEquals(ShellSettings.MIN_LCD_LUMINANCE, luminance.min)
+        assertEquals(ShellSettings.MAX_LCD_LUMINANCE, luminance.max)
+        assertEquals(ShellSettings.DEFAULT_LCD_LUMINANCE, luminance.value)
+        assertEquals(ShellSettings.DEFAULT_LCD_THEME, theme.value)
+        assertEquals(ShellSettings.DEFAULT_LCD_NEGATIVE, negative.isChecked)
     }
 
     // Settings shows a preference's XML default while nothing is stored, and the shell
@@ -268,8 +268,8 @@ class SettingsPreferenceSummaryTest {
             "HUD Sample Window (ms)",
             preference.title?.toString(),
         )
-        assertEquals(MainActivityPreferenceController.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS, preference.max)
-        assertEquals(MainActivityPreferenceController.DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS, preference.value)
+        assertEquals(ShellSettings.MAX_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS, preference.max)
+        assertEquals(ShellSettings.DEFAULT_DEVELOPER_PERFORMANCE_HUD_WINDOW_MILLIS, preference.value)
         assertFalse(preference.isEnabled)
     }
 
@@ -394,7 +394,7 @@ class SettingsPreferenceSummaryTest {
             preference.entryValues.map { it.toString() },
         )
         // The default leads the list; the rest follow by name.
-        val default = MainActivityPreferenceController.DEFAULT_MENU_LABEL_MARKER_STYLE.storageValue
+        val default = ShellSettings.DEFAULT_MENU_LABEL_MARKER_STYLE.storageValue
         assertEquals(default, preference.entryValues.first().toString())
         assertEquals(names.drop(1).sorted(), names.drop(1))
         assertEquals(default, preference.value)
