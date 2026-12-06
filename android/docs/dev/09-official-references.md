@@ -619,9 +619,10 @@ Current repository icon surfaces:
   maintenance mode, critical fixes only, and names `ConstraintLayout`,
   `Fragment`, `Preference`, and Material Design Components (Views) among them;
   `android.view` stays supported as the plumbing under every UI toolkit. That
-  splits this app: `ReplicaOverlay` extends `ViewGroup`, while
-  `CalculatorKeyView` extends `ConstraintLayout` and the settings screens use
-  `androidx.preference` and Material Components. The
+  splits this app: `ReplicaOverlay` extends `ViewGroup` and
+  `CalculatorKeyView` extends `View`, both `android.view`, while the settings
+  screens use `ConstraintLayout`, `androidx.preference`, and Material
+  Components. The
   [announcement](https://android-developers.googleblog.com/2026/05/android-ui-development-is-compose-first.html)
   plans no deprecation or removal of View components, and recommends building
   new features with Compose and converting existing features when they are

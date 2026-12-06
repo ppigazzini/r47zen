@@ -10,7 +10,6 @@ import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.graphics.toColorInt
 import androidx.core.view.isVisible
 import io.github.ppigazzini.r47zen.core.geometry.R47KeySurfacePolicy
@@ -66,7 +65,7 @@ private data class MainKeyStyleSpec(
 
 class CalculatorKeyView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
-) : ConstraintLayout(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr) {
 
     companion object {
         internal val defaultPrimaryColor = Color.WHITE
@@ -91,7 +90,14 @@ class CalculatorKeyView @JvmOverloads constructor(
         private val softkeyPreviewColor = Color.rgb(229, 171, 90)
     }
 
-    private val buttonView = View(context)
+    // The key's body: the share of its width the fourth-label strip leaves and
+    // the body's share of its height, from the top-left corner, each rounded to
+    // the nearest pixel.
+    private var bodyWidthFraction = 1f
+    private val bodyWidth: Int
+        get() = (bodyWidthFraction * width + 0.5f).toInt()
+    private val bodyHeight: Int
+        get() = (R47KeySurfacePolicy.MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW * height + 0.5f).toInt()
     private val mainKeyLabelMirrors = MainKeyLabelMirrors(
         context = context,
         fourthLabelColor = fourthLabelColor,
@@ -104,7 +110,6 @@ class CalculatorKeyView @JvmOverloads constructor(
         get() = mainKeyLabelMirrors.fLabel
     val gLabel: TextView
         get() = mainKeyLabelMirrors.gLabel
-    val alphaLabel = TextView(context)
     val letterLabel: TextView
         get() = mainKeyLabelMirrors.letterLabel
 
@@ -145,30 +150,8 @@ class CalculatorKeyView @JvmOverloads constructor(
         softkeyPreviewColor = softkeyPreviewColor,
     )
     init {
-        // Critical: Allow drawing outside bounds
-        clipChildren = false
-        clipToPadding = false
-        setWillNotDraw(false)
-
-        buttonView.id = View.generateViewId()
-        val btnParams = LayoutParams(0, 0)
-        btnParams.topToTop = LayoutParams.PARENT_ID
-        btnParams.bottomToBottom = LayoutParams.PARENT_ID
-        btnParams.startToStart = LayoutParams.PARENT_ID
-        btnParams.endToEnd = LayoutParams.PARENT_ID
-        btnParams.horizontalBias = 0f
-        btnParams.verticalBias = 0f
-        btnParams.matchConstraintPercentHeight = R47KeySurfacePolicy.MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW
-        buttonView.setBackgroundColor(Color.TRANSPARENT)
-        addView(buttonView, btnParams)
-
         primaryLabel.setTextColor(Color.WHITE)
-
-        alphaLabel.id = View.generateViewId()
-        alphaLabel.visibility = View.GONE
-
         isClickable = false
-        buttonView.isClickable = false
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -272,7 +255,7 @@ class CalculatorKeyView @JvmOverloads constructor(
 
     private fun primaryLabelMaxWidthPx(referenceCellToViewWidthScale: Float): Float {
         val buttonWidth = when {
-            buttonView.width > 0 -> buttonView.width.toFloat()
+            bodyWidth > 0 -> bodyWidth.toFloat()
             designButtonWidth > 0f -> designButtonWidth * referenceCellToViewWidthScale
             else -> 0f
         }
@@ -282,7 +265,7 @@ class CalculatorKeyView @JvmOverloads constructor(
 
         val referenceBodyToViewWidthScale =
             if (designButtonWidth > 0f) buttonWidth / designButtonWidth else 1f
-        val bodyWidth = if (buttonView.width > 0) {
+        val drawnBodyWidth = if (bodyWidth > 0) {
             updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
             mainKeyRect.width()
         } else {
@@ -291,7 +274,7 @@ class CalculatorKeyView @JvmOverloads constructor(
         }
         val horizontalPadding =
             R47LabelLayoutPolicy.PRIMARY_LEGEND_HORIZONTAL_PADDING * referenceBodyToViewWidthScale
-        return (bodyWidth - horizontalPadding).coerceAtLeast(0f)
+        return (drawnBodyWidth - horizontalPadding).coerceAtLeast(0f)
     }
 
     private fun measureTextWidth(labelView: TextView, textSize: Float = labelView.textSize): Float {
@@ -333,10 +316,10 @@ class CalculatorKeyView @JvmOverloads constructor(
         val widthBonus = R47KeySurfacePolicy.MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA * referenceBodyToViewWidthScale
         val halfWidthBonus = widthBonus * 0.5f
         targetRect.set(
-            (buttonView.left.toFloat() + inset - halfWidthBonus).coerceAtLeast(inset),
-            buttonView.top.toFloat() + inset,
-            (buttonView.right.toFloat() - inset + halfWidthBonus).coerceAtMost(width.toFloat() - inset),
-            buttonView.bottom.toFloat() - inset,
+            (inset - halfWidthBonus).coerceAtLeast(inset),
+            inset,
+            (bodyWidth.toFloat() - inset + halfWidthBonus).coerceAtMost(width.toFloat() - inset),
+            bodyHeight.toFloat() - inset,
         )
     }
 
@@ -345,8 +328,8 @@ class CalculatorKeyView @JvmOverloads constructor(
             return 0f
         }
 
-        val buttonWidth = buttonView.width.toFloat()
-        if (buttonWidth <= 0f || buttonView.height <= 0) {
+        val buttonWidth = bodyWidth.toFloat()
+        if (buttonWidth <= 0f || bodyHeight <= 0) {
             return 0f
         }
 
@@ -380,11 +363,9 @@ class CalculatorKeyView @JvmOverloads constructor(
             gLabel.visibility = View.GONE
             letterLabel.visibility = View.GONE
             primaryLabel.visibility = View.GONE
-            buttonView.visibility = View.INVISIBLE
             mainKeyRenderSpec = null
             invalidate()
         } else {
-            buttonView.visibility = View.VISIBLE
             fLabel.visibility = View.VISIBLE
             gLabel.visibility = View.VISIBLE
             letterLabel.visibility = View.VISIBLE
@@ -482,12 +463,9 @@ class CalculatorKeyView @JvmOverloads constructor(
             KeypadKeyFamily.SOFTKEY -> error("Softkeys use the dedicated function-key drawing path")
         }
 
-        val buttonParams = buttonView.layoutParams as LayoutParams
-        buttonParams.matchConstraintPercentWidth = (1f - letterRatio).coerceIn(0f, 1f)
-        buttonParams.horizontalBias = 0f
-        buttonParams.endToEnd = LayoutParams.PARENT_ID
-
-        buttonView.layoutParams = buttonParams
+        bodyWidthFraction = (1f - letterRatio).coerceIn(0f, 1f)
+        // A new body asks for a layout, whose onLayout rebuilds the render spec.
+        requestLayout()
     }
 
     private fun applyLabelRole(
@@ -570,7 +548,6 @@ class CalculatorKeyView @JvmOverloads constructor(
         isEnabled = isFnKey || enabled || isPressed
         alpha = if (isFnKey || enabled) 1f else 0.45f
         if (!isFnKey) {
-            buttonView.alpha = if (enabled) 1f else 0.45f
             mainKeyLabelMirrors.applyEnabledAlpha(enabled)
         }
     }
@@ -621,8 +598,8 @@ class CalculatorKeyView @JvmOverloads constructor(
             return null
         }
 
-        val buttonWidth = buttonView.width.toFloat()
-        if (buttonWidth <= 0f || buttonView.height <= 0) {
+        val buttonWidth = bodyWidth.toFloat()
+        if (buttonWidth <= 0f || bodyHeight <= 0) {
             return null
         }
 
@@ -688,8 +665,8 @@ class CalculatorKeyView @JvmOverloads constructor(
             return null
         }
 
-        val buttonWidth = buttonView.width.toFloat()
-        if (buttonWidth <= 0f || buttonView.height <= 0) {
+        val buttonWidth = bodyWidth.toFloat()
+        if (buttonWidth <= 0f || bodyHeight <= 0) {
             return null
         }
 
@@ -703,7 +680,7 @@ class CalculatorKeyView @JvmOverloads constructor(
     }
 
     internal fun hasMeasuredTopLabelAnchors(): Boolean {
-        return width > 0 && buttonView.width > 0 && buttonView.height > 0
+        return width > 0 && bodyWidth > 0 && bodyHeight > 0
     }
 
     internal fun applyTopLabelPlacement(placement: TopLabelLanePlacement?) {
@@ -771,8 +748,8 @@ class CalculatorKeyView @JvmOverloads constructor(
             return null
         }
 
-        val buttonWidth = buttonView.width.toFloat()
-        if (buttonWidth <= 0f || buttonView.height <= 0) {
+        val buttonWidth = bodyWidth.toFloat()
+        if (buttonWidth <= 0f || bodyHeight <= 0) {
             return null
         }
 
@@ -1049,13 +1026,6 @@ class CalculatorKeyView @JvmOverloads constructor(
             gSpec = renderSpec?.label(MainKeyLabelSlot.G),
             letterSpec = renderSpec?.label(MainKeyLabelSlot.LETTER),
         )
-    }
-
-    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
-        if (!isFnKey && mainKeyLabelMirrors.isMirrorView(child)) {
-            return false
-        }
-        return super.drawChild(canvas, child, drawingTime)
     }
 
     override fun onDraw(canvas: Canvas) {

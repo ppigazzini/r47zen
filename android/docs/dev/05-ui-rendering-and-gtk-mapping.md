@@ -103,9 +103,9 @@ keypad all look correct locally but are globally misplaced together.
   `ReplicaOverlay`.
 - the replica is left to right in every language. `ReplicaOverlay` places its
   children by absolute position and sets `LAYOUT_DIRECTION_LTR`, so its key
-  views do not inherit an RTL window's direction: each key's body is a
-  `ConstraintLayout` child at bias 0, which RTL resolves as bias 1, and the
-  bodies would move to the other side of their cells while the rows stayed put.
+  views do not inherit an RTL window's direction, and each key computes its
+  body from its own top-left corner, so no body moves to the other side of its
+  cell while the rows stay put.
   `ReplicaOverlayLayoutDirectionTest` holds every key body in an RTL window to
   its place in an LTR one
 - `ReplicaOverlay.updatePackedLcd(...)` is the live LCD handoff. Its
@@ -439,26 +439,30 @@ Base text sizes before per-key scaling:
 - second and third labels: `64`
 - fourth label: `66`
 
-For main keys, the painted body rectangle is derived from the key's button view
-and the shared optical width delta:
+For main keys, the painted body rectangle is derived from the key's body, the
+share of the view the fourth-label strip leaves, from the view's top-left
+corner, and the shared optical width delta. `CalculatorKeyView` is a plain
+`View` with no children, and rounds each body side to the nearest pixel:
 
 ```text
-referenceBodyToViewWidthScale = buttonView.width / designButtonWidth
+body_width = round(body_width_fraction * view_width)
+body_height = round(MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW * view_height)
+referenceBodyToViewWidthScale = body_width / designButtonWidth
 inset = referenceBodyToViewWidthScale
 half_width_bonus = (MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA * referenceBodyToViewWidthScale) / 2
 
-mainKeyRect.left = max(buttonView.left + inset - half_width_bonus, inset)
-mainKeyRect.top = buttonView.top + inset
-mainKeyRect.right = min(buttonView.right - inset + half_width_bonus,
+mainKeyRect.left = max(inset - half_width_bonus, inset)
+mainKeyRect.top = inset
+mainKeyRect.right = min(body_width - inset + half_width_bonus,
                         view_width - inset)
-mainKeyRect.bottom = buttonView.bottom - inset
+mainKeyRect.bottom = body_height - inset
 ```
 
 That `mainKeyRect` then drives the label placement rules:
 
 ```text
 button_center_x = mainKeyRect.centerX()
-raw_button_center_x = buttonView.left + buttonView.width / 2
+raw_button_center_x = body_width / 2
 primary_translation_x = button_center_x - raw_button_center_x
 
 gap = 10 * cell_scale

@@ -369,7 +369,7 @@ def _validate_owner_contracts() -> None:
         (
             "labelView.typeface = fontSet.labelFace",
             "primaryLabel.typeface = fontSet.labelFace",
-            "override fun drawChild(",
+            "override fun onDraw(",
             "drawMainKeyLabels(canvas)",
             "C47TextRenderer.buildLabelSpec(",
             "KeyRenderPainter.drawLabel(",

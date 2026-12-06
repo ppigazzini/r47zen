@@ -11,7 +11,7 @@
     <ID>CyclomaticComplexMethod:ReplicaKeypadLayout.kt:ReplicaKeypadLayout$private fun addDynamicKeypad</ID>
     <ID>CyclomaticComplexMethod:ReplicaOverlay.kt:ReplicaOverlay$@SuppressLint("ClickableViewAccessibility") override fun onTouchEvent: Boolean</ID>
     <ID>CyclomaticComplexMethod:TopLabelLaneLayout.kt:TopLabelLaneLayout$private fun resolvePositions: List&lt;TopLabelLaneConflict&gt;</ID>
-    <ID>LargeClass:CalculatorKeyView.kt:CalculatorKeyView : ConstraintLayout</ID>
+    <ID>LargeClass:CalculatorKeyView.kt:CalculatorKeyView : View</ID>
     <ID>LargeClass:ReplicaOverlay.kt:ReplicaOverlay : ViewGroup</ID>
     <ID>LongMethod:AudioEngine.kt:AudioEngine$@Synchronized fun start</ID>
     <ID>LongMethod:CalculatorKeyView.kt:CalculatorKeyView$private fun buildMainKeyRenderSpec: KeyRenderSpec?</ID>
@@ -105,7 +105,7 @@
     <ID>TooGenericExceptionCaught:WindowModeController.kt:WindowModeController$error: Exception</ID>
     <ID>TooGenericExceptionCaught:WorkDirectory.kt:WorkDirectory$error: Exception</ID>
     <ID>TooManyFunctions:C47TextRenderer.kt:C47TextRenderer</ID>
-    <ID>TooManyFunctions:CalculatorKeyView.kt:CalculatorKeyView : ConstraintLayout</ID>
+    <ID>TooManyFunctions:CalculatorKeyView.kt:CalculatorKeyView : View</ID>
     <ID>TooManyFunctions:MainActivity.kt:MainActivity : AppCompatActivityOnSharedPreferenceChangeListenerCalculatorHost</ID>
     <ID>TooManyFunctions:ReplicaOverlay.kt:ReplicaOverlay : ViewGroup</ID>
     <ID>TooManyFunctions:ReplicaOverlayController.kt:ReplicaOverlayController</ID>

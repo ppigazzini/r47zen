@@ -429,37 +429,29 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             0.0,
         )
 
+        # The key computes its body from its own top-left corner: start-anchored
+        # with zero bias on both axes, the strip formula's width, the ratio's
+        # height, each rounded to the nearest pixel.
         _assert_contains(
             self.key_view_source,
-            "btnParams.startToStart = LayoutParams.PARENT_ID",
-            name="main-key button start anchor",
-        )
-        _assert_contains(
-            self.key_view_source,
-            "btnParams.endToEnd = LayoutParams.PARENT_ID",
-            name="main-key button end anchor",
-        )
-        _assert_contains(
-            self.key_view_source,
-            "btnParams.horizontalBias = 0f",
-            name="main-key initial horizontal bias",
-        )
-        _assert_contains(
-            self.key_view_source,
-            "btnParams.matchConstraintPercentHeight = "
-            "R47KeySurfacePolicy.MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW",
-            name="main-key body height ratio",
-        )
-        _assert_contains(
-            self.key_view_source,
-            "buttonParams.matchConstraintPercentWidth = "
-            "(1f - letterRatio).coerceIn(0f, 1f)",
+            "bodyWidthFraction = (1f - letterRatio).coerceIn(0f, 1f)",
             name="main-key body width formula",
         )
         _assert_contains(
             self.key_view_source,
-            "buttonParams.horizontalBias = 0f",
-            name="main-key configured horizontal bias",
+            "(bodyWidthFraction * width + 0.5f).toInt()",
+            name="main-key body width",
+        )
+        _assert_contains(
+            self.key_view_source,
+            "(R47KeySurfacePolicy.MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW * height "
+            "+ 0.5f).toInt()",
+            name="main-key body height ratio",
+        )
+        _assert_contains(
+            self.key_view_source,
+            "(inset - halfWidthBonus).coerceAtLeast(inset),",
+            name="main-key body at the start edge",
         )
 
     def test_fourth_label_position_formula_match_contract(self) -> None:

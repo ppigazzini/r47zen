@@ -237,11 +237,7 @@ class AlphaCaseExportContractTest(unittest.TestCase):
     def test_alpha_layout_keeps_letter_spacer_reserved_and_hidden(self) -> None:
         """Alpha layout keeps letter spacer reserved and hidden."""
         _assert_true(
-            (
-                "buttonParams.matchConstraintPercentWidth = "
-                "(1f - letterRatio).coerceIn(0f, 1f)"
-            )
-            in self.key_view,
+            "bodyWidthFraction = (1f - letterRatio).coerceIn(0f, 1f)" in self.key_view,
         )
         _assert_true(
             "keyState.layoutClass == KeypadSceneContract.LAYOUT_CLASS_ALPHA ||"

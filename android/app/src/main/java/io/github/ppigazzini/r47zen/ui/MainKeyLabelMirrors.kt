@@ -73,10 +73,6 @@ internal class MainKeyLabelMirrors(
         syncMirrorFromLabelSpec(letterLabel, letterSpec)
     }
 
-    fun isMirrorView(child: View): Boolean {
-        return child === primaryLabel || child === fLabel || child === gLabel || child === letterLabel
-    }
-
     private inline fun forEachMirror(action: (TextView) -> Unit) {
         action(primaryLabel)
         action(fLabel)
