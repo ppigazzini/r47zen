@@ -46,6 +46,7 @@ _FONT_LOADER_PATH = kotlin_sources_declaring("KeypadFonts")[0]
 _TEXT_RENDERER_PATH = kotlin_sources_declaring("C47TextRenderer")[0]
 _KEY_PAINTER_PATH = kotlin_sources_declaring("KeyRenderPainter")[0]
 _MAIN_KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
+_MAIN_KEY_MEASURE_PATH = kotlin_sources_declaring("MainKeyTextMeasure")[0]
 _SOFTKEY_PAINTER_PATH = kotlin_sources_declaring("CalculatorSoftkeyPainter")[0]
 
 
@@ -371,8 +372,16 @@ def _validate_owner_contracts() -> None:
             "primaryLabel.typeface = fontSet.labelFace",
             "override fun onDraw(",
             "drawMainKeyLabels(canvas)",
-            "C47TextRenderer.buildLabelSpec(",
             "KeyRenderPainter.drawLabel(",
+        ),
+    )
+    # The main key's spec builder measures and lays out every label through
+    # MainKeyTextMeasure, in the label face the key draws.
+    _require_source_snippets(
+        _MAIN_KEY_MEASURE_PATH,
+        (
+            "C47TextRenderer.buildLabelSpec(",
+            "typeface = fontSet.labelFace,",
         ),
     )
     _require_source_snippets(

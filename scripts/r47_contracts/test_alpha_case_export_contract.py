@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 
 KEYPAD_SCENE_PATH = ANDROID_CPP_ROOT / "keypad_scene.c"
 KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
+KEY_FRAME_PATH = kotlin_sources_declaring("MainKeyFrame")[0]
+KEY_TEXT_MEASURE_PATH = kotlin_sources_declaring("MainKeyTextMeasure")[0]
 KEYPAD_LAYOUT_PATH = kotlin_sources_declaring("ReplicaKeypadLayout")[0]
 _ALPHA_SCENES: Final = ("alpha-upper", "alpha-lower", "alpha-prog-transition")
 # Key 23's f label, and key 28's, where the snapshot's wire layout puts them.
@@ -79,6 +81,8 @@ class AlphaCaseExportContractTest(unittest.TestCase):
         cls.assign = ASSIGN_PATH.read_text(encoding="utf-8")
         cls.items = ITEMS_PATH.read_text(encoding="utf-8")
         cls.key_view = KEY_VIEW_PATH.read_text(encoding="utf-8")
+        cls.key_frame = KEY_FRAME_PATH.read_text(encoding="utf-8")
+        cls.key_text_measure = KEY_TEXT_MEASURE_PATH.read_text(encoding="utf-8")
         cls.keypad_layout = KEYPAD_LAYOUT_PATH.read_text(encoding="utf-8")
 
     def test_alpha_arrows_still_map_to_case_items(self) -> None:
@@ -215,23 +219,15 @@ class AlphaCaseExportContractTest(unittest.TestCase):
 
     def test_main_key_primary_label_fits_to_button_width(self) -> None:
         """Main key primary label fits to button width."""
+        _assert_true("val primaryMaxWidth: Float" in self.key_frame)
         _assert_true(
-            "val primaryMaxWidth = "
-            "primaryLabelMaxWidthPx(referenceCellToViewWidthScale)" in self.key_view,
+            "textMeasure.fittedSize(mainKeyLabelMirrors.snapshot().primary, "
+            "primarySize, frame.primaryMaxWidth)" in self.key_view,
         )
+        _assert_true("C47TextRenderer.fittedTextSize(" in self.key_text_measure)
         _assert_true(
-            "val resolvedPrimarySize = normalizedTextSizePx(primaryLabel, primarySize)"
-            in self.key_view,
-        )
-        _assert_true(
-            "fittedTextSizePx(primaryLabel, resolvedPrimarySize, primaryMaxWidth)"
-            in self.key_view,
-        )
-        _assert_true(
-            "C47TextRenderer.fittedTextSize(" in self.key_view,
-        )
-        _assert_true(
-            "minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE" in self.key_view,
+            "minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE"
+            in self.key_text_measure,
         )
 
     def test_alpha_layout_keeps_letter_spacer_reserved_and_hidden(self) -> None:

@@ -4,18 +4,15 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import androidx.core.view.isVisible
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyFrame
 import io.github.ppigazzini.r47zen.core.geometry.R47KeySurfacePolicy
 import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
 import io.github.ppigazzini.r47zen.core.geometry.R47ReferenceGeometry
-import io.github.ppigazzini.r47zen.core.geometry.R47TopLabelSolverPolicy
 import io.github.ppigazzini.r47zen.core.geometry.TopLabelLaneGroupInput
 import io.github.ppigazzini.r47zen.core.geometry.TopLabelLanePlacement
 import io.github.ppigazzini.r47zen.core.model.KeySpeech
@@ -27,29 +24,18 @@ import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.core.model.labelRole
-import io.github.ppigazzini.r47zen.core.model.opensMenu
-import io.github.ppigazzini.r47zen.core.geometry.AccessibilitySpec
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
 import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
-import io.github.ppigazzini.r47zen.core.geometry.KeyChromeSpec
 import io.github.ppigazzini.r47zen.render.KeyRenderPainter
 import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
-import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
-import io.github.ppigazzini.r47zen.core.geometry.LineSpec
-import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
-import io.github.ppigazzini.r47zen.core.geometry.MainKeyGeometrySpec
-import io.github.ppigazzini.r47zen.render.MarkedLabel
-import io.github.ppigazzini.r47zen.render.MenuLabelMarkerGeometry
+import io.github.ppigazzini.r47zen.render.MainKeySpecBuilder
+import io.github.ppigazzini.r47zen.render.MainKeySpecInput
+import io.github.ppigazzini.r47zen.render.MainKeyTextMeasure
 import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerShape
 import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
-import io.github.ppigazzini.r47zen.core.geometry.PointSpec
 import io.github.ppigazzini.r47zen.core.geometry.RectSpec
-import io.github.ppigazzini.r47zen.core.geometry.TextAlign
-import io.github.ppigazzini.r47zen.core.geometry.TopLabelGroupSpec
 import io.github.ppigazzini.r47zen.core.geometry.label
-import kotlin.math.max
 
 // With smoothLabels, every label set in the standard face is drawn through
 // ScaledPixelText, from the font's pixels, its stairs straightened by
@@ -124,16 +110,15 @@ class CalculatorKeyView @JvmOverloads constructor(
     private var currentShiftFOn = false
     private var currentShiftGOn = false
     private var topLabelPlacement = TopLabelLanePlacement.DEFAULT
-    private var menuLabelMarkerStyle = MenuLabelMarkerStyle.DEFAULT
     private var designCellWidth = R47ReferenceGeometry.STANDARD_PITCH
     private var designButtonWidth = R47ReferenceGeometry.STANDARD_KEY_WIDTH
-    private val mainKeyRect = RectF()
     private val mainKeyFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
     private val mainKeyLabelPaint = C47TextRenderer.newTextPaint()
     private val mainKeyMarkerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val mainKeyMeasurementPaint = C47TextRenderer.newTextPaint()
+    private val textMeasure = MainKeyTextMeasure()
+    private val specBuilder = MainKeySpecBuilder(textMeasure)
     private val mainKeyPressedHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -173,134 +158,21 @@ class CalculatorKeyView @JvmOverloads constructor(
             return
         }
 
-        val referenceCellToViewWidthScale = if (designCellWidth > 0f) width.toFloat() / designCellWidth else 1f
-        val primarySize = mainKeyStyleSpec(mainKeyState.styleRole).fontSize * referenceCellToViewWidthScale
-        val topLabelTextSize = R47LabelLayoutPolicy.TOP_F_G_LABEL_TEXT_SIZE * referenceCellToViewWidthScale
-        val primaryMaxWidth = primaryLabelMaxWidthPx(referenceCellToViewWidthScale)
-        val resolvedPrimarySize = normalizedTextSizePx(primaryLabel, primarySize)
-        val resolvedFLabelTextSize = normalizedTextSizePx(fLabel, topLabelTextSize * topLabelPlacement.fScale)
-        val resolvedGLabelTextSize = normalizedTextSizePx(gLabel, topLabelTextSize * topLabelPlacement.gScale)
-        val resolvedLetterLabelTextSize = normalizedTextSizePx(
-            letterLabel,
-            R47LabelLayoutPolicy.FOURTH_LABEL_TEXT_SIZE * referenceCellToViewWidthScale,
-        )
-
+        val frame = mainKeyFrame()
+        val cellScale = frame.cellScale
+        val primarySize = mainKeyStyleSpec(mainKeyState.styleRole).fontSize * cellScale
+        val topLabelTextSize = R47LabelLayoutPolicy.TOP_F_G_LABEL_TEXT_SIZE * cellScale
         primaryLabel.setTextSize(
             TypedValue.COMPLEX_UNIT_PX,
-            fittedTextSizePx(primaryLabel, resolvedPrimarySize, primaryMaxWidth),
+            textMeasure.fittedSize(mainKeyLabelMirrors.snapshot().primary, primarySize, frame.primaryMaxWidth),
         )
-        primaryLabel.textScaleX = 1f
-        fLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, resolvedFLabelTextSize)
-        gLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, resolvedGLabelTextSize)
-        letterLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, resolvedLetterLabelTextSize)
+        fLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, topLabelTextSize * topLabelPlacement.fScale)
+        gLabel.setTextSize(TypedValue.COMPLEX_UNIT_PX, topLabelTextSize * topLabelPlacement.gScale)
+        letterLabel.setTextSize(
+            TypedValue.COMPLEX_UNIT_PX,
+            R47LabelLayoutPolicy.FOURTH_LABEL_TEXT_SIZE * cellScale,
+        )
         refreshMainKeyRenderSpec()
-    }
-
-    private fun fittedTextSizePx(labelView: TextView, baseSize: Float, maxWidth: Float): Float {
-        val text = labelView.text?.toString().orEmpty()
-        if (text.isBlank() || maxWidth <= 0f) {
-            return baseSize
-        }
-
-        configureMeasurementPaint(
-            labelView = labelView,
-            typeface = labelView.typeface,
-            textSize = baseSize,
-        )
-        return C47TextRenderer.fittedTextSize(
-            text,
-            mainKeyMeasurementPaint,
-            baseSize = baseSize,
-            maxWidth = maxWidth,
-            minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
-        )
-    }
-
-    private fun normalizedTextSizePx(labelView: TextView, requestedSize: Float): Float {
-        if (requestedSize <= 0f) {
-            return requestedSize
-        }
-
-        val referenceTypeface = fontSet.standard ?: return requestedSize
-        val targetTypeface = labelView.typeface ?: return requestedSize
-        if (targetTypeface == referenceTypeface) {
-            return requestedSize
-        }
-
-        val referenceHeight = fontMetricsHeight(labelView, referenceTypeface, requestedSize)
-        val targetHeight = fontMetricsHeight(labelView, targetTypeface, requestedSize)
-        if (referenceHeight <= 0f || targetHeight <= 0f) {
-            return requestedSize
-        }
-
-        // Preserve the configured label-size envelope when a taller font is selected.
-        return (requestedSize * (referenceHeight / targetHeight))
-            .coerceAtMost(requestedSize)
-    }
-
-    private fun configureMeasurementPaint(
-        labelView: TextView,
-        typeface: Typeface?,
-        textSize: Float,
-    ) {
-        C47TextRenderer.configureTextPaint(
-            mainKeyMeasurementPaint,
-            typeface = typeface,
-            textSize = textSize,
-            align = TextAlign.LEFT,
-            color = labelView.currentTextColor,
-            textScaleX = labelView.textScaleX,
-        )
-    }
-
-    private fun primaryLabelMaxWidthPx(referenceCellToViewWidthScale: Float): Float {
-        val buttonWidth = when {
-            bodyWidth > 0 -> bodyWidth.toFloat()
-            designButtonWidth > 0f -> designButtonWidth * referenceCellToViewWidthScale
-            else -> 0f
-        }
-        if (buttonWidth <= 0f) {
-            return 0f
-        }
-
-        val referenceBodyToViewWidthScale =
-            if (designButtonWidth > 0f) buttonWidth / designButtonWidth else 1f
-        val drawnBodyWidth = if (bodyWidth > 0) {
-            updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
-            mainKeyRect.width()
-        } else {
-            buttonWidth - (2f * referenceBodyToViewWidthScale) +
-                (R47KeySurfacePolicy.MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA * referenceBodyToViewWidthScale)
-        }
-        val horizontalPadding =
-            R47LabelLayoutPolicy.PRIMARY_LEGEND_HORIZONTAL_PADDING * referenceBodyToViewWidthScale
-        return (drawnBodyWidth - horizontalPadding).coerceAtLeast(0f)
-    }
-
-    private fun measureTextWidth(labelView: TextView, textSize: Float = labelView.textSize): Float {
-        val text = labelView.text?.toString().orEmpty()
-        if (text.isBlank()) {
-            return 0f
-        }
-        configureMeasurementPaint(
-            labelView = labelView,
-            typeface = labelView.typeface,
-            textSize = textSize,
-        )
-        return C47TextRenderer.inkSpan(text, mainKeyMeasurementPaint).width
-    }
-
-    private fun fontMetricsHeight(labelView: TextView, typeface: Typeface?, textSize: Float): Float {
-        configureMeasurementPaint(
-            labelView = labelView,
-            typeface = typeface,
-            textSize = textSize,
-        )
-        return C47TextRenderer.fontMetricsHeight(
-            mainKeyMeasurementPaint,
-            typeface = typeface,
-            textSize = textSize,
-        )
     }
 
     private fun resetLabelLayout() {
@@ -311,41 +183,39 @@ class CalculatorKeyView @JvmOverloads constructor(
         refreshMainKeyRenderSpec()
     }
 
-    private fun updateMainKeySurfaceRect(targetRect: RectF, referenceBodyToViewWidthScale: Float) {
-        val inset = referenceBodyToViewWidthScale
-        val widthBonus = R47KeySurfacePolicy.MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA * referenceBodyToViewWidthScale
-        val halfWidthBonus = widthBonus * 0.5f
-        targetRect.set(
-            (inset - halfWidthBonus).coerceAtLeast(inset),
-            inset,
-            (bodyWidth.toFloat() - inset + halfWidthBonus).coerceAtMost(width.toFloat() - inset),
-            bodyHeight.toFloat() - inset,
+    // The key's frame for the spec builder: its width, its body, and its
+    // family's design widths.
+    private fun mainKeyFrame() = MainKeyFrame(
+        viewWidth = width.toFloat(),
+        bodyWidth = bodyWidth.toFloat(),
+        bodyHeight = bodyHeight.toFloat(),
+        designCellWidth = designCellWidth,
+        designButtonWidth = designButtonWidth,
+    )
+
+    private fun mainKeySpecInput(): MainKeySpecInput {
+        val style = mainKeyStyleSpec(mainKeyState.styleRole)
+        return MainKeySpecInput(
+            frame = mainKeyFrame(),
+            labels = mainKeyLabelMirrors.snapshot(),
+            keyState = mainKeyState,
+            placement = topLabelPlacement,
+            fillColor = if (isPressed) style.pressedFillColor else style.idleFillColor,
+            pressed = isPressed,
         )
     }
 
-    internal fun currentMainKeyBodyWidthForTest(): Float {
-        if (isFnKey) {
-            return 0f
-        }
+    // The painted body, null on a softkey or before the key has a size.
+    private fun measuredMainKeySurface(): RectSpec? =
+        mainKeyFrame().takeIf { !isFnKey && it.isMeasured }?.surface
 
-        val buttonWidth = bodyWidth.toFloat()
-        if (buttonWidth <= 0f || bodyHeight <= 0) {
-            return 0f
-        }
-
-        val referenceBodyToViewWidthScale = if (designButtonWidth > 0f) {
-            buttonWidth / designButtonWidth
-        } else {
-            1f
-        }
-        updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
-        return mainKeyRect.width()
-    }
+    internal fun currentMainKeyBodyWidthForTest(): Float = measuredMainKeySurface()?.width ?: 0f
 
     // Swap the fonts of a key already set. The labels take the new typefaces on
     // the next updateLabels, which reapplies every label's role.
     internal fun setFontSet(fonts: KeypadFontSet) {
         fontSet = fonts
+        textMeasure.fontSet = fonts
         mainKeyLabelMirrors.applyFonts(fonts)
         invalidate()
     }
@@ -354,6 +224,7 @@ class CalculatorKeyView @JvmOverloads constructor(
         this.keyCode = slot.code
         this.isFnKey = slot.isFunctionKey
         this.fontSet = fonts
+        textMeasure.fontSet = fonts
         mainKeyLabelMirrors.applyFonts(fonts)
 
         if (slot.isFunctionKey) {
@@ -587,101 +458,16 @@ class CalculatorKeyView @JvmOverloads constructor(
     internal fun buildTopLabelLaneInput(
         minLeftEdge: Float = Float.NEGATIVE_INFINITY,
         maxRightEdge: Float = Float.POSITIVE_INFINITY,
-    ): TopLabelLaneGroupInput? {
-        if (isFnKey || width <= 0) {
-            return null
-        }
-
-        val hasFLabel = fLabel.isVisible && fLabel.text.isNotBlank()
-        val hasGLabel = hasFLabel && gLabel.isVisible && gLabel.text.isNotBlank()
-        if (!hasFLabel) {
-            return null
-        }
-
-        val buttonWidth = bodyWidth.toFloat()
-        if (buttonWidth <= 0f || bodyHeight <= 0) {
-            return null
-        }
-
-        val referenceCellToViewWidthScale = if (designCellWidth > 0f) {
-            width.toFloat() / designCellWidth
-        } else {
-            1f
-        }
-        val referenceBodyToViewWidthScale = if (designButtonWidth > 0f) {
-            buttonWidth / designButtonWidth
-        } else {
-            1f
-        }
-        updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
-
-        val baseTopLabelTextSize = R47LabelLayoutPolicy.TOP_F_G_LABEL_TEXT_SIZE * referenceCellToViewWidthScale
-        // A boxed marker's pad scales with its label, so it rides in the text
-        // width; the outline's stroke does not, so it is the fixed width.
-        val fTextWidth = drawnWidthAt(fLabel, MainKeyLabelSlot.F, baseTopLabelTextSize)(1f)
-        val gTextWidth = if (hasGLabel) {
-            drawnWidthAt(gLabel, MainKeyLabelSlot.G, baseTopLabelTextSize)(1f)
-        } else {
-            0f
-        }
-        val gapWidth = if (hasGLabel) {
-            R47LabelLayoutPolicy.TOP_F_G_LABEL_HORIZONTAL_GAP * referenceCellToViewWidthScale
-        } else {
-            0f
-        }
-        return TopLabelLaneGroupInput(
-            code = keyCode,
-            centerX = left + mainKeyRect.centerX(),
-            bodyWidth = mainKeyRect.width(),
-            fTextWidth = fTextWidth,
-            gTextWidth = gTextWidth,
-            gapWidth = gapWidth,
-            maxShift = mainKeyRect.width() * R47TopLabelSolverPolicy.TOP_F_G_LABEL_MAX_SHIFT_FRACTION,
-            minLeftEdge = minLeftEdge,
-            maxRightEdge = maxRightEdge,
-            fFixedWidth = markerStroke(MainKeyLabelSlot.F, baseTopLabelTextSize),
-            gFixedWidth = if (hasGLabel) markerStroke(MainKeyLabelSlot.G, baseTopLabelTextSize) else 0f,
-            fWidthAt = drawnWidthAt(fLabel, MainKeyLabelSlot.F, baseTopLabelTextSize),
-            gWidthAt = drawnWidthAt(gLabel, MainKeyLabelSlot.G, baseTopLabelTextSize),
-        )
+    ): TopLabelLaneGroupInput? = if (isFnKey) {
+        null
+    } else {
+        specBuilder.laneInput(mainKeySpecInput(), keyCode, left.toFloat(), minLeftEdge, maxRightEdge)
     }
 
-    // The width a top label draws at a solver scale, a boxed marker's pads
-    // included: measured at the size updateFontSize gives it for that scale, as
-    // buildMainKeyRenderSpec measures it, once a scale, since the solver tries
-    // the same few scales many times.
-    private fun drawnWidthAt(labelView: TextView, slot: MainKeyLabelSlot, baseSize: Float): (Float) -> Float {
-        val widths = HashMap<Float, Float>()
-        return { scale ->
-            widths.getOrPut(scale) {
-                val size = normalizedTextSizePx(labelView, baseSize * scale)
-                measureTextWidth(labelView, size) + 2f * markerSidePad(slot, size)
-            }
-        }
-    }
+    internal fun currentMainKeyBodyHorizontalBounds(): Pair<Float, Float>? =
+        measuredMainKeySurface()?.let { (left + it.left) to (left + it.right) }
 
-    internal fun currentMainKeyBodyHorizontalBounds(): Pair<Float, Float>? {
-        if (isFnKey) {
-            return null
-        }
-
-        val buttonWidth = bodyWidth.toFloat()
-        if (buttonWidth <= 0f || bodyHeight <= 0) {
-            return null
-        }
-
-        val referenceBodyToViewWidthScale = if (designButtonWidth > 0f) {
-            buttonWidth / designButtonWidth
-        } else {
-            1f
-        }
-        updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
-        return (left + mainKeyRect.left) to (left + mainKeyRect.right)
-    }
-
-    internal fun hasMeasuredTopLabelAnchors(): Boolean {
-        return width > 0 && bodyWidth > 0 && bodyHeight > 0
-    }
+    internal fun hasMeasuredTopLabelAnchors(): Boolean = mainKeyFrame().isMeasured
 
     internal fun applyTopLabelPlacement(placement: TopLabelLanePlacement?) {
         val resolvedPlacement = placement ?: TopLabelLanePlacement.DEFAULT
@@ -743,281 +529,7 @@ class CalculatorKeyView @JvmOverloads constructor(
             ?: KeySpeech.mainKey(mainKeyState)
     }
 
-    private fun buildMainKeyRenderSpec(): KeyRenderSpec? {
-        if (width <= 0) {
-            return null
-        }
-
-        val buttonWidth = bodyWidth.toFloat()
-        if (buttonWidth <= 0f || bodyHeight <= 0) {
-            return null
-        }
-
-        val referenceCellToViewWidthScale = if (designCellWidth > 0f) {
-            width.toFloat() / designCellWidth
-        } else {
-            1f
-        }
-        val referenceBodyToViewWidthScale = if (designButtonWidth > 0f) {
-            buttonWidth / designButtonWidth
-        } else {
-            1f
-        }
-        val cornerRadius = R47KeySurfacePolicy.MAIN_KEY_DRAW_CORNER_RADIUS * referenceBodyToViewWidthScale
-        updateMainKeySurfaceRect(mainKeyRect, referenceBodyToViewWidthScale)
-        val bodyBounds = RectSpec(
-            left = mainKeyRect.left,
-            top = mainKeyRect.top,
-            right = mainKeyRect.right,
-            bottom = mainKeyRect.bottom,
-        )
-        val styleSpec = mainKeyStyleSpec(mainKeyState.styleRole)
-        val chrome = KeyChromeSpec(
-            bounds = bodyBounds,
-            fillColor = if (isPressed) styleSpec.pressedFillColor else styleSpec.idleFillColor,
-            cornerRadius = cornerRadius,
-            pressedAccents = if (isPressed) {
-                buildMainPressedAccentSpecs(bodyBounds, referenceBodyToViewWidthScale)
-            } else {
-                emptyList()
-            },
-        )
-
-        val labels = mutableListOf<LabelSpec>()
-        val primarySpec = C47TextRenderer.buildLabelSpec(
-            id = MainKeyLabelSlot.PRIMARY.id,
-            text = primaryLabel.text?.toString().orEmpty(),
-            paint = mainKeyMeasurementPaint,
-            typeface = primaryLabel.typeface,
-            textSize = primaryLabel.textSize,
-            x = bodyBounds.centerX,
-            anchorY = bodyBounds.centerY,
-            color = primaryLabel.currentTextColor,
-            alpha = primaryLabel.alpha,
-            textScaleX = primaryLabel.textScaleX,
-            visible = primaryLabel.isVisible,
-        )
-        primarySpec?.let(labels::add)
-
-        val topFgLabelHorizontalGap = R47LabelLayoutPolicy.TOP_F_G_LABEL_HORIZONTAL_GAP * referenceCellToViewWidthScale
-        val hasFLabel = fLabel.isVisible && fLabel.text.isNotBlank()
-        val hasGLabel = hasFLabel && gLabel.isVisible && gLabel.text.isNotBlank()
-        val baseTopLabelTextSize = R47LabelLayoutPolicy.TOP_F_G_LABEL_TEXT_SIZE * referenceCellToViewWidthScale
-        // Each label's share of the group: its ink span and, inside a boxed
-        // marker, the pad and the outline's stroke on both sides, so the
-        // intragap runs between the boxes. The solver sees the same widths.
-        val fInset = markerSidePad(MainKeyLabelSlot.F, fLabel.textSize) +
-            markerStroke(MainKeyLabelSlot.F, baseTopLabelTextSize) / 2f
-        val gInset = markerSidePad(MainKeyLabelSlot.G, gLabel.textSize) +
-            markerStroke(MainKeyLabelSlot.G, baseTopLabelTextSize) / 2f
-        val fWidth = if (hasFLabel) measureTextWidth(fLabel) + 2f * fInset else 0f
-        val gWidth = if (hasGLabel) measureTextWidth(gLabel) + 2f * gInset else 0f
-        val groupWidth = when {
-            hasGLabel -> fWidth + topFgLabelHorizontalGap + gWidth
-            hasFLabel -> fWidth
-            else -> 0f
-        }
-        val groupLeft = bodyBounds.centerX - groupWidth / 2f + topLabelPlacement.centerShift
-        val topFgLabelVerticalLift = R47LabelLayoutPolicy.TOP_F_G_LABEL_VERTICAL_LIFT * referenceCellToViewWidthScale
-        val topLabelTranslationY = -topFgLabelVerticalLift
-        // A line's bottom sits its full height, descent minus ascent, below its top.
-        val targetTextBottomY = topLabelTranslationY + fontMetricsHeight(
-            fLabel,
-            fontSet.standard ?: fLabel.typeface,
-            baseTopLabelTextSize,
-        )
-
-        val fSpec = if (hasFLabel) {
-            C47TextRenderer.buildLabelSpec(
-                id = MainKeyLabelSlot.F.id,
-                text = fLabel.text?.toString().orEmpty(),
-                paint = mainKeyMeasurementPaint,
-                typeface = fLabel.typeface,
-                textSize = fLabel.textSize,
-                x = groupLeft + fInset,
-                anchorY = targetTextBottomY,
-                color = labelColor(MainKeyLabelSlot.F, fLabel.currentTextColor),
-                align = TextAlign.LEFT,
-                verticalAnchor = C47TextRenderer.TEXT_ANCHOR_BOTTOM,
-                alpha = fLabel.alpha,
-                textScaleX = fLabel.textScaleX,
-                visible = true,
-            )
-        } else {
-            null
-        }
-        val gSpec = if (hasGLabel) {
-            C47TextRenderer.buildLabelSpec(
-                id = MainKeyLabelSlot.G.id,
-                text = gLabel.text?.toString().orEmpty(),
-                paint = mainKeyMeasurementPaint,
-                typeface = gLabel.typeface,
-                textSize = gLabel.textSize,
-                x = groupLeft + fWidth + topFgLabelHorizontalGap + gWidth - gInset,
-                anchorY = targetTextBottomY,
-                color = labelColor(MainKeyLabelSlot.G, gLabel.currentTextColor),
-                align = TextAlign.RIGHT,
-                verticalAnchor = C47TextRenderer.TEXT_ANCHOR_BOTTOM,
-                alpha = gLabel.alpha,
-                textScaleX = gLabel.textScaleX,
-                visible = true,
-            )
-        } else {
-            null
-        }
-        fSpec?.let(labels::add)
-        gSpec?.let(labels::add)
-        val menuLabelMarkers = listOfNotNull(
-            fSpec?.let { menuLabelMarker(MainKeyLabelSlot.F, it, fLabel.currentTextColor, baseTopLabelTextSize) },
-            gSpec?.let { menuLabelMarker(MainKeyLabelSlot.G, it, gLabel.currentTextColor, baseTopLabelTextSize) },
-        )
-
-        val topLabelGroup = when {
-            fSpec?.bounds != null && gSpec?.bounds != null -> {
-                val fBounds = requireNotNull(fSpec.bounds)
-                val gBounds = requireNotNull(gSpec.bounds)
-                TopLabelGroupSpec(
-                    bounds = RectSpec(
-                        left = fBounds.left,
-                        top = minOf(fBounds.top, gBounds.top),
-                        right = gBounds.right,
-                        bottom = maxOf(fBounds.bottom, gBounds.bottom),
-                    ),
-                    groupCenterX = bodyBounds.centerX + topLabelPlacement.centerShift,
-                    groupLeft = groupLeft,
-                    corridorLeft = bodyBounds.left,
-                    corridorRight = bodyBounds.right,
-                    gapWidth = topFgLabelHorizontalGap,
-                    fLeft = groupLeft,
-                    gRight = groupLeft + groupWidth,
-                    baselineY = targetTextBottomY,
-                    fScale = topLabelPlacement.fScale,
-                    gScale = topLabelPlacement.gScale,
-                )
-            }
-
-            fSpec?.bounds != null -> {
-                val fBounds = requireNotNull(fSpec.bounds)
-                TopLabelGroupSpec(
-                    bounds = fBounds,
-                    groupCenterX = bodyBounds.centerX + topLabelPlacement.centerShift,
-                    groupLeft = groupLeft,
-                    corridorLeft = bodyBounds.left,
-                    corridorRight = bodyBounds.right,
-                    gapWidth = 0f,
-                    fLeft = groupLeft,
-                    gRight = null,
-                    baselineY = targetTextBottomY,
-                    fScale = topLabelPlacement.fScale,
-                    gScale = topLabelPlacement.gScale,
-                )
-            }
-
-            else -> null
-        }
-
-        val fourthLabelAnchor = if (letterLabel.isVisible && letterLabel.text.isNotBlank()) {
-            PointSpec(
-                x = bodyBounds.right +
-                    R47LabelLayoutPolicy.FOURTH_LABEL_X_OFFSET_FROM_MAIN_KEY_BODY_RIGHT * referenceCellToViewWidthScale,
-                y = R47LabelLayoutPolicy.FOURTH_LABEL_Y_OFFSET_FROM_MAIN_KEY_BODY_TOP * referenceCellToViewWidthScale,
-            )
-        } else {
-            null
-        }
-        val letterSpec = fourthLabelAnchor?.let { anchor ->
-            C47TextRenderer.buildLabelSpec(
-                id = MainKeyLabelSlot.LETTER.id,
-                text = letterLabel.text?.toString().orEmpty(),
-                paint = mainKeyMeasurementPaint,
-                typeface = letterLabel.typeface,
-                textSize = letterLabel.textSize,
-                x = anchor.x,
-                anchorY = anchor.y,
-                color = letterLabel.currentTextColor,
-                align = TextAlign.LEFT,
-                verticalAnchor = C47TextRenderer.TEXT_ANCHOR_TOP,
-                alpha = letterLabel.alpha,
-                textScaleX = letterLabel.textScaleX,
-                visible = true,
-            )
-        }
-        letterSpec?.let(labels::add)
-
-        return KeyRenderSpec(
-            chrome = chrome,
-            labels = labels,
-            adornments = menuLabelMarkers,
-            accessibility = buildMainKeyAccessibilitySpec(primarySpec, fSpec, gSpec),
-            geometry = MainKeyGeometrySpec(
-                bodyBounds = bodyBounds,
-                primaryAnchor = PointSpec(bodyBounds.centerX, bodyBounds.centerY),
-                topLabelGroup = topLabelGroup,
-                fourthLabelAnchor = fourthLabelAnchor,
-            ),
-        )
-    }
-
-    private fun menuLabelMarker(
-        label: MainKeyLabelSlot,
-        spec: LabelSpec,
-        labelColor: Int,
-        unscaledLabelSize: Float,
-    ): MenuLabelMarkerSpec? {
-        if (!mainKeyState.opensMenu(label)) {
-            return null
-        }
-        val slot = if (label == MainKeyLabelSlot.F) {
-            MainKeyAdornmentSlot.F_MENU_MARKER
-        } else {
-            MainKeyAdornmentSlot.G_MENU_MARKER
-        }
-        val marked = MarkedLabel(
-            label = spec,
-            baselineY = C47TextRenderer.baselineY(spec, fontSet.labelFace, mainKeyMeasurementPaint),
-            color = C47TextRenderer.colorWithAlpha(labelColor, spec.alpha),
-            unscaledLabelSize = unscaledLabelSize,
-        )
-        return MenuLabelMarkerGeometry.marker(menuLabelMarkerStyle, slot.id, marked)
-    }
-
-    private fun markerSidePad(label: MainKeyLabelSlot, labelSize: Float): Float {
-        if (!mainKeyState.opensMenu(label)) {
-            return 0f
-        }
-        return MenuLabelMarkerGeometry.sidePad(menuLabelMarkerStyle, labelSize)
-    }
-
-    private fun markerStroke(label: MainKeyLabelSlot, unscaledLabelSize: Float): Float {
-        if (!mainKeyState.opensMenu(label)) {
-            return 0f
-        }
-        return MenuLabelMarkerGeometry.stroke(menuLabelMarkerStyle, unscaledLabelSize)
-    }
-
-    private fun labelColor(label: MainKeyLabelSlot, color: Int): Int {
-        if (!mainKeyState.opensMenu(label)) {
-            return color
-        }
-        return MenuLabelMarkerGeometry.textColor(menuLabelMarkerStyle, color)
-    }
-
-    private fun buildMainKeyAccessibilitySpec(
-        primarySpec: LabelSpec?,
-        fSpec: LabelSpec?,
-        gSpec: LabelSpec?,
-    ): AccessibilitySpec {
-        // A label mode that blanks the drawn labels keeps the key's name in spokenLabel.
-        return AccessibilitySpec(
-            mainKeyState.spokenLabel ?: KeySpeech.mainKey(
-                primary = primarySpec?.text.orEmpty(),
-                f = fSpec?.text,
-                g = gSpec?.text,
-                fOpensMenu = mainKeyState.opensMenu(MainKeyLabelSlot.F),
-                gOpensMenu = mainKeyState.opensMenu(MainKeyLabelSlot.G),
-            ),
-        )
-    }
+    private fun buildMainKeyRenderSpec(): KeyRenderSpec? = specBuilder.build(mainKeySpecInput())
 
     private fun syncLabelMirrorGeometry(renderSpec: KeyRenderSpec?) {
         mainKeyLabelMirrors.syncGeometry(
@@ -1098,43 +610,13 @@ class CalculatorKeyView @JvmOverloads constructor(
     }
 
     internal fun setMenuLabelMarkerStyle(style: MenuLabelMarkerStyle) {
-        if (menuLabelMarkerStyle == style) {
+        if (specBuilder.markerStyle == style) {
             return
         }
-        menuLabelMarkerStyle = style
+        specBuilder.markerStyle = style
         if (!isFnKey) {
             refreshMainKeyRenderSpec()
         }
         invalidate()
-    }
-
-    private fun buildMainPressedAccentSpecs(
-        rect: RectSpec,
-        referenceBodyToViewWidthScale: Float,
-    ): List<LineAdornmentSpec> {
-        val edgeInset = max(4f * referenceBodyToViewWidthScale, 2f)
-        val topY = rect.top + max(6f * referenceBodyToViewWidthScale, 2f)
-        val bottomY = rect.bottom - max(6f * referenceBodyToViewWidthScale, 2f)
-
-        return listOf(
-            LineAdornmentSpec(
-                id = MainKeyAdornmentSlot.PRESSED_HIGHLIGHT.id,
-                line = LineSpec(
-                    start = PointSpec(rect.left + edgeInset, topY),
-                    end = PointSpec(rect.right - edgeInset, topY),
-                ),
-                color = Color.argb(112, 255, 244, 224),
-                strokeWidth = max(2.2f * referenceBodyToViewWidthScale, 1.5f),
-            ),
-            LineAdornmentSpec(
-                id = MainKeyAdornmentSlot.PRESSED_SHADOW.id,
-                line = LineSpec(
-                    start = PointSpec(rect.left + edgeInset, bottomY),
-                    end = PointSpec(rect.right - edgeInset, bottomY),
-                ),
-                color = Color.argb(128, 18, 12, 8),
-                strokeWidth = max(2.8f * referenceBodyToViewWidthScale, 1.5f),
-            ),
-        )
     }
 }

@@ -5,16 +5,13 @@
     <ID>ComplexCondition:ReplicaOverlay.kt:ReplicaOverlay$!showSettingsDiscoveryHint || isPiPMode || width &lt;= 0 || height &lt;= 0</ID>
     <ID>ComplexCondition:TopLabelLaneLayout.kt:TopLabelLaneLayout$gapShortage &lt;= EPSILON &amp;&amp; leftNeighborOverrun &lt;= EPSILON &amp;&amp; rightNeighborOverrun &lt;= EPSILON &amp;&amp; leftScreenOverrun &lt;= EPSILON &amp;&amp; rightScreenOverrun &lt;= EPSILON</ID>
     <ID>CyclomaticComplexMethod:AudioEngine.kt:AudioEngine$@Synchronized fun start</ID>
-    <ID>CyclomaticComplexMethod:CalculatorKeyView.kt:CalculatorKeyView$private fun buildMainKeyRenderSpec: KeyRenderSpec?</ID>
     <ID>CyclomaticComplexMethod:CalculatorSoftkeyPainter.kt:CalculatorSoftkeyPainter$private fun buildRenderSpecUncached: KeyRenderSpec</ID>
     <ID>CyclomaticComplexMethod:NativeDisplayRefreshLoop.kt:NativeDisplayRefreshLoop$internal fun refreshFrame</ID>
     <ID>CyclomaticComplexMethod:ReplicaKeypadLayout.kt:ReplicaKeypadLayout$private fun addDynamicKeypad</ID>
     <ID>CyclomaticComplexMethod:ReplicaOverlay.kt:ReplicaOverlay$@SuppressLint("ClickableViewAccessibility") override fun onTouchEvent: Boolean</ID>
     <ID>CyclomaticComplexMethod:TopLabelLaneLayout.kt:TopLabelLaneLayout$private fun resolvePositions: List&lt;TopLabelLaneConflict&gt;</ID>
-    <ID>LargeClass:CalculatorKeyView.kt:CalculatorKeyView : View</ID>
     <ID>LargeClass:ReplicaOverlay.kt:ReplicaOverlay : ViewGroup</ID>
     <ID>LongMethod:AudioEngine.kt:AudioEngine$@Synchronized fun start</ID>
-    <ID>LongMethod:CalculatorKeyView.kt:CalculatorKeyView$private fun buildMainKeyRenderSpec: KeyRenderSpec?</ID>
     <ID>LongMethod:CalculatorSoftkeyPainter.kt:CalculatorSoftkeyPainter$private fun buildRenderSpecUncached: KeyRenderSpec</ID>
     <ID>LongMethod:ReplicaOverlay.kt:ReplicaOverlay$private fun updateSettingsHintLayoutCache</ID>
     <ID>LongMethod:SettingsActivity.kt:SettingsFragment$override fun onCreatePreferences</ID>
@@ -38,18 +35,8 @@
     <ID>LoopWithTooManyJumpStatements:ReplicaOverlay.kt:ReplicaOverlay$for</ID>
     <ID>LoopWithTooManyJumpStatements:TopLabelLaneLayout.kt:TopLabelLaneLayout$for</ID>
     <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$0.45f</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$1.5f</ID>
     <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$11</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$112</ID>
     <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$12</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$128</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$18</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$2.2f</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$2.8f</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$224</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$244</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$255</ID>
-    <ID>MagicNumber:CalculatorKeyView.kt:CalculatorKeyView$8</ID>
     <ID>MagicNumber:DisplayActionController.kt:DisplayActionController$3</ID>
     <ID>MagicNumber:KeypadLabelModes.kt:37</ID>
     <ID>MagicNumber:KeypadSnapshot.kt:KeypadSceneContract$4</ID>
@@ -74,11 +61,6 @@
     <ID>MaxLineLength:TopLabelLaneLayout.kt:TopLabelLaneLayout$compareBy&lt;Pair&lt;TopLabelLaneShiftTarget, Int&gt;&gt;({ it.first.overrun }, { it.second }, { it.first.offenderIndex })</ID>
     <ID>MaxLineLength:TopLabelLaneLayout.kt:TopLabelLaneLayout$if</ID>
     <ID>ReturnCount:C47TextRenderer.kt:C47TextRenderer$fun fittedTextSize: Float</ID>
-    <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$internal fun buildTopLabelLaneInput: TopLabelLaneGroupInput?</ID>
-    <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$internal fun currentMainKeyBodyHorizontalBounds: Pair&lt;Float, Float&gt;?</ID>
-    <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$internal fun currentMainKeyBodyWidthForTest: Float</ID>
-    <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$private fun buildMainKeyRenderSpec: KeyRenderSpec?</ID>
-    <ID>ReturnCount:CalculatorKeyView.kt:CalculatorKeyView$private fun normalizedTextSizePx: Float</ID>
     <ID>ReturnCount:GraphGestureAccumulator.kt:GraphGestureAccumulator$private fun consumePanStep: Float</ID>
     <ID>ReturnCount:GraphGestureAccumulator.kt:GraphGestureAccumulator$private fun sanitizePendingPanComponent: Float</ID>
     <ID>ReturnCount:GraphGestureAccumulator.kt:GraphGestureAccumulator$private fun takePanStep: Float</ID>

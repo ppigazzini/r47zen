@@ -7,6 +7,8 @@ from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts.derive_key_label_geometry import build_key_label_geometry_payload
 
 _KOTLIN_KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
+_KOTLIN_MAIN_KEY_SPEC_BUILDER_PATH = kotlin_sources_declaring("MainKeySpecBuilder")[0]
+_KOTLIN_MAIN_KEY_FRAME_PATH = kotlin_sources_declaring("MainKeyFrame")[0]
 _KOTLIN_KEY_RENDER_SPEC_PATH = kotlin_sources_declaring("KeyRenderSpec")[0]
 _KOTLIN_KEY_RENDER_PAINTER_PATH = kotlin_sources_declaring("KeyRenderPainter")[0]
 _KOTLIN_SOFTKEY_PAINTER_PATH = kotlin_sources_declaring("CalculatorSoftkeyPainter")[0]
@@ -61,6 +63,10 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
         """Load the shared payload and Kotlin constants once for the module."""
         cls.payload: dict[str, object] = build_key_label_geometry_payload()
         cls.key_view_source = _KOTLIN_KEY_VIEW_PATH.read_text(encoding="utf-8")
+        cls.spec_builder_source = _KOTLIN_MAIN_KEY_SPEC_BUILDER_PATH.read_text(
+            encoding="utf-8",
+        )
+        cls.key_frame_source = _KOTLIN_MAIN_KEY_FRAME_PATH.read_text(encoding="utf-8")
         cls.key_render_spec_source = _KOTLIN_KEY_RENDER_SPEC_PATH.read_text(
             encoding="utf-8",
         )
@@ -325,27 +331,27 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             name="render_spec_shapes.main_key.primary_anchor.vertical_anchor",
         )
         _assert_contains(
-            self.key_view_source,
-            "private fun buildMainKeyRenderSpec(): KeyRenderSpec?",
+            self.spec_builder_source,
+            "fun build(input: MainKeySpecInput): KeyRenderSpec?",
             name="main-key render-spec builder",
         )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             "x = bodyBounds.centerX",
             name="primary-label spec X anchor formula",
         )
         _assert_contains(
-            self.key_view_source,
-            "anchorY = bodyBounds.centerY",
+            self.spec_builder_source,
+            "y = bodyBounds.centerY",
             name="primary-label spec Y anchor formula",
         )
 
         group_left_formula = (
             "val groupLeft = bodyBounds.centerX - groupWidth / 2f + "
-            "topLabelPlacement.centerShift"
+            "input.placement.centerShift"
         )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             group_left_formula,
             name="top-label group-left formula",
         )
@@ -355,9 +361,12 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             name="render_spec_shapes.main_key.top_label_group.group_formula",
         )
 
-        top_label_translation = "val topLabelTranslationY = -topFgLabelVerticalLift"
+        top_label_translation = (
+            "val topLabelTranslationY = "
+            "-R47LabelLayoutPolicy.TOP_F_G_LABEL_VERTICAL_LIFT * cellScale"
+        )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             top_label_translation,
             name="top-label baseline formula",
         )
@@ -367,12 +376,12 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             name="render_spec_shapes.main_key.top_label_group.baseline_formula",
         )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             "TopLabelGroupSpec(",
             name="top-label render-spec type",
         )
         _assert_contains(
-            self.key_view_source,
+            self.key_frame_source,
             "R47LabelLayoutPolicy.PRIMARY_LEGEND_HORIZONTAL_PADDING",
             name="primary-label horizontal padding formula",
         )
@@ -429,7 +438,8 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             0.0,
         )
 
-        # The key computes its body from its own top-left corner: start-anchored
+        # The key computes its body from its own top-left corner, and its frame
+        # the painted body inside it: start-anchored
         # with zero bias on both axes, the strip formula's width, the ratio's
         # height, each rounded to the nearest pixel.
         _assert_contains(
@@ -449,7 +459,7 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             name="main-key body height ratio",
         )
         _assert_contains(
-            self.key_view_source,
+            self.key_frame_source,
             "(inset - halfWidthBonus).coerceAtLeast(inset),",
             name="main-key body at the start edge",
         )
@@ -479,17 +489,17 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             name="render_spec_shapes.main_key.fourth_label_anchor.vertical_anchor",
         )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             "bodyBounds.right +",
             name="fourth-label horizontal anchor formula",
         )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             "R47LabelLayoutPolicy.FOURTH_LABEL_X_OFFSET_FROM_MAIN_KEY_BODY_RIGHT",
             name="fourth-label X offset formula",
         )
         _assert_contains(
-            self.key_view_source,
+            self.spec_builder_source,
             "R47LabelLayoutPolicy.FOURTH_LABEL_Y_OFFSET_FROM_MAIN_KEY_BODY_TOP",
             name="fourth-label Y offset formula",
         )

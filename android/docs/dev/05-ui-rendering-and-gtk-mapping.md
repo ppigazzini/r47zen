@@ -44,7 +44,7 @@ flowchart LR
 | logical canvas, borderless shell frame, and LCD frame | `R47ReferenceGeometry`, `R47AndroidChromeGeometry`, `R47LcdContract` -> `ReplicaChromeLayout` -> `ReplicaOverlay` | `scripts/r47_contracts/data/r47_physical_geometry.json`, `scripts/r47_contracts/data/r47zen_ui_contract.json`, and `scripts/r47_contracts/derive_shell_geometry.py` | `scripts/r47_contracts/test_shell_geometry_contract.py`, `ReplicaOverlayGoldenTest.kt` |
 | shared touch grid and key slots | `KeypadTopology` -> `ReplicaKeypadLayout` | `scripts/r47_contracts/data/r47_physical_geometry.json` plus `scripts/r47_contracts/derive_touch_grid.py` | grouped `scripts/r47_contracts` validation lane, `KeypadFixtureContractTest.kt` |
 | top-label lane placement | `TopLabelLaneLayout` -> `ReplicaKeypadLayout` -> `CalculatorKeyView` | `TopLabelLaneLayout.kt` and `R47TopLabelSolverPolicy` | `TopLabelLaneLayoutTest.kt`, `KeypadTopLabelLayoutTest.kt` |
-| per-key label offsets and body geometry | `R47KeySurfacePolicy`, `R47LabelLayoutPolicy`, `R47TopLabelSolverPolicy` -> `CalculatorKeyView.buildMainKeyRenderSpec()` -> `KeyRenderSpec` | `scripts/r47_contracts/data/r47zen_ui_contract.json`, `scripts/r47_contracts/derive_key_label_geometry.py`, `scripts/r47_contracts/derive_key_visual_policy.py`, `KeyRenderSpec.kt` | `scripts/r47_contracts/test_key_label_geometry_contract.py`, `scripts/r47_contracts/test_key_visual_policy_contract.py`, `CalculatorKeyViewRenderSpecTest.kt` |
+| per-key label offsets and body geometry | `R47KeySurfacePolicy`, `R47LabelLayoutPolicy`, `R47TopLabelSolverPolicy` -> `MainKeyFrame` -> `MainKeySpecBuilder.build()` -> `KeyRenderSpec` | `scripts/r47_contracts/data/r47zen_ui_contract.json`, `scripts/r47_contracts/derive_key_label_geometry.py`, `scripts/r47_contracts/derive_key_visual_policy.py`, `KeyRenderSpec.kt` | `scripts/r47_contracts/test_key_label_geometry_contract.py`, `scripts/r47_contracts/test_key_visual_policy_contract.py`, `CalculatorKeyViewRenderSpecTest.kt` |
 | softkey visuals and overlay states | `CalculatorSoftkeyPainter.buildRenderSpec()` -> `KeyRenderSpec` | native scene roles plus `KeyVisualPolicy` constants and `scripts/r47_contracts/data/r47zen_ui_contract.json` softkey geometry fields; the live fill split is gray-32 for native clear-scene empties, gray-64 for populated standard or barred items, and gray-96 for reverse submenu items, and row-decoration bits like dotted-row or preview targeting do not change that content split | `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `ExportedKeypadFixtureRenderTest.kt` |
 
 ## Shell projection contract
@@ -213,16 +213,20 @@ dotted or highlights the current preview target.
 
 Render split:
 
-- `CalculatorKeyView` owns the main-key body geometry, primary anchor,
-  top-label group spec, fourth-label anchor, and the final main-key
-  `KeyRenderSpec`
+- `MainKeySpecBuilder`, in `render`, builds the main key's `KeyRenderSpec`
+  with no view: the painted body, which `MainKeyFrame` in `core.geometry`
+  derives from the key's size and its family's design widths, the primary
+  anchor, the top-label group, the fourth-label anchor, the menu markers, and
+  the spoken name. It measures every label through `MainKeyTextMeasure`, in
+  the font set's label face, and gives the lane solver the same widths through
+  `laneInput()`. `CalculatorKeyView` hands it the frame, a snapshot of its four
+  labels, its scene state, its top-label placement, and its press
 - `CalculatorKeyView` also caches `mainKeyRenderSpec` and refreshes it on
   size, label, and layout-class changes before draw so steady-state main-key
   `onDraw()` work stays in the painter stage
-- the detached compatibility mirrors for primary, faceplate, and fourth-label
-  text sit behind `MainKeyLabelMirrors.kt`, so `CalculatorKeyView` keeps the
-  render-spec and painter ownership while the mirror bridge stays one explicitly
-  disposable compatibility seam
+- `MainKeyLabelMirrors.kt` holds the four labels' text, size, color, and
+  visibility in detached `TextView`s that tests inspect; its `snapshot()` hands
+  them to the builder as plain `MainKeyLabelInput` values
 - every softkey sends its press to the core, as the GTK simulator does, and
   the core answers it: a key upstream drew a label on, struck through or not,
   shows the function's name, then runs it or says why not. A blank key's press
@@ -337,8 +341,8 @@ Owner chain:
   scale decisions
 - `ReplicaKeypadLayout.applyTopLabelPlacementsAfterLayout()` applies those
   results only after a real overlay layout boundary
-- `CalculatorKeyView.buildMainKeyRenderSpec()` resolves the final top-label
-  group bounds, baseline, per-label anchors, and scales
+- `MainKeySpecBuilder.build()` resolves the final top-label group bounds,
+  baseline, per-label anchors, and scales
 
 Non-negotiable invariants:
 
@@ -634,10 +638,10 @@ hardcoding one text style for all keys. In practice that means:
 - primary labels can use different visual roles from faceplate labels
 - all visible keypad text goes through one custom `Canvas` text path owned by
   `C47TextRenderer`
-- `CalculatorKeyView` keeps detached `TextView` mirrors only as compatibility
-  holders for text, paint, and test inspection through
-  `MainKeyLabelMirrors.kt`; runtime geometry, accessibility, and raster output
-  start from the resolved `KeyRenderSpec`
+- `CalculatorKeyView` keeps detached `TextView` mirrors only as holders for
+  text, size, color, and test inspection through `MainKeyLabelMirrors.kt`;
+  runtime geometry, accessibility, and raster output start from the resolved
+  `KeyRenderSpec`
 - `CalculatorSoftkeyPainter` owns softkey chrome, overlays, and preview marks,
   `SoftkeyMarks.kt` the strike lines, and the painter reuses the same text-paint
   helper as the main-key path rather than carrying a separate text-paint policy
@@ -858,8 +862,9 @@ Use this split:
   for each key code
 3. `ReplicaKeypadLayout` decides where the key lives in logical space
 4. `ReplicaOverlay` decides how logical space maps into the current window
-5. `CalculatorKeyView` or `CalculatorSoftkeyPainter` decides what render spec is
-  built for one key and how that spec is drawn
+5. `MainKeySpecBuilder` or `CalculatorSoftkeyPainter` decides what render spec
+  is built for one key, and `CalculatorKeyView` or the softkey painter how that
+  spec is drawn
 
 When a change touches more than one layer, prefer fixing the highest true owner
 first.
@@ -867,7 +872,7 @@ first.
 ## Debug by symptom
 
 Start with the resolved render spec before you inspect painter internals. If
-the spec is wrong, stay in `CalculatorKeyView.buildMainKeyRenderSpec()` or
+the spec is wrong, stay in `MainKeySpecBuilder.build()` or
 `CalculatorSoftkeyPainter.buildRenderSpec()`. If the spec is right but pixels
 are wrong, stay in the painter stage.
 

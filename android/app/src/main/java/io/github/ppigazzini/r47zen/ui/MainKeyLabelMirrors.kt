@@ -4,8 +4,11 @@ import android.content.Context
 import android.view.Gravity
 import android.view.View
 import android.widget.TextView
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import androidx.core.view.isVisible
 import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyLabelInput
+import io.github.ppigazzini.r47zen.core.geometry.MainKeyLabels
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
 
 internal class MainKeyLabelMirrors(
     context: Context,
@@ -72,6 +75,22 @@ internal class MainKeyLabelMirrors(
         syncMirrorFromLabelSpec(gLabel, gSpec)
         syncMirrorFromLabelSpec(letterLabel, letterSpec)
     }
+
+    // The four labels as the spec builder reads them.
+    fun snapshot(): MainKeyLabels = MainKeyLabels(
+        primary = input(primaryLabel),
+        f = input(fLabel),
+        g = input(gLabel),
+        letter = input(letterLabel),
+    )
+
+    private fun input(labelView: TextView) = MainKeyLabelInput(
+        text = labelView.text?.toString().orEmpty(),
+        textSize = labelView.textSize,
+        color = labelView.currentTextColor,
+        alpha = labelView.alpha,
+        visible = labelView.isVisible,
+    )
 
     private inline fun forEachMirror(action: (TextView) -> Unit) {
         action(primaryLabel)

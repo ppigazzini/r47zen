@@ -13,7 +13,7 @@ settings, and external integrations. It does not own the calculator:
 thread of its own and outlives each Activity, which registers as its
 `CalculatorHost` while it exists.
 
-The keypad render path is explicitly spec-first: `CalculatorKeyView` and
+The keypad render path is explicitly spec-first: `MainKeySpecBuilder` and
 `CalculatorSoftkeyPainter` resolve `KeyRenderSpec` data for one key, then
 `KeyRenderPainter` and `C47TextRenderer` own the shared draw-stage policy.
 
