@@ -100,8 +100,8 @@ add_library(r47zen SHARED
     ${R47_STAGED_GMP_SOURCES}
 )
 
-# Export only the JNI entry points, as the JNI tips ask: see the map's
-# comment. A change to the map relinks.
+# Export only JNI_OnLoad, and the test bridge's natives, as the JNI tips ask:
+# see the map's comment. A change to the map relinks.
 set(R47_EXPORTS_MAP "${CMAKE_CURRENT_SOURCE_DIR}/r47zen/exports.map")
 target_link_options(r47zen PRIVATE "-Wl,--version-script=${R47_EXPORTS_MAP}")
 set_property(TARGET r47zen APPEND PROPERTY LINK_DEPENDS "${R47_EXPORTS_MAP}")

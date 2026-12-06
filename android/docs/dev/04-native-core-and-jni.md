@@ -114,10 +114,12 @@ dev APK is assembled before its profile exists, so its library is not
 profile-guided, and its release notes say so.
 
 The library links with `r47zen/exports.map`, a version script that exports
-`JNI_OnLoad`, which registers `CalculatorEngine`'s natives by pointer, and every
-`Java_` name: `CalculatorEngine`'s implementations and, in a build with the
-instrumentation-only `ProgramLoadTestBridge`, the bridge's, which it binds by
-name. It makes every other symbol local. ThinLTO then
+`JNI_OnLoad`, which registers `CalculatorEngine`'s natives by pointer, and, in a
+build with the instrumentation-only `ProgramLoadTestBridge`, the bridge's `Java_`
+names, which it binds by name. It makes every other symbol local,
+`CalculatorEngine`'s `Java_` functions included, so the library users get
+exports `JNI_OnLoad` alone; `test_jni_registration_contract.py` holds the
+registration table to the class's natives, the one binding they have. ThinLTO then
 internalizes the core, so inlining moves: the release lane's emulator tests run
 on that build, PGO included. `check_native_exports.sh`, run by
 `check_native_hardening.sh` on every packaged library, fails any other export.

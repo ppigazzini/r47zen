@@ -328,10 +328,10 @@ Current repository icon surfaces:
   instead, and its comment states what that section allows. The page also says
   to build "with a version script (preferred) or use -fvisibility=hidden" so only
   `JNI_OnLoad` is exported. `android/app/src/main/cpp/CMakeLists.txt` links
-  `r47zen/exports.map`, which keeps `JNI_OnLoad` and every `Java_` function
-  global, `CalculatorEngine`'s natives, which `JNI_OnLoad` also registers by pointer,
-  and in a test build the bridge's, and makes the rest local; a tombstone then
-  names only those, so a crash in the core needs
+  `r47zen/exports.map`, which keeps `JNI_OnLoad` global, and in a test build
+  the bridge's `Java_` functions, which bind by name, and makes the rest local,
+  `CalculatorEngine`'s natives included, since `JNI_OnLoad` registers them by
+  pointer; a tombstone then names only those, so a crash in the core needs
   `ndk-stack` and the release's `native-debug-symbols.zip`.
 - [Memory error debugging and mitigation](https://developer.android.com/ndk/guides/memory-debug):
   Android's map of PAC/BTI, GWP-ASan, HWASan, MTE, and ASan.
