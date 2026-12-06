@@ -118,17 +118,6 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "Required command '$1' is not available on PATH."
 }
 
-read_default_value() {
-    local key="$1"
-    local value=""
-
-    [[ -f "$DEFAULTS_FILE" ]] || fail "Missing Android defaults file: $DEFAULTS_FILE"
-
-    value=$(sed -n "s/^${key}=//p" "$DEFAULTS_FILE" | tail -n1)
-    [[ -n "$value" ]] || fail "Missing ${key} in $DEFAULTS_FILE"
-    printf '%s\n' "$value"
-}
-
 read_local_sdk_dir() {
     local value=""
 
@@ -169,7 +158,7 @@ resolve_android_ndk_root() {
     fi
 
     sdk_root=$(resolve_android_sdk_root)
-    ndk_version=$(read_default_value 'R47_DEFAULT_ANDROID_NDK_VERSION')
+    ndk_version=$(r47_default R47_DEFAULT_ANDROID_NDK_VERSION "$DEFAULTS_FILE")
     NDK_ROOT="$sdk_root/ndk/$ndk_version"
 
     [[ -d "$NDK_ROOT" ]] || fail "Pinned NDK not found at $NDK_ROOT"
@@ -185,7 +174,7 @@ ensure_xlsxio_tool() {
         return 0
     fi
 
-    xlsxio_commit=$(read_default_value R47_DEFAULT_XLSXIO_COMMIT)
+    xlsxio_commit=$(r47_default R47_DEFAULT_XLSXIO_COMMIT "$DEFAULTS_FILE")
     cache_bin_dir="$HOME/.cache/r47/xlsxio/$xlsxio_commit/bin"
 
     if [ -x "$cache_bin_dir/xlsxio_xlsx2csv" ]; then

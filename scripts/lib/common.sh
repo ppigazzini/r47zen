@@ -134,6 +134,26 @@ retry_with_backoff() {
     done
 }
 
+# Print the value KEY has in FILE, android/r47-defaults.properties when FILE is
+# not given. The key must be set exactly once, to a value: a missing, empty, or
+# repeated key is a broken defaults file, refused here rather than read as an
+# empty string that fails far from its cause.
+# Usage: r47_default KEY [FILE]
+r47_default() {
+    local key="$1" file="${2:-}" lines
+    [ -n "$file" ] || file="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/android/r47-defaults.properties"
+    [ -f "$file" ] || {
+        echo "no defaults file at $file" >&2
+        return 1
+    }
+    lines="$(grep -E "^${key}=" "$file" || true)"
+    if [ -z "$lines" ] || [ "$(wc -l <<<"$lines")" -ne 1 ] || [ -z "${lines#*=}" ]; then
+        echo "$key must be set exactly once, to a value, in $file" >&2
+        return 1
+    fi
+    printf '%s\n' "${lines#*=}"
+}
+
 # Move TEMP over FINAL unless FINAL already holds the same bytes, in which case
 # drop TEMP and leave FINAL, and its mtime, alone: a generator that rewrites an
 # unchanged file would make every build that depends on it rerun.

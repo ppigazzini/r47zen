@@ -30,6 +30,7 @@ TEST_MODULES=(
     r47_contracts.test_robolectric_sdk_owner_contract
     r47_contracts.test_device_test_api_contract
     r47_contracts.test_min_sdk_floor_contract
+    r47_contracts.test_defaults_file_contract
     r47_contracts.test_keypad_snapshot_wire_contract
     r47_contracts.test_jni_registration_contract
     r47_contracts.test_physical_keyboard_contract

@@ -21,6 +21,8 @@ set +x
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 DEFAULTS_FILE="$PROJECT_ROOT/android/r47-defaults.properties"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
 
 usage() {
     cat <<'EOF'
@@ -146,7 +148,7 @@ expected_cert_sha256="$(
 if [[ -n "$apk_in" ]]; then
     if [[ -z "$build_tools_version" ]]; then
         [[ -f "$DEFAULTS_FILE" ]] || fail "Missing $DEFAULTS_FILE; pass --build-tools-version."
-        build_tools_version="$(sed -n 's/^R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION=//p' "$DEFAULTS_FILE" | head -n 1)"
+        build_tools_version="$(r47_default R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION "$DEFAULTS_FILE")"
     fi
     [[ -n "$android_sdk_root" ]] || fail "Set ANDROID_SDK_ROOT or pass --android-sdk-root."
     # Use the pinned build-tools, not whichever version happens to sort newest,

@@ -110,6 +110,14 @@ hydrated on demand, or only exercised in CI before updating the docs.
   test API levels and the test ABI filters, the pinned xlsxio URL plus commit,
   and the minizip version, URLs, and checksums, among others. Read the values from the file; a page that
   copies one is wrong the day the key moves.
+- three kinds of reader parse that file: Gradle through
+  `java.util.Properties`, `build_android.sh` by sourcing it as shell, and the
+  other scripts through `r47_default` in `scripts/lib/common.sh`, which refuses
+  a key that is missing, empty, or set twice. They read a line alike only when
+  it is plain, so `test_defaults_file_contract.py` holds every line to a
+  comment, a blank, or `KEY=value` with a value of letters, digits, and
+  `._:/@+,-`, each key set once, and the keys both ways to the code: a key
+  nothing names is dead, and a key the code names must be in the file.
 - two of those keys are about Java and they are not interchangeable. Read the
   values from the file; what matters here is which is which:
   - `R47_DEFAULT_ANDROID_BUILD_JDK_VERSION` is the JDK the Gradle Java toolchain

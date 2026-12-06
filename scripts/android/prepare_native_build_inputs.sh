@@ -53,15 +53,6 @@ fail() {
     exit 1
 }
 
-read_default_value() {
-    local key="$1"
-    local value=""
-
-    value=$(sed -n "s/^${key}=//p" "$DEFAULTS_FILE" | tail -n1)
-    [ -n "$value" ] || fail "Missing ${key} in ${DEFAULTS_FILE}"
-    printf '%s\n' "$value"
-}
-
 resolve_job_count() {
     local detected_jobs=""
 
@@ -182,7 +173,7 @@ ensure_xlsxio_on_path() {
         return 0
     fi
 
-    xlsxio_commit=$(read_default_value R47_DEFAULT_XLSXIO_COMMIT)
+    xlsxio_commit=$(r47_default R47_DEFAULT_XLSXIO_COMMIT "$DEFAULTS_FILE")
     cache_bin_dir="$HOME/.cache/r47/xlsxio/$xlsxio_commit/bin"
 
     if [ -x "$cache_bin_dir/xlsxio_xlsx2csv" ]; then

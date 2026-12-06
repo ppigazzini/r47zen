@@ -13,6 +13,9 @@
 #    fetches a commit through the r47-c43-upstream remote, points that remote at
 #    the URL it is given, does not fetch a commit already local, and fails when
 #    the commit cannot be fetched.
+# 4. r47_default prints a key set once, and refuses a missing, empty, or
+#    repeated key and a missing file; with no file it reads the tracked
+#    defaults.
 #
 # Pure host test: git only, no network.
 
@@ -104,8 +107,21 @@ if r47_fetch_upstream_commit "$work/consumer" "$work/upstream" "$missing" >/dev/
     failures+=("r47_fetch_upstream_commit passed a commit the upstream does not have")
 fi
 
+# --- 4. r47_default -----------------------------------------------------------
+printf 'ONE=1\nEMPTY=\nTWICE=a\nTWICE=b\n# NOTE=commented\n' >"$work/defaults"
+[ "$(r47_default ONE "$work/defaults")" = 1 ] || failures+=("r47_default misread a key set once")
+for key in MISSING EMPTY TWICE NOTE; do
+    if r47_default "$key" "$work/defaults" >/dev/null 2>&1; then
+        failures+=("r47_default read $key, which is not set exactly once to a value")
+    fi
+done
+r47_default ONE "$work/no-such-defaults" >/dev/null 2>&1 &&
+    failures+=("r47_default read a file that does not exist")
+[ -n "$(r47_default R47_DEFAULT_ANDROID_MIN_SDK)" ] ||
+    failures+=("r47_default with no file does not read the tracked defaults")
+
 if [ "${#failures[@]}" -ne 0 ]; then
     contract_fail "scripts/lib's helpers break a rule:" "${failures[@]}"
 fi
 contract_pass_count "$lib_count" "scripts/lib function" \
-    "none is redefined in ${#scripts[@]} scripts, and replace_if_different and r47_fetch_upstream_commit behave as their callers rely on."
+    "none is redefined in ${#scripts[@]} scripts, and replace_if_different, r47_fetch_upstream_commit, and r47_default behave as their callers rely on."

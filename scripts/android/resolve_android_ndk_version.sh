@@ -21,6 +21,8 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
 
 sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 if [ -z "$sdk_root" ]; then
@@ -31,8 +33,7 @@ fi
 pinned="${R47_NDK_VERSION:-}"
 default="${R47_DEFAULT_ANDROID_NDK_VERSION:-}"
 if [ -z "$default" ] && [ -f "$PROJECT_ROOT/android/r47-defaults.properties" ]; then
-    default="$(sed -n 's/^R47_DEFAULT_ANDROID_NDK_VERSION=//p' \
-        "$PROJECT_ROOT/android/r47-defaults.properties" | head -n1)"
+    default="$(r47_default R47_DEFAULT_ANDROID_NDK_VERSION "$PROJECT_ROOT/android/r47-defaults.properties")"
 fi
 
 effective="${pinned:-$default}"

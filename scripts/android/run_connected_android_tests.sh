@@ -89,15 +89,6 @@ resolve_timeout_bin() {
     return 1
 }
 
-read_default_property() {
-    local key="$1"
-    local line
-
-    line="$(grep -E "^${key}=" "$DEFAULTS_PATH" | head -n 1 || true)"
-    [[ -n "$line" ]] || fail "Missing $key in $DEFAULTS_PATH"
-    printf '%s\n' "${line#*=}"
-}
-
 sanitize_label() {
     printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-'
 }
@@ -292,7 +283,7 @@ if [[ -z "$R47_CONNECTED_ANDROID_TEST_BUILD_TYPE" ]]; then
         R47_CONNECTED_ANDROID_TEST_BUILD_TYPE="debug"
     fi
 fi
-R47_ANDROID_APPLICATION_ID="$(read_default_property R47_DEFAULT_ANDROID_APPLICATION_ID)"
+R47_ANDROID_APPLICATION_ID="$(r47_default R47_DEFAULT_ANDROID_APPLICATION_ID "$DEFAULTS_PATH")"
 
 case "$R47_CONNECTED_ANDROID_TEST_BUILD_TYPE" in
     debug)

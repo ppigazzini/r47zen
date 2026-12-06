@@ -2,6 +2,9 @@
 
 set -Eeuo pipefail
 
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
 usage() {
     cat <<'EOF'
 Usage:
@@ -371,8 +374,7 @@ if [[ "$artifact_type" == "apk" ]]; then
 
     # The pinned build-tools, never the newest one installed, so the evidence
     # records the zipalign and apksigner the build itself ran.
-    build_tools_version="$(sed -n 's/^R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION=//p' \
-        "$(dirname "${BASH_SOURCE[0]}")/../../android/r47-defaults.properties")"
+    build_tools_version="$(r47_default R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION)"
     zipalign_bin="$android_sdk_root/build-tools/$build_tools_version/zipalign"
 
     if [[ -z "$zipalign_bin" || ! -x "$zipalign_bin" ]]; then

@@ -26,6 +26,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 GLUE_DIR="$PROJECT_ROOT/android/app/src/main/cpp/r47zen"
 DEFAULTS_FILE="$PROJECT_ROOT/android/r47-defaults.properties"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
 
 fail() {
     echo "ERROR: $*" >&2
@@ -75,7 +77,7 @@ callbacks="$(cat "${glue_sources[@]}" | tr '\n' ' ' |
 if [[ -n "$apk" ]]; then
     [[ -f "$apk" ]] || fail "APK not found: $apk"
     [[ -n "$android_sdk_root" ]] || fail "Set ANDROID_SDK_ROOT or pass --android-sdk-root."
-    build_tools_version="$(sed -n 's/^R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION=//p' "$DEFAULTS_FILE")"
+    build_tools_version="$(r47_default R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION "$DEFAULTS_FILE")"
     dexdump="$android_sdk_root/build-tools/$build_tools_version/dexdump"
     [[ -x "$dexdump" ]] || fail "dexdump not found at $dexdump."
     dex_dir="$(mktemp -d)"
