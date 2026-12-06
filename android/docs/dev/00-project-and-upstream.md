@@ -146,6 +146,52 @@ compiled-input boundary, not the owner of shared calculator logic.
 | `src/`, `dep/`, `meson.build`, `res/fonts` | upstream when hydrated | shared calculator core and build inputs |
 | `android/.staged-native/cpp` | generated build input | Android native compile input only |
 
+## Source zones
+
+Every tracked file under the Kotlin and native main trees, `scripts/`, and
+`.github/` has exactly one owning page: the page a change to the file re-reads
+in the same commit. A row names a directory and either `all` of it, at any
+depth, or a list of file names and single-level globs in it. The most specific
+match owns a file: a named file over a glob over a directory, a deeper
+directory over a shallower one, so a page that owns a directory needs no row
+for each file in it, and a move or a rename edits one row. Check 10 of
+`scripts/docs/run_docs_lint.sh` fails a file no row owns, a file two rows own
+at the same rank, and an entry that owns no file. The table does not cover
+resources, Gradle files, or the test trees; the Kotlin tests are page 08's, and
+check 7 holds that page to them.
+
+| directory | files | page |
+|---|---|---|
+| `.github/` | all | [07](07-ci-and-release-workflow.md) |
+| `android/app/src/main/cpp/` | all | [04](04-native-core-and-jni.md) |
+| `android/app/src/main/cpp/r47zen/` | `pc_keyboard.c` | [03](03-upstream-interface-surfaces.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | all | [02](02-kotlin-shell-architecture.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `AreaReducer.kt`, `C47TextRenderer.kt`, `C47TypefacePolicy.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `DesignPixelGuards.kt`, `KeyRenderPainter.kt`, `KeyRenderSpec.kt`, `KeypadFonts.kt`, `LcdThemePolicy.kt`, `MainKeyLabelMirrors.kt`, `MainMenuGlyphView.kt`, `MenuLabelMarkerGeometry.kt`, `PixelLabelImages.kt`, `PixelLabelScaler.kt`, `R47Geometry.kt`, `R47KeypadPolicy.kt`, `ReplicaChromeLayout.kt`, `ReplicaKeypadLayout.kt`, `ReplicaOverlay.kt`, `ScaledPixelText.kt`, `SettingsMenuGlyph.kt`, `SoftkeyMarks.kt`, `SoftkeyOverlayPainter.kt`, `TopLabelLaneLayout.kt`, `TriangulationMagnifier.kt` | [05](05-ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `CalculatorEngine.kt`, `DeveloperPerformanceSnapshot.kt`, `NativeDisplayRefreshLoop.kt`, `NativeFileRequestGate.kt`, `NativeKeypadSnapshotStore.kt`, `PackedLcdRaster.kt` | [06](06-runtime-hot-paths.md) |
+| `scripts/android/` | all | [08](08-tests-and-contracts.md) |
+| `scripts/android/` | `build_android.sh`, `build_sim_assets.sh`, `compute_staged_native_inputs.sh`, `generate_staged_native_metadata.sh`, `install_linux_build_deps.sh`, `prepare_native_build_inputs.sh`, `resolve_android_ndk_version.sh`, `run_library_min_sdk_seed.sh`, `stage_native_sources.sh`, `stage_program_fixture_assets.sh` | [01](01-build-and-source-layout.md) |
+| `scripts/android/` | `check_jni_surface.sh`, `check_native_exports.sh`, `check_native_format.sh`, `run_native_clang_tidy.sh` | [04](04-native-core-and-jni.md) |
+| `scripts/android/` | `archive_core_source.sh`, `check_actions_lock_identity.sh`, `check_shipped_symbols.sh`, `collect_packaging_evidence.sh`, `collect_release_evidence.sh`, `coverage_gate.sh`, `describe_host_tools.sh`, `install_host_llvm_toolchain.sh`, `read_build_metadata.sh`, `read_upstream_version.sh`, `require_green_ci_pair.sh`, `resolve_android_artifact_metadata.sh`, `resolve_previous_release.sh`, `run_connected_android_tests.sh`, `run_shipped_build_smoke.sh`, `setup_play_upload_identity.sh`, `sign_android_artifacts.sh`, `smoke_host_toolchain.sh`, `stale_release_assets.sh`, `update_dependency_verification.sh`, `verify_published_release_artifacts.sh` | [07](07-ci-and-release-workflow.md) |
+| `scripts/android/` | `check_release_version.sh` | [10](10-writing.md) |
+| `scripts/docs/` | all | [10](10-writing.md) |
+| `scripts/docs/` | `check_external_links.sh`, `check_manual_artifact.sh`, `prepare_manual_site.sh`, `stage_pages_home.sh` | [07](07-ci-and-release-workflow.md) |
+| `scripts/keypad-fixtures/` | all | [01](01-build-and-source-layout.md) |
+| `scripts/keypad-fixtures/` | `softkey_parity.c` | [08](08-tests-and-contracts.md) |
+| `scripts/lib/` | all | [01](01-build-and-source-layout.md) |
+| `scripts/lib/` | `ci_contract.sh` | [08](08-tests-and-contracts.md) |
+| `scripts/lib/` | `american_spelling.sh`, `private_tags.sh` | [10](10-writing.md) |
+| `scripts/package-notices/` | all | [01](01-build-and-source-layout.md) |
+| `scripts/r47_contracts/` | all | [08](08-tests-and-contracts.md) |
+| `scripts/r47_contracts/` | `derive_touch_grid.py` | [05](05-ui-rendering-and-gtk-mapping.md) |
+| `scripts/r47_contracts/` | `spdx_inventory.py` | [07](07-ci-and-release-workflow.md) |
+| `scripts/r47_contracts/data/` | `r47_physical_geometry.json`, `r47zen_ui_contract.json` | [05](05-ui-rendering-and-gtk-mapping.md) |
+| `scripts/security/` | all | [07](07-ci-and-release-workflow.md) |
+| `scripts/site-screens/` | all | [07](07-ci-and-release-workflow.md) |
+| `scripts/upstream-sync/` | all | [01](01-build-and-source-layout.md) |
+| `scripts/upstream-sync/` | `test_*.sh` | [08](08-tests-and-contracts.md) |
+| `scripts/windows/` | all | [07](07-ci-and-release-workflow.md) |
+| `scripts/workload-regressions/` | all | [08](08-tests-and-contracts.md) |
+
 ## Interface With The Upstream Project
 
 This repo interfaces with upstream in three layers.

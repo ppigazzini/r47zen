@@ -149,7 +149,8 @@ describes barely moves.
 
 **Change hot code, re-read its page in the same commit.** Not "later": a doc is
 wrong from the moment the change lands, and nobody knows which claim broke
-better than the person who broke it.
+better than the person who broke it. A source file's page is the one the
+[source zones table](00-project-and-upstream.md#source-zones) names.
 
 | page | owns | temperature |
 |---|---|---|
@@ -401,7 +402,13 @@ runs in seconds on every pull request and on every push to `main` or
    `scripts/lib/private_tags.sh` is skipped because it names every shape. It
    knows the shapes, not the content: an ID of another shape passes. A
    self-test proves the matcher on seeded lines first, this repo's look-alikes
-   (`c47`, `C17`, a fixture's `S1`, a version's `M2`) included.
+   (`c47`, `C17`, a fixture's `S1`, a version's `M2`) included,
+10. a source file the
+   [source zones table](00-project-and-upstream.md#source-zones) does not give
+   exactly one page: a tracked file under the Kotlin or native main tree,
+   `scripts/`, or `.github/` that no row owns, one two rows own at the same
+   rank, an entry that owns no file, a row it cannot read, and a table it reads
+   as empty. It checks which page owns a file, not that the page describes it.
 
 It exits 1 on any of these and 2 when it could not run, as in a directory that
 is not a git checkout, where it reads no markdown.

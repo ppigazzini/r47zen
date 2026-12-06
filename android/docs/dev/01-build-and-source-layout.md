@@ -267,11 +267,9 @@ Top-level repo-owned overlay paths:
   part of maintained CI package evidence.
 - `scripts/` owns repo-only automation, including the stable maintainer
   entry points `scripts/android/build_android.sh` and
-  `scripts/upstream-sync/upstream.sh`, plus grouped implementations under
-  `scripts/android/`, `scripts/docs/`, `scripts/keypad-fixtures/`,
-  `scripts/lib/`, `scripts/package-notices/`, `scripts/r47_contracts/`,
-  `scripts/security/`, `scripts/upstream-sync/`, `scripts/windows/`, and
-  `scripts/workload-regressions/`.
+  `scripts/upstream-sync/upstream.sh`; the
+  [source zones table](00-project-and-upstream.md#source-zones) maps each of
+  its directories to the page that owns it.
 - `.github/` and the tracked root files (`git ls-files | grep -v /`), among
   them `upstream.source`, `pyproject.toml`, and `.pre-commit-config.yaml`, are
   repo-owned overlay paths outside the Android module.

@@ -212,24 +212,9 @@ owns which tree to edit.
 
 ## Repo-Owned Automation Layout
 
-- `scripts/` owns repo-only automation.
-- `scripts/upstream-sync/` owns grouped upstream resolution and sync helpers.
-- `scripts/android/` owns Android build, staging, packaging, and helper
-  implementation.
-- `scripts/r47_contracts/` owns the checked-in physical and Android UI
-  contract sources plus the Python derivation and validation tools that lock
-  Kotlin geometry and layout owners to those sources, including the shared
-  keyboard-layout contract JSON consumed by JVM parity tests. The grouped
-  maintained entry point is `bash ./scripts/r47_contracts/run_contract_suite.sh`.
-- `scripts/keypad-fixtures/`, `scripts/package-notices/`, and
-  `scripts/workload-regressions/` own the fixture export, notice generation,
-  and host workload lanes.
-- `scripts/docs/` owns the docs gates, the commit message check, and the manual
-  site step.
-- `scripts/lib/` owns the shell helpers these scripts source, including the
-  banned spelling list.
-- `scripts/security/` owns the native hardening check.
-- `scripts/windows/` owns the Windows simulator runtime bundle.
+`scripts/` owns repo-only automation. The
+[source zones table](00-project-and-upstream.md#source-zones) maps each of its
+directories, and every source file, to the page that owns it.
 
 If a change crosses Kotlin, JNI, and rendering ownership at the same time, read
 the project page, the build page, the Kotlin page, the JNI page, and the

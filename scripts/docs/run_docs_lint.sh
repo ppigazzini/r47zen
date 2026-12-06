@@ -33,6 +33,9 @@
 #   * A working note no reader has names its rows, reviewers, and decisions
 #     with IDs. Cited in a page or a comment, such an ID reads as a reference
 #     and points at content only its author can see.                 -> check 9
+#   * "Change hot code, re-read its page" needs the page: a file no page owns
+#     sends its author nowhere, and one many pages name sends them everywhere.
+#                                                                    -> check 10
 #
 # NOT checked, deliberately: whether a sentence is true. A fluent invented
 # rationale parses, links, and names no dead path. Only a reader catches that.
@@ -374,6 +377,92 @@ while IFS= read -r hit; do
     n=$((n + 1))
 done < <(git grep -nIP -- "$tag_re" -- . ':!scripts/lib/private_tags.sh')
 log "check 9: tracked text cites no private tracker ID ($n IDs)"
+
+# --- 10. every source file has one owning page --------------------------------
+# The "Source zones" table on 00 maps each tracked file under the Kotlin and
+# native main trees, scripts/, and .github/ to the one page a change to it must
+# re-read. A row names a directory and either "all" of it, at any depth, or a
+# list of file names and single-level globs in it. The most specific match owns
+# a file: a named file over a glob over a directory, a deeper directory over a
+# shallower one. It fails a file no row owns, a file two matches of the same
+# rank own, an entry that owns no file (a deleted name, or one every file has
+# moved past), a row it cannot read, and a table it reads as empty.
+n=0
+ZONE_PAGE=android/docs/dev/00-project-and-upstream.md
+ZONE_ROOTS=(android/app/src/main/java android/app/src/main/cpp scripts .github)
+# Print one "kind<TAB>path<TAB>page" line per entry of the zone table in FILE;
+# kind is dir, glob, or file. A row it cannot read prints "bad<TAB>row".
+zone_entries() {
+    awk '
+        /^## / { inside = ($0 == "## Source zones"); next }
+        !inside || !/^\| `/ { next }
+        {
+            cells = split($0, cell, "|")
+            dir = cell[2]; list = cell[3]; page = cell[4]
+            gsub(/[ `]/, "", dir)
+            if (cells != 5 || dir !~ /\/$/ || !match(page, /\([0-9][0-9]-[a-z0-9-]+\.md\)/)) {
+                print "bad\t" $0; next
+            }
+            page = substr(page, RSTART + 1, 2)
+            gsub(/^ +| +$/, "", list)
+            if (list == "all") { print "dir\t" dir "\t" page; next }
+            count = split(list, item, ",")
+            for (i = 1; i <= count; i++) {
+                name = item[i]; gsub(/[ `]/, "", name)
+                if (name == "" || name ~ /\//) { print "bad\t" $0; next }
+                print ((name ~ /\*/) ? "glob" : "file") "\t" dir name "\t" page
+            }
+        }
+    ' "$1"
+}
+# Print an UNOWNED, TWO, or IDLE line for each problem of the files on stdin
+# against the entries in FILE.
+zone_verdicts() {
+    awk -F'\t' '
+        NR == FNR {
+            kind[NR] = $1; path[NR] = $2; page[NR] = $3; entries = NR
+            if ($1 == "glob") { re = $2; gsub(/\./, "[.]", re); gsub(/\*/, "[^/]*", re); rx[NR] = "^" re "$" }
+            next
+        }
+        {
+            f = $0; best = 0; owner = 0; count = 0
+            for (e = 1; e <= entries; e++) {
+                score = 0
+                if (kind[e] == "file" && f == path[e]) score = 2000000
+                else if (kind[e] == "glob" && f ~ rx[e]) score = 1000000
+                else if (kind[e] == "dir" && index(f, path[e]) == 1) score = length(path[e])
+                if (score == 0) continue
+                if (score > best) { best = score; owner = e; other = 0; count = 1 }
+                else if (score == best) { other = e; count++ }
+            }
+            if (count == 0) print "UNOWNED\t" f
+            else if (count > 1) print "TWO\t" f "\t" path[owner] " (" page[owner] ") and " path[other] " (" page[other] ")"
+            else owned[owner] = 1
+        }
+        END { for (e = 1; e <= entries; e++) if (!(e in owned)) print "IDLE\t" path[e] "\t" page[e] }
+    ' "$1" -
+}
+zone_table="$(mktemp)"
+zone_entries "$ZONE_PAGE" >"$zone_table"
+while IFS=$'\t' read -r _ row; do
+    note "ZONE ROW      $ZONE_PAGE: unreadable row: $row"
+    n=$((n + 1))
+done < <(grep '^bad' "$zone_table")
+if ! grep -qv '^bad' "$zone_table"; then
+    note "EMPTY SET     check 10 read no row from the Source zones table of $ZONE_PAGE"
+    n=$((n + 1))
+else
+    while IFS=$'\t' read -r verdict what detail; do
+        case "$verdict" in
+            UNOWNED) note "UNOWNED       $what (no row of the Source zones table on 00 owns it)" ;;
+            TWO) note "TWO OWNERS    $what is owned by both $detail" ;;
+            IDLE) note "ZONE IDLE     $what (page $detail) owns no tracked file" ;;
+        esac
+        n=$((n + 1))
+    done < <(git ls-files -- "${ZONE_ROOTS[@]}" | zone_verdicts <(grep -v '^bad' "$zone_table"))
+fi
+rm -f "$zone_table"
+log "check 10: every source file has one owning page ($n problems)"
 
 if [[ "$fail" -ne 0 ]]; then
     log "DOCS GATE FAILED"

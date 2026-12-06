@@ -6,10 +6,11 @@
 # check, and the lint must exit 1 with that check's report: a broken link, a dead
 # path, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a
 # CLAUDE.md that no longer imports AGENTS.md, a dead anchor, a workflow no page
-# lists, a British spelling, and a private tracker ID. The clean copy must pass,
+# lists, a British spelling, a private tracker ID, and a source file the zone
+# table does not give exactly one page. The clean copy must pass,
 # and a copy that is not a git checkout must exit 2: a lint that read no
 # markdown checked nothing. Checks 7, 8, and 9 also seed themselves inside the
-# lint; checks 1 to 6 have no other negative control. Pure host test.
+# lint; checks 1 to 6 and 10 have no other negative control. Pure host test.
 
 set -Eeuo pipefail
 
@@ -95,6 +96,14 @@ expect_caught "check 8, a British spelling" "BRITISH" \
     "printf '\nThe %s of the key.\n' colo''ur >>$page"
 expect_caught "check 9, a private tracker ID" "PRIVATE-ID" \
     "printf '\nAs %s says.\n' REPORT-''42 >>$page"
+expect_caught "check 10, a file in a directory no zone row owns" "UNOWNED" \
+    "mkdir -p scripts/zz-new && printf 'true\n' >scripts/zz-new/tool.sh"
+expect_caught "check 10, a zone row naming a deleted file" "ZONE IDLE" \
+    "sed -i 's/| \`pc_keyboard.c\` |/| \`pc_keyboard.c\`, \`no_such_glue.c\` |/' android/docs/dev/00-project-and-upstream.md"
+expect_caught "check 10, a path two zone rows own" "TWO OWNERS" \
+    "sed -i '/| \`android\/app\/src\/main\/cpp\/r47zen\/\` | \`pc_keyboard.c\` |/p' android/docs/dev/00-project-and-upstream.md"
+expect_caught "check 10, an empty zone table" "EMPTY SET" \
+    "sed -i '/^| \`/d' android/docs/dev/00-project-and-upstream.md"
 expect_caught "check 9, an audit row ID" "PRIVATE-ID" \
     "printf '\nAs %s found.\n' K-''01 >>$page"
 
