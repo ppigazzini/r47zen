@@ -36,6 +36,7 @@ from r47_contracts._contract_data import (
     require_mapping,
     string_member,
 )
+from r47_contracts._keypad_wire import keypad_wire_layout
 from r47_contracts._repo_paths import REPO_ROOT
 from r47_contracts.derive_key_font_policy import build_key_font_policy_payload
 from r47_contracts.upstream_provenance import hash_file, load_ledger
@@ -46,7 +47,7 @@ _EXPECTED_FONT_ASSETS: Final = {
     "tiny": "C47__TinyFont.ttf",
 }
 _FONT_ASSET_DIR: Final = "res/fonts"
-_EXPECTED_LABELS_PER_KEY: Final = 4
+_EXPECTED_LABELS_PER_KEY: Final = keypad_wire_layout()["LABELS_PER_KEY"]
 _EXPECTED_MAIN_KEY_CODE_RANGE: Final = [1, 37]
 _EXPECTED_LANES: Final = {"f", "g", "letter", "primary"}
 _MIN_POSITIVE_COUNT: Final = 1

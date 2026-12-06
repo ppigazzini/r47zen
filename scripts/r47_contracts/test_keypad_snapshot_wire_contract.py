@@ -17,21 +17,23 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 import unittest
+from pathlib import Path
 from typing import Final
 
-from r47_contracts._kotlin_sources import kotlin_sources_declaring
-from r47_contracts._repo_paths import (
-    ANDROID_CPP_ROOT,
-    KEYPAD_FIXTURES_ROOT,
+from r47_contracts._keypad_wire import (
+    KEYPAD_BRIDGE_HEADER,
+    keypad_wire_layout,
+    label_index,
+    lane_slots,
 )
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
+from r47_contracts._repo_paths import KEYPAD_FIXTURES_ROOT
 
-_NATIVE_HEADER: Final = ANDROID_CPP_ROOT / "keypad_fixture_bridge.h"
 _KOTLIN_SNAPSHOT: Final = kotlin_sources_declaring("KeypadSceneContract")[0]
 _FIXTURE_MANIFEST: Final = KEYPAD_FIXTURES_ROOT / "manifest.json"
 
-_NATIVE_PREFIX: Final = "R47_KEYPAD_"
-_ENUM_ENTRY: Final = re.compile(r"R47_KEYPAD_(?P<name>\w+)\s*=\s*(?P<expr>[^,}]+)")
 _KOTLIN_CONST: Final = re.compile(r"const val (?P<name>\w+)\s*=\s*(?P<expr>.+)")
 _LABEL_SLOT_NAMES: Final = (
     "LABEL_PRIMARY",
@@ -41,31 +43,9 @@ _LABEL_SLOT_NAMES: Final = (
 )
 
 
-def _native_term(token: str, values: dict[str, int]) -> int:
-    """Evaluate one enum term: a literal, an earlier name, or `a << b`."""
-    if "<<" in token:
-        base, shift = (part.strip() for part in token.split("<<"))
-        return _native_term(base, values) << _native_term(shift, values)
-    if token.isdigit():
-        return int(token)
-    return values[token.removeprefix(_NATIVE_PREFIX)]
-
-
 def _native_constants() -> dict[str, int]:
-    """Resolve every R47_KEYPAD_* enumerator by ordered additive evaluation."""
-    text = _NATIVE_HEADER.read_text(encoding="utf-8")
-    start = text.find("enum {")
-    end = text.find("};", start)
-    if start < 0 or end < 0:
-        message = f"keypad enum block not found in {_NATIVE_HEADER}"
-        raise AssertionError(message)
-    values: dict[str, int] = {}
-    for match in _ENUM_ENTRY.finditer(text[start:end]):
-        values[match.group("name")] = sum(
-            _native_term(term.strip(), values)
-            for term in match.group("expr").split("+")
-        )
-    return values
+    """Return the header's layout, through the one reader every Python user has."""
+    return keypad_wire_layout()
 
 
 def _kotlin_scene_flags() -> dict[str, int]:
@@ -200,6 +180,47 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         if native != kotlin:
             message = f"keypad scene flag drift: native={native} kotlin={kotlin}"
             raise AssertionError(message)
+
+    def test_the_python_readers_follow_a_seeded_header(self) -> None:
+        """A meta lane inserted and two slots swapped move every derived index."""
+        text = KEYPAD_BRIDGE_HEADER.read_text(encoding="utf-8")
+        seeded = text.replace(
+            "R47_KEYPAD_LABEL_F = 1,\n  R47_KEYPAD_LABEL_G = 2,",
+            "R47_KEYPAD_LABEL_F = 2,\n  R47_KEYPAD_LABEL_G = 1,",
+        ).replace(
+            "R47_KEYPAD_META_STYLE_ROLE_OFFSET =\n"
+            "      R47_KEYPAD_META_FN_PREVIEW_NOP_OR_EXECUTED + 1,",
+            "R47_KEYPAD_META_SEEDED = R47_KEYPAD_META_FN_PREVIEW_NOP_OR_EXECUTED + 1,\n"
+            "  R47_KEYPAD_META_STYLE_ROLE_OFFSET = R47_KEYPAD_META_SEEDED + 1,",
+        )
+        if "R47_KEYPAD_META_SEEDED" not in seeded or "LABEL_F = 2" not in seeded:
+            message = "the seed no longer applies to the header; update this test"
+            raise AssertionError(message)
+        live = keypad_wire_layout()
+        with tempfile.TemporaryDirectory() as scratch:
+            header = Path(scratch) / "keypad_fixture_bridge.h"
+            header.write_text(seeded, encoding="utf-8")
+            moved = keypad_wire_layout(header)
+        wrong = [
+            f"{what}: {got}, expected {want}"
+            for what, got, want in (
+                (
+                    "style role offset",
+                    moved["META_STYLE_ROLE_OFFSET"],
+                    live["META_STYLE_ROLE_OFFSET"] + 1,
+                ),
+                ("meta length", moved["META_LENGTH"], live["META_LENGTH"] + 1),
+                ("f slot", lane_slots(moved)["f"], lane_slots(live)["g"]),
+                (
+                    "key 23's g label",
+                    label_index(moved, 23, "g"),
+                    label_index(live, 23, "f"),
+                ),
+            )
+            if got != want
+        ]
+        if wrong:
+            raise AssertionError("\n".join(wrong))
 
 
 if __name__ == "__main__":

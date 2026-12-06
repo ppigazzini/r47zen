@@ -7,6 +7,7 @@ import re
 import sys
 from typing import TYPE_CHECKING, Final
 
+from r47_contracts._keypad_wire import LANE_SLOT_NAMES, keypad_wire_layout, label_index
 from r47_contracts._repo_paths import (
     ANDROID_CPP_ROOT,
     KEYPAD_FIXTURES_ROOT,
@@ -39,7 +40,6 @@ REPRESENTATIVE_ANDROID_FIXTURES: Final[tuple[str, ...]] = (
     "static-single-scene",
 )
 REPRESENTATIVE_ANDROID_KEY_CODES: Final[tuple[int, ...]] = (11, 12, 35, 36, 37)
-FIXTURE_LABEL_SLOT_COUNT: Final = 4
 KEYPAD_SCENE_PATH: Final = ANDROID_CPP_ROOT / "keypad_scene.c"
 _ASSIGN_TABLE_PATTERN: Final = re.compile(
     r"TO_QSPI const calcKey_t (?P<name>kbd_std_R47(?:f_g|bk_fg|fg_bk|fg_g))\[37\] = \{"
@@ -259,6 +259,7 @@ def load_android_fixture_expectations(
 ) -> dict[str, dict[str, dict[str, str]]]:
     """Load representative Android-exported keypad fixture labels for app keys."""
     expectations: dict[str, dict[str, dict[str, str]]] = {}
+    layout = keypad_wire_layout()
     for fixture_name in REPRESENTATIVE_ANDROID_FIXTURES:
         fixture_path = fixtures_root / f"{fixture_name}.json"
         with fixture_path.open("r", encoding="utf-8") as handle:
@@ -270,19 +271,18 @@ def load_android_fixture_expectations(
 
         fixture_expectations: dict[str, dict[str, str]] = {}
         for key_code in REPRESENTATIVE_ANDROID_KEY_CODES:
-            offset = (key_code - 1) * FIXTURE_LABEL_SLOT_COUNT
-            slots = labels[offset : offset + FIXTURE_LABEL_SLOT_COUNT]
-            if len(slots) != FIXTURE_LABEL_SLOT_COUNT:
+            indexes = {
+                lane: label_index(layout, key_code, lane) for lane in LANE_SLOT_NAMES
+            }
+            if max(indexes.values()) >= len(labels):
                 message = (
                     f"Fixture {fixture_name!r} does not contain all label slots for key"
                     f" {key_code}"
                 )
                 raise KeyboardLayoutContractError(message)
             fixture_expectations[str(key_code)] = {
-                "primary_label": _normalize_label(slots[0]),
-                "f_label": _normalize_label(slots[1]),
-                "g_label": _normalize_label(slots[2]),
-                "letter_label": _normalize_label(slots[3]),
+                f"{lane}_label": _normalize_label(labels[index])
+                for lane, index in indexes.items()
             }
         expectations[fixture_name] = fixture_expectations
     return expectations

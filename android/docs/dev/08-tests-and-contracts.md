@@ -266,7 +266,11 @@ runs. What each one locks:
   order, total meta length, and every meta lane offset agree between
   `keypad_fixture_bridge.h`, `KeypadSnapshot.kt`, and the exported fixture
   manifest, and each scene flag is the same bit in the header and in Kotlin,
-  with none on one side alone
+  with none on one side alone. The header is read through
+  `_keypad_wire.py`, the one place a Python reader of the fixtures takes the
+  layout from, so no deriver or test keeps a slot or offset of its own; a
+  seeded header with a meta lane inserted and two slots swapped must move
+  every index that reader derives
 - `test_jni_registration_contract.py`: the `RegisterNatives` table in
   `jni_registration.c` and `CalculatorEngine`'s `external fun` set are equal, and
   each entry binds the implementation with the same name suffix; every

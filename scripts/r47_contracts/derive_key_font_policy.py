@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from fontTools.ttLib import TTFont
 
 from r47_contracts._contract_data import require_mapping, require_string
+from r47_contracts._keypad_wire import keypad_wire_layout, lane_slots
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import (
     KEYPAD_FIXTURES_ROOT,
@@ -37,17 +38,8 @@ _FONT_FALLBACK_POLICY = {
     "softkey_overlay_mb": ["standard", "tiny"],
 }
 
-_LANE_SLOTS = {
-    "primary": 0,
-    "f": 1,
-    "g": 2,
-    "letter": 3,
-}
-
 _MAIN_KEY_CODE_START = 1
 _MAIN_KEY_CODE_END = 37
-_META_KEY_ENABLED_OFFSET = 13
-_META_SCALARS_BEFORE_STYLE_ROLE = 8
 _STYLE_NUMERIC = 5
 
 _FONT_LOADER_PATH = kotlin_sources_declaring("KeypadFonts")[0]
@@ -222,11 +214,6 @@ def _coverage_payload(
     }
 
 
-def _style_role_offset(key_count: int) -> int:
-    # Mirror KeypadSnapshot's meta layout so the exported fixtures stay aligned.
-    return _META_KEY_ENABLED_OFFSET + key_count + _META_SCALARS_BEFORE_STYLE_ROLE
-
-
 def _collect_fixture_coverage() -> dict[str, object]:
     manifest_path = KEYPAD_FIXTURES_ROOT / "manifest.json"
     manifest = _load_json_mapping(manifest_path, label="keypad fixture manifest")
@@ -236,12 +223,14 @@ def _collect_fixture_coverage() -> dict[str, object]:
         manifest.get("labelsPerKey"),
         label="manifest.labelsPerKey",
     )
-    style_role_offset = _style_role_offset(key_count)
+    layout = keypad_wire_layout()
+    slots = lane_slots(layout)
+    style_role_offset = layout["META_STYLE_ROLE_OFFSET"]
     expected_label_count = key_count * labels_per_key
     expected_style_role_meta_length = style_role_offset + key_count
 
-    lane_labels = {lane: set() for lane in _LANE_SLOTS}
-    lane_codepoints = {lane: set() for lane in _LANE_SLOTS}
+    lane_labels = {lane: set() for lane in slots}
+    lane_codepoints = {lane: set() for lane in slots}
     style_numeric_primary_labels: set[str] = set()
     style_numeric_primary_codepoints: set[int] = set()
 
@@ -278,7 +267,7 @@ def _collect_fixture_coverage() -> dict[str, object]:
 
         for key_code in range(_MAIN_KEY_CODE_START, _MAIN_KEY_CODE_END + 1):
             label_base = (key_code - 1) * labels_per_key
-            for lane, slot in _LANE_SLOTS.items():
+            for lane, slot in slots.items():
                 label = _require_text(
                     labels[label_base + slot],
                     label=f"{scenario_file}.labels[{label_base + slot}]",
@@ -296,7 +285,7 @@ def _collect_fixture_coverage() -> dict[str, object]:
                 continue
 
             primary_label = _require_text(
-                labels[label_base + _LANE_SLOTS["primary"]],
+                labels[label_base + slots["primary"]],
                 label=f"{scenario_file}.labels[{label_base}]",
             )
             if not primary_label:
@@ -424,6 +413,7 @@ def build_key_font_policy_payload(
         font_codepoints[alias] = supported_codepoints
 
     coverage = _collect_fixture_coverage()
+    slots = lane_slots(keypad_wire_layout())
     lane_labels = cast("dict[str, set[str]]", coverage.pop("lane_labels"))
     lane_codepoints = cast("dict[str, set[int]]", coverage.pop("lane_codepoints"))
     style_numeric_primary_labels = cast(
@@ -443,14 +433,14 @@ def build_key_font_policy_payload(
         "font_fallback_policy": _FONT_FALLBACK_POLICY,
         "lane_expectations": {
             lane: {
-                "label_slot": _LANE_SLOTS[lane],
+                "label_slot": slots[lane],
                 **_coverage_payload(
                     lane_labels[lane],
                     lane_codepoints[lane],
                     font_codepoints=font_codepoints,
                 ),
             }
-            for lane in _LANE_SLOTS
+            for lane in slots
         },
         "rendering_policy": {
             "label_renderers": {

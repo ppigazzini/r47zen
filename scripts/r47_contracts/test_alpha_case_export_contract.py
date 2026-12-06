@@ -7,6 +7,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING, Final
 
+from r47_contracts._keypad_wire import keypad_wire_layout, label_index
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import (
     ANDROID_CPP_ROOT,
@@ -23,9 +24,9 @@ KEYPAD_SCENE_PATH = ANDROID_CPP_ROOT / "keypad_scene.c"
 KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
 KEYPAD_LAYOUT_PATH = kotlin_sources_declaring("ReplicaKeypadLayout")[0]
 _ALPHA_SCENES: Final = ("alpha-upper", "alpha-lower", "alpha-prog-transition")
-# Four labels a key, the f label second: key 23's f label, and key 28's.
-_F_LANE_OF_KEY_23: Final = 22 * 4 + 1
-_F_LANE_OF_KEY_28: Final = 27 * 4 + 1
+# Key 23's f label, and key 28's, where the snapshot's wire layout puts them.
+_F_LANE_OF_KEY_23: Final = label_index(keypad_wire_layout(), 23, "f")
+_F_LANE_OF_KEY_28: Final = label_index(keypad_wire_layout(), 28, "f")
 
 
 def _resolve_contract_source(staged_path: Path, upstream_path: Path) -> Path:
