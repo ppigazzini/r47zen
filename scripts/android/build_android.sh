@@ -919,6 +919,13 @@ if [ "$ANDROID_ONLY" = true ]; then
     RESOLVED_UPSTREAM_URL=${R47_UPSTREAM_SOURCE_REPOSITORY_URL:-$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_url || read_property_value "$PROJECT_ROOT/upstream.source" upstream_url || true)}
     RESOLVED_UPSTREAM_COMMIT=${R47_UPSTREAM_SOURCE_COMMIT:-$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_commit || true)}
     [ -n "$COMMIT_HASH" ] || COMMIT_HASH="unknown"
+    # The upstream commit the build stamps comes from the environment or the
+    # lock, not from the staged tree, so it can name a commit the tree does not
+    # hold: refuse one that does not start with the staged core version.
+    if [ "$COMMIT_HASH" != unknown ] && [ -n "$RESOLVED_UPSTREAM_COMMIT" ] &&
+        [[ "$RESOLVED_UPSTREAM_COMMIT" != "$COMMIT_HASH"* ]]; then
+        fail "The staged tree holds core $COMMIT_HASH, but this build would stamp upstream commit $RESOLVED_UPSTREAM_COMMIT. Run without --android-only to restage, or drop the override."
+    fi
     echo "--- Reusing current staged native inputs from $STAGED_CPP_DIR ---"
 else
     COMMIT_HASH="$RESOLVED_UPSTREAM_SHORT_COMMIT"

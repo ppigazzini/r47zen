@@ -196,6 +196,18 @@ stage_native_inputs() {
     R47_CORE_HASH="$RESOLVED_UPSTREAM_SHORT_COMMIT" bash "$SCRIPT_DIR/stage_native_sources.sh" --cpp-dir "$STAGED_CPP_DIR"
 }
 
+# The staged core is labeled with the resolved commit, so the tree must hold it.
+# An override, or a lock moved since the last sync, would otherwise label the
+# staged tree, and every APK built from it, with a commit it does not hold. A
+# tree no sync recorded is left to the hydration checks above.
+require_hydrated_commit() {
+    local hydrated
+    hydrated="$(bash "$PROJECT_ROOT/scripts/upstream-sync/upstream.sh" hydrated-commit)" ||
+        fail "upstream.sh cannot read the hydrated commit."
+    [ -z "$hydrated" ] || [ "$hydrated" = "$RESOLVED_UPSTREAM_COMMIT" ] ||
+        fail "The hydrated tree holds upstream $hydrated, but this build resolved $RESOLVED_UPSTREAM_COMMIT and would label the staged core with it. Run scripts/upstream-sync/upstream.sh sync, or drop the override."
+}
+
 main() {
     local job_count=""
 
@@ -214,6 +226,7 @@ main() {
     job_count=$(resolve_job_count)
     resolve_upstream_state
     hydrate_missing_upstream_paths
+    require_hydrated_commit
     prepare_build_sim "$job_count"
     stage_native_inputs
 }

@@ -564,7 +564,12 @@ Internal helpers:
   runs, hydrates a checkout that lacks an upstream path it needs through
   `upstream.sh sync` of the resolved commit, never a partial archive of the
   missing paths, so `upstream.sh hydrated-commit` names the commit the tree
-  holds and an edited hydrated file is refused, not overwritten.
+  holds and an edited hydrated file is refused, not overwritten. It labels the
+  staged core with the commit it resolved, so it refuses one that differs from
+  the commit the last sync recorded, an override or a lock moved since, and
+  `build_android.sh --android-only` refuses to stamp an upstream commit that
+  does not start with the staged core version: either would put a commit in an
+  APK's metadata that its native code does not hold.
 - `scripts/android/stage_native_sources.sh` stages canonical native inputs into
   `android/.staged-native/cpp` and is normally invoked by
   `scripts/android/build_android.sh`.

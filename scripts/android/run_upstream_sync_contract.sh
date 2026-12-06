@@ -230,6 +230,18 @@ check "a missing path is hydrated from the resolved commit" \
     "gradle_hydrate $C2 && [ \"\$(cat $ME/src/c47/a.c)\" = a2 ] && [ -e $ME/src/c47/new.c ]"
 check "the record names the commit the tree now holds" "[ \"\$(hydrated)\" = $C2 ]"
 check "a commit the upstream removed a file in removes it" "[ ! -e $ME/src/c47/old.c ]"
+# Called from the check strings. The staged core is labeled with the resolved
+# commit, so a recorded tree of another commit must be refused.
+# shellcheck disable=SC1091,SC2034,SC2329
+gradle_label() {
+    (
+        source "$ME/scripts/android/prepare_native_build_inputs.sh"
+        RESOLVED_UPSTREAM_COMMIT="$1"
+        require_hydrated_commit
+    ) >"$WORK/out" 2>&1
+}
+check "a build resolving the commit the tree holds may label it" "gradle_label $C2"
+check "a build resolving another commit is refused" "! gradle_label $C1 && grep -q 'would label the staged core' $WORK/out"
 
 # verify-restore-boundary, which pre-commit runs on every commit: it passes on a
 # root the restore set covers, fails on a tracked root file the set misses, and
