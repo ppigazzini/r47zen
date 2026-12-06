@@ -923,10 +923,15 @@ tasks.register('checkLibraryMinSdk', CheckLibraryMinSdk) { task ->
 }
 
 // A Kotlin warning fails the compile, so none accumulates: every source set
-// compiles with none today. The JVM tests opt in to kotest's property API once,
-// here, the only source set whose classpath holds kotest.
+// compiles with none today. The return-value checker in check mode reports a
+// discarded result of a function its library marks must-use, such as a
+// String.trim() whose result is dropped; full mode would mark this app's own
+// status-returning side-effect calls too, 51 of them, none a bug. The JVM tests
+// opt in to kotest's property API once, here, the only source set whose
+// classpath holds kotest.
 tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach { task ->
     task.compilerOptions.allWarningsAsErrors.set(true)
+    task.compilerOptions.freeCompilerArgs.add('-Xreturn-value-checker=check')
     if (task.name.contains('UnitTest')) {
         task.compilerOptions.optIn.add('io.kotest.common.ExperimentalKotest')
     }

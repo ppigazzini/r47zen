@@ -945,7 +945,10 @@ Use `./scripts/android/build_android.sh` after any of the following:
   identity aligned across workflow code, release notes, and docs.
 - A Kotlin warning fails the compile in every source set:
   `android/app/build.gradle` sets `allWarningsAsErrors` on each Kotlin compile
-  task, and the JVM tests, the one source set with kotest on its classpath, opt
+  task, with the return-value checker in check mode, so a discarded result of a
+  function its library marks must-use, a `trim()` whose result is dropped,
+  fails too; full mode, which would also mark this app's own status-returning
+  side-effect calls, is not on. The JVM tests, the one source set with kotest on its classpath, opt
   in to kotest's experimental property API there, once.
 - `knownR47Properties` in `android/app/build.gradle` lists every `r47.*` Gradle
   property the build reads. Configuration fails on a passed name the list
