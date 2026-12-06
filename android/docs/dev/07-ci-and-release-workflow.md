@@ -416,6 +416,9 @@ It:
 - provisions Python at the `requires-python` floor and the pinned `uv`, its
   tarball checked against the SHA-256 the workflow names; the `uv` cache keys
   on `uv.lock` alone
+- installs `x11proto-dev` for `/usr/include/X11/keysymdef.h`, the X.org keysym
+  registry the physical-keyboard contract checks the port against, since the
+  suite fails on a skip
 - runs `bash ./scripts/r47_contracts/run_contract_suite.sh`, which runs every
   step with `uv run --locked` on that floor
 - runs `bash ./scripts/android/run_workflow_contracts.sh`, the host CI

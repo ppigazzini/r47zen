@@ -68,7 +68,7 @@ for module in "${DERIVE_MODULES[@]}"; do
     uv run --locked --group dev python -m "$module" >/dev/null
 done
 
-uv run --locked --group dev python -m unittest "${TEST_MODULES[@]}"
+uv run --locked --group dev python -m r47_contracts._strict_unittest "${TEST_MODULES[@]}"
 
 # Provenance REPORT, not a gate. test_upstream_provenance_contract already fails
 # the run when the ledger and the suite disagree about which upstream inputs

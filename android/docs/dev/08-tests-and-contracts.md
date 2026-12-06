@@ -109,6 +109,11 @@ alphabetically.
 The same JSON keeps `numeric` in `font_assets` and lane `font_coverage` as a
 measured font alias for coverage evidence, but `numeric` is not part of the
 runtime fallback arrays.
+`run_contract_suite.sh` runs the test modules through
+`scripts/r47_contracts/_strict_unittest.py`, which fails the run on a skip its
+`EXCUSED_SKIPS` table does not name with a reason, since a skipped test proved
+nothing, and exits 2 when it was given no test to run.
+
 To check an external GIMP export, pass its JSON path to
 `validate_geometry_dataset.py`; no GIMP dataset is tracked in this repository.
 Its analysis refuses an export with no entry, an entry whose family is outside
@@ -273,8 +278,9 @@ runs. What each one locks:
 - `test_physical_keyboard_contract.py`: the data of `pc_keyboard.c`, the port of
   upstream's GTK key handler, against `gtkGui.c`. Each of its four row tables equals,
   field by field and in order, the R47 rows the app's build compiles of the
-  `gtkGui.c` chain it copies, so the `RASPBERRY` rows are not among them, and a call
-  left unparsed or a conditional it does not know fails; its keysym table names
+  `gtkGui.c` chain it copies, so a row under an undefined symbol such as
+  `RASPBERRY` is not among them, proven on a guarded row the test seeds into a copy
+  of `gtkGui.c`, and a call left unparsed or a conditional it does not know fails; its keysym table names
   `gdkKeyMap`'s items and keysyms in order, and its `deadKeysMap` is `gtkGui.c`'s;
   its Ctrl commands bind the letters `gtkGui.c`'s Ctrl switch binds, to the same
   calls, but the screen, menu, and X register images, which must stay defined in
@@ -282,8 +288,8 @@ runs. What each one locks:
   every keysym `PcKeys` sends is one it defines, with the same value; and every
   keysym it defines, and its table's legacy keysyms and code points, are X11's, by
   the character for a one-character name and against `/usr/include/X11/keysymdef.h`
-  on a host that has it. CI's runner has not, so there the table's values are
-  reported skipped. Each check fails first on a seed. The handler's logic is not held
+  from `x11proto-dev`, which `python-contracts` installs. Each check fails first on
+  a seed. The handler's logic is not held
   here; the PC cases of `calculator_thread_harness.c` run it.
 - `test_robolectric_sdk_owner_contract.py`: no `robolectric.properties` sets
   `sdk`, `minSdk`, or `maxSdk`, and no JVM test `@Config` does but

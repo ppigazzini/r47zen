@@ -341,14 +341,36 @@ class PcKeyboardRowsTest(unittest.TestCase):
             raise AssertionError(message)
 
     def test_rows_the_app_does_not_compile_are_left_out(self) -> None:
-        """Seeded: the RASPBERRY rows, read as if compiled, differ from the port."""
+        """Seeded: a row under RASPBERRY is left out, and taken once unguarded.
+
+        The seed is built here, a copy of an R47 row with another key under
+        `#if defined(RASPBERRY)`, so the control runs whether or not upstream
+        carries such a block.
+        """
         gtk, port, _ = _sources()
-        if "#if defined(RASPBERRY)" not in gtk:
-            self.skipTest("gtkGui.c has no RASPBERRY block to seed with")
-        unguarded = gtk.replace("#if defined(RASPBERRY)", "", 1)
-        unguarded = unguarded.replace("#endif // RASPBERRY", "", 1)
-        if port_chains(port) == gtk_chains(unguarded):
-            message = "rows under an undefined symbol were taken as compiled"
+        row = next(
+            (
+                line
+                for line in gtk.splitlines()
+                if "USER_R47" in line and "GDK_KEY_" in line
+            ),
+            None,
+        )
+        if row is None:
+            message = "gtkGui.c has no R47 row to seed with"
+            raise AssertionError(message)
+        moved = re.sub(r"GDK_KEY_\w+", "GDK_KEY_question", row, count=1)
+        guarded = f"#if defined(RASPBERRY)\n{moved}\n#endif // RASPBERRY\n"
+        seeded = gtk.replace(row, guarded + row, 1)
+        if gtk_chains(seeded) != gtk_chains(gtk):
+            message = "a row under an undefined symbol was taken as compiled"
+            raise AssertionError(message)
+        unguarded = seeded.replace("#if defined(RASPBERRY)\n", "", 1)
+        unguarded = unguarded.replace("\n#endif // RASPBERRY", "", 1)
+        if gtk_chains(unguarded) == gtk_chains(gtk) or port_chains(port) == gtk_chains(
+            unguarded,
+        ):
+            message = "the seeded row, unguarded, changed nothing"
             raise AssertionError(message)
 
 
