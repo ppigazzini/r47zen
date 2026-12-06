@@ -16,3 +16,18 @@ bool r47_format_has_high_bytes(const char *format);
 // (%n, a positional %1$, an unknown letter, a spec over 31 bytes).
 int r47_bytes_vsnprintf(char *out, size_t size, const char *format,
                         va_list args);
+
+// The link wraps the sprintf family and its fortified forms with these
+// (-Wl,--wrap=...), so a pre-O device formats a high byte as upstream expects.
+int __wrap_vsnprintf(char *out, size_t size, const char *format, va_list args);
+int __wrap_vsprintf(char *out, const char *format, va_list args);
+int __wrap_snprintf(char *out, size_t size, const char *format, ...);
+int __wrap_sprintf(char *out, const char *format, ...);
+int __wrap___vsnprintf_chk(char *out, size_t size, int flags, size_t outLength,
+                           const char *format, va_list args);
+int __wrap___vsprintf_chk(char *out, int flags, size_t outLength,
+                          const char *format, va_list args);
+int __wrap___snprintf_chk(char *out, size_t size, int flags, size_t outLength,
+                          const char *format, ...);
+int __wrap___sprintf_chk(char *out, int flags, size_t outLength,
+                         const char *format, ...);

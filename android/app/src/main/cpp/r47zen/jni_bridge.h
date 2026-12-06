@@ -2,6 +2,11 @@
 #define JNI_BRIDGE_H
 
 #include "c47.h"
+#include "android_runtime.h"
+#include "hal/lcd.h"
+#include "hal/r47_io.h"
+#include "jni_storage.h"
+#include "jni_upcalls.h"
 #include "keypad_fixture_bridge.h"
 #include <jni.h>
 #include <pthread.h>
@@ -134,18 +139,7 @@ static inline jstring jni_new_string_utf(JNIEnv *env, const char *value,
   return NULL;
 }
 
-extern pthread_mutex_t fileMutex;
-extern pthread_cond_t fileCond;
-extern int fileDescriptor;
-extern bool fileReady;
-extern bool fileCanceled;
-extern _Atomic bool isCoreBlockingForIo;
-
-extern void set_android_base_path(const char *path);
-extern void init_lcd_buffers(void);
 extern void setupUI(void);
-extern void lcd_clear_buf(void);
-extern void lcd_refresh(void);
 extern void refreshScreen(uint16_t reason);
 
 gint64 g_get_monotonic_time(void);
@@ -160,11 +154,6 @@ void r47_sync_graph_bounds_reserved_vars(void);
 // back into a bound.
 float r47_graph_bound_to_float(const real_t *value);
 void r47_graph_bound_from_float(float value, real_t *dst);
-int requestAndroidFile(int isSave, const char *defaultName, int fileType);
-void r47_arm_snap(void);
-void r47_offer_snap(void);
-void r47_set_file_request_override(int fd, int isSave, int fileType);
-void r47_clear_file_request_override(void);
 int register_calculator_engine_natives(JNIEnv *env);
 
 // The calculator thread's work behind the service queue.
@@ -185,34 +174,10 @@ char *r47_display_text(bool *isError);
 // The calculator thread: copy out what an instrumented test watches.
 void r47_test_bridge_publish_state(void);
 #endif
-void r47_restore_guard_begin(void);
-void r47_restore_guard_end(void);
-// The calculator thread: the core has a file open through the HAL, which holds one.
-bool r47_io_file_open(void);
-// The calculator thread: whether a write failed since the last call, which clears it.
-bool r47_io_take_write_failure(void);
 void r47_calculator_main(void);
 void r47_calculator_stop(bool save);
 uint32_t r47_keypad_published_generation(void);
 void r47_keypad_mark_input(void);
-
-// Calls into CalculatorEngine, from the calculator thread. Each does nothing when
-// no JVM is bound, as in a host harness.
-bool r47_upcalls_bind(JNIEnv *env, jclass engineClass);
-bool r47_upcall_request_file(bool isSave, const char *defaultName,
-                             int fileType);
-int r47_upcall_open_named_file(const char *name, int fileType);
-void r47_upcall_play_tone(int milliHz, int durationMs);
-void r47_upcall_tones_clear(void);
-void r47_tones_at_rest(void);
-void r47_upcall_file_write_failed(void);
-void r47_upcall_quit(void);
-void r47_upcall_clipboard_text(int what, const char *text);
-void r47_upcall_display_text(bool isError, const char *text);
-void r47_upcall_set_clipboard(const char *text);
-void r47_upcall_paste_result(bool pasted);
-void r47_upcall_warning(const char *text);
-void r47_report_file_write_failure(void);
 
 JNIEXPORT void JNICALL
 Java_io_github_ppigazzini_r47zen_CalculatorEngine_runCalculatorNative(

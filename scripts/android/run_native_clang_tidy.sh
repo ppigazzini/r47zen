@@ -7,8 +7,11 @@
 # build may leave out the program-load test bridge, so the runner replays its
 # recorded CMake configure step with the bridge on, which writes a second
 # database and builds nothing; each glue file is checked with that database's
-# command, and a tracked glue .c no database compiles fails the run. The staged
-# upstream core is not checked: upstream owns it.
+# command, and a tracked glue .c no database compiles fails the run. Each tracked
+# glue header must also compile alone, with a glue file's flags and
+# android_mocks.h forced as the build forces it, so a header names what it needs;
+# a seeded header that names JNIEnv without <jni.h> is seen to fail first.
+# The staged upstream core is not checked: upstream owns it.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
 
@@ -97,4 +100,36 @@ if [ "$status" -ne 0 ] || grep -q 'warning:\|error:' "$log"; then
     grep -E 'warning:|error:' "$log" >&2 || true
     fail "clang-tidy reported findings in the native glue."
 fi
-echo "OK: clang-tidy reports nothing in ${#units[@]} native glue files."
+# Each tracked glue header, compiled alone with the first unit's flags.
+mapfile -t glue_headers < <(git ls-files 'android/app/src/main/cpp/r47zen/*.h' |
+    grep -v -e '/android_mocks\.h$' -e '/execinfo\.h$')
+[ "${#glue_headers[@]}" -gt 0 ] || fail "found no glue header to compile alone."
+printf 'bool seeded(JNIEnv *env);\n' >"$scratch/seeded.h"
+headers_alone() {
+    python3 - "${databases[0]}" "$@" <<'PY'
+import json, shlex, subprocess, sys
+db = json.load(open(sys.argv[1]))
+unit = next(e for e in db if "/cpp/r47zen/" in e["file"])
+args = shlex.split(unit["command"])
+flags, skip = [], False
+for a in args[1:]:
+    if skip:
+        skip = False
+    elif a in ("-o", "-MT", "-MF"):
+        skip = True
+    elif a not in ("-c", "-MD", unit["file"]):
+        flags.append(a)
+for header in sys.argv[2:]:
+    cmd = [args[0], *flags, "-fsyntax-only", "-x", "c", "-include", header, "/dev/null"]
+    done = subprocess.run(cmd, cwd=unit["directory"], capture_output=True, text=True)
+    if done.returncode != 0:
+        first = next((l for l in done.stderr.splitlines() if "error:" in l), "")
+        print(f"{header}: {first}")
+PY
+}
+[ -n "$(headers_alone "$scratch/seeded.h")" ] ||
+    fail "the header check passed a seeded header that names JNIEnv without <jni.h>."
+not_alone="$(headers_alone "${glue_headers[@]/#/$PROJECT_ROOT/}")"
+[ -z "$not_alone" ] || fail "glue headers that do not compile alone: $not_alone"
+
+echo "OK: clang-tidy reports nothing in ${#units[@]} native glue files, and ${#glue_headers[@]} glue headers compile alone."

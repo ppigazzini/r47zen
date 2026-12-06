@@ -25,7 +25,7 @@ MUT_OLD=(
     "if (fsync(fileno(openedFile)) != 0 && errno != EINVAL) {"
     "if (strchr(out, '/') != NULL) {"
     "programRunStop == PGM_RUNNING &&"
-    $'  r47_keypad_mark_dirty();\n}\n\nvoid lcd_clear_buf() {'
+    $'  r47_keypad_mark_dirty();\n}\n\nvoid lcd_clear_buf(void) {'
 )
 MUT_NEW=(
     "    openedFileWriteFailed = false;"
@@ -33,7 +33,7 @@ MUT_NEW=(
     "if (fsync(fileno(openedFile)) != 0) {"
     "if (out[0] == '/') {"
     "programRunStop != PGM_STOPPED &&"
-    $'}\n\nvoid lcd_clear_buf() {'
+    $'}\n\nvoid lcd_clear_buf(void) {'
 )
 MUT_CONTRACTS=("$IO_CONTRACT" "$IO_CONTRACT" "$IO_CONTRACT" "$IO_CONTRACT" "$IO_CONTRACT" "$LCD_CONTRACT")
 MUT_DESC=(

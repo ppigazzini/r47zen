@@ -1,5 +1,5 @@
-#include "c47.h"
 #include "lcd.h"
+#include "c47.h"
 #include "host_services.h"
 #include "softkey_capture.h"
 #include <pthread.h>
@@ -48,7 +48,7 @@ bool lcd_try_take_packed_snapshot(uint8_t *dst) {
   return true;
 }
 
-void init_lcd_buffers() {
+void init_lcd_buffers(void) {
   if (!packedDisplayBuffer) {
     packedDisplayBuffer = (uint8_t *)malloc(SCREEN_HEIGHT * LCD_ROW_SIZE_BYTES);
     if (!packedDisplayBuffer) {
@@ -128,7 +128,7 @@ void LCD_write_line(uint8_t *line_buf) {
   r47_keypad_mark_dirty();
 }
 
-void lcd_clear_buf() {
+void lcd_clear_buf(void) {
   if (!lcd_buffer)
     return;
   for (uint8_t row = 0; row < SCREEN_HEIGHT; row++) {
@@ -143,7 +143,7 @@ void lcd_clear_buf() {
   r47_softkey_capture_note_fill(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
 }
 
-void lcd_refresh() {
+void lcd_refresh(void) {
   if (!lcd_buffer)
     return;
   hostLcdRefreshCount++;

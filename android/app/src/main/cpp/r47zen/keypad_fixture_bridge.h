@@ -2,6 +2,7 @@
 #define KEYPAD_FIXTURE_BRIDGE_H
 
 #include "c47.h"
+#include "hal/lcd.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -105,7 +106,5 @@ uint32_t r47_keypad_softkey_fallbacks(void);
 // bytes, and clear its row flags; false before r47_runtime_ready() or while the
 // core holds the snapshot lock. getPackedDisplayBuffer's whole native half.
 bool r47_try_take_packed_display(uint8_t *dst);
-uint64_t r47_get_host_lcd_refresh_count(void);
-void r47_reset_host_lcd_refresh_count(void);
 
 #endif

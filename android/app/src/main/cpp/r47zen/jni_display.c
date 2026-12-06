@@ -97,8 +97,6 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_getPackedDisplayGeneration(
     JNIEnv *env, jclass clazz) {
   (void)env;
   (void)clazz;
-  extern _Atomic uint32_t packedDisplayGeneration;
-
   return (jint)atomic_load_explicit(&packedDisplayGeneration,
                                     memory_order_relaxed);
 }

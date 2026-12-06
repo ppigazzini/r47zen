@@ -1,8 +1,23 @@
 #ifndef R47ZEN_HAL_LCD_H
 #define R47ZEN_HAL_LCD_H
 
+#include <pthread.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
+
+// The packed snapshot the core writes under packedDisplayMutex, and the count
+// of its changes the main thread polls.
+extern uint8_t *packedDisplayBuffer;
+extern pthread_mutex_t packedDisplayMutex;
+extern _Atomic uint32_t packedDisplayGeneration;
+
+void init_lcd_buffers(void);
+void lcd_clear_buf(void);
+void lcd_refresh(void);
+// How many times the core refreshed the screen, which the host harnesses read.
+uint64_t r47_get_host_lcd_refresh_count(void);
+void r47_reset_host_lcd_refresh_count(void);
 
 // Stride, in bytes, of one packed LCD row shared by the HAL packing code and
 // the JNI display bridge. Each row is two header bytes (dirty flag + row index)

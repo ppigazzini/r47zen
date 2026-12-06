@@ -81,8 +81,13 @@ endif()
 
 # Shared library
 # Warn on the Android-owned glue, not the staged upstream core, whose warning
-# level is upstream's to set.
-set_source_files_properties(${ANDROID_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra")
+# level is upstream's to set. A glue definition must see the declaration its
+# callers use, from the header its file owns: C links a call to a definition by
+# name alone, so a drifted type would otherwise compile, link, and be undefined
+# behavior. Both checks are about definitions in the glue, which upstream
+# cannot trip.
+set_source_files_properties(${ANDROID_SOURCES} PROPERTIES COMPILE_OPTIONS
+    "-Wall;-Wextra;-Werror=missing-prototypes;-Werror=missing-variable-declarations")
 
 add_library(r47zen SHARED
     ${R47_STAGED_C47_SOURCES}

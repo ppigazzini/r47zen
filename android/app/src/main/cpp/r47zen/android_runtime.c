@@ -1,3 +1,4 @@
+#include "android_runtime.h"
 #include "jni_bridge.h"
 
 #include <stdatomic.h>

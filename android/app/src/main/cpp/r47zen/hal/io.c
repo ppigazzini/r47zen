@@ -1,5 +1,8 @@
+#include "r47_io.h"
 #include "c47.h"
 #include "host_services.h"
+#include "jni_storage.h"
+#include "jni_upcalls.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -75,12 +78,6 @@ static bool writeFailed = false;
 #define FILE_CATEGORY_SAVFILES 2
 #define FILE_CATEGORY_SCREENS 3
 #define FILE_CATEGORY_DATA 4
-extern void r47_upcall_warning(const char *text);
-extern int requestAndroidFile(int isSave, const char *defaultName,
-                              int fileType);
-extern int r47_upcall_open_named_file(const char *name, int fileType);
-extern void r47_report_file_write_failure(void);
-extern const char *r47_picked_file_name(void);
 
 static void reportWriteFailure(void) {
   writeFailed = true;

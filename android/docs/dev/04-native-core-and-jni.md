@@ -251,8 +251,18 @@ appears below; `run_docs_lint.sh` fails when one does not:
 - `hal/print_ir.c` for the infrared-printer hooks, which send nothing
 
 `jni_program_load_test.c` is not in the list: only an instrumentation build
-compiles it, for `ProgramLoadTestBridge`. The headers beside the glue are
-`jni_bridge.h` (the shared JNI helpers and the up-call declarations),
+compiles it, for `ProgramLoadTestBridge`. A glue file that defines what other
+files call owns a header that declares it and includes that header first:
+`hal/r47_io.h`, `hal/lcd.h`, `jni_storage.h`, `jni_upcalls.h` (the up-calls into
+`CalculatorEngine`), `android_runtime.h` (the file handoff and the wrapped
+`exit`), `legacy_printf.h` (with the wrapped `sprintf` family), and
+`jni_program_load_test.h`. C links a call to a definition by name alone, so the
+glue compiles with `-Werror=missing-prototypes` and
+`-Werror=missing-variable-declarations`: a definition no declaration its callers
+use is checked against fails the build instead of linking as undefined
+behavior. `run_native_clang_tidy.sh` also compiles each glue header alone, so a
+header includes what it names. The other headers beside the glue are
+`jni_bridge.h` (the shared JNI helpers, which includes the owned headers above),
 `host_services.h` (the key and service calls, each with the thread that may make
 it), `keypad_fixture_bridge.h` (the C entry points the fixture exporter and the
 TSan harness call), `core_label.h` (the glyph-boundary label copy

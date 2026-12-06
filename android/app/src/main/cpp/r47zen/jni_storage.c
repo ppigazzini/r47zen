@@ -1,3 +1,4 @@
+#include "jni_storage.h"
 #include "jni_bridge.h"
 #include "host_services.h"
 

@@ -1,6 +1,7 @@
 // The instrumented tests' bridge, which only an instrumentation build compiles. It
 // holds the app's one threading rule: everything that touches core state runs on
 // the calculator thread at rest, through r47_run_at_rest.
+#include "jni_program_load_test.h"
 #include "jni_bridge.h"
 #include "host_services.h"
 #include "hal/lcd.h"
@@ -26,8 +27,6 @@ enum {
 
 static _Atomic bool r47_program_load_busy = false;
 
-extern uint8_t *packedDisplayBuffer;
-extern pthread_mutex_t packedDisplayMutex;
 extern void doFnReset(uint16_t confirmation, bool_t autoSav);
 
 static bool r47_seed_spiralk_input(void) {

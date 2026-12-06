@@ -2,6 +2,7 @@
 // object, so nothing here depends on which Activity is alive. The class reference
 // and method ids are bound once in JNI_OnLoad, which runs on a thread whose class
 // loader sees the app's classes.
+#include "jni_upcalls.h"
 #include "jni_bridge.h"
 #include "host_services.h"
 
