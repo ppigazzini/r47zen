@@ -19,12 +19,13 @@ import re
 import unittest
 from typing import TYPE_CHECKING, Final
 
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import ANDROID_RES_ROOT, KOTLIN_R47ZEN_ROOT, REPO_ROOT
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-_POLICY_FILE: Final = KOTLIN_R47ZEN_ROOT / "LcdThemePolicy.kt"
+_POLICY_FILE: Final = kotlin_sources_declaring("LcdTheme")[0]
 _ENUM_START: Final = "internal enum class LcdTheme("
 _BASE_FIELD: Final = re.compile(
     r"\b(?P<field>lightTextBase|lightBackgroundBase)\s*=\s*(?P<value>[^,\n]+),",

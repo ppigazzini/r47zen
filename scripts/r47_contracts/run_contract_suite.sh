@@ -33,6 +33,7 @@ TEST_MODULES=(
     r47_contracts.test_jni_registration_contract
     r47_contracts.test_physical_keyboard_contract
     r47_contracts.test_upstream_provenance_contract
+    r47_contracts.test_kotlin_sources_contract
 )
 
 cd "$PROJECT_ROOT"

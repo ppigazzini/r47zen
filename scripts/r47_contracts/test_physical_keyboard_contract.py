@@ -28,11 +28,12 @@ import unittest
 from pathlib import Path
 from typing import Final
 
-from r47_contracts._repo_paths import ANDROID_CPP_ROOT, KOTLIN_R47ZEN_ROOT, REPO_ROOT
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
+from r47_contracts._repo_paths import ANDROID_CPP_ROOT, REPO_ROOT
 
 _GTK: Final = REPO_ROOT / "src" / "c47-gtk" / "gtkGui.c"
 _PORT: Final = ANDROID_CPP_ROOT / "pc_keyboard.c"
-_KOTLIN: Final = KOTLIN_R47ZEN_ROOT / "PhysicalKeyboardInput.kt"
+_KOTLIN: Final = kotlin_sources_declaring("PcKeys")[0]
 _KEYSYMDEF: Final = Path("/usr/include/X11/keysymdef.h")
 
 # The chains, in gtkGui.c's order: where each begins, and the port's table for it.

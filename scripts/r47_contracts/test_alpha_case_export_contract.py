@@ -7,10 +7,10 @@ import re
 import unittest
 from typing import TYPE_CHECKING, Final
 
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import (
     ANDROID_CPP_ROOT,
     KEYPAD_FIXTURES_ROOT,
-    KOTLIN_R47ZEN_ROOT,
     STAGED_NATIVE_C47_ROOT,
     UPSTREAM_R47_ASSIGN_PATH,
     UPSTREAM_R47_ITEMS_PATH,
@@ -20,8 +20,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 KEYPAD_SCENE_PATH = ANDROID_CPP_ROOT / "keypad_scene.c"
-KEY_VIEW_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorKeyView.kt"
-KEYPAD_LAYOUT_PATH = KOTLIN_R47ZEN_ROOT / "ReplicaKeypadLayout.kt"
+KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
+KEYPAD_LAYOUT_PATH = kotlin_sources_declaring("ReplicaKeypadLayout")[0]
 _ALPHA_SCENES: Final = ("alpha-upper", "alpha-lower", "alpha-prog-transition")
 # Four labels a key, the f label second: key 23's f label, and key 28's.
 _F_LANE_OF_KEY_23: Final = 22 * 4 + 1

@@ -15,10 +15,11 @@ import unittest
 from typing import Final
 
 from r47_contracts._kotlin_consts import parse_kotlin_const_values
-from r47_contracts._repo_paths import ANDROID_CPP_ROOT, KOTLIN_R47ZEN_ROOT
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
+from r47_contracts._repo_paths import ANDROID_CPP_ROOT
 
 _NATIVE_LCD_HEADER: Final = ANDROID_CPP_ROOT / "hal" / "lcd.h"
-_KOTLIN_GEOMETRY: Final = KOTLIN_R47ZEN_ROOT / "R47Geometry.kt"
+_KOTLIN_GEOMETRY: Final = kotlin_sources_declaring("R47ReferenceGeometry")[0]
 _ROW_SIZE_DEFINE: Final = re.compile(r"#define\s+LCD_ROW_SIZE_BYTES\s+(?P<value>\d+)")
 
 

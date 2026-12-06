@@ -8,12 +8,12 @@ from r47_contracts._kotlin_consts import (
     parse_kotlin_const_values,
     parse_kotlin_const_values_from_paths,
 )
-from r47_contracts._repo_paths import KOTLIN_R47ZEN_ROOT
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts.derive_shell_geometry import build_shell_geometry_payload
 
-_KOTLIN_GEOMETRY_PATH = KOTLIN_R47ZEN_ROOT / "R47Geometry.kt"
-_KOTLIN_SETTINGS_MENU_GLYPH_PATH = KOTLIN_R47ZEN_ROOT / "SettingsMenuGlyph.kt"
-_KOTLIN_REPLICA_OVERLAY_PATH = KOTLIN_R47ZEN_ROOT / "ReplicaOverlay.kt"
+_KOTLIN_GEOMETRY_PATH = kotlin_sources_declaring("R47ReferenceGeometry")[0]
+_KOTLIN_SETTINGS_MENU_GLYPH_PATH = kotlin_sources_declaring("SettingsMenuGlyph")[0]
+_KOTLIN_REPLICA_OVERLAY_PATH = kotlin_sources_declaring("ReplicaOverlay")[0]
 _ARGB_COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{8}$")
 _SIGNED_INT32_THRESHOLD = 0x80000000
 _UINT32_RANGE = 0x100000000

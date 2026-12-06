@@ -25,8 +25,8 @@ from r47_contracts._contract_data import (
     string_member as contract_string_member,
 )
 from r47_contracts._kotlin_consts import parse_kotlin_const_values_from_paths
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import (
-    KOTLIN_R47ZEN_ROOT,
     R47_ANDROID_UI_CONTRACT_PATH,
     R47_PHYSICAL_GEOMETRY_DATA_PATH,
 )
@@ -42,11 +42,11 @@ _MATRIX_FULL_COLUMN_COUNT = 5
 _SUPPORTED_FAMILIES = frozenset({"rows", "standard_columns", "matrix_4x4", "enter"})
 _FLOAT_TOLERANCE = 1e-6
 
-_KOTLIN_GEOMETRY_PATH = KOTLIN_R47ZEN_ROOT / "R47Geometry.kt"
-_KOTLIN_KEYPAD_POLICY_PATH = KOTLIN_R47ZEN_ROOT / "R47KeypadPolicy.kt"
-_KOTLIN_KEY_VIEW_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorKeyView.kt"
-_KOTLIN_SETTINGS_MENU_GLYPH_PATH = KOTLIN_R47ZEN_ROOT / "SettingsMenuGlyph.kt"
-_KOTLIN_REPLICA_OVERLAY_PATH = KOTLIN_R47ZEN_ROOT / "ReplicaOverlay.kt"
+_KOTLIN_GEOMETRY_PATH = kotlin_sources_declaring("R47ReferenceGeometry")[0]
+_KOTLIN_KEYPAD_POLICY_PATH = kotlin_sources_declaring("R47KeySurfacePolicy")[0]
+_KOTLIN_KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
+_KOTLIN_SETTINGS_MENU_GLYPH_PATH = kotlin_sources_declaring("SettingsMenuGlyph")[0]
+_KOTLIN_REPLICA_OVERLAY_PATH = kotlin_sources_declaring("ReplicaOverlay")[0]
 _ARGB_COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{8}$")
 _SIGNED_INT32_THRESHOLD = 0x80000000
 _UINT32_RANGE = 0x100000000

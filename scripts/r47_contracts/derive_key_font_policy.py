@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING, cast
 from fontTools.ttLib import TTFont
 
 from r47_contracts._contract_data import require_mapping, require_string
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import (
     KEYPAD_FIXTURES_ROOT,
-    KOTLIN_R47ZEN_ROOT,
     REPO_ROOT,
 )
 from r47_contracts.runtime_fonts import resolve_runtime_font_path
@@ -50,11 +50,11 @@ _META_KEY_ENABLED_OFFSET = 13
 _META_SCALARS_BEFORE_STYLE_ROLE = 8
 _STYLE_NUMERIC = 5
 
-_FONT_LOADER_PATH = KOTLIN_R47ZEN_ROOT / "KeypadFonts.kt"
-_TEXT_RENDERER_PATH = KOTLIN_R47ZEN_ROOT / "C47TextRenderer.kt"
-_TYPEFACE_POLICY_PATH = KOTLIN_R47ZEN_ROOT / "C47TypefacePolicy.kt"
-_MAIN_KEY_VIEW_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorKeyView.kt"
-_SOFTKEY_PAINTER_PATH = KOTLIN_R47ZEN_ROOT / "CalculatorSoftkeyPainter.kt"
+_FONT_LOADER_PATH = kotlin_sources_declaring("KeypadFonts")[0]
+_TEXT_RENDERER_PATH = kotlin_sources_declaring("C47TextRenderer")[0]
+_TYPEFACE_POLICY_PATH = kotlin_sources_declaring("C47TypefacePolicy")[0]
+_MAIN_KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
+_SOFTKEY_PAINTER_PATH = kotlin_sources_declaring("CalculatorSoftkeyPainter")[0]
 
 
 class KeyFontPolicyError(ValueError):

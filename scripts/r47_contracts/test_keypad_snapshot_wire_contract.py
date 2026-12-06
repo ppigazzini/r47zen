@@ -20,14 +20,14 @@ import re
 import unittest
 from typing import Final
 
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts._repo_paths import (
     ANDROID_CPP_ROOT,
     KEYPAD_FIXTURES_ROOT,
-    KOTLIN_R47ZEN_ROOT,
 )
 
 _NATIVE_HEADER: Final = ANDROID_CPP_ROOT / "keypad_fixture_bridge.h"
-_KOTLIN_SNAPSHOT: Final = KOTLIN_R47ZEN_ROOT / "KeypadSnapshot.kt"
+_KOTLIN_SNAPSHOT: Final = kotlin_sources_declaring("KeypadSceneContract")[0]
 _FIXTURE_MANIFEST: Final = KEYPAD_FIXTURES_ROOT / "manifest.json"
 
 _NATIVE_PREFIX: Final = "R47_KEYPAD_"

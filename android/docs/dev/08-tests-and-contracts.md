@@ -112,12 +112,15 @@ runtime fallback arrays.
 To check an external GIMP export, pass its JSON path to
 `validate_geometry_dataset.py`; no GIMP dataset is tracked in this repository.
 
-Two helper modules serve the suite and assert nothing themselves:
+Three helper modules serve the suite:
+`scripts/r47_contracts/_kotlin_sources.py` finds the Kotlin file that declares
+each type a contract reads, by its top-level declaration rather than its path,
+so a file moved into a package keeps its contract, and a name declared twice or
+not at all fails the contract that asked;
 `scripts/r47_contracts/_kotlin_consts.py` reads `const val` expressions out of
-the Kotlin sources the tests compare against, and
-`scripts/r47_contracts/runtime_fonts.py` finds the font files the font and
-visual-policy derivers read, hydrated `res/fonts` first, then the app's
-assets.
+those files; and `scripts/r47_contracts/runtime_fonts.py` finds the font files
+the font and visual-policy derivers read, hydrated `res/fonts` first, then the
+app's assets.
 
 The two hand-maintained inputs have a declared shape, and the loader is the
 gate. `scripts/r47_contracts/_contract_data.py` owns a valgebra schema for each:
@@ -280,6 +283,10 @@ runs. What each one locks:
   `R47_DEFAULT_ANDROID_MIN_SDK` up to below the target, so every other Robolectric
   class runs at the targetSdk; it proves its scanner and its level reader on
   seeded text first
+- `test_kotlin_sources_contract.py`: `kotlin_sources_declaring` finds a
+  declaration in a package directory, returns files once each in the order of
+  their names, and refuses a name declared twice, a name declared nowhere, and a
+  nested or longer name, on synthetic source trees
 - `test_device_test_api_contract.py`: the major of
   `R47_DEFAULT_ANDROID_TEST_API_LEVEL`, the emulator image the instrumented tests
   run on, reaches `R47_DEFAULT_ANDROID_TARGET_SDK`, seeded first with 36 under

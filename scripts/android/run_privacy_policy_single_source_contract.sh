@@ -29,7 +29,13 @@ source "$SCRIPT_DIR/../lib/ci_contract.sh"
 
 ASSET_REL="android/app/src/main/assets/privacy-policy.html"
 ASSET="$PROJECT_ROOT/$ASSET_REL"
-SETTINGS="$PROJECT_ROOT/android/app/src/main/java/io/github/ppigazzini/r47zen/SettingsActivity.kt"
+# The file that declares SettingsActivity, wherever it sits under the sources;
+# none or two is a failure, so the checks below never read the wrong file.
+mapfile -t settings_sources < <(grep -rlE '^(internal |private |public )?class SettingsActivity\b' \
+    "$PROJECT_ROOT/android/app/src/main/java" || true)
+[ "${#settings_sources[@]}" -eq 1 ] ||
+    contract_fail "expected one Kotlin file declaring SettingsActivity, found ${#settings_sources[@]}"
+SETTINGS="${settings_sources[0]}"
 PAGES="$WORKFLOW_DIR/privacy-policy-pages.yml"
 
 for file in "$ASSET" "$SETTINGS" "$PAGES"; do

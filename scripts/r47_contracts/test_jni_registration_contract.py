@@ -23,10 +23,11 @@ import re
 import unittest
 from typing import Final
 
-from r47_contracts._repo_paths import ANDROID_CPP_ROOT, KOTLIN_R47ZEN_ROOT
+from r47_contracts._kotlin_sources import kotlin_sources_declaring
+from r47_contracts._repo_paths import ANDROID_CPP_ROOT
 
 _JNI_REGISTRATION: Final = ANDROID_CPP_ROOT / "jni_registration.c"
-_CALCULATOR_ENGINE: Final = KOTLIN_R47ZEN_ROOT / "CalculatorEngine.kt"
+_CALCULATOR_ENGINE: Final = kotlin_sources_declaring("CalculatorEngine")[0]
 _NATIVE_METHOD: Final = re.compile(r'\{"(\w+)",\s*"\(')
 _NATIVE_BINDING: Final = re.compile(
     r'\{"(?P<name>\w+)",\s*"[^"]+",\s*\(void \*\)\s*'
