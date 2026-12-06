@@ -33,6 +33,7 @@ CONTRACTS=(
     run_signing_isolation_contract.sh
     run_release_dry_run_contract.sh
     run_green_ci_pair_contract.sh
+    run_packaging_abis_contract.sh
     run_log_upload_contract.sh
     run_compliance_assets_contract.sh
     run_dependency_verification_contract.sh

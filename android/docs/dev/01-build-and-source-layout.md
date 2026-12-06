@@ -708,9 +708,12 @@ Build-safety rule:
   published Android debug artifact name
   `r47zen-<upstream short>-<android short>-debug.apk` and writes ABI,
   zipalign, ELF `LOAD` segment, SHA256, and provenance evidence beside it. The
-  expected ABI list comes from `R47_VERIFY_PACKAGING_ABIS` when set, else the
-  active `-Pr47.abiFilters=...` override forwarded through `R47_GRADLE_ARGS`,
-  else `R47_DEFAULT_ANDROID_ABI_FILTERS`. On the debug APK the collector then
+  expected ABI list comes from `R47_VERIFY_PACKAGING_ABIS` when set, else a
+  non-empty `-Pr47.abiFilters=...` override forwarded through `R47_GRADLE_ARGS`,
+  else `R47_DEFAULT_ANDROID_ABI_FILTERS`, the list Gradle builds when the override
+  is empty; with that key missing or empty the build stops, as Gradle does.
+  `resolve_packaging_expected_abis` in `scripts/lib/android_abis.sh` owns the
+  rule, and `scripts/android/run_packaging_abis_contract.sh` holds it. On the debug APK the collector then
   fails its manifest check, since debug carries the instrumentation host and
   `gwpAsanMode`; the dev channel's APK passes it.
 
