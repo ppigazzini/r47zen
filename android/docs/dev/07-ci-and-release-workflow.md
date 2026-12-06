@@ -1050,19 +1050,26 @@ This workflow:
 
 The `dry_run` input, off by default, runs the release lane on any branch and
 publishes nothing, so a change to the lane runs before the release that needs it.
-`resolve-release-inputs` refuses a dry run with any `play_track` but `none`, and
-a real release from any ref but `main`: every later job runs on `main` or in a
-dry run only, so such a dispatch would otherwise skip them all and read green.
-The build and both verify jobs run as they would on `main`. `sign-production-release`,
-`publish-production-release`, and `upload-to-play` never run in a dry run. A
+`resolve-release-inputs` turns the ref, `dry_run`, and `play_track` into one
+`mode` output through `scripts/android/resolve_release_mode.sh`: `dry-run`,
+`github` (publish on GitHub only), or `play` (then upload to the track). It
+refuses a dry run with any `play_track` but `none`, and a real release from any
+ref but `main`, before anything builds. Every later job's condition reads that
+`mode`, not the inputs, and a job with no condition runs whenever the resolve
+job succeeded. The build and both verify jobs run in every mode.
+`sign-production-release` and `publish-production-release` never run in a dry
+run, and `upload-to-play` runs in `play` only. A
 real release skips `sign-dry-run`, an ancestor of the last two through
 `verify-signed-artifacts`, and GitHub skips a job behind a skipped ancestor
 unless its `if` names a status function, so both take `always()` and require
 each of their needs to have succeeded. [`sign-dry-run`](#sign-production-release) signs the same bytes with a key it
 generates and throws away, binding no environment and naming no secret.
 `verify-signed-artifacts` then holds the artifacts to that key's certificate in
-place of the tracked pin. `scripts/android/run_release_dry_run_contract.sh` holds
-each of these, on seeded copies first. A dry run checks the lane's steps, not
+place of the tracked pin. `test_release_mode_contract.py` runs the mode script
+for every combination of the three inputs and simulates each job's condition as
+GitHub runs it, so each mode runs exactly its jobs, and a refused one nothing
+after the resolve job; `scripts/android/run_release_dry_run_contract.sh` holds
+the rest, each on seeded copies first. A dry run checks the lane's steps, not
 the release key, the environments, the attestation, or Play;
 [12](12-cutting-a-release.md#dry-run) gives the command.
 

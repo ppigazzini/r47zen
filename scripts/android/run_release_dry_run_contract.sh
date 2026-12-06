@@ -9,20 +9,17 @@
 # and the tracked signer pin. What has to hold:
 #
 #   * dry_run is a boolean input that defaults to false;
-#   * publish-production-release, upload-to-play, and sign-production-release
-#     run only on main and only when dry_run is false;
+#   * resolve-release-inputs resolves the mode every later condition reads
+#     through scripts/android/resolve_release_mode.sh, which refuses a dry run
+#     with a Play track and a real release off main; which jobs each mode runs
+#     is test_release_mode_contract.py's, which simulates the conditions;
 #   * publish-production-release and upload-to-play have sign-dry-run, which a
 #     real release skips, as an ancestor, so each condition takes always() and
 #     requires each of its needs to have succeeded: with no status function,
 #     GitHub skips a job behind any skipped ancestor, and a real release would
 #     publish nothing;
-#   * sign-dry-run runs only in a dry run, binds no environment, and names no
-#     secret and no Play variable, so it can neither reach the release key nor
-#     the Play identity;
-#   * a dry run refuses any play_track but none before anything builds;
-#   * a real release refuses any ref but main before anything builds: every job
-#     after resolve-release-inputs runs on main or in a dry run only, so a real
-#     dispatch from another ref would skip them all and still read green;
+#   * sign-dry-run binds no environment and names no secret and no Play
+#     variable, so it can neither reach the release key nor the Play identity;
 #   * verify-signed-artifacts holds a real release to the tracked signer pin.
 #
 # The checker first proves it can fail: each seeded copy below must be flagged,
@@ -55,14 +52,6 @@ check_release_workflow() {
         echo "dry_run is not a boolean input that defaults to false"
     fi
 
-    for job in sign-production-release publish-production-release upload-to-play; do
-        condition="$(job_if "$file" "$job")"
-        if [[ "$condition" != *"github.ref == 'refs/heads/main'"* ||
-            "$condition" != *"!inputs.dry_run"* ]]; then
-            echo "$job does not run on main only and never in a dry run: if: ${condition:-<none>}"
-        fi
-    done
-
     local need
     for job in publish-production-release upload-to-play; do
         condition="$(job_if "$file" "$job")"
@@ -81,10 +70,6 @@ check_release_workflow() {
     if [ -z "$block" ]; then
         echo "there is no sign-dry-run job"
     else
-        condition="$(job_if "$file" sign-dry-run)"
-        if [[ "$condition" != "inputs.dry_run" ]]; then
-            echo "sign-dry-run does not run in a dry run only: if: ${condition:-<none>}"
-        fi
         if grep -Eq '^    environment:' <<<"$block"; then
             echo "sign-dry-run binds an environment"
         fi
@@ -94,13 +79,9 @@ check_release_workflow() {
     fi
 
     block="$(workflow_job_block "$file" resolve-release-inputs | strip_hash_comments)"
-    if ! grep -q 'R47_DRY_RUN: \${{ inputs.dry_run }}' <<<"$block" ||
-        ! grep -q 'a dry run takes play_track none' <<<"$block"; then
-        echo "resolve-release-inputs does not refuse a dry run with a Play track"
-    fi
-    if ! grep -q 'R47_DRY_RUN" != "true" && "\$GITHUB_REF" != "refs/heads/main"' <<<"$block" ||
-        ! grep -q 'a real release runs from main' <<<"$block"; then
-        echo "resolve-release-inputs does not refuse a real release off main"
+    if ! grep -q 'resolve_release_mode.sh "$GITHUB_REF" "$R47_DRY_RUN" "$R47_PLAY_TRACK"' <<<"$block" ||
+        ! grep -q 'echo "mode=$mode" >> "$GITHUB_OUTPUT"' <<<"$block"; then
+        echo "resolve-release-inputs does not resolve the mode through resolve_release_mode.sh"
     fi
 
     block="$(workflow_job_block "$file" verify-signed-artifacts | strip_hash_comments)"
@@ -123,21 +104,17 @@ seed() {
     fi
 }
 
-seed publish-in-dry-run "/^  publish-production-release:/,/^    if:/ s/ && !inputs\\.dry_run//"
-seed play-in-dry-run "/^  upload-to-play:/,/^    if:/ s/ && !inputs\\.dry_run//"
 seed publish-skipped-behind-dry-run "/^  publish-production-release:/,/^    if:/ s/if: always\\(\\) && /if: /"
 seed play-skipped-behind-dry-run "/^  upload-to-play:/,/^    if:/ s/if: always\\(\\) && /if: /"
 seed publish-takes-a-failed-need "/^  publish-production-release:/,/^    if:/ s/ && needs\\.package-core-source\\.result == 'success'//"
-seed sign-real-in-dry-run "/^  sign-production-release:/,/^    if:/ s/ && !inputs\\.dry_run//"
 seed dry-run-environment "/^  sign-dry-run:/,/^    if:/ s/^(    if: .*)$/\\1\\n    environment: production-release/"
 seed dry-run-secret "/^  sign-dry-run:/,/^  [a-z]/ s/R47_SIGNING_STORE_PASSWORD: throwaway/R47_SIGNING_STORE_PASSWORD: \${{ secrets.R47_RELEASE_STORE_PASSWORD }}/"
 seed dry-run-default-on "/^      dry_run:$/,/default:/ s/default: false/default: true/"
-seed no-play-refusal "s/a dry run takes play_track none/a dry run proceeds/"
-seed real-off-main "s/a real release runs from main/a real release runs anywhere/"
+seed mode-by-hand "s/mode=\"\\$\\(bash .\\/scripts\\/android\\/resolve_release_mode.sh .*/mode=dry-run/"
 
 violations="$(check_release_workflow "$RELEASE_WORKFLOW")"
 if [ -n "$violations" ]; then
     mapfile -t lines <<<"$violations"
     contract_fail "android-release.yml's dry run could publish or reach a credential:" "${lines[@]}"
 fi
-contract_pass "the release dry run publishes nothing and holds no credential (11 seeds flagged)."
+contract_pass "the release dry run publishes nothing and holds no credential (7 seeds flagged)."

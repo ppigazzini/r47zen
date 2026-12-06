@@ -159,7 +159,7 @@ cause.
 
 | message | what it means | do this |
 |---|---|---|
-| `a real release runs from main; <ref> takes dry_run true.` | a release dispatched from another branch or tag without `dry_run`; every later job runs on `main` or in a dry run only | dispatch from `main`, or set `dry_run=true` to rehearse on this ref |
+| `a real release runs from main; <ref> takes dry_run true.` | a release dispatched from another branch or tag without `dry_run`; `resolve_release_mode.sh` refuses it before anything builds | dispatch from `main`, or set `dry_run=true` to rehearse on this ref |
 | `android/r47-defaults.properties says R47_DEFAULT_ANDROID_VERSION_CODE=<x>, confirm_version_code says <y>.` (or `..._VERSION_NAME=...`, `confirm_version`) | the typed confirmation is not the file | dispatch again with the file's value, or fix the file first |
 | `R47_DEFAULT_ANDROID_VERSION_CODE must be <n> (previous production release used <m>), got <x>.` | the file's code is not the previous plus one, usually a forgotten "open the next release" commit | commit `<n>` and its version, then dispatch |
 | `R47_DEFAULT_ANDROID_VERSION_CODE <x> is above 100000; ...` | a date was written as the code | commit the counter |

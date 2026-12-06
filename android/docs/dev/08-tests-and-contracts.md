@@ -319,6 +319,15 @@ runs. What each one locks:
   workflows prove each refusal; and the evaluator reads `&&`, `||`, `!`, `==`,
   and an unset property as the runner does and refuses a function it does not
   know
+- `test_release_mode_contract.py`: `resolve_release_mode.sh` prints `github`,
+  `play`, or `dry-run` for each accepted combination of ref, `dry_run`, and
+  `play_track`, and refuses a dry run with a track and a real release off
+  `main`; then, for each combination, a simulation of `android-release.yml` as
+  GitHub runs it, a job without a status function skipped behind any skipped
+  ancestor, runs exactly the mode's jobs: no release key, publish, or upload in
+  a dry run, no dry-run signer or upload in `github`, everything after the
+  resolve job skipped when it refuses. Seeded first: the release key in a dry
+  run, an upload in `github`, and a publish without `always()`
 - `test_required_jobs_contract.py`: `ci-required` in `android-ci.yml` needs
   every job the workflow defines but those its `EXEMPT` table names with a
   reason, and an exemption for a job it needs or that does not exist is stale;
@@ -1901,7 +1910,7 @@ guards or proves itself on seeded fixtures (it can fail), or only reads text
 | `run_dependency_verification_contract.sh` | `android/gradle/verification-metadata.xml` exists, verifies metadata with SHA-256 checksums, and holds the build classpath's kotlin-stdlib; no `gradle.properties` entry, workflow, or script loosens verification, and only `update_dependency_verification.sh` writes the file | file check |
 | `run_compliance_assets_contract.sh` | `check_compliance_assets.sh` passes an unpacked artifact carrying `COPYING`, `LICENSE.txt`, `SOURCE`, and `THIRD-PARTY.spdx.json`, and fails one lacking any, or holding it empty, writing none in its place, or whose inventory places a Google module on Maven Central; `collect_packaging_evidence.sh` calls it for the APK and the AAB and writes no compliance file of its own | yes, fixtures |
 | `run_log_upload_contract.sh` | every workflow job that tees a log into `ci-artifacts/logs` has an `if: always()` upload step whose path names something under `ci-artifacts/logs`, and at least one job tees one; it does not check that each teed file is in that path | yes, fixture |
-| `run_release_dry_run_contract.sh` | `android-release.yml`'s `dry_run` is off by default; `sign-production-release`, `publish-production-release`, and `upload-to-play` run only on `main` and never in a dry run; the last two take `always()` and require each of their needs to have succeeded, since a real release skips their ancestor `sign-dry-run`; `sign-dry-run` runs only in one and binds no environment, secret, or Play variable; a dry run refuses a Play track; a real release refuses any ref but `main`; a real release is held to the tracked signer pin | yes, fixtures |
+| `run_release_dry_run_contract.sh` | `android-release.yml`'s `dry_run` is off by default; `resolve-release-inputs` resolves its `mode` through `resolve_release_mode.sh`; `publish-production-release` and `upload-to-play` take `always()` and require each of their needs to have succeeded, since a real release skips their ancestor `sign-dry-run`; `sign-dry-run` binds no environment, secret, or Play variable; a real release is held to the tracked signer pin. Which jobs each mode runs is `test_release_mode_contract.py`'s | yes, fixtures |
 | `run_signing_isolation_contract.sh` | no job that names a signing key or the Play upload identity, reads every secret (`toJSON(secrets)`, `secrets[...]`, `secrets: inherit`), binds the `production-release` or `play-upload` environment, or holds a write-scoped token, builds or runs upstream code, uses an action off its allowlist (so none restores an Actions cache), or pastes a `${{ }}` expression into its run script; `setup-signing-tools` uses only `setup-android` | yes, fixtures |
 | `run_release_provenance_contract.sh` | `publish-production-release` attests and verifies SLSA provenance for the APK, the AAB, and both packaging-evidence zips with `actions/attest`, with the permissions that needs, and attests the APK's `THIRD-PARTY.spdx.json` for the APK and the AAB with `sbom-path` and verifies it with the SPDX 2.3 predicate type; live lines only, so a commented-out step fails it, and no attest or verify step takes an `if:` or `continue-on-error` (seeded on two steps) | text |
 | `run_privileged_remote_script_contract.sh` | no workflow, composite, or script feeds a network fetch to a shell or an interpreter, through a pipe, `-c "$(...)"`, or `<(...)`; the pattern proves each form on seeds first | text, seeded pattern |
