@@ -215,7 +215,9 @@ would run it with the key on disk and the passwords in its environment. The
 SDK composite narrows this for the build and test jobs: it saves its entry
 right after the install, with `actions/cache/save`, before the job's own steps
 sync and build upstream code, so an entry holds what `sdkmanager` installed. The
-xlsxio composite saves the same way, right after its build. The release lane
+xlsxio composite saves the same way, right after its build, which runs
+`scripts/android/build_xlsxio.sh`, the recipe `build_android.sh` runs too; its
+cache key hashes that script, so a recipe change misses every entry. The release lane
 goes further and restores no entry a job could have written after running the
 upstream core: no Gradle cache, xlsxio built from source (`cache: 'false'`), the
 SDK entry saved only on a miss, by the composite right after its install and
@@ -1500,8 +1502,9 @@ downloads several GB and a dropped connection is transient, and their cache,
 whose key covers every input the install step reads and which the action
 saves itself right after the install) and
 `./.github/actions/setup-xlsxio-toolchain` (builds the pinned xlsxio commit
-with a fixed CMake recipe and caches it on the source URL, the commit, and the
-action file's hash, saving right after the build; `cache: 'false'`, which the
+with `scripts/android/build_xlsxio.sh`, the recipe `build_android.sh` runs too,
+and caches it on the source URL, the commit, and the hashes of the action file
+and that script, saving right after the build; `cache: 'false'`, which the
 release lane passes, builds from source and caches nothing).
 
 `.github/dependabot.yml` asks for weekly grouped update pull requests for

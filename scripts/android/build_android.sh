@@ -448,17 +448,8 @@ ensure_upstream_core_hydrated() {
 
 ensure_xlsxio_toolchain() {
     local xlsxio_prefix="${R47_XLSXIO_PREFIX:-$HOME/.cache/r47/xlsxio/$R47_XLSXIO_COMMIT}"
-    local xlsxio_dir="${TMPDIR:-/tmp}/r47-xlsxio-$R47_XLSXIO_COMMIT"
     local minizip_prefix=""
-    local cmake_args=(
-        -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-        -DBUILD_STATIC=ON
-        -DBUILD_SHARED=OFF
-        -DBUILD_DOCUMENTATION=FALSE
-        -DBUILD_EXAMPLES=FALSE
-        -DBUILD_TOOLS=ON
-        -DWITH_LIBZIP=OFF
-    )
+    local cmake_args=()
 
     if command -v xlsxio_xlsx2csv >/dev/null 2>&1; then
         return 0
@@ -470,21 +461,13 @@ ensure_xlsxio_toolchain() {
     fi
 
     echo "--- Bootstrapping pinned xlsxio toolchain ---"
-    rm -rf "$xlsxio_dir"
-    git init --initial-branch=main "$xlsxio_dir" >/dev/null
-    git -C "$xlsxio_dir" remote add origin "$R47_XLSXIO_URL"
-    git -C "$xlsxio_dir" fetch --depth 1 origin "$R47_XLSXIO_COMMIT"
-    git -C "$xlsxio_dir" checkout --detach FETCH_HEAD >/dev/null
-
-    mkdir -p "$xlsxio_prefix"
     if ! pkg-config --exists minizip 2>/dev/null; then
         minizip_prefix=$(ensure_local_minizip_prefix) || return 1
         cmake_args+=("-DMINIZIP_DIR=$minizip_prefix")
     fi
-
-    "$R47_CMAKE_BIN" -S "$xlsxio_dir" -B "$xlsxio_dir/build" "${cmake_args[@]}"
-    "$R47_CMAKE_BIN" --build "$xlsxio_dir/build" --parallel "$R47_BUILD_JOBS"
-    "$R47_CMAKE_BIN" --install "$xlsxio_dir/build" --prefix "$xlsxio_prefix"
+    bash "$SCRIPT_DIR/build_xlsxio.sh" --url "$R47_XLSXIO_URL" --commit "$R47_XLSXIO_COMMIT" \
+        --prefix "$xlsxio_prefix" --jobs "$R47_BUILD_JOBS" --cmake "$R47_CMAKE_BIN" \
+        -- "${cmake_args[@]}" || return 1
 
     export PATH="$xlsxio_prefix/bin:$PATH"
     command -v xlsxio_xlsx2csv >/dev/null 2>&1

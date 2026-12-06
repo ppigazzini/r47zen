@@ -20,7 +20,9 @@
 # actions/cache action saves at the end of the job, after that code ran, so it
 # must not come back, and each save must name the paths and key of the restore
 # whose miss it follows, or it writes an entry no restore reads. The same holds
-# for every composite under .github/actions, the xlsxio one included.
+# for every composite under .github/actions, the xlsxio one included. That
+# one's recipe is scripts/android/build_xlsxio.sh, which build_android.sh runs
+# too: no other tracked file spells it, and each xlsxio cache key hashes it.
 #
 # The release lane restores no entry a job could have written after running the
 # upstream core, and saves none: android-release.yml uses neither actions/cache
@@ -294,4 +296,15 @@ if [ "$xlsxio_uses" -eq 0 ] || [ "$xlsxio_uses" != "$xlsxio_off" ]; then
     contract_fail "android-release.yml sets up xlsxio $xlsxio_uses time(s), $xlsxio_off of them with cache: 'false'"
 fi
 
-contract_pass "Android SDK setup is centralized in the setup-android-sdk composite action, each cache key covers every input its install step reads, and each save mirrors its restore inside the action."
+# The xlsxio recipe lives in scripts/android/build_xlsxio.sh alone, and the
+# composite's cache key hashes it, so a recipe change misses every cached copy.
+recipe_copies="$(cd "$PROJECT_ROOT" && git ls-files -- '.github' 'scripts' |
+    grep -vxF -e 'scripts/android/build_xlsxio.sh' -e 'scripts/android/run_setup_android_composite_contract.sh' |
+    xargs grep -lF -e '-DBUILD_TOOLS=ON' 2>/dev/null || true)"
+[ -z "$recipe_copies" ] ||
+    contract_fail "the xlsxio build recipe is spelled outside scripts/android/build_xlsxio.sh:" "$recipe_copies"
+unhashed="$(grep -E '^[[:space:]]*key:' "$XLSXIO_ACTION" | grep -vF "'scripts/android/build_xlsxio.sh'" || true)"
+[ -z "$unhashed" ] && grep -qE '^[[:space:]]*key:' "$XLSXIO_ACTION" ||
+    contract_fail "a setup-xlsxio-toolchain cache key does not hash scripts/android/build_xlsxio.sh:" "$unhashed"
+
+contract_pass "Android SDK setup is centralized in the setup-android-sdk composite action, each cache key covers every input its install step reads, each save mirrors its restore inside the action, and the xlsxio recipe is one script the cache key hashes."
