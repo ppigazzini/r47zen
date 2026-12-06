@@ -205,6 +205,32 @@ check "offline, a failed fetch keeps the old checkout" "! hydrate $C4 && [ \"\$(
 mv "$SUB.offline" "$SUB"
 check "online, the new commit is swapped in" "hydrate $C4 && [ \"\$(cat $ME/dep/sub/file)\" = s2 ]"
 
+echo "a direct Gradle build's hydration, prepare_native_build_inputs.sh"
+fresh_repo
+mkdir -p "$ME/scripts/android"
+cp "$PROJECT_ROOT/scripts/android/prepare_native_build_inputs.sh" "$ME/scripts/android/"
+sync_to "$C1"
+rm -rf "$ME/src/c47"
+# Called from the check strings, which check() evaluates. The sandbox upstream
+# holds src/c47, the fonts, and the root build files, not the simulator's other
+# directories, so the required lists are narrowed to that shape.
+# shellcheck disable=SC1091,SC2034,SC2329
+gradle_hydrate() {
+    (
+        source "$ME/scripts/android/prepare_native_build_inputs.sh"
+        SIM_REQUIRED_SUBDIRS=(src/c47)
+        SIM_REQUIRED_SOURCE_DIRS=()
+        SIM_REQUIRED_ROOT_FILES=(meson.build meson_options.txt dep/meson.build)
+        RESOLVED_UPSTREAM_URL="file://$UP"
+        RESOLVED_UPSTREAM_COMMIT="$1"
+        hydrate_missing_upstream_paths
+    ) >"$WORK/out" 2>&1
+}
+check "a missing path is hydrated from the resolved commit" \
+    "gradle_hydrate $C2 && [ \"\$(cat $ME/src/c47/a.c)\" = a2 ] && [ -e $ME/src/c47/new.c ]"
+check "the record names the commit the tree now holds" "[ \"\$(hydrated)\" = $C2 ]"
+check "a commit the upstream removed a file in removes it" "[ ! -e $ME/src/c47/old.c ]"
+
 # verify-restore-boundary, which pre-commit runs on every commit: it passes on a
 # root the restore set covers, fails on a tracked root file the set misses, and
 # fails when git cannot list the tracked files instead of reading none.

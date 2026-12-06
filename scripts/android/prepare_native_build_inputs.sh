@@ -146,10 +146,14 @@ hydrate_missing_upstream_paths() {
         return 0
     fi
 
-    echo "--- Hydrating missing upstream paths for direct Gradle build ---"
-    r47_fetch_upstream_commit "$PROJECT_ROOT" "$RESOLVED_UPSTREAM_URL" "$RESOLVED_UPSTREAM_COMMIT"
-
-    git -C "$PROJECT_ROOT" archive --format=tar "$RESOLVED_UPSTREAM_COMMIT" "${archive_paths[@]}" | tar -C "$PROJECT_ROOT" -xf -
+    # Through the sync, never a partial archive of the missing paths: the sync
+    # writes the whole commit and records it, so `upstream.sh hydrated-commit`
+    # names the commit the tree holds, and it refuses to overwrite a hydrated
+    # file edited since. --if-missing would trust a record this tree no longer
+    # matches.
+    echo "--- Missing upstream paths for a direct Gradle build (${archive_paths[*]}); syncing $RESOLVED_UPSTREAM_COMMIT ---"
+    bash "$PROJECT_ROOT/scripts/upstream-sync/upstream.sh" sync \
+        --url "$RESOLVED_UPSTREAM_URL" --commit "$RESOLVED_UPSTREAM_COMMIT"
 
     for sim_subdir in "${SIM_REQUIRED_SUBDIRS[@]}"; do
         [ -f "$PROJECT_ROOT/$sim_subdir/meson.build" ] || fail "Missing simulator Meson entrypoint at $PROJECT_ROOT/$sim_subdir/meson.build after targeted hydration."
@@ -219,4 +223,7 @@ main() {
     stage_native_inputs
 }
 
-main "$@"
+# Sourced by run_upstream_sync_contract.sh, which drives the hydration alone.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

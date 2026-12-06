@@ -560,6 +560,11 @@ Internal helpers:
   too), not `sim`. Upstream's `vcs.h` target is always dirty, so `ninja sim`
   recompiles every simulator object on each run; the tables alone are a no-op
   when current.
+- `prepare_native_build_inputs.sh`, which Gradle's `prepareStagedNativeInputs`
+  runs, hydrates a checkout that lacks an upstream path it needs through
+  `upstream.sh sync` of the resolved commit, never a partial archive of the
+  missing paths, so `upstream.sh hydrated-commit` names the commit the tree
+  holds and an edited hydrated file is refused, not overwritten.
 - `scripts/android/stage_native_sources.sh` stages canonical native inputs into
   `android/.staged-native/cpp` and is normally invoked by
   `scripts/android/build_android.sh`.
