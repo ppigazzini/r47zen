@@ -287,6 +287,13 @@ runs. What each one locks:
   `R47_DEFAULT_ANDROID_MIN_SDK` up to below the target, so every other Robolectric
   class runs at the targetSdk; it proves its scanner and its level reader on
   seeded text first
+- `test_lane_coverage_contract.py`: every tracked `*.sh` runs in a lane, its
+  name appearing outside a comment in a workflow, a composite action,
+  `.pre-commit-config.yaml`, or a script a lane runs, or is named in its
+  `EXCUSED` table with a reason; an excuse for a script a lane runs is stale;
+  every `scripts/**/*.sh` a lane names exists; and every
+  `STAGED_TREE_CONTRACTS` member is a `linux-ci.yml` step. A seeded walk shows a
+  comment reaches nothing
 - `test_workflow_model_contract.py`: every tracked workflow loads with its
   triggers under `on`, and no job needs an undefined job or reads the result or
   output of a job it does not need, or an output that job does not declare, over
