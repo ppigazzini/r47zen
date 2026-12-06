@@ -84,12 +84,6 @@ class DeviceTestApiContractTest(unittest.TestCase):
             if needed not in step:
                 message = f"the minSdk row lacks {needed!r}"
                 raise AssertionError(message)
-        wiring = 'echo "android_min_sdk=$R47_DEFAULT_ANDROID_MIN_SDK"'
-        if wiring not in text:
-            message = (
-                "android-ci does not read the minSdk image level from the defaults"
-            )
-            raise AssertionError(message)
 
     def test_every_publishing_run_runs_the_min_sdk_and_16_kb_rows(self) -> None:
         """The rows run on each run whose pair a release can ship."""

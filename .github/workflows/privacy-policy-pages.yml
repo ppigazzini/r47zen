@@ -140,17 +140,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          . ./android/r47-defaults.properties
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
           echo "jobs=$(nproc)" >> "$GITHUB_OUTPUT"
-          echo "build_jdk_version=$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "ndk_version=$R47_DEFAULT_ANDROID_NDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "cmake_version=$R47_DEFAULT_ANDROID_CMAKE_VERSION" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk=$R47_DEFAULT_ANDROID_COMPILE_SDK" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk_minor=$R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR" >> "$GITHUB_OUTPUT"
-          echo "build_tools_version=$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux build dependencies
         shell: bash
@@ -197,7 +188,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ steps.defaults.outputs.build_jdk_version }}
+          java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}
 
       # Read android-ci's Gradle cache, keyed as it keys it; this job runs the
       # upstream core, so it saves no cache another job would restore.
@@ -212,11 +203,11 @@ jobs:
       - name: Set up Android SDK
         uses: ./.github/actions/setup-android-sdk
         with:
-          compile-sdk: ${{ steps.defaults.outputs.compile_sdk }}
-          compile-sdk-minor: ${{ steps.defaults.outputs.compile_sdk_minor }}
-          build-tools-version: ${{ steps.defaults.outputs.build_tools_version }}
-          cmake-version: ${{ steps.defaults.outputs.cmake_version }}
-          ndk-version: ${{ steps.defaults.outputs.ndk_version }}
+          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
+          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
+          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
+          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
 
       - name: Render the screens
         id: render

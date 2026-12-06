@@ -336,7 +336,11 @@ runs. What each one locks:
   read it alike; every key is named by a tracked script, workflow, or Gradle
   file, and every `R47_DEFAULT_` key those name is defined. Seeded first: a
   `$(...)`, a backslash, a space, an empty value, a lowercase key, a repeated
-  key, and a pair of sets that differ both ways
+  key, and a pair of sets that differ both ways. Every workflow job's
+  `defaults` step runs `scripts/android/project_defaults.sh` and copies no key
+  by hand, and every `steps.defaults.outputs` read names an output it or the
+  step writes; an old output name, a hand copy, and a read with no defaults
+  step are seeded first
 - `test_min_sdk_floor_contract.py`: `R47_DEFAULT_ANDROID_MIN_SDK` is set once,
   at 24 or below; `app/build.gradle` reads `minSdk` only from it, with no
   `r47.minSdk` property; and no tracked manifest or Gradle file uses

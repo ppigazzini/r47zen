@@ -263,12 +263,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "build_jdk_version=$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Detect runner build concurrency
         id: jobs
@@ -317,7 +312,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ steps.defaults.outputs.build_jdk_version }}
+          java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}
 
       - name: Set up xlsxio toolchain
         uses: ./.github/actions/setup-xlsxio-toolchain
@@ -499,16 +494,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "ndk_version=$R47_DEFAULT_ANDROID_NDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "cmake_version=$R47_DEFAULT_ANDROID_CMAKE_VERSION" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk=$R47_DEFAULT_ANDROID_COMPILE_SDK" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk_minor=$R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR" >> "$GITHUB_OUTPUT"
-          echo "build_tools_version=$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Detect runner build concurrency
         id: jobs
@@ -527,18 +513,18 @@ jobs:
         id: android-sdk
         uses: ./.github/actions/setup-android-sdk
         with:
-          compile-sdk: ${{ steps.defaults.outputs.compile_sdk }}
-          compile-sdk-minor: ${{ steps.defaults.outputs.compile_sdk_minor }}
-          build-tools-version: ${{ steps.defaults.outputs.build_tools_version }}
-          cmake-version: ${{ steps.defaults.outputs.cmake_version }}
-          ndk-version: ${{ steps.defaults.outputs.ndk_version }}
+          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
+          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
+          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
+          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
 
       - name: Install matching host LLVM profiling runtime
         shell: bash
         run: |
           set -euo pipefail
 
-          ndk_root="${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ steps.defaults.outputs.ndk_version }}"
+          ndk_root="${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ steps.defaults.outputs.android_ndk_version }}"
           clang_bin="$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
           llvm_major="$($clang_bin --version | sed -nE '1s/.*clang version ([0-9]+).*/\1/p')"
 
@@ -588,7 +574,7 @@ jobs:
       - name: Collect the host-core PGO profile
         shell: bash
         env:
-          R47_NDK_VERSION: ${{ steps.defaults.outputs.ndk_version }}
+          R47_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
           R47_BUILD_JOBS: ${{ steps.jobs.outputs.jobs }}
           CMAKE_BUILD_PARALLEL_LEVEL: ${{ steps.jobs.outputs.jobs }}
           R47_PGO_OUTPUT_DIR: ${{ github.workspace }}/ci-artifacts/pgo
@@ -671,20 +657,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "build_jdk_version=$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "ndk_version=$R47_DEFAULT_ANDROID_NDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "cmake_version=$R47_DEFAULT_ANDROID_CMAKE_VERSION" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk=$R47_DEFAULT_ANDROID_COMPILE_SDK" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk_minor=$R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR" >> "$GITHUB_OUTPUT"
-          echo "build_tools_version=$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_OUTPUT"
-          echo "abi_filters=$R47_DEFAULT_ANDROID_ABI_FILTERS" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "android_test_api_level=$R47_DEFAULT_ANDROID_TEST_API_LEVEL" >> "$GITHUB_OUTPUT"
-          echo "android_test_abi_filters=$R47_DEFAULT_ANDROID_TEST_ABI_FILTERS" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Detect runner build concurrency
         id: jobs
@@ -733,7 +706,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ steps.defaults.outputs.build_jdk_version }}
+          java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}
 
       # Key on every tracked Gradle build input: an entry is immutable, so an
       # input the key misses keeps later runs on the entry saved before it
@@ -770,11 +743,11 @@ jobs:
         id: android-sdk
         uses: ./.github/actions/setup-android-sdk
         with:
-          compile-sdk: ${{ steps.defaults.outputs.compile_sdk }}
-          compile-sdk-minor: ${{ steps.defaults.outputs.compile_sdk_minor }}
-          build-tools-version: ${{ steps.defaults.outputs.build_tools_version }}
-          cmake-version: ${{ steps.defaults.outputs.cmake_version }}
-          ndk-version: ${{ steps.defaults.outputs.ndk_version }}
+          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
+          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
+          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
+          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
 
       - name: Set up xlsxio toolchain
         uses: ./.github/actions/setup-xlsxio-toolchain
@@ -850,7 +823,7 @@ jobs:
       - name: Build, test, and package the unsigned Android dev prerelease APK
         shell: bash
         env:
-          R47_NDK_VERSION: ${{ steps.defaults.outputs.ndk_version }}
+          R47_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
           R47_BUILD_JOBS: ${{ steps.jobs.outputs.jobs }}
           CMAKE_BUILD_PARALLEL_LEVEL: ${{ steps.jobs.outputs.jobs }}
           R47_GRADLE_ARGS: ${{ env.R47_CI_GRADLE_ARGS }}
@@ -896,7 +869,7 @@ jobs:
         # shipped .so fails the lane.
         shell: bash
         env:
-          R47_NDK_VERSION: ${{ steps.defaults.outputs.ndk_version }}
+          R47_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
         run: |
           set -euo pipefail
           READELF="$ANDROID_SDK_ROOT/ndk/$R47_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
@@ -930,7 +903,7 @@ jobs:
           ./gradlew --max-workers "${{ steps.jobs.outputs.jobs }}" \
             lint \
             ${{ env.R47_CI_GRADLE_WARNING_ARGS }} \
-            -Pr47.ndkVersion=${{ steps.defaults.outputs.ndk_version }} \
+            -Pr47.ndkVersion=${{ steps.defaults.outputs.android_ndk_version }} \
             -Pr47.coreVersion=${{ steps.upstream.outputs.upstream_commit }} \
             -Pr47.sourceRepositoryUrl=${{ github.server_url }}/${{ github.repository }} \
             -Pr47.sourceCommit=${{ github.sha }} \
@@ -1251,21 +1224,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "build_jdk_version=$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "build_tools_version=$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Set up the pinned build JDK
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ steps.defaults.outputs.build_jdk_version }}
+          java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}
 
       - name: Set up the signing tools
         uses: ./.github/actions/setup-signing-tools
         with:
-          build-tools-version: ${{ steps.defaults.outputs.build_tools_version }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
 
       - name: Download the unsigned dev prerelease APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1282,7 +1252,7 @@ jobs:
           R47_SIGNING_STORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.R47_PRERELEASE_STORE_PASSWORD || 'r47-throwaway' }}
           R47_SIGNING_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.R47_PRERELEASE_KEY_PASSWORD || 'r47-throwaway' }}
           DEV_APK_NAME: ${{ needs.android-build-test-package.outputs.dev_apk_name }}
-          BUILD_TOOLS_VERSION: ${{ steps.defaults.outputs.build_tools_version }}
+          BUILD_TOOLS_VERSION: ${{ steps.defaults.outputs.android_build_tools_version }}
         run: |
           set -euo pipefail
 
@@ -1447,22 +1417,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "build_jdk_version=$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "ndk_version=$R47_DEFAULT_ANDROID_NDK_VERSION" >> "$GITHUB_OUTPUT"
-          echo "cmake_version=$R47_DEFAULT_ANDROID_CMAKE_VERSION" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk=$R47_DEFAULT_ANDROID_COMPILE_SDK" >> "$GITHUB_OUTPUT"
-          echo "compile_sdk_minor=$R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR" >> "$GITHUB_OUTPUT"
-          echo "build_tools_version=$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION" >> "$GITHUB_OUTPUT"
-          echo "abi_filters=$R47_DEFAULT_ANDROID_ABI_FILTERS" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "android_test_api_level=$R47_DEFAULT_ANDROID_TEST_API_LEVEL" >> "$GITHUB_OUTPUT"
-          echo "android_16kb_test_api_level=$R47_DEFAULT_ANDROID_16KB_TEST_API_LEVEL" >> "$GITHUB_OUTPUT"
-          echo "android_min_sdk=$R47_DEFAULT_ANDROID_MIN_SDK" >> "$GITHUB_OUTPUT"
-          echo "android_test_abi_filters=$R47_DEFAULT_ANDROID_TEST_ABI_FILTERS" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Detect runner build concurrency
         id: jobs
@@ -1481,7 +1436,7 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ steps.defaults.outputs.build_jdk_version }}
+          java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}
 
       # Key on every tracked Gradle build input: an entry is immutable, so an
       # input the key misses keeps later runs on the entry saved before it
@@ -1507,11 +1462,11 @@ jobs:
         id: android-sdk
         uses: ./.github/actions/setup-android-sdk
         with:
-          compile-sdk: ${{ steps.defaults.outputs.compile_sdk }}
-          compile-sdk-minor: ${{ steps.defaults.outputs.compile_sdk_minor }}
-          build-tools-version: ${{ steps.defaults.outputs.build_tools_version }}
-          cmake-version: ${{ steps.defaults.outputs.cmake_version }}
-          ndk-version: ${{ steps.defaults.outputs.ndk_version }}
+          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
+          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
+          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
+          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
           include-emulator: 'true'
           android-test-api-level: ${{ steps.defaults.outputs.android_test_api_level }}
 
@@ -1613,7 +1568,7 @@ jobs:
               :app:assembleRelease \
               ${{ env.R47_CI_GRADLE_ARGS }} \
               -Pr47.abiFilters=x86_64 \
-              -Pr47.ndkVersion=${{ steps.defaults.outputs.ndk_version }} \
+              -Pr47.ndkVersion=${{ steps.defaults.outputs.android_ndk_version }} \
               -Pr47.includeProgramLoadTestBridge=false \
               -Pr47.coreVersion="$core_version" \
               -Pr47.releaseChannel=dev \
@@ -1665,7 +1620,7 @@ jobs:
             -Pr47.includeInstrumentationHost=true \
             -Pr47.releaseMinify=false \
             -Pr47.releaseShrinkResources=false \
-            -Pr47.ndkVersion=${{ steps.defaults.outputs.ndk_version }} \
+            -Pr47.ndkVersion=${{ steps.defaults.outputs.android_ndk_version }} \
             -Pr47.abiFilters=${{ steps.defaults.outputs.android_test_abi_filters }} \
             -Pr47.coreVersion="$core_version" \
             -Pr47.releaseChannel=dev \
@@ -1766,7 +1721,7 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           R47_CONNECTED_ANDROID_TEST_JOBS: ${{ steps.jobs.outputs.jobs }}
-          R47_CONNECTED_ANDROID_TEST_NDK_VERSION: ${{ steps.defaults.outputs.ndk_version }}
+          R47_CONNECTED_ANDROID_TEST_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
           R47_CONNECTED_ANDROID_TEST_ABI_FILTERS: ${{ steps.defaults.outputs.android_test_abi_filters }}
           R47_CONNECTED_ANDROID_TEST_RELEASE_CHANNEL: dev
           R47_CONNECTED_ANDROID_TEST_BUILD_TYPE: release
@@ -1844,7 +1799,7 @@ jobs:
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           R47_CONNECTED_ANDROID_TEST_JOBS: ${{ steps.jobs.outputs.jobs }}
-          R47_CONNECTED_ANDROID_TEST_NDK_VERSION: ${{ steps.defaults.outputs.ndk_version }}
+          R47_CONNECTED_ANDROID_TEST_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
           R47_CONNECTED_ANDROID_TEST_ABI_FILTERS: ${{ steps.defaults.outputs.android_test_abi_filters }}
           R47_CONNECTED_ANDROID_TEST_RELEASE_CHANNEL: dev
           R47_CONNECTED_ANDROID_TEST_BUILD_TYPE: release

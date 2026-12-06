@@ -144,11 +144,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Detect runner build concurrency
         id: jobs
@@ -409,11 +405,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
-
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
       - name: Detect runner build concurrency
         id: jobs
@@ -667,11 +659,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          . ./android/r47-defaults.properties
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
 
-          echo "xlsxio_url=$R47_DEFAULT_XLSXIO_URL" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_commit=$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
-          echo "xlsxio_prefix=$HOME/.cache/r47/xlsxio/$R47_DEFAULT_XLSXIO_COMMIT" >> "$GITHUB_OUTPUT"
           echo "jobs=$(nproc)" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux build dependencies and libFuzzer

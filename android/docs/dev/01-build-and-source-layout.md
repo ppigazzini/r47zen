@@ -811,9 +811,15 @@ ownership model as the local build. `07-ci-and-release-workflow.md` owns the ful
 lane split, per-job descriptions, artifact names, and release gating; this
 section records only the build-layout details that live here.
 
-- Each consuming job recreates its own `Load shared Android defaults` step. Step
-  outputs stay local to the current job unless they are promoted through
-  `jobs.<job_id>.outputs` and consumed via `needs.<job_id>.outputs.*`.
+- Each consuming job recreates its own `Load shared Android defaults` step,
+  which runs `scripts/android/project_defaults.sh`: every key of
+  `android/r47-defaults.properties` becomes an output named by the key without
+  `R47_DEFAULT_`, lowercased, so `R47_DEFAULT_ANDROID_NDK_VERSION` is read as
+  `steps.defaults.outputs.android_ndk_version` and a new key needs no workflow
+  edit. `test_defaults_file_contract.py` fails a step that copies a key by hand
+  and a read of an output nothing writes. Step outputs stay local to the
+  current job unless they are promoted through `jobs.<job_id>.outputs` and
+  consumed via `needs.<job_id>.outputs.*`.
 - The Windows simulator lane keeps any bootstrap step that runs before
   `msys2/setup-msys2` on an explicit host shell, then uses the job-level
   `msys2 {0}` default only after MSYS2 is installed.

@@ -1640,7 +1640,7 @@ The workflow keeps its shared toolchain pins in `android/r47-defaults.properties
 Those defaults feed:
 
 - the build JDK every `actions/setup-java` step installs, read as
-  `steps.defaults.outputs.build_jdk_version` rather than written as a literal.
+  `steps.defaults.outputs.android_build_jdk_version` rather than written as a literal.
   The same key drives the Gradle Java toolchain, so a runner and a maintainer
   host compile and run the JVM tests on the same JDK;
   `scripts/android/run_build_jdk_pin_coherence_contract.sh` (in the

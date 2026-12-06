@@ -158,7 +158,7 @@ if [ -n "$literal_pins" ]; then
     contract_fail \
         "a workflow hardcodes java-version instead of reading the pin:" \
         "$literal_pins" \
-        "Use: java-version: \${{ steps.defaults.outputs.build_jdk_version }}"
+        "Use: java-version: \${{ steps.defaults.outputs.android_build_jdk_version }}"
 fi
 
 # --- Every job that sets up Java resolves it from the defaults file -----------
@@ -177,20 +177,20 @@ for workflow in "$WORKFLOW_DIR"/*.yml; do
         checked_jobs=$((checked_jobs + 1))
 
         case "$block" in
-            *'build_jdk_version=$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION'*) ;;
+            *'project_defaults.sh >> "$GITHUB_OUTPUT"'*) ;;
             *)
                 contract_fail \
-                    "job '${job}' in ${workflow} sets up Java without exporting the pin." \
-                    "Add to its 'Load shared Android defaults' step: echo \"build_jdk_version=\$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION\" >> \"\$GITHUB_OUTPUT\""
+                    "job '${job}' in ${workflow} sets up Java without projecting the defaults." \
+                    "Its 'Load shared Android defaults' step runs: bash ./scripts/android/project_defaults.sh >> \"\$GITHUB_OUTPUT\""
                 ;;
         esac
 
         case "$block" in
-            *'java-version: ${{ steps.defaults.outputs.build_jdk_version }}'*) ;;
+            *'java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}'*) ;;
             *)
                 contract_fail \
-                    "job '${job}' in ${workflow} sets up Java without consuming the exported pin." \
-                    "Use: java-version: \${{ steps.defaults.outputs.build_jdk_version }}"
+                    "job '${job}' in ${workflow} sets up Java without consuming the projected pin." \
+                    "Use: java-version: \${{ steps.defaults.outputs.android_build_jdk_version }}"
                 ;;
         esac
     done < <(sed -n 's/^  \([A-Za-z0-9_-]*\):[[:space:]]*$/\1/p' "$workflow")
