@@ -9,9 +9,10 @@ from collections import defaultdict
 from dataclasses import dataclass
 from itertools import pairwise
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, get_args
 
 from r47_contracts._contract_data import (
+    Family,
     load_android_ui_contract,
     load_contract_document,
 )
@@ -40,6 +41,7 @@ _SINGLETON_SEQUENCE_LENGTH = 1
 _MATRIX_VISIBLE_COLUMN_COUNT = 4
 _MATRIX_FULL_COLUMN_COUNT = 5
 _SUPPORTED_FAMILIES = frozenset({"rows", "standard_columns", "matrix_4x4", "enter"})
+_KNOWN_FAMILIES = frozenset(get_args(Family.__value__))
 _FLOAT_TOLERANCE = 1e-6
 
 _KOTLIN_GEOMETRY_PATH = kotlin_sources_declaring("R47ReferenceGeometry")[0]
@@ -291,9 +293,27 @@ def _expected_single(values: list[int]) -> int | None:
 
 
 def analyze(entries: list[RawEntry]) -> list[str]:
-    """Analyze the raw geometry rows and return any consistency errors."""
+    """Analyze the raw geometry rows and return any consistency errors.
+
+    A dataset with no entry, an entry of a family outside `Family`, and a
+    dataset missing a family the analysis checks are errors: each would
+    otherwise be skipped, and the analysis would pass on what it never read.
+    """
+    if not entries:
+        return ["ERROR the dataset holds no geometry entry, so nothing was analyzed"]
     grouped = _group_entries(entries)
     errors = _entry_span_errors(entries)
+    errors.extend(
+        f"ERROR [{entry.table}/{entry.family}] {entry.label}: "
+        f"family is none of {sorted(_KNOWN_FAMILIES)}"
+        for entry in entries
+        if entry.family not in _KNOWN_FAMILIES
+    )
+    present = {entry.family for entry in entries}
+    errors.extend(
+        f"ERROR no {family} entry, so its analysis checked nothing"
+        for family in sorted(_SUPPORTED_FAMILIES - present)
+    )
     for context in _iter_family_contexts(grouped):
         errors.extend(_family_errors(context, grouped))
     return errors

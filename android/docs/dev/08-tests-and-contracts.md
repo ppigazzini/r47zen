@@ -111,6 +111,10 @@ measured font alias for coverage evidence, but `numeric` is not part of the
 runtime fallback arrays.
 To check an external GIMP export, pass its JSON path to
 `validate_geometry_dataset.py`; no GIMP dataset is tracked in this repository.
+Its analysis refuses an export with no entry, an entry whose family is outside
+the `Family` type in `_contract_data.py`, and an export missing a family it
+analyzes, so an export that spells a family otherwise fails instead of being
+skipped.
 
 Five helper modules serve the suite:
 `scripts/r47_contracts/_kotlin_sources.py` finds the Kotlin file that declares
@@ -287,6 +291,12 @@ runs. What each one locks:
   `R47_DEFAULT_ANDROID_MIN_SDK` up to below the target, so every other Robolectric
   class runs at the targetSdk; it proves its scanner and its level reader on
   seeded text first
+- `test_contract_schemas.py`: both hand-maintained inputs pass their schemas
+  as tracked, and mutated copies are refused at load: an unknown key, a
+  missing key, JSON `true` for a measurement, a family outside `Family`, a
+  non-hex color; `validate_geometry_dataset.analyze` finds nothing in the
+  canonical dataset and refuses a dataset with no entry, a matrix key moved
+  7 px under a misspelled family, and a dataset with no `enter` entry
 - `test_lane_coverage_contract.py`: every tracked `*.sh` runs in a lane, its
   name appearing outside a comment in a workflow, a composite action,
   `.pre-commit-config.yaml`, or a script a lane runs, or is named in its

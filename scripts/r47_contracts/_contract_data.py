@@ -43,6 +43,17 @@ type Positive = Annotated[int, at.Gt(0), _NOT_BOOL]
 type Number = Annotated[int | float, _NOT_BOOL]
 type Name = Annotated[str, at.MinLen(1)]
 type Argb = Annotated[str, Regex(r"#[0-9A-Fa-f]{8}")]
+# The guide families the dataset measures: the four `validate_geometry_dataset`
+# analyzes as a lattice, and the frame and LCD edges it does not. A family
+# spelled otherwise is refused at load rather than skipped by the analysis.
+type Family = Literal[
+    "rows",
+    "standard_columns",
+    "matrix_4x4",
+    "enter",
+    "frame",
+    "lcd",
+]
 
 
 class GeometryEntry(TypedDict, closed=True):
@@ -50,7 +61,7 @@ class GeometryEntry(TypedDict, closed=True):
 
     id: Name
     label: Name
-    family: Name
+    family: Family
     start: Integer
     start_step: Integer | None
     stop: Integer

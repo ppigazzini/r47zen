@@ -36,6 +36,7 @@ TEST_MODULES=(
     r47_contracts.test_kotlin_sources_contract
     r47_contracts.test_workflow_model_contract
     r47_contracts.test_lane_coverage_contract
+    r47_contracts.test_contract_schemas
 )
 
 cd "$PROJECT_ROOT"
