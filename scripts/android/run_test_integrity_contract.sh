@@ -38,6 +38,12 @@
 #    every androidTest file whose live code declares a @Test is a selection,
 #    and every selection is such a file. Both directions first prove they fail
 #    on a seeded tree.
+# 6. The coverage gate is run, not read: coverage_gate.sh reads seeded Kover
+#    XML reports through R47_COVERAGE_REPORT_XML. A report above the floor with
+#    both seams fully covered passes; a total below the floor, a seam with a
+#    missed line, a seam the report lacks, a seam with no covered line, and a
+#    report with no LINE counter each fail; and a missing report exits 2, could
+#    not run, instead of building one of its own.
 #
 # Pure-host check: no SDK, no staged native tree, no build.
 
@@ -499,4 +505,39 @@ mismatch="$(selection_mismatch "$CONNECTED" "$android_test_dir")"
 [ -z "$mismatch" ] ||
     fail "run_connected_android_tests.sh and the androidTest classes disagree: $mismatch"
 
-echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, and every androidTest class selected."
+# 6. The coverage gate on seeded Kover reports.
+GATE="$PROJECT_ROOT/scripts/android/coverage_gate.sh"
+kover_report() {
+    local total="$1" flusher="$2" gate_seam="$3"
+    printf '<report name="seeded">\n'
+    [ -z "$total" ] || printf '  <counter type="LINE" %s/>\n' "$total"
+    printf '  <package name="io/github/ppigazzini/r47zen">\n'
+    [ -z "$flusher" ] ||
+        printf '    <class name="io/github/ppigazzini/r47zen/GraphGestureFlusher"><counter type="LINE" %s/></class>\n' "$flusher"
+    [ -z "$gate_seam" ] ||
+        printf '    <class name="io/github/ppigazzini/r47zen/NativeFileRequestGate"><counter type="LINE" %s/></class>\n' "$gate_seam"
+    printf '  </package>\n</report>\n'
+}
+expect_gate() {
+    local want="$1" name="$2" report="$3" status=0
+    R47_COVERAGE_REPORT_XML="$report" R47_COVERAGE_MIN_TOTAL_LINE_PERCENT=80 \
+        bash "$GATE" >"$tmp/gate.out" 2>&1 || status=$?
+    [ "$status" -eq "$want" ] ||
+        fail "coverage_gate.sh on $name exited $status, not $want: $(tail -2 "$tmp/gate.out")"
+}
+full='missed="0" covered="12"'
+kover_report 'missed="10" covered="90"' "$full" "$full" >"$tmp/pass.xml"
+kover_report 'missed="30" covered="70"' "$full" "$full" >"$tmp/low.xml"
+kover_report 'missed="10" covered="90"' 'missed="1" covered="11"' "$full" >"$tmp/seam-missed.xml"
+kover_report 'missed="10" covered="90"' "$full" '' >"$tmp/seam-gone.xml"
+kover_report 'missed="10" covered="90"' 'missed="0" covered="0"' "$full" >"$tmp/seam-empty.xml"
+kover_report '' "$full" "$full" >"$tmp/no-total.xml"
+expect_gate 0 "a report above the floor" "$tmp/pass.xml"
+expect_gate 1 "a total below the floor" "$tmp/low.xml"
+expect_gate 1 "a seam with a missed line" "$tmp/seam-missed.xml"
+expect_gate 1 "a report without a seam" "$tmp/seam-gone.xml"
+expect_gate 1 "a seam with no covered line" "$tmp/seam-empty.xml"
+expect_gate 1 "a report with no LINE counter" "$tmp/no-total.xml"
+expect_gate 2 "a missing report" "$tmp/no-such-report.xml"
+
+echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, every androidTest class selected, and the coverage gate's verdicts on seeded reports."

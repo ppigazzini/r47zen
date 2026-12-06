@@ -730,7 +730,10 @@ It:
   `android/r47-defaults.properties`, set by hand just below the last
   measurement, over every hand-written class, the activities included) or if a
   class in its `SEAM_CLASSES` list,
-  `GraphGestureFlusher` or `NativeFileRequestGate`, loses full line coverage
+  `GraphGestureFlusher` or `NativeFileRequestGate`, loses full line coverage;
+  it exits 2 when the report is missing rather than build one with other
+  properties, and `run_test_integrity_contract.sh` proves each verdict on
+  seeded reports
 - then runs `scripts/android/mutation_spot_check.sh` on every event, which
   fails the job when a seam mutant survives (see
   [08-tests-and-contracts.md](08-tests-and-contracts.md)), and

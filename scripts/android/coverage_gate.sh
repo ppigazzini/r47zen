@@ -51,10 +51,11 @@ fail() {
 
 command -v python3 >/dev/null 2>&1 || fail "python3 is required"
 
+# A missing report is a gate that could not run: exit 2. Building one here would
+# grade a report with other properties than the lane that runs the tests.
 if [[ ! -f "$REPORT_XML" ]]; then
-    echo "INFO: $REPORT_XML not found; generating it with Kover" >&2
-    (cd "$ANDROID_DIR" && ./gradlew :app:koverXmlReportRelease \
-        -Pr47.testBuildType=release --console=plain)
+    echo "coverage gate: $REPORT_XML not found; run :app:testReleaseUnitTest :app:koverXmlReportRelease first" >&2
+    exit 2
 fi
 
 python3 - "$REPORT_XML" "$MIN_TOTAL_LINE_PERCENT" "${SEAM_CLASSES[@]}" <<'PY'
