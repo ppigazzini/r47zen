@@ -320,23 +320,6 @@ class CalculatorKeyView @JvmOverloads constructor(
         )
     }
 
-    private fun textBottomOffset(
-        labelView: TextView,
-        textSize: Float = labelView.textSize,
-        typeface: Typeface? = labelView.typeface,
-    ): Float {
-        configureMeasurementPaint(
-            labelView = labelView,
-            typeface = typeface,
-            textSize = textSize,
-        )
-        return C47TextRenderer.textBottomOffset(
-            mainKeyMeasurementPaint,
-            typeface = typeface,
-            textSize = textSize,
-        )
-    }
-
     private fun resetLabelLayout() {
         mainKeyLabelMirrors.resetGeometry()
     }
@@ -874,10 +857,11 @@ class CalculatorKeyView @JvmOverloads constructor(
         val groupLeft = bodyBounds.centerX - groupWidth / 2f + topLabelPlacement.centerShift
         val topFgLabelVerticalLift = R47LabelLayoutPolicy.TOP_F_G_LABEL_VERTICAL_LIFT * referenceCellToViewWidthScale
         val topLabelTranslationY = -topFgLabelVerticalLift
-        val targetTextBottomY = topLabelTranslationY + textBottomOffset(
+        // A line's bottom sits its full height, descent minus ascent, below its top.
+        val targetTextBottomY = topLabelTranslationY + fontMetricsHeight(
             fLabel,
-            baseTopLabelTextSize,
             fontSet.standard ?: fLabel.typeface,
+            baseTopLabelTextSize,
         )
 
         val fSpec = if (hasFLabel) {

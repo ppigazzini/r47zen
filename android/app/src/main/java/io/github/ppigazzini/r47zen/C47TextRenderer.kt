@@ -70,7 +70,7 @@ internal object C47TextRenderer {
         paint.typeface = typeface
         paint.textSize = textSize
         paint.textAlign = align
-        paint.color = applyAlpha(color, alpha)
+        paint.color = colorWithAlpha(color, alpha)
         paint.textScaleX = textScaleX
     }
 
@@ -271,17 +271,6 @@ internal object C47TextRenderer {
         return metrics.descent - metrics.ascent
     }
 
-    fun textBottomOffset(
-        paint: Paint,
-        typeface: Typeface?,
-        textSize: Float,
-    ): Float {
-        paint.typeface = typeface
-        paint.textSize = textSize
-        val metrics = paint.fontMetrics
-        return -metrics.ascent + metrics.descent
-    }
-
     fun drawText(
         canvas: Canvas,
         text: String,
@@ -333,10 +322,6 @@ internal object C47TextRenderer {
         paint.typeface = label.typeface
         paint.textSize = label.textSize
         return baselineY(paint.fontMetrics, label.anchor.y, label.verticalAnchor)
-    }
-
-    fun colorWithAlpha(color: Int, alpha: Float): Int {
-        return applyAlpha(color, alpha)
     }
 
     private fun resolveTextMetrics(
@@ -417,7 +402,7 @@ internal object C47TextRenderer {
         )
     }
 
-    private fun applyAlpha(color: Int, alpha: Float): Int {
+    fun colorWithAlpha(color: Int, alpha: Float): Int {
         val clampedAlpha = alpha.coerceIn(0f, 1f)
         val resolvedAlpha = (Color.alpha(color) * clampedAlpha).roundToInt()
         return Color.argb(
