@@ -12,12 +12,12 @@ on:
         required: false
         type: string
       sixteen_kb_smoke:
-        description: Also run the 16 KB page-size smoke, as the nightly does
+        description: Also run the 16 KB page-size smoke, as every publishing run does
         required: false
         type: boolean
         default: false
       min_sdk_tests:
-        description: Also run the device tests at minSdk, as Sunday's nightly does
+        description: Also run the device tests at minSdk, as every publishing run does
         required: false
         type: boolean
         default: false
@@ -59,6 +59,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       should_run: ${{ steps.decide.outputs.should_run }}
+      publishes: ${{ steps.decide.outputs.publishes }}
       release_tag: ${{ steps.decide.outputs.release_tag }}
       dev_version_code: ${{ steps.decide.outputs.dev_version_code }}
       dev_version_name: ${{ steps.decide.outputs.dev_version_name }}
@@ -151,6 +152,18 @@ jobs:
           fi
 
           echo "should_run=$should_run" >> "$GITHUB_OUTPUT"
+
+          # The runs that publish the pair's -dev release, the only proof
+          # android-release accepts for a commit pair. Every check that guards
+          # what a release ships, the minSdk row and the 16 KB smoke included,
+          # runs on them, so no pair is published, and released, untested by it.
+          publishes=false
+          if [[ "$should_run" == true && "$GITHUB_REF" == refs/heads/main ]] &&
+            [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == schedule ||
+              "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            publishes=true
+          fi
+          echo "publishes=$publishes" >> "$GITHUB_OUTPUT"
 
           # Surface a newly detected upstream commit so a scheduled build is a
           # visible drift event, not a silent rebuild. The skip gate above means
@@ -1762,10 +1775,10 @@ jobs:
             bash --noprofile --norc ../scripts/android/run_shipped_build_smoke.sh --apk ../ci-artifacts/smoke/r47zen-shipped-x86_64.apk --package "$R47_SMOKE_PACKAGE"
 
       - name: Run the 16 KB page-size smoke on emulator
-        # The nightly, and a dispatch that asks for it: the smoke checks the device
-        # reports 16 KB pages, then runs one recreation probe on it, which the
-        # library's 16 KB alignment has to survive. Not on a push or pull request.
-        if: github.event_name == 'schedule' || inputs.sixteen_kb_smoke
+        # Every run that publishes, and a dispatch that asks for it: the smoke
+        # checks the device reports 16 KB pages, then runs one recreation probe on
+        # it, which the library's 16 KB alignment has to survive.
+        if: needs.upstream-release-gate.outputs.publishes == 'true' || inputs.sixteen_kb_smoke
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           # Its own AVD: under the default name it replaced the cached test AVD,
@@ -1783,19 +1796,19 @@ jobs:
             bash --noprofile --norc ../scripts/android/run_16kb_runtime_smoke.sh
 
       # The app installs from minSdk, and every other emulator row runs the target or
-      # the newest 16 KB image. Sunday's nightly, when it builds, and a
-      # dispatch that asks run the device tests there too; not a push or a pull
-      # request, and not every night, since the row costs an emulator boot and the
-      # whole instrumented set.
+      # the newest 16 KB image. Every run that publishes, and a dispatch that asks,
+      # runs the device tests there too; a pull request or a github_ci push does
+      # not, since the row costs an emulator boot and the whole instrumented set.
       - name: Decide whether this run tests minSdk
         id: min-sdk
         shell: bash
         env:
           MIN_SDK_TESTS: ${{ inputs.min_sdk_tests }}
+          PUBLISHES: ${{ needs.upstream-release-gate.outputs.publishes }}
         run: |
           set -euo pipefail
           run=false
-          if [[ "$GITHUB_EVENT_NAME" == schedule && "$(date -u +%u)" == 7 ]] || [[ "$MIN_SDK_TESTS" == true ]]; then
+          if [[ "$PUBLISHES" == true || "$MIN_SDK_TESTS" == true ]]; then
             run=true
           fi
           echo "run=${run}" >> "$GITHUB_OUTPUT"
@@ -1868,10 +1881,7 @@ jobs:
 
   publish-main-snapshot:
     name: Publish signed dev prerelease
-    if: |
-      needs.upstream-release-gate.outputs.should_run == 'true' &&
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: needs.upstream-release-gate.outputs.publishes == 'true'
     needs:
       - resolve-upstream-core
       - upstream-release-gate

@@ -750,20 +750,25 @@ It:
   `scripts/android/run_shipped_build_smoke.sh` on the shipped-shape APK:
   install, start, wait for the first frame, type 2 ENTER 3 +, and fail on a
   died or restarted process or a crash buffer naming the package
-- on a nightly that builds, and on a dispatch with `sixteen_kb_smoke`, boots a
+- on every run that publishes, and on a dispatch with `sixteen_kb_smoke`, boots a
   `google_apis_ps16k` image at `R47_DEFAULT_ANDROID_16KB_TEST_API_LEVEL` and runs
   `scripts/android/run_16kb_runtime_smoke.sh`, which needs 16 KB pages and runs one
-  recreation probe; a push or pull request does not run it. Its AVD is
+  recreation probe; a pull request or a `github_ci` push does not run it. A run
+  publishes when `upstream-release-gate`'s `publishes` output is true: a push,
+  nightly, or dispatch on `main` whose commit pair has no published APK yet, so
+  every pair a release can ship has run this smoke. Its AVD is
   `test-16kb`, apart from the instrumentation AVD `test`, which the job caches
   under a key that names the installed emulator and system image revisions,
   read from their `source.properties`: a snapshot boots only on the emulator
   that made it, and the SDK cache does not pin the emulator.
   `android-release.yml`'s twin keys its snapshot the same way
-- on Sunday's nightly, when it builds, and on a dispatch with `min_sdk_tests`,
-  runs the same instrumented set on a `default` `x86_64` image at
+- on every run that publishes, and on a dispatch with `min_sdk_tests`, runs the
+  same instrumented set on a `default` `x86_64` image at
   `R47_DEFAULT_ANDROID_MIN_SDK`, under the AVD `test-min-sdk`: the app installs
   from that level, and every other row runs the target or the newest 16 KB image.
-  Weekly, not nightly, since the row costs a boot and the whole set.
+  A pull request or a `github_ci` push does not run it, since the row costs a
+  boot and the whole set. `test_device_test_api_contract.py` holds both rows and
+  the publish to the `publishes` output.
   A class whose `@SdkSuppress` floor the device is below runs nothing by design,
   so `run_connected_android_tests.sh` skips it and logs why rather than failing
   its zero-test guard: at API 24, `DocumentLoopInstrumentedTest` (26) and
@@ -819,8 +824,10 @@ instrumentation fixtures, or Android-only test seams.
 
 ### `publish-main-snapshot`
 
-This job runs only on `main` after the release gate, the simulator sanity lane,
-the build, the dev signing, and the device tests succeed. It waits on
+This job runs when `upstream-release-gate`'s `publishes` output is true, the one
+condition the minSdk row and the 16 KB smoke also read, after the release gate,
+the simulator sanity lane, the build, the dev signing, and the device tests
+succeed. It waits on
 `python-contracts` through the build job, which needs it, so a failed contract
 suite publishes nothing. It does not wait on `upstream-suite-arm64`, which only
 `ci-required` names.

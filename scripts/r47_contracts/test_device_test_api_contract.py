@@ -7,7 +7,9 @@ image's major must reach the target.
 
 The app also installs from `R47_DEFAULT_ANDROID_MIN_SDK`, so android-ci
 keeps a second row that runs the same instrumented set on an image at that level,
-under its own AVD name, on Sunday's nightly and on a dispatch that asks.
+under its own AVD name. It runs, with the 16 KB page-size smoke, on every run that
+publishes a -dev release, the only proof a release accepts for its commit pair,
+and on a dispatch that asks.
 """
 
 from __future__ import annotations
@@ -21,6 +23,9 @@ from r47_contracts._repo_paths import REPO_ROOT
 _DEFAULTS: Final = REPO_ROOT / "android" / "r47-defaults.properties"
 _ANDROID_CI: Final = REPO_ROOT / ".github" / "workflows" / "android-ci.yml"
 _MIN_SDK_STEP: Final = "      - name: Run the device tests at minSdk on emulator"
+_MIN_SDK_DECISION: Final = "      - name: Decide whether this run tests minSdk"
+_SIXTEEN_KB_STEP: Final = "      - name: Run the 16 KB page-size smoke on emulator"
+_PUBLISHES: Final = "needs.upstream-release-gate.outputs.publishes"
 _LEVEL: Final = re.compile(r"^(\d+)(?:\.\d+)?$")
 
 
@@ -84,6 +89,26 @@ class DeviceTestApiContractTest(unittest.TestCase):
             message = (
                 "android-ci does not read the minSdk image level from the defaults"
             )
+            raise AssertionError(message)
+
+    def test_every_publishing_run_runs_the_min_sdk_and_16_kb_rows(self) -> None:
+        """The rows run on each run whose pair a release can ship."""
+        text = _ANDROID_CI.read_text(encoding="utf-8")
+        for name, step in (
+            ("the minSdk decision", _MIN_SDK_DECISION),
+            ("the 16 KB smoke", _SIXTEEN_KB_STEP),
+        ):
+            if step not in text:
+                message = f"android-ci has no step for {name}"
+                raise AssertionError(message)
+            body = text.split(step, 1)[1].split("\n      - name:", 1)[0]
+            if _PUBLISHES not in body:
+                message = f"{name} does not read {_PUBLISHES}"
+                raise AssertionError(message)
+        publish = text.split("\n  publish-main-snapshot:\n", 1)[1]
+        publish = publish.split("\n    needs:", 1)[0]
+        if f"if: {_PUBLISHES} == 'true'" not in publish:
+            message = f"publish-main-snapshot does not run on {_PUBLISHES}"
             raise AssertionError(message)
 
 

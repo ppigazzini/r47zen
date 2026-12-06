@@ -283,8 +283,10 @@ runs. What each one locks:
 - `test_device_test_api_contract.py`: the major of
   `R47_DEFAULT_ANDROID_TEST_API_LEVEL`, the emulator image the instrumented tests
   run on, reaches `R47_DEFAULT_ANDROID_TARGET_SDK`, seeded first with 36 under
-  37; and android-ci keeps a row that runs the instrumented set at
-  `R47_DEFAULT_ANDROID_MIN_SDK`, gated, under its own AVD
+  37; android-ci keeps a row that runs the instrumented set at
+  `R47_DEFAULT_ANDROID_MIN_SDK`, gated, under its own AVD; and that row, the
+  16 KB smoke, and the dev publish all run on `upstream-release-gate`'s
+  `publishes` output, so every published pair has run both rows
 - `jni_core_reach.py` is a tool, not a test: `build_calculator_thread_harness.sh` runs
   it over the glue it compiles, because it needs the staged core's objects
 - `test_upstream_provenance_contract.py`: the provenance ledger covers exactly
@@ -1059,8 +1061,8 @@ Each instrumentation source and what it covers:
 - `scripts/android/run_16kb_runtime_smoke.sh`: asserts that a connected device
   or emulator reports `16384`-byte pages before it runs the focused activity
   recreation lifecycle probe on the live Android runtime, with the test bridge
-  the probe needs. android-ci's nightly, and a dispatch with `sixteen_kb_smoke`,
-  run it on the `google_apis_ps16k` image at
+  the probe needs. Every android-ci run that publishes, and a dispatch with
+  `sixteen_kb_smoke`, run it on the `google_apis_ps16k` image at
   `R47_DEFAULT_ANDROID_16KB_TEST_API_LEVEL`, the newest with 16 KB pages
 - `scripts/android/run_shipped_build_smoke.sh`: installs an APK on a connected
   emulator, starts its launcher activity and waits for the first frame, types 2
