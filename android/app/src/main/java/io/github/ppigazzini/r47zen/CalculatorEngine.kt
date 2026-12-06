@@ -9,7 +9,7 @@ import android.widget.Toast
 import androidx.annotation.Keep
 import io.github.ppigazzini.r47zen.core.model.CalculatorHostSlot
 import io.github.ppigazzini.r47zen.core.model.HeldWarnings
-import io.github.ppigazzini.r47zen.core.model.KeyCodes
+import io.github.ppigazzini.r47zen.core.model.KeyInput
 import io.github.ppigazzini.r47zen.storage.NamedDocumentOpener
 import io.github.ppigazzini.r47zen.storage.PickerStart
 
@@ -161,12 +161,15 @@ internal object CalculatorEngine {
 
     fun isReady(): Boolean = thread != null && isReadyNative()
 
-    /** Routes one key from the keypad or the keyboard: a press, a release, or [KeyCodes.CANCEL]. */
-    fun dispatchKey(keyCode: Int) {
-        if (keyCode == KeyCodes.CANCEL) {
-            cancelKey()
-        } else {
-            sendKey(keyCode)
+    // The core's sendKey takes a key's code for its press and this for any release.
+    private const val RELEASE_WIRE_CODE = 0
+
+    /** Routes one keypad input to the core, the one place it becomes the core's codes. */
+    fun dispatchKey(input: KeyInput) {
+        when (input) {
+            is KeyInput.Press -> sendKey(input.key.value)
+            KeyInput.Release -> sendKey(RELEASE_WIRE_CODE)
+            KeyInput.Cancel -> cancelKey()
         }
     }
 

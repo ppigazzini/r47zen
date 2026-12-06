@@ -337,7 +337,7 @@ FIFO in `hal/keys.c`, in the order it was pushed, and Kotlin never decides what 
 key means. `R/S` and `EXIT` have no path of their own: a running program or a
 long operation polls the buffer and sees them
 ([06](06-runtime-hot-paths.md#what-a-key-does-during-a-computation)). A touch the
-platform cancels sends `CalculatorEngine.KEY_CANCEL` instead of a release, and
+platform cancels sends `KeyInput.Cancel` instead of a release, and
 what the press had left to do on its release does not happen: a function does not
 run, a single step does not step, and an `ASSIGN` does not assign. What upstream does
 on the press itself stays done: a digit is already entered.
@@ -583,7 +583,8 @@ instead of Android focus search on keypad descendants.
 - keypad haptics are Android-view concerns first: `ReplicaKeypadLayout` uses
   press-only keypad haptics for calculator interaction. `ACTION_DOWN`
   uses `HapticFeedbackConstants.VIRTUAL_KEY`, while `ACTION_UP` clears pressed
-  state and sends key `0` and `ACTION_CANCEL` clears it and sends `KEY_CANCEL`,
+  state and sends `KeyInput.Release` and `ACTION_CANCEL` clears it and sends
+  `KeyInput.Cancel`,
   neither with a release pulse. `HapticFeedbackController` owns the three
   preference-driven states
   behind that press path: `haptic_enabled` is the master gate,

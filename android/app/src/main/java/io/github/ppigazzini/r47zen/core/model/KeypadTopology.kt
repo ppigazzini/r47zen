@@ -112,12 +112,3 @@ internal object KeypadTopology {
 
     fun slotsForLane(lane: KeypadLane): List<KeypadSlotSpec> = slotsByLane.getValue(lane)
 }
-
-// Key codes sendKey takes beside a key's own, the native core's protocol.
-internal object KeyCodes {
-    /** sendKey's release: the core has one code for every key's release. */
-    const val RELEASE = 0
-
-    /** Passed where a key code goes, for a touch the platform canceled: the press does nothing. */
-    const val CANCEL = -1
-}

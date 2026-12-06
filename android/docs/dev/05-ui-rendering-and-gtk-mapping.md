@@ -269,9 +269,9 @@ Render split:
 - `ReplicaKeypadLayout` also owns the keyboard-like touch cadence for on-screen
   keys: `ACTION_DOWN` marks the key pressed, dispatches
   `HapticFeedbackConstants.VIRTUAL_KEY`, and sends the key code; `ACTION_UP`
-  clears the pressed state and sends key `0` with no release haptic;
-  `ACTION_CANCEL` also clears the pressed state but sends
-  `CalculatorEngine.KEY_CANCEL`, so the press's release action does not run
+  clears the pressed state and sends `KeyInput.Release` with no release
+  haptic; `ACTION_CANCEL` also clears the pressed state but sends
+  `KeyInput.Cancel`, so the press's release action does not run
 - `HapticFeedbackController` owns the strength policy behind that touch
   cadence: `haptic_use_android_default = true` keeps the Android-default
   `VIRTUAL_KEY` view path alone, and nothing vibrates when the view declines,

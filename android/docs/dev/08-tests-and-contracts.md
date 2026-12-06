@@ -698,6 +698,9 @@ source is missing from this page:
   width carries, solver-shrunk USER labels included; it moves no label and asks
   for no layout on the USER scene; and every style's marker reaches 3:1 on the
   shell's black
+- `KeyInputTest.kt`: every keypad slot's code is a valid `KeyCode` and no two
+  slots share one; `KeyCode` refuses 0, -1, and `Int.MIN_VALUE`; and no press
+  equals a release or a cancel, which are not keys
 - `KeyRenderSpecSlotTest.kt`: locks the typed Kotlin label-slot and adornment-
   slot accessors while preserving the stable serialized `id` strings consumed
   by the Python and JSON-backed contract surfaces

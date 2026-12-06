@@ -8,6 +8,8 @@ import android.view.PointerIcon
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
+import io.github.ppigazzini.r47zen.core.model.KeyCode
+import io.github.ppigazzini.r47zen.core.model.KeyInput
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
@@ -28,7 +30,7 @@ import org.robolectric.annotation.Config
 @Config(qualifiers = "xxhdpi")
 class ReplicaOverlayPointerInputTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val keyEvents = mutableListOf<Int>()
+    private val keyEvents = mutableListOf<KeyInput>()
     private val pinches = mutableListOf<Float>()
     private var secondaryClicks = 0
     private val overlay = ReplicaOverlay(context).apply {
@@ -49,7 +51,7 @@ class ReplicaOverlayPointerInputTest {
     fun rightClickOnAKey_pressesNoKey_andAsksForTheMenuOnRelease() {
         click(centerOfKey(1), MotionEvent.BUTTON_SECONDARY)
 
-        assertEquals(emptyList<Int>(), keyEvents)
+        assertEquals(emptyList<KeyInput>(), keyEvents)
         assertEquals(1, secondaryClicks)
     }
 
@@ -73,7 +75,7 @@ class ReplicaOverlayPointerInputTest {
             local.recycle()
         }
 
-        assertEquals(listOf(1), keyEvents)
+        assertEquals(listOf(KeyInput.Press(KeyCode(1))), keyEvents)
         assertEquals(0, secondaryClicks)
     }
 

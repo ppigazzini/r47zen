@@ -5,7 +5,8 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
-import io.github.ppigazzini.r47zen.core.model.KeyCodes
+import io.github.ppigazzini.r47zen.core.model.KeyCode
+import io.github.ppigazzini.r47zen.core.model.KeyInput
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
@@ -35,7 +36,7 @@ class ReplicaKeypadLayoutHapticsTest {
     @Test
     fun touchUp_dispatchesPressHapticOnlyAndKeyReset() {
         val pressedCodes = mutableListOf<Int>()
-        val keyEvents = mutableListOf<Int>()
+        val keyEvents = mutableListOf<KeyInput>()
         val overlay = buildOverlay(
             onPress = { view -> pressedCodes += (view as CalculatorKeyView).keyCode },
             onKeyEvent = keyEvents::add,
@@ -55,13 +56,13 @@ class ReplicaKeypadLayoutHapticsTest {
 
         assertFalse(keyView.isPressed)
         assertEquals(listOf(1), pressedCodes)
-        assertEquals(listOf(1, 0), keyEvents)
+        assertEquals(listOf(press(1), KeyInput.Release), keyEvents)
     }
 
     @Test
     fun touchCancel_clearsPressedStateWithoutReleaseHaptic() {
         val pressedCodes = mutableListOf<Int>()
-        val keyEvents = mutableListOf<Int>()
+        val keyEvents = mutableListOf<KeyInput>()
         val overlay = buildOverlay(
             onPress = { view -> pressedCodes += (view as CalculatorKeyView).keyCode },
             onKeyEvent = keyEvents::add,
@@ -80,29 +81,33 @@ class ReplicaKeypadLayoutHapticsTest {
 
         assertFalse(keyView.isPressed)
         assertEquals(listOf(1), pressedCodes)
-        assertEquals(listOf(1, KeyCodes.CANCEL), keyEvents)
+        assertEquals(listOf(press(1), KeyInput.Cancel), keyEvents)
     }
 
     @Test
     fun secondFinger_onAnotherKey_neverPressesIt_firstLiftedLast() {
-        assertEquals(listOf(1, 0), twoFingerKeyEvents(firstLifted = 1))
+        assertEquals(listOf(press(1), KeyInput.Release), twoFingerKeyEvents(firstLifted = 1))
     }
 
     @Test
     fun secondFinger_onAnotherKey_neverPressesIt_firstLiftedFirst() {
-        assertEquals(listOf(1, 0), twoFingerKeyEvents(firstLifted = 0))
+        assertEquals(listOf(press(1), KeyInput.Release), twoFingerKeyEvents(firstLifted = 0))
     }
 
     @Test
     fun blankSoftkey_sendsItsPress_inEveryMode() {
         for (calcMode in listOf(CM_NORMAL, CM_PEM, CM_ASSIGN)) {
-            assertEquals("calcMode $calcMode", listOf(BLANK_SOFTKEY, 0), keyEventsPressingBlankSoftkey(calcMode))
+            assertEquals(
+                "calcMode $calcMode",
+                listOf(press(BLANK_SOFTKEY), KeyInput.Release),
+                keyEventsPressingBlankSoftkey(calcMode),
+            )
         }
     }
 
     @Test
     fun softkeyTurningBlankWhileHeld_stillSendsItsRelease() {
-        val keyEvents = mutableListOf<Int>()
+        val keyEvents = mutableListOf<KeyInput>()
         val overlay = buildOverlay(onPress = {}, onKeyEvent = keyEvents::add)
         val keyView = findKeyView(overlay, BLANK_SOFTKEY)
         keyView.updateLabels(keypadSnapshotWith(BLANK_SOFTKEY to KeypadKeySnapshot.EMPTY.copy(isEnabled = true)))
@@ -118,13 +123,13 @@ class ReplicaKeypadLayoutHapticsTest {
             up.recycle()
         }
 
-        assertEquals(listOf(BLANK_SOFTKEY, 0), keyEvents)
+        assertEquals(listOf(press(BLANK_SOFTKEY), KeyInput.Release), keyEvents)
         keyView.updateLabels(keypadSnapshotWith(BLANK_SOFTKEY to KeypadKeySnapshot.EMPTY))
         assertEquals(true, keyView.isEnabled)
     }
 
-    private fun keyEventsPressingBlankSoftkey(calcMode: Int): List<Int> {
-        val keyEvents = mutableListOf<Int>()
+    private fun keyEventsPressingBlankSoftkey(calcMode: Int): List<KeyInput> {
+        val keyEvents = mutableListOf<KeyInput>()
         val overlay = buildOverlay(onPress = {}, onKeyEvent = keyEvents::add)
         val keyView = findKeyView(overlay, BLANK_SOFTKEY)
         keyView.updateLabels(keypadSnapshotWith(BLANK_SOFTKEY to KeypadKeySnapshot.EMPTY, calcMode = calcMode))
@@ -147,8 +152,8 @@ class ReplicaKeypadLayoutHapticsTest {
      * finger at pointer index [firstLifted] and the other one; return the key
      * events the keypad dispatched.
      */
-    private fun twoFingerKeyEvents(firstLifted: Int): List<Int> {
-        val keyEvents = mutableListOf<Int>()
+    private fun twoFingerKeyEvents(firstLifted: Int): List<KeyInput> {
+        val keyEvents = mutableListOf<KeyInput>()
         val overlay = buildOverlay(onPress = {}, onKeyEvent = keyEvents::add)
         val first = centerOf(findKeyView(overlay, code = 1))
         val second = centerOf(findKeyView(overlay, code = 2))
@@ -203,7 +208,7 @@ class ReplicaKeypadLayoutHapticsTest {
 
     private fun buildOverlay(
         onPress: (View) -> Unit,
-        onKeyEvent: (Int) -> Unit,
+        onKeyEvent: (KeyInput) -> Unit,
     ): ReplicaOverlay {
         return ReplicaOverlay(context).apply {
             ReplicaKeypadLayout.rebuild(
@@ -228,3 +233,5 @@ class ReplicaKeypadLayoutHapticsTest {
         return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
     }
 }
+
+private fun press(code: Int): KeyInput = KeyInput.Press(KeyCode(code))

@@ -140,7 +140,9 @@ flowchart LR
 
 ## Input Dispatch Contract
 
-- Touch reaches `CalculatorEngine.dispatchKey(...)`, physical-keyboard
+- Touch reaches `CalculatorEngine.dispatchKey(...)` as a typed `KeyInput`, a
+  press of a `KeyCode`, a release, or a cancel, which it alone turns into the
+  core's codes; physical-keyboard
   keys reach `sendPcKeyNative(...)`, and both push onto one FIFO in `hal/keys.c`. No
   path runs core code on the caller's thread.
 - `sendKey(int)` is the key path, `r47_key_push` behind it: a press is `1..37` for

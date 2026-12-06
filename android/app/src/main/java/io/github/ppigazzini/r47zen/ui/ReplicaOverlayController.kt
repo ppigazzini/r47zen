@@ -3,6 +3,7 @@ package io.github.ppigazzini.r47zen.ui
 import android.content.Context
 import android.view.View
 import androidx.core.view.isEmpty
+import io.github.ppigazzini.r47zen.core.model.KeyInput
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
@@ -30,7 +31,7 @@ internal class ReplicaOverlayController(
     private val context: Context,
     private val overlay: ReplicaOverlay,
     private val performHapticClick: (View) -> Unit,
-    private val dispatchLiveKey: (Int) -> Unit,
+    private val dispatchLiveKey: (KeyInput) -> Unit,
     private val getKeypadSnapshot: (Int) -> KeypadSnapshot?,
     private val isRuntimeReady: () -> Boolean,
     private val refreshGate: KeypadSnapshotRefreshGate = KeypadSnapshotRefreshGate(),
@@ -206,7 +207,7 @@ internal class ReplicaOverlayController(
         }
     }
 
-    private fun dispatchKey(keyCode: Int) {
-        dispatchLiveKey(keyCode)
+    private fun dispatchKey(input: KeyInput) {
+        dispatchLiveKey(input)
     }
 }

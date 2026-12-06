@@ -8,7 +8,8 @@ import io.github.ppigazzini.r47zen.core.geometry.R47AndroidChromeGeometry
 import io.github.ppigazzini.r47zen.core.geometry.R47ReferenceGeometry
 import io.github.ppigazzini.r47zen.core.geometry.TopLabelLaneLayout
 import io.github.ppigazzini.r47zen.core.geometry.TopLabelLanePlacement
-import io.github.ppigazzini.r47zen.core.model.KeyCodes
+import io.github.ppigazzini.r47zen.core.model.KeyCode
+import io.github.ppigazzini.r47zen.core.model.KeyInput
 import io.github.ppigazzini.r47zen.core.model.KeypadKeyFamily
 import io.github.ppigazzini.r47zen.core.model.KeypadLane
 import io.github.ppigazzini.r47zen.core.model.KeypadSlotSpec
@@ -57,7 +58,7 @@ internal object ReplicaKeypadLayout {
         context: Context,
         overlay: ReplicaOverlay,
         performHapticClick: (View) -> Unit,
-        dispatchKey: (Int) -> Unit,
+        dispatchKey: (KeyInput) -> Unit,
         initialSnapshotProvider: () -> KeypadSnapshot,
     ) {
         overlay.clearReplicaViews()
@@ -101,7 +102,7 @@ internal object ReplicaKeypadLayout {
         context: Context,
         overlay: ReplicaOverlay,
         performHapticClick: (View) -> Unit,
-        dispatchKey: (Int) -> Unit,
+        dispatchKey: (KeyInput) -> Unit,
         initialSnapshotProvider: () -> KeypadSnapshot,
     ) {
         val fonts = KeypadFonts.load(context, smoothLabels = false)
@@ -228,7 +229,7 @@ internal object ReplicaKeypadLayout {
         width: Float,
         height: Float,
         performHapticClick: (View) -> Unit,
-        dispatchKey: (Int) -> Unit,
+        dispatchKey: (KeyInput) -> Unit,
     ) {
         val keyView = CalculatorKeyView(context)
         keyView.setKey(slot, fonts)
@@ -240,8 +241,8 @@ internal object ReplicaKeypadLayout {
                 return@setOnClickListener
             }
             performHapticClick(it)
-            dispatchKey(slot.code)
-            dispatchKey(KeyCodes.RELEASE)
+            dispatchKey(KeyInput.Press(KeyCode(slot.code)))
+            dispatchKey(KeyInput.Release)
         }
         initialSnapshot?.let { keyView.updateLabels(it) }
         addTouchZone(
@@ -268,7 +269,7 @@ internal object ReplicaKeypadLayout {
         overlay: ReplicaOverlay,
         code: Int,
         performHapticClick: (View) -> Unit,
-        dispatchKey: (Int) -> Unit,
+        dispatchKey: (KeyInput) -> Unit,
         pressedView: View? = null,
     ) {
         val touchZoneSpec = touchZoneFor(code)
@@ -301,7 +302,7 @@ internal object ReplicaKeypadLayout {
     private fun createTouchListener(
         code: Int,
         performHapticClick: (View) -> Unit,
-        dispatchKey: (Int) -> Unit,
+        dispatchKey: (KeyInput) -> Unit,
         pressedView: View? = null,
     ): View.OnTouchListener {
         return View.OnTouchListener { view, event ->
@@ -315,17 +316,17 @@ internal object ReplicaKeypadLayout {
                 MotionEvent.ACTION_DOWN -> {
                     feedbackView.isPressed = true
                     performHapticClick(feedbackView)
-                    dispatchKey(code)
+                    dispatchKey(KeyInput.Press(KeyCode(code)))
                 }
 
                 MotionEvent.ACTION_UP -> {
                     feedbackView.isPressed = false
-                    dispatchKey(KeyCodes.RELEASE)
+                    dispatchKey(KeyInput.Release)
                 }
 
                 MotionEvent.ACTION_CANCEL -> {
                     feedbackView.isPressed = false
-                    dispatchKey(KeyCodes.CANCEL)
+                    dispatchKey(KeyInput.Cancel)
                 }
             }
             true
