@@ -26,7 +26,9 @@
 # A message file is read the way git cleans it up: comment lines starting with
 # `#` and everything below the `--verbose` scissors line are ignored. Subjects
 # git writes itself (Merge, fixup!, squash!, amend!) skip the subject checks.
-# Exits 1 when any message breaks a rule, after reporting every break.
+# Exits 1 when any message breaks a rule, after reporting every break, and 2 when
+# it could not check: no message file, or a range git cannot read or that holds
+# no commit.
 
 set -Eeuo pipefail
 
@@ -110,7 +112,17 @@ clean_message_file() {
 }
 
 check_range() {
-    local revs="$1" commit problems line failed=0 checked=0
+    local revs="$1" commits commit problems line failed=0 checked=0
+    # Read the list before walking it: a process substitution hides git's exit
+    # status, so a range git cannot read would walk as a range of no commits.
+    if ! commits="$(git rev-list --no-merges "$revs")"; then
+        echo "commit-msg: git cannot list the commits in ${revs}" >&2
+        exit 2
+    fi
+    if [ -z "$commits" ]; then
+        echo "commit-msg: ${revs} holds no commit, so nothing was checked" >&2
+        exit 2
+    fi
     while IFS= read -r commit; do
         checked=$((checked + 1))
         problems="$(git log -1 --format=%B "$commit" | check_message)"
@@ -121,7 +133,7 @@ check_range() {
                 echo "  $line" >&2
             done <<<"$problems"
         fi
-    done < <(git rev-list --no-merges "$revs")
+    done <<<"$commits"
     if [ "$failed" -ne 0 ]; then
         echo "commit-msg: ${failed} of ${checked} commit(s) break the commit rules" >&2
         return 1

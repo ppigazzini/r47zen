@@ -310,6 +310,13 @@ verify_restore_root_coverage() {
     local restore_path=""
     local covered=""
     local missing=()
+    local tracked=""
+
+    # Read the index before walking it: a process substitution hides git's exit
+    # status, so a checkout git cannot read would walk as one with no tracked file.
+    tracked="$(git -C "$PROJECT_ROOT" ls-files)" ||
+        fail "Restore coverage: git cannot list the tracked files of $PROJECT_ROOT."
+    [ -n "$tracked" ] || fail "Restore coverage: $PROJECT_ROOT tracks no file, so nothing was checked."
 
     while IFS= read -r root_file; do
         [ -n "$root_file" ] || continue
@@ -321,7 +328,7 @@ verify_restore_root_coverage() {
             fi
         done
         [ -n "$covered" ] || missing+=("$root_file")
-    done < <(git -C "$PROJECT_ROOT" ls-files |
+    done < <(printf '%s\n' "$tracked" |
         while IFS= read -r entry; do
             if [[ "$entry" == */* ]]; then
                 printf '%s/\n' "${entry%%/*}"

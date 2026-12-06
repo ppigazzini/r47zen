@@ -297,7 +297,9 @@ The mechanical checks:
   it on any change to that file.
 - `scripts/upstream-sync/upstream.sh verify-restore-boundary` fails when a
   tracked root entry is missing from the restore set, or when the set would
-  re-own an upstream root surface. `pre-commit` runs it on every commit.
+  re-own an upstream root surface, and when git cannot list the tracked files.
+  `pre-commit` runs it on every commit, and `run_upstream_sync_contract.sh`
+  proves each refusal.
 - `bash ./scripts/r47_contracts/run_contract_suite.sh` runs `ruff`, `ty`, and
   the Python contract suite that locks the derived geometry, layout, and font
   goldens.
@@ -334,7 +336,8 @@ The mechanical checks:
   `scripts/lib/private_tags.sh` lists. It is an opt-in `commit-msg`
   hook that a plain `pre-commit install` leaves off;
   `pre-commit install --hook-type commit-msg` turns it on, and
-  `--range origin/main..HEAD` checks commits already made.
+  `--range origin/main..HEAD` checks commits already made, and exits 2, could
+  not check, on a range git cannot read or one with no commit in it.
   `scripts/android/run_commit_message_contract.sh` proves it on seeded
   messages. It cannot tell whether a subject is imperative or a body carries
   evidence, and it knows agent attribution only as a `Co-authored-by:` line,

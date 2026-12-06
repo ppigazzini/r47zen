@@ -205,6 +205,18 @@ check "offline, a failed fetch keeps the old checkout" "! hydrate $C4 && [ \"\$(
 mv "$SUB.offline" "$SUB"
 check "online, the new commit is swapped in" "hydrate $C4 && [ \"\$(cat $ME/dep/sub/file)\" = s2 ]"
 
+# verify-restore-boundary, which pre-commit runs on every commit: it passes on a
+# root the restore set covers, fails on a tracked root file the set misses, and
+# fails when git cannot list the tracked files instead of reading none.
+fresh_repo
+BOUNDARY="bash $ME/scripts/upstream-sync/upstream.sh verify-restore-boundary"
+check "the restore boundary holds on a covered root" "$BOUNDARY >/dev/null 2>&1"
+check "the restore boundary fails when git cannot list the tracked files" \
+    "! GIT_DIR=$WORK/no-such-git $BOUNDARY >/dev/null 2>&1"
+printf 'stray\n' >"$ME/stray.txt"
+git -C "$ME" add stray.txt
+check "a tracked root file the restore set misses fails the boundary" "! $BOUNDARY >/dev/null 2>&1"
+
 if [ "${#failures[@]}" -gt 0 ]; then
     contract_fail "the sync broke ${#failures[@]} rule(s):" "$(printf '%s\n' "${failures[@]}")"
 fi

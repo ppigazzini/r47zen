@@ -143,6 +143,14 @@ else
 fi
 (cd "$repo" && "$CHECKER" --range HEAD~2..HEAD~1) >/dev/null 2>&1 ||
     failures+=("--range: a range of good commits failed")
+# A range git cannot read, or one with no commit in it, checked nothing: exit 2,
+# could not run, never the 0 of a range that passed.
+status=0
+(cd "$repo" && "$CHECKER" --range nosuchref..HEAD) >/dev/null 2>&1 || status=$?
+[ "$status" -eq 2 ] || failures+=("--range: a range git cannot read exited $status, not 2")
+status=0
+(cd "$repo" && "$CHECKER" --range HEAD..HEAD) >/dev/null 2>&1 || status=$?
+[ "$status" -eq 2 ] || failures+=("--range: an empty range exited $status, not 2")
 
 if [ "${#failures[@]}" -ne 0 ]; then
     contract_fail "check_commit_message.sh gives a wrong verdict." "${failures[@]}"
