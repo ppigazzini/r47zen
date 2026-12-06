@@ -19,7 +19,8 @@
 # - the build job publishes anything but the PDF and a 64-hex VERSION, as regular
 #   files (check_manual_artifact.sh, on fixtures);
 # - a manual input upstream moved is not reported;
-# - the build gets the network or a token, or a checkout keeps its credentials;
+# - the build gets the network or a token (a checkout that keeps its
+#   credentials is zizmor's artipacked audit, in Shell Lint, for every workflow);
 # - the workflow can write, loses its nightly run, or passes the wrong event;
 # - a failed manual job stops the policy deploying, or the deploy runs off main;
 # - the app's URL and the path the workflow publishes differ.
@@ -256,8 +257,6 @@ grep -q 'check_manual_artifact.sh _site/manual' <<<"$pages" ||
     contract_fail "the build job stages the manual artifact without check_manual_artifact.sh."
 [ "$(grep -c 'contents: write' <<<"$pages")" -eq 0 ] ||
     contract_fail "privacy-policy-pages.yml can write the repository."
-[ "$(grep -c 'persist-credentials: false' <<<"$pages")" -eq "$(grep -c 'actions/checkout@' <<<"$pages")" ] ||
-    contract_fail "a checkout in privacy-policy-pages.yml keeps its credentials."
 grep -Eq "cron: '[^']+'" <<<"$pages" ||
     contract_fail "privacy-policy-pages.yml has no nightly run."
 grep -q 'EVENT_NAME: \${{ github.event_name }}' <<<"$manual_job" ||
