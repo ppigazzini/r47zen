@@ -308,8 +308,10 @@ runs. What each one locks:
   `.pre-commit-config.yaml`, or a script a lane runs, or is named in its
   `EXCUSED` table with a reason; an excuse for a script a lane runs is stale;
   every `scripts/**/*.sh` a lane names exists; and every
-  `STAGED_TREE_CONTRACTS` member is a `linux-ci.yml` step. A seeded walk shows a
-  comment reaches nothing
+  `STAGED_TREE_CONTRACTS` member is a `linux-ci.yml` step; every `test_*.py` of
+  the Python suite is in `run_contract_suite.sh`'s `TEST_MODULES` and every
+  listed module is on disk. A seeded walk shows a comment reaches nothing, and a
+  seeded listing shows both directions reported
 - `test_workflow_model_contract.py`: every tracked workflow loads with its
   triggers under `on`, and no job needs an undefined job or reads the result or
   output of a job it does not need, or an output that job does not declare, over

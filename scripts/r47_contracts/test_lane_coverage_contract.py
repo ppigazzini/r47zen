@@ -8,7 +8,9 @@ and one script calling another all name the scripts they run. Every tracked
 `*.sh` is reached that way or named in `EXCUSED` with its reason; an excuse for a
 reached script is stale and fails; every `scripts/**/*.sh` a lane names exists;
 and every `STAGED_TREE_CONTRACTS` member, which `run_workflow_contracts.sh`
-leaves to linux-ci, is a step of `linux-ci.yml`.
+leaves to linux-ci, is a step of `linux-ci.yml`. The Python suite's own lane is
+held the same way: every `test_*.py` beside this file is in
+`run_contract_suite.sh`'s `TEST_MODULES`, and every module listed is on disk.
 """
 
 from __future__ import annotations
@@ -61,6 +63,21 @@ def reached(roots: Iterable[str], scripts: Mapping[str, str]) -> set[str]:
                 found.add(path)
                 frontier.append(live_text(scripts[path]))
     return found
+
+
+def listing_problems(listed: Iterable[str], on_disk: Iterable[str]) -> list[str]:
+    """Return one line per test module listed but absent, or present but unlisted."""
+    listed_set, disk_set = set(listed), set(on_disk)
+    return [
+        *(
+            f"{name} is in TEST_MODULES but not on disk"
+            for name in sorted(listed_set - disk_set)
+        ),
+        *(
+            f"{name} is on disk but not in TEST_MODULES"
+            for name in sorted(disk_set - listed_set)
+        ),
+    ]
 
 
 def _tracked_scripts() -> dict[str, str]:
@@ -147,6 +164,42 @@ class LaneCoverageContractTest(unittest.TestCase):
         absent = [name for name in staged if name not in linux_ci]
         if not staged or absent:
             message = f"linux-ci.yml runs none of, or misses, {absent or staged}"
+            raise AssertionError(message)
+
+    def test_every_python_test_module_is_in_the_runner_list(self) -> None:
+        """A test module the runner does not list never runs."""
+        runner = (REPO_ROOT / "scripts/r47_contracts/run_contract_suite.sh").read_text(
+            encoding="utf-8",
+        )
+        block = re.search(
+            r"^TEST_MODULES=\(\n(.*?)^\)",
+            runner,
+            re.MULTILINE | re.DOTALL,
+        )
+        listed = block.group(1).split() if block is not None else []
+        on_disk = [
+            f"r47_contracts.{path.stem}"
+            for path in (REPO_ROOT / "scripts/r47_contracts").glob("test_*.py")
+        ]
+        if not listed or not on_disk:
+            message = "found no TEST_MODULES list or no test module, so checked none"
+            raise AssertionError(message)
+        problems = listing_problems(listed, on_disk)
+        if problems:
+            raise AssertionError("\n".join(problems))
+
+    def test_the_listing_check_sees_both_directions(self) -> None:
+        """Seeded: an unlisted module and a listed missing one are both reported."""
+        problems = listing_problems(
+            ["m.test_a", "m.test_gone"],
+            ["m.test_a", "m.test_new"],
+        )
+        expected = [
+            "m.test_gone is in TEST_MODULES but not on disk",
+            "m.test_new is on disk but not in TEST_MODULES",
+        ]
+        if problems != expected:
+            message = f"expected {expected}, got {problems}"
             raise AssertionError(message)
 
     def test_the_walk_reaches_through_scripts_and_not_through_comments(self) -> None:
