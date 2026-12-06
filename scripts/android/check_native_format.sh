@@ -16,6 +16,8 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
 
 fail() {
     echo "FAIL: $*" >&2
@@ -39,8 +41,7 @@ no_toolchain() {
     fail "$*"
 }
 
-sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-[ -n "$sdk_root" ] || no_toolchain "ANDROID_SDK_ROOT or ANDROID_HOME must name the Android SDK."
+sdk_root="$(r47_android_sdk_root)" || no_toolchain "no Android SDK resolves."
 ndk_version="$(bash "$SCRIPT_DIR/resolve_android_ndk_version.sh" 2>/dev/null || true)"
 [ -n "$ndk_version" ] || no_toolchain "no installed NDK resolves."
 clang_format="$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin/clang-format"

@@ -55,7 +55,7 @@ apk_in=""
 apk_out=""
 bundle_in=""
 bundle_out=""
-android_sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+android_sdk_root="$(r47_android_sdk_root 2>/dev/null || true)" # --android-sdk-root wins
 build_tools_version=""
 
 while [[ $# -gt 0 ]]; do

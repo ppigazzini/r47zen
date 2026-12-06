@@ -8,7 +8,6 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 ANDROID_DIR="$PROJECT_ROOT/android"
 DEFAULTS_FILE="$ANDROID_DIR/r47-defaults.properties"
-LOCAL_PROPERTIES_FILE="$ANDROID_DIR/local.properties"
 TESTSUITE_TESTS_DIR="$PROJECT_ROOT/src/testSuite/tests"
 DEFAULT_OUTPUT_DIR="$ANDROID_DIR/build/host-pgo"
 PROFILE_NAME="r47-host-core.profdata"
@@ -118,36 +117,6 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "Required command '$1' is not available on PATH."
 }
 
-read_local_sdk_dir() {
-    local value=""
-
-    [[ -f "$LOCAL_PROPERTIES_FILE" ]] || return 1
-
-    value=$(sed -n 's/^sdk\.dir=//p' "$LOCAL_PROPERTIES_FILE" | tail -n1)
-    [[ -n "$value" ]] || return 1
-
-    value=${value//\\:/:}
-    value=${value//\\\\/\\}
-    printf '%s\n' "$value"
-}
-
-resolve_android_sdk_root() {
-    local sdk_root=""
-
-    sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-    if [[ -n "$sdk_root" ]]; then
-        printf '%s\n' "$sdk_root"
-        return 0
-    fi
-
-    if sdk_root=$(read_local_sdk_dir); then
-        printf '%s\n' "$sdk_root"
-        return 0
-    fi
-
-    fail "Set ANDROID_SDK_ROOT or ANDROID_HOME, or write android/local.properties before collecting host PGO profiles."
-}
-
 resolve_android_ndk_root() {
     local sdk_root=""
     local ndk_version=""
@@ -157,7 +126,8 @@ resolve_android_ndk_root() {
         return 0
     fi
 
-    sdk_root=$(resolve_android_sdk_root)
+    sdk_root=$(r47_android_sdk_root) ||
+        fail "Set ANDROID_HOME, or write android/local.properties, before collecting host PGO profiles."
     ndk_version=$(r47_default R47_DEFAULT_ANDROID_NDK_VERSION "$DEFAULTS_FILE")
     NDK_ROOT="$sdk_root/ndk/$ndk_version"
 

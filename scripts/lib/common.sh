@@ -154,6 +154,39 @@ r47_default() {
     printf '%s\n' "${lines#*=}"
 }
 
+# Print the Android SDK root. ANDROID_HOME or ANDROID_SDK_ROOT wins as set, and
+# when both are set they must agree, or a script and Gradle could each use
+# another SDK. With neither, android/local.properties' sdk.dir, then the two
+# default install paths, the first that holds platform-tools, ndk, or
+# build-tools. Nothing found returns 1.
+# Usage: r47_android_sdk_root
+r47_android_sdk_root() {
+    local home="${ANDROID_HOME:-}" root="${ANDROID_SDK_ROOT:-}" properties candidate sdk_dir=""
+    if [ -n "$home" ] && [ -n "$root" ] && [ "$home" != "$root" ]; then
+        echo "ANDROID_HOME ($home) and ANDROID_SDK_ROOT ($root) name different SDKs" >&2
+        return 1
+    fi
+    if [ -n "${home:-$root}" ]; then
+        printf '%s\n' "${home:-$root}"
+        return 0
+    fi
+    properties="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/android/local.properties"
+    if [ -f "$properties" ]; then
+        sdk_dir="$(sed -n 's/^sdk\.dir=//p' "$properties" | tail -n1)"
+        sdk_dir="${sdk_dir//\\:/:}"
+        sdk_dir="${sdk_dir//\\\\/\\}"
+    fi
+    for candidate in "$sdk_dir" "$HOME/.android/sdk" "$HOME/Android/Sdk"; do
+        if [ -n "$candidate" ] && { [ -d "$candidate/platform-tools" ] || [ -d "$candidate/ndk" ] ||
+            [ -d "$candidate/build-tools" ]; }; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    echo "no Android SDK: set ANDROID_HOME, or sdk.dir in android/local.properties" >&2
+    return 1
+}
+
 # Move TEMP over FINAL unless FINAL already holds the same bytes, in which case
 # drop TEMP and leave FINAL, and its mtime, alone: a generator that rewrites an
 # unchanged file would make every build that depends on it rerun.

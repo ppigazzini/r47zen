@@ -24,11 +24,10 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/../lib/common.sh"
 
-sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-if [ -z "$sdk_root" ]; then
-    echo "resolve_android_ndk_version: ANDROID_SDK_ROOT/ANDROID_HOME is not set." >&2
+sdk_root="$(r47_android_sdk_root)" || {
+    echo "resolve_android_ndk_version: no Android SDK resolves." >&2
     exit 1
-fi
+}
 
 pinned="${R47_NDK_VERSION:-}"
 default="${R47_DEFAULT_ANDROID_NDK_VERSION:-}"

@@ -16,6 +16,11 @@
 # 4. r47_default prints a key set once, and refuses a missing, empty, or
 #    repeated key and a missing file; with no file it reads the tracked
 #    defaults.
+# 5. r47_android_sdk_root, from a copy of the lib in a scratch tree, takes
+#    ANDROID_HOME or ANDROID_SDK_ROOT as set, refuses the two when they differ,
+#    and with neither reads local.properties' sdk.dir, escapes undone, then a
+#    default install path that holds an SDK directory, and refuses when none
+#    does.
 #
 # Pure host test: git only, no network.
 
@@ -120,8 +125,29 @@ r47_default ONE "$work/no-such-defaults" >/dev/null 2>&1 &&
 [ -n "$(r47_default R47_DEFAULT_ANDROID_MIN_SDK)" ] ||
     failures+=("r47_default with no file does not read the tracked defaults")
 
+# --- 5. r47_android_sdk_root ---------------------------------------------------
+mkdir -p "$work/tree/scripts/lib" "$work/tree/android" "$work/home" "$work/s:dk/platform-tools"
+cp "$PROJECT_ROOT/scripts/lib/common.sh" "$work/tree/scripts/lib/common.sh"
+sdk_root_in() { # ENV... -- run the copied lib's reader under env ENV
+    env -u ANDROID_HOME -u ANDROID_SDK_ROOT HOME="$work/home" "$@" \
+        bash -c 'source "$1"; r47_android_sdk_root' _ "$work/tree/scripts/lib/common.sh" 2>/dev/null
+}
+[ "$(sdk_root_in ANDROID_HOME=/a)" = /a ] && [ "$(sdk_root_in ANDROID_SDK_ROOT=/b)" = /b ] &&
+    [ "$(sdk_root_in ANDROID_HOME=/c ANDROID_SDK_ROOT=/c)" = /c ] ||
+    failures+=("r47_android_sdk_root did not take the environment's SDK as set")
+sdk_root_in ANDROID_HOME=/a ANDROID_SDK_ROOT=/b >/dev/null &&
+    failures+=("r47_android_sdk_root took ANDROID_HOME and ANDROID_SDK_ROOT naming different SDKs")
+printf 'sdk.dir=%s\n' "${work//:/\\:}/s\\:dk" >"$work/tree/android/local.properties"
+[ "$(sdk_root_in)" = "$work/s:dk" ] ||
+    failures+=("r47_android_sdk_root misread local.properties' escaped sdk.dir: '$(sdk_root_in)'")
+rm "$work/tree/android/local.properties"
+sdk_root_in >/dev/null && failures+=("r47_android_sdk_root found an SDK where none is")
+mkdir -p "$work/home/Android/Sdk/build-tools"
+[ "$(sdk_root_in)" = "$work/home/Android/Sdk" ] ||
+    failures+=("r47_android_sdk_root missed an SDK at a default install path")
+
 if [ "${#failures[@]}" -ne 0 ]; then
     contract_fail "scripts/lib's helpers break a rule:" "${failures[@]}"
 fi
 contract_pass_count "$lib_count" "scripts/lib function" \
-    "none is redefined in ${#scripts[@]} scripts, and replace_if_different, r47_fetch_upstream_commit, and r47_default behave as their callers rely on."
+    "none is redefined in ${#scripts[@]} scripts, and replace_if_different, r47_fetch_upstream_commit, r47_default, and r47_android_sdk_root behave as their callers rely on."

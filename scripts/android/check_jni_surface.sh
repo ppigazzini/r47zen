@@ -36,7 +36,7 @@ fail() {
 
 apk=""
 dexdump_output=""
-android_sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+android_sdk_root="$(r47_android_sdk_root 2>/dev/null || true)" # --android-sdk-root wins
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --apk)

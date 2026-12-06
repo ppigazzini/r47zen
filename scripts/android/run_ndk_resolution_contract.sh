@@ -9,6 +9,9 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RESOLVER="$SCRIPT_DIR/resolve_android_ndk_version.sh"
+# Each case names its sandbox SDK through ANDROID_SDK_ROOT alone. The resolver
+# refuses ANDROID_HOME naming another SDK, as a CI runner's or a shell's would.
+unset ANDROID_HOME
 
 pass_count=0
 fail_count=0

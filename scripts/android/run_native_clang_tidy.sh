@@ -16,14 +16,15 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+# shellcheck source=scripts/lib/common.sh
+source "$SCRIPT_DIR/../lib/common.sh"
 
 fail() {
     echo "FAIL: $*" >&2
     exit 1
 }
 
-sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-[ -n "$sdk_root" ] || fail "ANDROID_SDK_ROOT or ANDROID_HOME must name the Android SDK."
+sdk_root="$(r47_android_sdk_root)" || fail "no Android SDK resolves."
 ndk_version="$(bash "$SCRIPT_DIR/resolve_android_ndk_version.sh")"
 clang_tidy="$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/bin/clang-tidy"
 [ -x "$clang_tidy" ] || fail "no clang-tidy in NDK $ndk_version: $clang_tidy"

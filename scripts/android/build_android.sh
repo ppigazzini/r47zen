@@ -427,19 +427,6 @@ fi
 export R47_BUILD_JOBS
 export CMAKE_BUILD_PARALLEL_LEVEL="$R47_BUILD_JOBS"
 
-detect_android_sdk_root() {
-    local candidate=""
-
-    for candidate in "${ANDROID_SDK_ROOT-}" "${ANDROID_HOME-}" "$HOME/.android/sdk" "$HOME/Android/Sdk"; do
-        if [ -n "$candidate" ] && [ -d "$candidate" ] && { [ -d "$candidate/platform-tools" ] || [ -d "$candidate/ndk" ]; }; then
-            printf '%s\n' "$candidate"
-            return 0
-        fi
-    done
-
-    return 1
-}
-
 resolve_upstream_state() {
     local resolved_env=""
 
@@ -853,11 +840,9 @@ print_doctor_report() {
 
 load_android_defaults
 
-if ANDROID_SDK_ROOT_CANDIDATE=$(detect_android_sdk_root); then
-    export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT_CANDIDATE"
-else
-    export ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}
-fi
+# An unresolved SDK still names a path, so --doctor can report it missing.
+ANDROID_SDK_ROOT="$(r47_android_sdk_root)" || ANDROID_SDK_ROOT="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT
 
 R47_CMAKE_VERSION=${R47_CMAKE_VERSION:-$R47_DEFAULT_ANDROID_CMAKE_VERSION}
 

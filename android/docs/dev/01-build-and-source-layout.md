@@ -935,4 +935,9 @@ Use `./scripts/android/build_android.sh` after any of the following:
   script makes an upstream commit local: it owns the `r47-c43-upstream`
   remote's name, points it at the URL it is given, and fetches only a commit
   not already present, since every CI lane syncs first and a fetch per build
-  ran the upstream host into its rate limit (HTTP 429).
+  ran the upstream host into its rate limit (HTTP 429). `r47_android_sdk_root`
+  is the one way a script finds the Android SDK: `ANDROID_HOME` or
+  `ANDROID_SDK_ROOT` as set, refused when both are set and differ, so a script
+  and Gradle cannot each use another SDK; with neither, `sdk.dir` in
+  `android/local.properties`, then `~/.android/sdk` and `~/Android/Sdk`, the
+  first that holds an SDK directory. A script's `--android-sdk-root` wins.
