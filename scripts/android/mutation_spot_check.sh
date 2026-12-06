@@ -4,7 +4,8 @@
 # shortcuts, the graph-gesture flusher and accumulator, the keypad decoder, the LCD theme and
 # raster, Paste Number's tokens, the native file-request gate, the document
 # transfer, the work directory's lookup of a name, the saved manual's grant,
-# softkeys' press path, and the label magnifier's and area reducer's laws.
+# softkeys' press path, the label magnifier's and area reducer's laws, and the
+# top-label lane solver's.
 # It applies a small set of compile-clean semantic mutations to those seams and
 # asserts each one is KILLED by the JVM unit tests: an empirical measure of
 # assertion strength -- do the tests actually fail when the production logic is
@@ -47,6 +48,7 @@ MANUAL_FILE="$KOTLIN_ROOT/SavedManual.kt"
 KEY_VIEW_FILE="$KOTLIN_ROOT/CalculatorKeyView.kt"
 MAGNIFIER_FILE="$KOTLIN_ROOT/TriangulationMagnifier.kt"
 REDUCER_FILE="$KOTLIN_ROOT/AreaReducer.kt"
+LANE_FILE="$KOTLIN_ROOT/TopLabelLaneLayout.kt"
 PASTE_TEST="io.github.ppigazzini.r47zen.PasteNumberTest"
 GATE_TEST="io.github.ppigazzini.r47zen.NativeFileRequestGateTest"
 TRANSFER_TEST="io.github.ppigazzini.r47zen.DocumentTransferTest"
@@ -55,6 +57,7 @@ PROVIDER_TEST="io.github.ppigazzini.r47zen.WorkDirectoryProviderTest"
 MANUAL_TEST="io.github.ppigazzini.r47zen.SavedManualTest"
 SOFTKEY_PRESS_TEST="io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest"
 PIXEL_LAWS_TEST="io.github.ppigazzini.r47zen.PixelLabelLawsTest"
+LANE_PROPERTY_TEST="io.github.ppigazzini.r47zen.TopLabelLaneLayoutPropertyTest"
 
 # Parallel mutation records: file, exact unique old text, mutated text, the test
 # class that must catch it, and a human description.
@@ -95,6 +98,8 @@ MUT_FILES=(
     "$MAGNIFIER_FILE"
     "$REDUCER_FILE"
     "$THEME_FILE"
+    "$LANE_FILE"
+    "$LANE_FILE"
 )
 MUT_OLD=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state and own.inv() else state or own"
@@ -133,6 +138,8 @@ MUT_OLD=(
     "mainStep < antiStep -> Split.MAIN"
     "alpha[row * outWidth + column] = (value * FULL + HALF).toInt().toByte()"
     "val fraction = ((luminancePercent - minLuminance) / (maxLuminance - minLuminance))"
+    "return mapOf(groups.single().code to TopLabelLanePlacement.DEFAULT)"
+    "private const val PATHOLOGICAL_SCALE_FLOOR = 0f"
 )
 MUT_NEW=(
     "state = if (event.action == KeyEvent.ACTION_DOWN) state or own else state and own.inv()"
@@ -171,6 +178,8 @@ MUT_NEW=(
     "mainStep <= antiStep -> Split.MAIN"
     "alpha[row * outWidth + column] = (value * FULL).toInt().toByte()"
     "val fraction = ((luminancePercent - MIN_LUMINANCE_PERCENT) / (MAX_LUMINANCE_PERCENT - MIN_LUMINANCE_PERCENT)).toFloat()"
+    "return mapOf(0 to TopLabelLanePlacement.DEFAULT)"
+    "private const val PATHOLOGICAL_SCALE_FLOOR = -0.5f"
 )
 MUT_TESTS=(
     "$KEYS_TEST"
@@ -209,6 +218,8 @@ MUT_TESTS=(
     "$PIXEL_LAWS_TEST"
     "$PIXEL_LAWS_TEST"
     "$THEME_TEST"
+    "$LANE_PROPERTY_TEST"
+    "$LANE_PROPERTY_TEST"
 )
 MUT_DESC=(
     "PcKeys: a modifier's own bit goes with its press, not its release"
@@ -247,6 +258,8 @@ MUT_DESC=(
     "TriangulationMagnifier: prefer the main diagonal on a step tie, before the ink"
     "AreaReducer: truncate coverage to a byte instead of rounding it"
     "LcdThemePolicy: divide the slider fraction as integers, so every value below the top sits at the bottom"
+    "TopLabelLaneLayout: place a lone key under another code"
+    "TopLabelLaneLayout: let the last search floor go below zero"
 )
 
 fail() {

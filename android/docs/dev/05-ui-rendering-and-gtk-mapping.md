@@ -371,6 +371,13 @@ Regression surfaces:
 
 - `TopLabelLaneLayoutTest.kt`: every rule above against the solver the app
   runs, with two Kotest sweeps over dense standard and ENTER rows
+- `TopLabelLaneLayoutPropertyTest.kt`: the solver's own invariants on random
+  rows, before any rewrite of its search: one placement per key; every scale
+  in `[0, 1]` and on its ladder, whole steps down from 1 or a floor, even on a
+  row no layout satisfies; a row that already fits comes back untouched; and
+  a row it can lay out keeps the `2 * gap` rule between neighbors. Staying
+  within the preferred shift budget is not an invariant: step 5 above
+  overflows it
 - `KeypadTopLabelLayoutTest.kt`: the layout applies what the solver returns;
   with the shipped fonts every exported scene of printed legends lays out
   unscaled at FHD+, HD+, and QHD+ phone sizes under every menu marker, and

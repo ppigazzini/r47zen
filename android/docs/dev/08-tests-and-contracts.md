@@ -40,7 +40,7 @@ flowchart TD
 | key-label and visual policy constants | `scripts/r47_contracts/derive_key_label_geometry.py`, `scripts/r47_contracts/derive_key_visual_policy.py`, `scripts/r47_contracts/data/r47zen_ui_contract.json`, `KeyRenderSpec.kt`, `KeyRenderPainter.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt` | `scripts/r47_contracts/test_key_label_geometry_contract.py`, `scripts/r47_contracts/test_key_visual_policy_contract.py`, `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt` | grouped `scripts/r47_contracts` validation lane, then focused JVM render-spec tests when the Kotlin builder or shared painter stage moved |
 | keypad font policy and C47 font coverage | `scripts/r47_contracts/data/r47_key_font_policy_contract.json`, `scripts/r47_contracts/derive_key_font_policy.py`, `KeypadFonts.kt`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `C47TypefacePolicy.kt`, `C47TextRenderer.kt` | `scripts/r47_contracts/test_key_font_policy_contract.py`, `CalculatorKeyViewFontSelectionTest.kt`, `C47TextRendererTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest --tests io.github.ppigazzini.r47zen.C47TextRendererTest` |
 | key labels drawn from the font's pixels (the Keypad Layout setting Smooth Labels) | `ScaledPixelText.kt`, `PixelLabelScaler.kt`, `TriangulationMagnifier.kt`, `DesignPixelGuards.kt`, `AreaReducer.kt`, `KeyRenderPainter.kt`, `KeypadFonts.kt`, `ReplicaOverlayController.kt`, `MainActivityPreferenceController.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `scripts/r47_contracts/derive_key_font_policy.py` | `PixelLabelScalerTest.kt`, `PixelLabelLawsTest.kt`, `ScaledPixelTextTest.kt`, `ScaledPixelFontTest.kt`, `SmoothLabelsKeypadTest.kt`, `MenuLabelMarkerTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `scripts/r47_contracts/test_key_font_policy_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PixelLabelScalerTest --tests io.github.ppigazzini.r47zen.PixelLabelLawsTest --tests io.github.ppigazzini.r47zen.ScaledPixelTextTest --tests io.github.ppigazzini.r47zen.ScaledPixelFontTest --tests io.github.ppigazzini.r47zen.SmoothLabelsKeypadTest --tests io.github.ppigazzini.r47zen.MenuLabelMarkerTest --tests io.github.ppigazzini.r47zen.CalculatorKeyViewFontSelectionTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayControllerLabelModeTest`, then the grouped `scripts/r47_contracts` lane |
-| top-label lane solve and alpha-case label export | `TopLabelLaneLayout.kt`, staged `assign.c` and `items.c`, `keypad_scene.c`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt` | `TopLabelLaneLayoutTest.kt`, `KeypadTopLabelLayoutTest.kt`, `scripts/r47_contracts/test_alpha_case_export_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutTest --tests io.github.ppigazzini.r47zen.KeypadTopLabelLayoutTest`, then the grouped contract scripts for the alpha-case export |
+| top-label lane solve and alpha-case label export | `TopLabelLaneLayout.kt`, staged `assign.c` and `items.c`, `keypad_scene.c`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt` | `TopLabelLaneLayoutTest.kt`, `TopLabelLaneLayoutPropertyTest.kt`, `KeypadTopLabelLayoutTest.kt`, `scripts/r47_contracts/test_alpha_case_export_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutPropertyTest --tests io.github.ppigazzini.r47zen.KeypadTopLabelLayoutTest`, then the grouped contract scripts for the alpha-case export |
 | `assign.c` layout tables, `items.c` display vocabulary, shared keyboard-layout JSON, and Android local override boundary | `scripts/r47_contracts/derive_keyboard_layout_contract.py`, `scripts/r47_contracts/data/r47_keyboard_layout_contract.json`, root `src/c47/assign.c`, root `src/c47/items.c`, and `keypad_scene.c` | `scripts/r47_contracts/test_keyboard_layout_contract.py`, `KeyboardLayoutContractRenderTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.KeyboardLayoutContractRenderTest` when Android-local label export, render parity, or the shared contract payload moved |
 | overlay geometry replay for unchanged keypad scenes | `MainActivity.kt`, `ReplicaOverlayController.kt`, `ReplicaOverlay.kt`, `ReplicaKeypadLayout.kt` | `MainKeySnapshotRenderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | keypad scene export manifest and decoder | `KeypadSnapshot`, exported keypad fixtures, `keypad_scene.c` | `KeypadFixtureContractTest.kt`, `KeypadSnapshotDecoderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
@@ -564,6 +564,12 @@ source is missing from this page:
   scaling there with the inter-group gap, the screen edges, and the one-step
   f and g scale rule holding in every lane, measured on the label bounds the
   keys draw rather than on the solver's model of their widths
+- `TopLabelLaneLayoutPropertyTest.kt`: the lane solver's invariants as kotest
+  properties over random rows of one to seven keys, solvable ones and ones
+  cramped between screen edges with marker outlines no scale can shrink:
+  one placement per key, every scale in `[0, 1]` on the solver's ladder, a
+  fitting row untouched, and the `2 * gap` rule on a row it can lay out.
+  `mutation_spot_check.sh` holds a mutant to the first two
 - `TopLabelLaneLayoutTest.kt`: the top-label lane solver's spacing,
   corridor, screen-edge, and scale rules, on the plain JVM, including which
   escalation step resolves a row and two Kotest sweeps over dense rows; two
@@ -1682,14 +1688,15 @@ Android compatibility layer.
   `LcdThemePolicy.kt`, `GraphGestureAccumulator.kt`, `PackedLcdRaster.kt`,
   `PasteNumber.kt`, `NativeFileRequestGate.kt`, `DocumentTransfer.kt`,
   `DataFolderMirror.kt` with its `TreeDocumentFolder` lookup of a name, `SavedManual.kt`,
-  `CalculatorKeyView.kt`'s softkey press path, `TriangulationMagnifier.kt`, and
-  `AreaReducer.kt`, and asserts each
+  `CalculatorKeyView.kt`'s softkey press path, `TriangulationMagnifier.kt`,
+  `AreaReducer.kt`, and `TopLabelLaneLayout.kt`, and asserts each
   is killed by the matching JVM test (`PcKeysTest`,
   `GraphGestureFlusherTest`, `KeypadSnapshotDecoderTest`, `LcdThemePolicyTest`,
   `GraphGestureAccumulatorTest`, `PackedLcdRasterTest`,
   `ReplicaOverlayLcdOrderTest`, `PasteNumberTest`, `NativeFileRequestGateTest`,
   `DocumentTransferTest`, `DataFolderMirrorTest`, `WorkDirectoryProviderTest`,
-  `SavedManualTest`, `ReplicaKeypadLayoutHapticsTest`, `PixelLabelLawsTest`).
+  `SavedManualTest`, `ReplicaKeypadLayoutHapticsTest`, `PixelLabelLawsTest`,
+  `TopLabelLaneLayoutPropertyTest`).
   This script mutates no native glue; `native_mutation_spot_check.sh`, below,
   does. A surviving mutant marks an assertion
   gap and fails the run. The `android-tests` job in `android-ci.yml` runs it on
