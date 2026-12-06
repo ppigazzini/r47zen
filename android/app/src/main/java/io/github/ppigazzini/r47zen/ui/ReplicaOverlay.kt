@@ -27,7 +27,12 @@ import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
 import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
 import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeSpec
 import io.github.ppigazzini.r47zen.core.model.DeveloperPerformanceSnapshot
+import io.github.ppigazzini.r47zen.core.model.LcdGesture
+import io.github.ppigazzini.r47zen.core.model.LcdGestureRecognizer
 import io.github.ppigazzini.r47zen.core.model.LcdPalette
+import io.github.ppigazzini.r47zen.core.model.LcdPointer
+import io.github.ppigazzini.r47zen.core.model.LcdTouch
+import io.github.ppigazzini.r47zen.core.model.LcdTouchAction
 import io.github.ppigazzini.r47zen.render.LcdThemePolicy
 import io.github.ppigazzini.r47zen.render.PackedLcdRaster
 import io.github.ppigazzini.r47zen.render.SettingsMenuGlyph
@@ -251,28 +256,12 @@ class ReplicaOverlay @JvmOverloads constructor(
 
     private val scaleGestureDetector: ScaleGestureDetector
     private val viewConfiguration: ViewConfiguration = ViewConfiguration.get(context)
-    private val panTouchSlopPx: Float = viewConfiguration.scaledTouchSlop.toFloat()
+    internal val panTouchSlopPx: Float = viewConfiguration.scaledTouchSlop.toFloat()
     private val doubleTapTimeoutMs: Long = ViewConfiguration.getDoubleTapTimeout().toLong()
     private val doubleTapSlopPx: Float = viewConfiguration.scaledDoubleTapSlop.toFloat()
-    private var lcdGestureActive = false
-    private var lcdPanStarted = false
-    private var lcdScalingActive = false
-    // Manual double-tap detection for the graph reset. GestureDetector's
-    // onDoubleTap misreads the down/up transitions of pinch gestures as taps, so
-    // a tap episode here is disqualified the moment a second pointer touches down
-    // or the finger moves. Only two clean single-finger taps trigger a reset.
-    private var lcdTapEpisodeInLcd = false
-    private var lcdTapEpisodeDisqualified = false
-    private var lcdLastTapUpTimeMs = 0L
-    private var lcdLastTapX = 0f
-    private var lcdLastTapY = 0f
-    private var activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
-    private var lcdLastTouchX = 0f
-    private var lcdLastTouchY = 0f
-    private var lcdLastPanDispatchX = 0f
-    private var lcdLastPanDispatchY = 0f
-    private var lcdPanStartX = 0f
-    private var lcdPanStartY = 0f
+    // The LCD's pan, pinch phase, and double tap, read from the touches this
+    // overlay intercepts; the scale detector below keeps the pinch's factor.
+    internal val lcdGestures = LcdGestureRecognizer(doubleTapTimeoutMs, doubleTapSlopPx)
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -303,22 +292,17 @@ class ReplicaOverlay @JvmOverloads constructor(
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
                     // Do not require the pinch focal point to be inside the LCD.
-                    // lcdGestureActive already proves the first finger landed in
+                    // An active gesture already proves the first finger landed in
                     // the LCD (set on ACTION_DOWN in onInterceptTouchEvent), so
                     // the second finger may go anywhere, including off the LCD
                     // onto the keyboard. This makes a wide pinch valid from the
                     // start, so zoom-out can begin spread apart just like zoom-in
                     // can spread out mid-gesture (super-zoom in both directions).
-                    val shouldScale = lcdGraphTouchEnabled && lcdGestureActive
-                    lcdScalingActive = shouldScale
-                    if (shouldScale) {
-                        lcdPanStarted = false
-                    }
-                    return shouldScale
+                    return lcdGestures.beginScale(lcdGraphTouchEnabled)
                 }
 
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    if (!lcdScalingActive) {
+                    if (lcdGestures.phase != LcdGestureRecognizer.Phase.Scaling) {
                         return false
                     }
 
@@ -332,7 +316,7 @@ class ReplicaOverlay @JvmOverloads constructor(
                 }
 
                 override fun onScaleEnd(detector: ScaleGestureDetector) {
-                    lcdScalingActive = false
+                    lcdGestures.endScale()
                 }
             },
         )
@@ -381,18 +365,7 @@ class ReplicaOverlay @JvmOverloads constructor(
         }
     }
 
-    private fun resetPanAnchor(pointerId: Int, x: Float, y: Float) {
-        activeLcdPointerId = pointerId
-        lcdLastTouchX = x
-        lcdLastTouchY = y
-        lcdLastPanDispatchX = x
-        lcdLastPanDispatchY = y
-        lcdPanStartX = x
-        lcdPanStartY = y
-        lcdPanStarted = false
-    }
-
-    private fun effectivePanStartSlopPx(event: MotionEvent): Float {
+    internal fun effectivePanStartSlopPx(event: MotionEvent): Float {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return panTouchSlopPx
         }
@@ -412,12 +385,6 @@ class ReplicaOverlay @JvmOverloads constructor(
             GraphTouchVisualPolicy.PAN_CONTINUATION_MIN_SLOP_PX,
             effectivePanStartSlopPx(event) * GraphTouchVisualPolicy.PAN_CONTINUATION_SLOP_FRACTION,
         )
-    }
-
-    private fun movementExceedsSlop(dxPixels: Float, dyPixels: Float, slopPx: Float): Boolean {
-        val movementSquared = dxPixels * dxPixels + dyPixels * dyPixels
-        val slopSquared = slopPx * slopPx
-        return movementSquared >= slopSquared
     }
 
     fun setPiPMode(enabled: Boolean) {
@@ -447,9 +414,7 @@ class ReplicaOverlay @JvmOverloads constructor(
         }
 
         lcdGraphTouchEnabled = enabled
-        lcdGestureActive = false
-        lcdScalingActive = false
-        activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
+        lcdGestures.end()
     }
 
     internal fun updateDeveloperPerformanceSnapshot(snapshot: DeveloperPerformanceSnapshot) {
@@ -566,10 +531,7 @@ class ReplicaOverlay @JvmOverloads constructor(
             return true
         }
         if (!lcdGraphTouchEnabled) {
-            lcdGestureActive = false
-            lcdPanStarted = false
-            lcdScalingActive = false
-            activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
+            lcdGestures.end()
             return false
         }
         if (showSettingsDiscoveryHint && ev.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -577,27 +539,12 @@ class ReplicaOverlay @JvmOverloads constructor(
         }
 
         when (ev.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lcdGestureActive = isPointInLcd(ev.x, ev.y)
-                lcdPanStarted = false
-                lcdScalingActive = false
-                lcdTapEpisodeInLcd = lcdGestureActive
-                lcdTapEpisodeDisqualified = false
-                resetPanAnchor(ev.getPointerId(0), ev.x, ev.y)
-            }
+            MotionEvent.ACTION_DOWN ->
+                lcdGestures.begin(isPointInLcd(ev.x, ev.y), LcdPointer(ev.getPointerId(0), ev.x, ev.y))
 
-            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> {
-                lcdGestureActive = false
-                lcdPanStarted = false
-                lcdScalingActive = false
-                activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
-            }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> lcdGestures.end()
         }
-
-        if (lcdGestureActive) {
-            return true
-        }
-        return false
+        return lcdGestures.isActive
     }
 
     // LCD pan and pinch drive gesture detectors and the native core, not click
@@ -616,166 +563,41 @@ class ReplicaOverlay @JvmOverloads constructor(
             return true
         }
         if (!lcdGraphTouchEnabled) {
-            lcdGestureActive = false
-            lcdPanStarted = false
-            lcdScalingActive = false
-            activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
+            lcdGestures.end()
             return super.onTouchEvent(event)
         }
 
-        if (!lcdGestureActive) {
+        if (!lcdGestures.isActive) {
             return super.onTouchEvent(event)
         }
 
         scaleGestureDetector.onTouchEvent(event)
 
-        when (event.actionMasked) {
-            MotionEvent.ACTION_MOVE -> {
-                if (!lcdScalingActive && event.pointerCount == 1) {
-                    val pointerIndex = event.findPointerIndex(activeLcdPointerId)
-                    if (pointerIndex < 0) {
-                        resetPanAnchor(event.getPointerId(0), event.getX(0), event.getY(0))
-                        return true
-                    }
-
-                    val currentX = event.getX(pointerIndex)
-                    val currentY = event.getY(pointerIndex)
-
-                    if (!lcdPanStarted) {
-                        val totalDxPixels = currentX - lcdPanStartX
-                        val totalDyPixels = currentY - lcdPanStartY
-                        if (movementExceedsSlop(totalDxPixels, totalDyPixels, effectivePanStartSlopPx(event))) {
-                            lcdPanStarted = true
-                            lcdTapEpisodeDisqualified = true
-                            lcdLastPanDispatchX = lcdLastTouchX
-                            lcdLastPanDispatchY = lcdLastTouchY
-                        }
-                    }
-
-                    lcdLastTouchX = currentX
-                    lcdLastTouchY = currentY
-
-                    if (lcdPanStarted) {
-                        // Keep a separate dispatch anchor so stationary finger jitter
-                        // accumulates and cancels naturally instead of nudging the graph
-                        // on every noisy ACTION_MOVE sample.
-                        val dxPixels = currentX - lcdLastPanDispatchX
-                        val dyPixels = currentY - lcdLastPanDispatchY
-                        val lcdWidth = lcdDestRect.width()
-                        val lcdHeight = lcdDestRect.height()
-                        if (
-                            lcdWidth > 0f &&
-                            lcdHeight > 0f &&
-                            movementExceedsSlop(
-                                dxPixels,
-                                dyPixels,
-                                effectivePanContinuationSlopPx(event),
-                            )
-                        ) {
-                            onLcdPanListener?.invoke(dxPixels / lcdWidth, dyPixels / lcdHeight)
-                            lcdLastPanDispatchX = currentX
-                            lcdLastPanDispatchY = currentY
-                        }
-                    }
-                }
-            }
-
-            MotionEvent.ACTION_POINTER_DOWN,
-            MotionEvent.ACTION_POINTER_UP -> {
-                if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
-                    // A second finger means this is a pinch, never a tap.
-                    lcdTapEpisodeDisqualified = true
-                }
-                if (event.actionMasked == MotionEvent.ACTION_POINTER_UP) {
-                    val actionIndex = event.actionIndex
-                    // Transitioning from pinch to one-finger drag needs a fresh pan anchor
-                    // to avoid a jump from stale coordinates.
-                    val remainingPointerCount = event.pointerCount - 1
-                    if (remainingPointerCount == 1) {
-                        lcdScalingActive = false
-                        val remainingPointerIndex = if (actionIndex == 0) 1 else 0
-                        if (remainingPointerIndex < event.pointerCount) {
-                            resetPanAnchor(
-                                event.getPointerId(remainingPointerIndex),
-                                event.getX(remainingPointerIndex),
-                                event.getY(remainingPointerIndex),
-                            )
-                        } else {
-                            activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
-                            lcdPanStarted = false
-                        }
-                    } else if (event.getPointerId(actionIndex) == activeLcdPointerId) {
-                        val newPointerIndex = if (actionIndex == 0) 1 else 0
-                        if (newPointerIndex < event.pointerCount) {
-                            resetPanAnchor(
-                                event.getPointerId(newPointerIndex),
-                                event.getX(newPointerIndex),
-                                event.getY(newPointerIndex),
-                            )
-                        } else {
-                            activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
-                            lcdPanStarted = false
-                        }
-                    }
-                } else if (activeLcdPointerId == MotionEvent.INVALID_POINTER_ID) {
-                    val actionIndex = event.actionIndex
-                    resetPanAnchor(
-                        event.getPointerId(actionIndex),
-                        event.getX(actionIndex),
-                        event.getY(actionIndex),
-                    )
-                } else {
-                    lcdPanStarted = false
-                }
-            }
-
-            MotionEvent.ACTION_UP -> {
-                evaluateLcdDoubleTap(event)
-                lcdGestureActive = false
-                lcdPanStarted = false
-                lcdScalingActive = false
-                activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
-            }
-
-            MotionEvent.ACTION_CANCEL -> {
-                lcdLastTapUpTimeMs = 0L
-                lcdGestureActive = false
-                lcdPanStarted = false
-                lcdScalingActive = false
-                activeLcdPointerId = MotionEvent.INVALID_POINTER_ID
-            }
+        val action = when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> LcdTouchAction.MOVE
+            MotionEvent.ACTION_POINTER_DOWN -> LcdTouchAction.POINTER_DOWN
+            MotionEvent.ACTION_POINTER_UP -> LcdTouchAction.POINTER_UP
+            MotionEvent.ACTION_UP -> LcdTouchAction.UP
+            MotionEvent.ACTION_CANCEL -> LcdTouchAction.CANCEL
+            else -> return true
         }
-
+        when (val gesture = lcdGestures.onTouch(lcdTouch(event, action), lcdDestRect.width(), lcdDestRect.height())) {
+            is LcdGesture.Pan -> onLcdPanListener?.invoke(gesture.dxFraction, gesture.dyFraction)
+            LcdGesture.Reset -> onLcdResetListener?.invoke()
+            null -> Unit
+        }
         return true
     }
 
-    // Manual double-tap: only two clean, single-finger, near-stationary taps
-    // inside the LCD within the platform double-tap window fire a graph reset.
-    // Any second pointer or pan during the episode disqualifies it, so a pinch
-    // can never be mistaken for a tap.
-    private fun evaluateLcdDoubleTap(event: MotionEvent) {
-        val cleanTap = lcdGraphTouchEnabled &&
-            lcdTapEpisodeInLcd &&
-            !lcdTapEpisodeDisqualified &&
-            (event.eventTime - event.downTime) <= doubleTapTimeoutMs
-        if (!cleanTap) {
-            lcdLastTapUpTimeMs = 0L
-            return
-        }
-
-        val x = event.x
-        val y = event.y
-        val withinTime = (event.downTime - lcdLastTapUpTimeMs) <= doubleTapTimeoutMs
-        val withinSlop = abs(x - lcdLastTapX) <= doubleTapSlopPx && abs(y - lcdLastTapY) <= doubleTapSlopPx
-        if (lcdLastTapUpTimeMs != 0L && withinTime && withinSlop) {
-            onLcdResetListener?.invoke()
-            lcdLastTapUpTimeMs = 0L
-        } else {
-            lcdLastTapUpTimeMs = event.eventTime
-            lcdLastTapX = x
-            lcdLastTapY = y
-        }
-    }
+    private fun lcdTouch(event: MotionEvent, action: LcdTouchAction) = LcdTouch(
+        action = action,
+        pointers = List(event.pointerCount) { LcdPointer(event.getPointerId(it), event.getX(it), event.getY(it)) },
+        actionIndex = event.actionIndex,
+        eventTime = event.eventTime,
+        downTime = event.downTime,
+        panStartSlopPx = effectivePanStartSlopPx(event),
+        panContinuationSlopPx = effectivePanContinuationSlopPx(event),
+    )
 
     class LayoutParams(
         val logicalX: Float,

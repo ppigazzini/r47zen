@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
 import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
 import io.github.ppigazzini.r47zen.core.model.DeveloperPerformanceSnapshot
+import io.github.ppigazzini.r47zen.core.model.LcdGestureRecognizer
 import io.github.ppigazzini.r47zen.core.model.LcdPalette
 import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
@@ -263,9 +264,10 @@ class ReplicaOverlayGoldenTest {
             pointerUp.recycle()
         }
 
-        assertEquals(1, readPrivateField<Int>(overlay, "activeLcdPointerId"))
-        assertEquals(pointer1StartX, readPrivateField<Float>(overlay, "lcdLastTouchX"), 0.01f)
-        assertEquals(y, readPrivateField<Float>(overlay, "lcdLastTouchY"), 0.01f)
+        val anchor = checkNotNull(overlay.lcdGestures.anchoredAt)
+        assertEquals(1, anchor.id)
+        assertEquals(pointer1StartX, anchor.x, 0.01f)
+        assertEquals(y, anchor.y, 0.01f)
     }
 
     @Test
@@ -273,7 +275,7 @@ class ReplicaOverlayGoldenTest {
         val overlay = configuredOverlay()
         renderHash(overlay)
         val lcdCenter = lcdWindowCenter(overlay)
-        val panSlop = readPrivateField<Float>(overlay, "panTouchSlopPx")
+        val panSlop = overlay.panTouchSlopPx
         val capturedDeltas = mutableListOf<Float>()
         overlay.onLcdPanListener = { dxNorm, _ ->
             capturedDeltas += dxNorm
@@ -315,7 +317,7 @@ class ReplicaOverlayGoldenTest {
         renderHash(overlay)
 
         val lcdCenter = lcdWindowCenter(overlay)
-        val panSlop = readPrivateField<Float>(overlay, "panTouchSlopPx")
+        val panSlop = overlay.panTouchSlopPx
         val continuationSlop = maxOf(
             GraphTouchVisualPolicy.PAN_CONTINUATION_MIN_SLOP_PX,
             panSlop * GraphTouchVisualPolicy.PAN_CONTINUATION_SLOP_FRACTION,
@@ -389,7 +391,7 @@ class ReplicaOverlayGoldenTest {
         val y = lcdCenter.second
         val pointer0X = lcdCenter.first - 40f
         val pointer1X = lcdCenter.first + 40f
-        val panSlop = readPrivateField<Float>(overlay, "panTouchSlopPx")
+        val panSlop = overlay.panTouchSlopPx
 
         val capturedPan = mutableListOf<Float>()
         overlay.onLcdPanListener = { dxNorm, _ ->
@@ -429,8 +431,7 @@ class ReplicaOverlayGoldenTest {
         try {
             assertTrue(overlay.onInterceptTouchEvent(down))
             assertTrue(overlay.onTouchEvent(down))
-            setPrivateField(overlay, "lcdScalingActive", true)
-            setPrivateField(overlay, "lcdPanStarted", true)
+            assertTrue(overlay.lcdGestures.beginScale(enabled = true))
             assertTrue(overlay.onTouchEvent(pointerDown))
             assertTrue(overlay.onTouchEvent(pointerUp))
             assertTrue(overlay.onTouchEvent(smallMove))
@@ -442,9 +443,8 @@ class ReplicaOverlayGoldenTest {
         }
 
         assertTrue(capturedPan.isEmpty())
-        assertFalse(readPrivateField<Boolean>(overlay, "lcdPanStarted"))
-        assertFalse(readPrivateField<Boolean>(overlay, "lcdScalingActive"))
-        assertEquals(0, readPrivateField<Int>(overlay, "activeLcdPointerId"))
+        assertEquals(LcdGestureRecognizer.Phase.Tracking, overlay.lcdGestures.phase)
+        assertEquals(0, overlay.lcdGestures.anchoredAt?.id)
     }
 
     private fun configuredOverlay(): ReplicaOverlay {
@@ -474,12 +474,6 @@ class ReplicaOverlayGoldenTest {
         val field = instance.javaClass.getDeclaredField(fieldName)
         field.isAccessible = true
         return field.get(instance) as T
-    }
-
-    private fun setPrivateField(instance: Any, fieldName: String, value: Any) {
-        val field = instance.javaClass.getDeclaredField(fieldName)
-        field.isAccessible = true
-        field.set(instance, value)
     }
 
     private fun obtainMultiTouchEvent(
@@ -578,7 +572,6 @@ class ReplicaOverlayGoldenTest {
             }
         }
     }
-
 
     private fun sampledColors(bitmap: Bitmap): List<Int> {
         val step = 12

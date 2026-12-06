@@ -127,9 +127,13 @@ Main flow:
    lock a computation holds. `saveStateNative` alone waits for the calculator,
    and only when it is idle. LCD graph touch stays on the main thread up to the
    push:
-   `ReplicaOverlay` starts pan only after `ViewConfiguration` touch slop and
+   `ReplicaOverlay` hands the touches it intercepts to `LcdGestureRecognizer`,
+   a pure state machine in `core.model` whose phase is idle, tracking, panning,
+   or scaling; it starts a pan only after the `ViewConfiguration` touch slop,
    keeps a smaller continuation deadband so stationary finger jitter does not
-   turn into endless micro-pan updates, `GraphGestureAccumulator` caps pending
+   turn into endless micro-pan updates, and reads a double tap only from two
+   clean single-finger taps, while the platform's scale detector keeps the
+   pinch's factor; `GraphGestureAccumulator` caps pending
    pan to a small recent range, slices it into bounded per-apply chunks, and
    clamps pinch scale before JNI, and `GraphGestureFlusher` spaces flushes at
    least 16 ms apart and pushes one batch per flush, which native merges while

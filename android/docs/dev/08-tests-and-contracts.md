@@ -849,6 +849,12 @@ source is missing from this page:
   names, 1,031 of the labels kept a character no word names; every rendered key a scene enables with labels has a name in words and the
   Button class, Zen keeps every main key's name, and a rendered f or g label is
   named a menu ("f DISP menu") exactly when its scene role says it opens one
+- `LcdGestureRecognizerTest.kt`: on plain touches, two clean taps reset the
+  graph and a second finger or a pan disqualifies the tap; a move past the slop
+  pans by fractions of the LCD and jitter below the continuation slop does
+  not; a pinch is the LCD's only while a gesture is active; a primary finger's
+  lift rebinds the pan to the survivor; a non-last finger's lift during a
+  pinch keeps the pinch; and a cancel forgets the last tap
 - `LcdAccessibilityNodeTest.kt`: the LCD's node lies over the LCD as a polite
   live region; the text replaces its label and an error is the node's error; a
   burst of frames asks once after `DISPLAY_DESCRIPTION_SETTLE_MS` and nothing

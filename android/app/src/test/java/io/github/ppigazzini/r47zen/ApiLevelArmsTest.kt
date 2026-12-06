@@ -168,17 +168,12 @@ class ApiLevelArmsTest {
     @Config(sdk = [Build.VERSION_CODES.N, Build.VERSION_CODES.R])
     fun panStartSlop_isTheTouchSlopForAnUnclassifiedEvent() {
         val overlay = ReplicaOverlay(context)
-        val slop = ReplicaOverlay::class.java.getDeclaredField("panTouchSlopPx")
-            .apply { isAccessible = true }
-            .getFloat(overlay)
-        val startSlop = ReplicaOverlay::class.java
-            .getDeclaredMethod("effectivePanStartSlopPx", MotionEvent::class.java)
-            .apply { isAccessible = true }
+        val slop = overlay.panTouchSlopPx
         val now = SystemClock.uptimeMillis()
         val event = MotionEvent.obtain(now, now, MotionEvent.ACTION_MOVE, 10f, 10f, 0)
 
         try {
-            assertEquals(slop, startSlop.invoke(overlay, event) as Float, 0f)
+            assertEquals(slop, overlay.effectivePanStartSlopPx(event), 0f)
         } finally {
             event.recycle()
         }
