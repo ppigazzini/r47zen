@@ -383,7 +383,9 @@ android {
 
     defaultConfig {
         applicationId = defaultApplicationId
-        minSdk = project.findProperty('r47.minSdk')?.toInteger() ?: readDefaultInteger('R47_DEFAULT_ANDROID_MIN_SDK')
+        // No property overrides the floor: old phones keep installing the app,
+        // and test_min_sdk_floor_contract.py holds the default at 24 or below.
+        minSdk = readDefaultInteger('R47_DEFAULT_ANDROID_MIN_SDK')
         targetSdk = project.findProperty('r47.targetSdk')?.toInteger() ?: readDefaultInteger('R47_DEFAULT_ANDROID_TARGET_SDK')
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = releaseVersionCode
@@ -828,6 +830,68 @@ abstract class GenerateLibraryLicenseAssets extends DefaultTask {
             entries      : entries
         ])) + '\n'
     }
+}
+
+// AGP's manifest merger refuses a library whose minSdk exceeds the app's when it
+// builds the app, but it merges the instrumented-test APK's libraries without
+// that check, and that APK installs on the minSdk emulator row too. This reads
+// the manifest of every library on both runtime classpaths, through the
+// android-manifest view the merger itself reads, and fails on one that asks for
+// more than the app's minSdk. A manifest without minSdkVersion asks for API 1.
+abstract class CheckLibraryMinSdk extends DefaultTask {
+    private static final java.util.regex.Pattern MIN_SDK = ~/android:minSdkVersion\s*=\s*"([^"]*)"/
+    private static final java.util.regex.Pattern PACKAGE = ~/\bpackage\s*=\s*"([^"]+)"/
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    abstract ConfigurableFileCollection getLibraryManifests()
+
+    @Input
+    abstract Property<Integer> getMinSdk()
+
+    @OutputFile
+    abstract RegularFileProperty getReport()
+
+    @TaskAction
+    void check() {
+        def manifests = libraryManifests.files
+        if (manifests.isEmpty()) {
+            throw new GradleException('No library manifest was read, so no library was held to the minSdk floor')
+        }
+        int floor = minSdk.get()
+        def above = []
+        manifests.each { File file ->
+            def text = file.getText('UTF-8')
+            def name = PACKAGE.matcher(text)
+            def library = name.find() ? name.group(1) : file.parentFile.name
+            def sdk = MIN_SDK.matcher(text)
+            def asked = sdk.find() ? sdk.group(1) : '1'
+            if (!(asked ==~ /\d+/) || (asked as int) > floor) {
+                above << "${library} asks for minSdk ${asked} (${file})"
+            }
+        }
+        if (!above.isEmpty()) {
+            throw new GradleException(
+                "These libraries need more than the app's minSdk ${floor}, so they would not run on the " +
+                    "phones the app installs on:\n  " + above.join('\n  ')
+            )
+        }
+        report.get().asFile.text = "${manifests.size()} library manifests ask for minSdk ${floor} or less\n"
+    }
+}
+
+tasks.register('checkLibraryMinSdk', CheckLibraryMinSdk) { task ->
+    def manifestsOf = { String name ->
+        configurations.named(name).map { configuration ->
+            configuration.incoming.artifactView {
+                attributes { attribute(Attribute.of('artifactType', String), 'android-manifest') }
+            }.files
+        }
+    }
+    task.libraryManifests.from(manifestsOf('releaseRuntimeClasspath'))
+    task.libraryManifests.from(manifestsOf("${configuredTestBuildType}AndroidTestRuntimeClasspath"))
+    task.minSdk.set(readDefaultInteger('R47_DEFAULT_ANDROID_MIN_SDK'))
+    task.report.set(layout.buildDirectory.file('reports/library-min-sdk.txt'))
 }
 
 androidComponents {

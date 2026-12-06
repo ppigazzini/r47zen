@@ -940,6 +940,19 @@ jobs:
             -Pr47.xlsxioSourceCommit=${{ steps.defaults.outputs.xlsxio_commit }} \
             2>&1 | tee ../ci-artifacts/logs/android-lint.log
 
+      - name: Hold every library to the app's minSdk
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # AGP's manifest merger checks the app's libraries, not the test
+          # APK's, which installs on the minSdk emulator row too.
+          # checkLibraryMinSdk checks both; the script first sees it refuse a
+          # seeded library that needs minSdk 26 on each.
+          bash scripts/android/run_library_min_sdk_seed.sh \
+            --max-workers "${{ steps.jobs.outputs.jobs }}" --stacktrace \
+            2>&1 | tee ci-artifacts/logs/library-min-sdk.log
+
       - name: Run detekt
         shell: bash
         run: |

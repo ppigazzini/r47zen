@@ -229,6 +229,24 @@ hydrated on demand, or only exercised in CI before updating the docs.
 - Review the xlsxio pin only when upstream font-generation behavior, security
   fixes, or CI breakage require it.
 
+### The minSdk floor
+
+The app installs on Android 7.0, API 24, and up, and that floor is the
+maintainer's decision: it may fall and never rises, so no dependency update may
+need more. `app/build.gradle` reads `minSdk` only from
+`R47_DEFAULT_ANDROID_MIN_SDK`, with no property to override it, and
+`test_min_sdk_floor_contract.py` holds that key at 24 or below and refuses
+`tools:overrideLibrary` in any tracked manifest or Gradle file. AGP's manifest
+merger refuses a library on the app's classpath that asks for more, but merges
+the instrumented-test APK's libraries without that check, and that APK installs
+on the minSdk emulator row. `./gradlew :app:checkLibraryMinSdk` reads the
+manifest of every library on the release and instrumented-test runtime
+classpaths and fails on one above the floor; android-ci runs it through
+`scripts/android/run_library_min_sdk_seed.sh`, which first sees it refuse a
+seeded library that asks for minSdk 26 on each classpath. A library's
+manifest is all the task reads: a plain JAR has none, and a call it makes to a
+newer API shows only on the minSdk row.
+
 ## Repository ownership map
 
 Top-level repo-owned overlay paths:

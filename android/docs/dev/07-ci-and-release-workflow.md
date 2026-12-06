@@ -518,6 +518,10 @@ It:
   fails on any finding or on a glue `.c` no database compiles
 - runs `cd android && ./gradlew lint` explicitly because normal Gradle builds do
   not run lint automatically
+- runs `scripts/android/run_library_min_sdk_seed.sh`, which sees
+  `:app:checkLibraryMinSdk` refuse a seeded library that asks for minSdk 26 on
+  the release and the instrumented-test classpath, then runs it on the real
+  ones ([the minSdk floor](01-build-and-source-layout.md#the-minsdk-floor))
 - runs `scripts/android/run_detekt.sh`: detekt's default rule set, with type
   resolution, over the main, unit-test, and instrumented-test Kotlin sources
   against the `android/app/detekt-baseline-<variant>.xml` files, failing on a new

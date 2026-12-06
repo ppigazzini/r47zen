@@ -330,6 +330,11 @@ runs. What each one locks:
   declaration in a package directory, returns files once each in the order of
   their names, and refuses a name declared twice, a name declared nowhere, and a
   nested or longer name, on synthetic source trees
+- `test_min_sdk_floor_contract.py`: `R47_DEFAULT_ANDROID_MIN_SDK` is set once,
+  at 24 or below; `app/build.gradle` reads `minSdk` only from it, with no
+  `r47.minSdk` property; and no tracked manifest or Gradle file uses
+  `tools:overrideLibrary`. Seeded first: a default of 26, a second default, the
+  property override, and an override attribute are each refused
 - `test_device_test_api_contract.py`: the major of
   `R47_DEFAULT_ANDROID_TEST_API_LEVEL`, the emulator image the instrumented tests
   run on, reaches `R47_DEFAULT_ANDROID_TARGET_SDK`, seeded first with 36 under
