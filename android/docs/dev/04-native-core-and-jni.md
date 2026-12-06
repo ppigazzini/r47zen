@@ -59,6 +59,11 @@ hook, and `--fix` applies it.
 `scripts/android/run_native_clang_tidy.sh` runs the pinned NDK's `clang-tidy`
 with `r47zen/.clang-tidy`, which enables the static analyzer and the bugprone
 checks and says why it turns each other check off, and fails on any finding.
+`readability-suspicious-call-argument` is on in place of
+`bugprone-easily-swappable-parameters`: it fails a call that passes two
+arguments under each other's parameter names, where the other flags every
+declaration with two adjacent parameters of one type, JNI's and the HAL's among
+them.
 A build without the bridge compiles neither `jni_program_load_test.c` nor the
 code `R47_TEST_BRIDGE` guards in other glue files, so the runner replays the
 build's recorded CMake configure step with the bridge on, which writes a

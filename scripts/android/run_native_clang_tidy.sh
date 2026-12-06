@@ -13,7 +13,8 @@
 # a seeded header that names JNIEnv without <jni.h> is seen to fail first. The
 # build's -Werror=thread-safety is seen to work with this NDK's clang: a seeded
 # write to a guarded variable without its mutex must fail it, and the same write
-# under the mutex must compile.
+# under the mutex must compile. And .clang-tidy's call-site swap check is seen
+# on: a seeded call that passes width and height in each other's places fails.
 # The staged upstream core is not checked: upstream owns it.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
@@ -161,4 +162,12 @@ thread_safety_seed 'seededCount = 1;' &&
 thread_safety_seed 'r47_lock(&seededMutex); seededCount = 1; r47_unlock(&seededMutex);' ||
     fail "a seeded write under its mutex does not compile; the thread-safety seed is broken."
 
-echo "OK: clang-tidy reports nothing in ${#units[@]} native glue files, ${#glue_headers[@]} glue headers compile alone, and -Werror=thread-safety refuses a seeded unguarded write."
+# readability-suspicious-call-argument, on a seeded call that swaps two arguments.
+printf 'void fillRect(int width, int height);\nvoid draw(int width, int height) { fillRect(height, width); }\n' >"$scratch/seeded_swap.c"
+# The finding is an error under WarningsAsErrors, so the exit status says nothing.
+swapped="$("$clang_tidy" --quiet --config-file="$PROJECT_ROOT/android/app/src/main/cpp/r47zen/.clang-tidy" \
+    "$scratch/seeded_swap.c" -- -std=gnu17 2>&1 || true)"
+grep -q 'readability-suspicious-call-argument' <<<"$swapped" ||
+    fail ".clang-tidy passed a seeded call that swaps width and height."
+
+echo "OK: clang-tidy reports nothing in ${#units[@]} native glue files, ${#glue_headers[@]} glue headers compile alone, -Werror=thread-safety refuses a seeded unguarded write, and a seeded swapped call fails."

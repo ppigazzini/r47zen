@@ -517,7 +517,8 @@ It:
   `android/app/src/main/cpp/r47zen/.clang-tidy` over the glue, reading the
   compile commands of a replay of the build's configure step with the
   program-load test bridge on, so the bridge-only code is checked too, and
-  fails on any finding or on a glue `.c` no database compiles
+  fails on any finding or on a glue `.c` no database compiles, and when the
+  config passes a seeded call that swaps two arguments
 - runs `cd android && ./gradlew lint` explicitly because normal Gradle builds do
   not run lint automatically
 - runs `scripts/android/run_library_min_sdk_seed.sh`, which sees
