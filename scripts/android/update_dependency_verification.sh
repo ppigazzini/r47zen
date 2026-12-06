@@ -46,12 +46,25 @@ skip_native=(
 
 GRADLE_USER_HOME="$(mktemp -d)"
 export GRADLE_USER_HOME
-# The daemon a run starts outlives it and keeps writing its registry and cache
-# files into this home, so stop it before the home is removed: otherwise rm
-# races it, fails, and a clean regeneration exits 1.
+# The daemon a run starts outlives it and writes into this home, and --stop
+# returns before the daemon has exited. A home a failed rm left held one file,
+# caches/modules-2/gc.properties, written while rm ran, and the regeneration
+# exited 1 on a clean run. Each daemon's log is named after its pid, so wait for
+# every one to exit, for up to 30 s, before the rm.
 remove_gradle_home() {
+    local log pid tries
     if [ -d "$GRADLE_USER_HOME/daemon" ]; then
         "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" --stop >/dev/null
+        for log in "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log; do
+            [ -e "$log" ] || continue
+            pid="${log##*/daemon-}"
+            pid="${pid%.out.log}"
+            tries=0
+            while kill -0 "$pid" 2>/dev/null && [ "$tries" -lt 300 ]; do
+                sleep 0.1
+                tries=$((tries + 1))
+            done
+        done
     fi
     rm -rf "$GRADLE_USER_HOME"
 }
