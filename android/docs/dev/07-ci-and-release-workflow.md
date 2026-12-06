@@ -502,7 +502,9 @@ It:
   the `./.github/actions/setup-android-sdk` composite action shared by every
   Android job that builds or tests; an `include-emulator` input adds the
   emulator and system image for the test and release jobs and leaves them out
-  of this build lane. The signing jobs use `setup-signing-tools` instead (see
+  of this build lane. One step plans both shapes, the cache paths and the key,
+  whose emulator shape adds the test API level, and one restore, install, and
+  save follow it. The signing jobs use `setup-signing-tools` instead (see
   [Signing isolation](#signing-isolation))
 - syncs the authoritative upstream tree
 - downloads the profile [`collect-pgo-profile`](#collect-pgo-profile) uploaded,

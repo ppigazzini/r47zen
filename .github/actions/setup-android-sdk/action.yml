@@ -90,9 +90,19 @@ runs:
           exit "$license_status"
         fi
 
+    # One plan for both shapes: the emulator adds two paths and two packages,
+    # and its key the test API level, so a job with the emulator and one
+    # without keep entries apart.
     - name: Resolve Android SDK cache paths
       id: android-sdk
       shell: bash
+      env:
+        COMPILE_SDK: ${{ inputs.compile-sdk }}
+        BUILD_TOOLS_VERSION: ${{ inputs.build-tools-version }}
+        CMAKE_VERSION: ${{ inputs.cmake-version }}
+        NDK_VERSION: ${{ inputs.ndk-version }}
+        INCLUDE_EMULATOR: ${{ inputs.include-emulator }}
+        ANDROID_TEST_API_LEVEL: ${{ inputs.android-test-api-level }}
       run: |
         set -euo pipefail
 
@@ -101,8 +111,18 @@ runs:
           echo "Failed to resolve Android SDK root." >&2
           exit 1
         fi
+        paths=(licenses platform-tools "platforms/android-${COMPILE_SDK}*"
+          "build-tools/${BUILD_TOOLS_VERSION}" "cmake/${CMAKE_VERSION}" "ndk/${NDK_VERSION}")
+        if [[ "$INCLUDE_EMULATOR" == true ]]; then
+          paths+=(emulator "system-images/android-${ANDROID_TEST_API_LEVEL}/default/x86_64")
+        fi
 
         echo "sdk_root=$sdk_root" >> "$GITHUB_OUTPUT"
+        {
+          echo "cache_paths<<R47_CACHE_PATHS"
+          printf "%s\n" "${paths[@]/#/${sdk_root}/}"
+          echo "R47_CACHE_PATHS"
+        } >> "$GITHUB_OUTPUT"
 
     # Restore here, and save right after the install below, inside this
     # action: a job's own steps, which sync and build upstream code, run only
@@ -110,37 +130,14 @@ runs:
     # build changed. actions/cache saved at the end of the job instead, after
     # that code ran. The v4 suffix retires the entries saved that way.
     - name: Restore Android SDK packages cache
-      id: android-sdk-cache-build
-      if: inputs.include-emulator != 'true'
+      id: android-sdk-cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: |
-          ${{ steps.android-sdk.outputs.sdk_root }}/licenses
-          ${{ steps.android-sdk.outputs.sdk_root }}/platform-tools
-          ${{ steps.android-sdk.outputs.sdk_root }}/platforms/android-${{ inputs.compile-sdk }}*
-          ${{ steps.android-sdk.outputs.sdk_root }}/build-tools/${{ inputs.build-tools-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/cmake/${{ inputs.cmake-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ inputs.ndk-version }}
-        key: ${{ runner.os }}-android-sdk-${{ inputs.compile-sdk }}.${{ inputs.compile-sdk-minor }}-${{ inputs.build-tools-version }}-${{ inputs.cmake-version }}-${{ inputs.ndk-version }}-v4
-
-    - name: Restore Android SDK packages cache with emulator
-      id: android-sdk-cache-emulator
-      if: inputs.include-emulator == 'true'
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: |
-          ${{ steps.android-sdk.outputs.sdk_root }}/licenses
-          ${{ steps.android-sdk.outputs.sdk_root }}/platform-tools
-          ${{ steps.android-sdk.outputs.sdk_root }}/platforms/android-${{ inputs.compile-sdk }}*
-          ${{ steps.android-sdk.outputs.sdk_root }}/build-tools/${{ inputs.build-tools-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/cmake/${{ inputs.cmake-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ inputs.ndk-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/emulator
-          ${{ steps.android-sdk.outputs.sdk_root }}/system-images/android-${{ inputs.android-test-api-level }}/default/x86_64
-        key: ${{ runner.os }}-android-sdk-${{ inputs.compile-sdk }}.${{ inputs.compile-sdk-minor }}-${{ inputs.build-tools-version }}-${{ inputs.cmake-version }}-${{ inputs.ndk-version }}-${{ inputs.android-test-api-level }}-default-x86_64-v4
+        path: ${{ steps.android-sdk.outputs.cache_paths }}
+        key: ${{ runner.os }}-android-sdk-${{ inputs.compile-sdk }}.${{ inputs.compile-sdk-minor }}-${{ inputs.build-tools-version }}-${{ inputs.cmake-version }}-${{ inputs.ndk-version }}${{ inputs.include-emulator == 'true' && format('-{0}-default-x86_64', inputs.android-test-api-level) || '' }}-v4
 
     - name: Install Android SDK packages
-      if: inputs.include-emulator != 'true' && steps.android-sdk-cache-build.outputs.cache-hit != 'true'
+      if: steps.android-sdk-cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         COMPILE_SDK: ${{ inputs.compile-sdk }}
@@ -148,47 +145,7 @@ runs:
         BUILD_TOOLS_VERSION: ${{ inputs.build-tools-version }}
         CMAKE_VERSION: ${{ inputs.cmake-version }}
         NDK_VERSION: ${{ inputs.ndk-version }}
-      run: |
-        set -euo pipefail
-        # shellcheck source=scripts/lib/common.sh
-        source "$GITHUB_WORKSPACE/scripts/lib/common.sh"
-
-        sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/.android/sdk}}"
-        # Some api levels ship under the bare platform id (android-36) and newer
-        # ones under a minor-version id (android-37.0, android-37.2). When
-        # compile-sdk-minor is set it names the minor outright, matching the
-        # compileSdkMinor the Gradle build declares; otherwise resolve whichever
-        # id this api uses so compile-sdk stays the plain integer Gradle expects.
-        if [ -n "${COMPILE_SDK_MINOR}" ]; then
-          platform_pkg="platforms;android-${COMPILE_SDK}.${COMPILE_SDK_MINOR}"
-        else
-          platform_pkg="platforms;android-${COMPILE_SDK}"
-          if [ ! -d "${sdk_root}/platforms/android-${COMPILE_SDK}" ]; then
-            sdk_packages="$(sdkmanager --list 2>/dev/null || true)"
-            if grep -Fq "platforms;android-${COMPILE_SDK}.0" <<<"$sdk_packages"; then
-              platform_pkg="platforms;android-${COMPILE_SDK}.0"
-            fi
-          fi
-        fi
-
-        # A cache miss downloads several GB from dl.google.com, where a dropped
-        # connection ("Premature EOF") is transient; sdkmanager resumes what is
-        # missing, so retry before failing the lane.
-        retry_with_backoff "sdkmanager package install" sdkmanager \
-          "${platform_pkg}" \
-          "build-tools;${BUILD_TOOLS_VERSION}" \
-          "cmake;${CMAKE_VERSION}" \
-          "ndk;${NDK_VERSION}"
-
-    - name: Install Android SDK packages with emulator
-      if: inputs.include-emulator == 'true' && steps.android-sdk-cache-emulator.outputs.cache-hit != 'true'
-      shell: bash
-      env:
-        COMPILE_SDK: ${{ inputs.compile-sdk }}
-        COMPILE_SDK_MINOR: ${{ inputs.compile-sdk-minor }}
-        BUILD_TOOLS_VERSION: ${{ inputs.build-tools-version }}
-        CMAKE_VERSION: ${{ inputs.cmake-version }}
-        NDK_VERSION: ${{ inputs.ndk-version }}
+        INCLUDE_EMULATOR: ${{ inputs.include-emulator }}
         ANDROID_TEST_API_LEVEL: ${{ inputs.android-test-api-level }}
       run: |
         set -euo pipefail
@@ -212,42 +169,20 @@ runs:
             fi
           fi
         fi
+        packages=("${platform_pkg}" "build-tools;${BUILD_TOOLS_VERSION}"
+          "cmake;${CMAKE_VERSION}" "ndk;${NDK_VERSION}")
+        if [[ "$INCLUDE_EMULATOR" == true ]]; then
+          packages+=(emulator "system-images;android-${ANDROID_TEST_API_LEVEL};default;x86_64")
+        fi
 
         # A cache miss downloads several GB from dl.google.com, where a dropped
         # connection ("Premature EOF") is transient; sdkmanager resumes what is
         # missing, so retry before failing the lane.
-        retry_with_backoff "sdkmanager package install" sdkmanager \
-          "${platform_pkg}" \
-          "build-tools;${BUILD_TOOLS_VERSION}" \
-          "cmake;${CMAKE_VERSION}" \
-          "ndk;${NDK_VERSION}" \
-          "emulator" \
-          "system-images;android-${ANDROID_TEST_API_LEVEL};default;x86_64"
+        retry_with_backoff "sdkmanager package install" sdkmanager "${packages[@]}"
 
     - name: Save Android SDK packages cache
-      if: inputs.include-emulator != 'true' && steps.android-sdk-cache-build.outputs.cache-hit != 'true'
+      if: steps.android-sdk-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: |
-          ${{ steps.android-sdk.outputs.sdk_root }}/licenses
-          ${{ steps.android-sdk.outputs.sdk_root }}/platform-tools
-          ${{ steps.android-sdk.outputs.sdk_root }}/platforms/android-${{ inputs.compile-sdk }}*
-          ${{ steps.android-sdk.outputs.sdk_root }}/build-tools/${{ inputs.build-tools-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/cmake/${{ inputs.cmake-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ inputs.ndk-version }}
-        key: ${{ runner.os }}-android-sdk-${{ inputs.compile-sdk }}.${{ inputs.compile-sdk-minor }}-${{ inputs.build-tools-version }}-${{ inputs.cmake-version }}-${{ inputs.ndk-version }}-v4
-
-    - name: Save Android SDK packages cache with emulator
-      if: inputs.include-emulator == 'true' && steps.android-sdk-cache-emulator.outputs.cache-hit != 'true'
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: |
-          ${{ steps.android-sdk.outputs.sdk_root }}/licenses
-          ${{ steps.android-sdk.outputs.sdk_root }}/platform-tools
-          ${{ steps.android-sdk.outputs.sdk_root }}/platforms/android-${{ inputs.compile-sdk }}*
-          ${{ steps.android-sdk.outputs.sdk_root }}/build-tools/${{ inputs.build-tools-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/cmake/${{ inputs.cmake-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ inputs.ndk-version }}
-          ${{ steps.android-sdk.outputs.sdk_root }}/emulator
-          ${{ steps.android-sdk.outputs.sdk_root }}/system-images/android-${{ inputs.android-test-api-level }}/default/x86_64
-        key: ${{ runner.os }}-android-sdk-${{ inputs.compile-sdk }}.${{ inputs.compile-sdk-minor }}-${{ inputs.build-tools-version }}-${{ inputs.cmake-version }}-${{ inputs.ndk-version }}-${{ inputs.android-test-api-level }}-default-x86_64-v4
+        path: ${{ steps.android-sdk.outputs.cache_paths }}
+        key: ${{ runner.os }}-android-sdk-${{ inputs.compile-sdk }}.${{ inputs.compile-sdk-minor }}-${{ inputs.build-tools-version }}-${{ inputs.cmake-version }}-${{ inputs.ndk-version }}${{ inputs.include-emulator == 'true' && format('-{0}-default-x86_64', inputs.android-test-api-level) || '' }}-v4
