@@ -9,6 +9,7 @@ import io.github.ppigazzini.r47zen.KeypadTouches.KEY_ENTER
 import io.github.ppigazzini.r47zen.KeypadTouches.KEY_PLUS
 import io.github.ppigazzini.r47zen.KeypadTouches.tap
 import io.github.ppigazzini.r47zen.KeypadTouches.waitUntil
+import io.github.ppigazzini.r47zen.shell.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

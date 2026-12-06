@@ -5,6 +5,8 @@ import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.AppPreferences
+import io.github.ppigazzini.r47zen.shell.HapticFeedbackController
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

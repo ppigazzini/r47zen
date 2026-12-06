@@ -1,5 +1,9 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+
 // A keypad snapshot whose keys are empty except the given code-to-state pairs,
 // for the tests that drive main-key views and the refresh gate.
 internal fun keypadSnapshotWith(

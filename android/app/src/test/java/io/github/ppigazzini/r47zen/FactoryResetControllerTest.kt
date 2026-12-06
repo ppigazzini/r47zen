@@ -6,6 +6,11 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.activity.ComponentActivity
 import androidx.core.net.toUri
+import io.github.ppigazzini.r47zen.shell.FactoryResetController
+import io.github.ppigazzini.r47zen.shell.MainActivity
+import io.github.ppigazzini.r47zen.storage.SavedManual
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class FactoryResetControllerTest {

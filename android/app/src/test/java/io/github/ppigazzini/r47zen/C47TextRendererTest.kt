@@ -2,6 +2,8 @@ package io.github.ppigazzini.r47zen
 
 import android.graphics.Paint
 import android.graphics.Typeface
+import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
+import io.github.ppigazzini.r47zen.render.C47TextRenderer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

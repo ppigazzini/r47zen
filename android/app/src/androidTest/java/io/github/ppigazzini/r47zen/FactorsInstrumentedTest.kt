@@ -5,11 +5,12 @@ import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppigazzini.r47zen.shell.MainActivity
+import java.math.BigDecimal
+import java.math.BigInteger
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.math.BigDecimal
-import java.math.BigInteger
 
 // FACTORS on the device's own build of the core, each answer held to the input's
 // factorization: distinct primes, each with a multiplicity of at least 1, that

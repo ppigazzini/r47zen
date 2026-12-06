@@ -1,5 +1,8 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.GraphGestureAccumulator
+import io.github.ppigazzini.r47zen.core.model.GraphGestureBatch
+import io.github.ppigazzini.r47zen.core.model.GraphGestureFlusher
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -10,7 +10,7 @@
     <!-- The black shell is drawn over the theme's surface-colored window on
          purpose: it is what shows behind the transparent system bars. -->
 
-    <io.github.ppigazzini.r47zen.ReplicaOverlay
+    <io.github.ppigazzini.r47zen.ui.ReplicaOverlay
         android:id="@+id/replica_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />

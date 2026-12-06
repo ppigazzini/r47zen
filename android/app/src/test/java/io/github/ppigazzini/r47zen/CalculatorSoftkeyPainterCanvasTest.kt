@@ -4,8 +4,25 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import org.junit.Assert.assertFalse
+import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
+import io.github.ppigazzini.r47zen.core.model.SoftkeyMark
+import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
+import io.github.ppigazzini.r47zen.render.DotsAdornmentSpec
+import io.github.ppigazzini.r47zen.render.KeyRenderSpec
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.render.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.render.LinesAdornmentSpec
+import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.render.SoftkeyAdornmentSlot
+import io.github.ppigazzini.r47zen.render.SoftkeyGeometrySpec
+import io.github.ppigazzini.r47zen.render.adornment
+import io.github.ppigazzini.r47zen.render.label
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -14,7 +31,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

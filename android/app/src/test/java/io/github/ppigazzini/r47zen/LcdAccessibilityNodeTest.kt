@@ -6,6 +6,12 @@ import android.os.Looper
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +21,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.Duration
 
 // The display for a screen reader: a node over the LCD, a polite live region,
 // whose description is the text the calculator sends and whose error is an error it

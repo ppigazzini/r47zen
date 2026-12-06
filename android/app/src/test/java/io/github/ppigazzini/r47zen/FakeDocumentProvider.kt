@@ -1,6 +1,7 @@
 package io.github.ppigazzini.r47zen
 
 import android.net.Uri
+import io.github.ppigazzini.r47zen.storage.DocumentProvider
 import java.io.InputStream
 import java.io.OutputStream
 

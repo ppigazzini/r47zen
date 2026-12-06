@@ -16,6 +16,11 @@ import androidx.activity.ComponentActivity
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.AppPreferences
+import io.github.ppigazzini.r47zen.shell.HapticFeedbackController
+import io.github.ppigazzini.r47zen.shell.WindowModeController
+import io.github.ppigazzini.r47zen.storage.StorageAccessCoordinator
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

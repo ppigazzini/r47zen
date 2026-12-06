@@ -4,6 +4,17 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.os.Looper
 import android.view.View
+import io.github.ppigazzini.r47zen.core.geometry.R47AndroidChromeGeometry
+import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
+import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.MainMenuGlyphView
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import java.io.File
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,10 +24,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 // Draw the replica, the default keypad scene and the main-menu marker on the
 // shell, as MainActivity installs them, through

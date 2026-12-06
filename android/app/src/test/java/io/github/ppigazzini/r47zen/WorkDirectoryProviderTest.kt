@@ -11,6 +11,9 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.storage.TreeDocumentFolder
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
+import java.io.ByteArrayOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,7 +25,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import java.io.ByteArrayOutputStream
 
 private const val TREE_AUTHORITY = "io.github.ppigazzini.r47zen.test.tree"
 

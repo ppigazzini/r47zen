@@ -1,13 +1,17 @@
 package io.github.ppigazzini.r47zen
 
 import androidx.core.graphics.ColorUtils
+import io.github.ppigazzini.r47zen.core.model.DEFAULT_LCD_THEME_STORAGE_VALUE
+import io.github.ppigazzini.r47zen.core.model.LcdTheme
+import io.github.ppigazzini.r47zen.core.model.ShellSettings
+import io.github.ppigazzini.r47zen.render.LcdThemePolicy
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
@@ -17,7 +21,7 @@ class LcdThemePolicyTest {
     fun normalizeStorageValue_fallsBackToDefaultTheme() {
         assertEquals(
             DEFAULT_LCD_THEME_STORAGE_VALUE,
-            LcdThemePolicy.normalizeStorageValue("paper_white"),
+            LcdTheme.normalizeStorageValue("paper_white"),
         )
     }
 

@@ -4,6 +4,9 @@ import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

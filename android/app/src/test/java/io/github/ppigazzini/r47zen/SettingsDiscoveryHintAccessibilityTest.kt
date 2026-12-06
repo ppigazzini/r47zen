@@ -6,6 +6,10 @@ import android.text.TextPaint
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.shell.MainMenuButtonDescription
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import io.github.ppigazzini.r47zen.ui.SettingsDiscoveryHintVisualPolicy
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +19,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSystemClock
-import java.time.Duration
 
 // The first-run hint is the only prose on the main screen. Its text follows the
 // system font size, its pulse stops when the system turns animations off, and

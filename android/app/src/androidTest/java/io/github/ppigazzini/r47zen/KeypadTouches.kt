@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppigazzini.r47zen.shell.MainActivity
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 
 // Touches on the real MainActivity's key views, injected as a finger's would be, so
 // each reaches whatever view the window puts at the key's center: the key's touch

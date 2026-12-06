@@ -5,16 +5,21 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.test.core.app.ApplicationProvider
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.GraphicsMode
+import io.github.ppigazzini.r47zen.render.C47TextRenderer
+import io.github.ppigazzini.r47zen.render.KeypadFonts
+import io.github.ppigazzini.r47zen.render.LabelSpec
+import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.render.ScaledPixelText
 import java.nio.ByteBuffer
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 // Every glyph the standard font maps, enumerated from the font's own cmap, so a
 // glyph upstream adds is held the day it lands, with no list here to update. At

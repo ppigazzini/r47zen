@@ -2,6 +2,16 @@ package io.github.ppigazzini.r47zen
 
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
+import io.github.ppigazzini.r47zen.core.model.SoftkeyDynamicMode
+import io.github.ppigazzini.r47zen.core.model.SoftkeyMark
+import io.github.ppigazzini.r47zen.core.model.hasSceneFlag
+import io.github.ppigazzini.r47zen.core.model.labelRole
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlayController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

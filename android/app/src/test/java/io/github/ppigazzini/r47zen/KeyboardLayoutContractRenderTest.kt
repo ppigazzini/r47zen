@@ -2,6 +2,12 @@ package io.github.ppigazzini.r47zen
 
 import android.app.Activity
 import android.view.View
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.KeypadTopology
+import io.github.ppigazzini.r47zen.core.model.labelRole
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

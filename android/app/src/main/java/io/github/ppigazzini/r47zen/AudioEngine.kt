@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.util.Log
+import io.github.ppigazzini.r47zen.core.model.ShellSettings
 import java.util.concurrent.LinkedBlockingQueue
 
 object AudioEngine {

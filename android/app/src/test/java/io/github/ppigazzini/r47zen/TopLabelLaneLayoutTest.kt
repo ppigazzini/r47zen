@@ -1,17 +1,24 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.geometry.R47KeySurfacePolicy
+import io.github.ppigazzini.r47zen.core.geometry.R47LabelLayoutPolicy
+import io.github.ppigazzini.r47zen.core.geometry.R47ReferenceGeometry
+import io.github.ppigazzini.r47zen.core.geometry.R47TopLabelSolverPolicy
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLaneGroupInput
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLaneLayout
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLanePlacement
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.arbitrary.int
-import io.kotest.property.arbitrary.numericFloat
 import io.kotest.property.arbitrary.list
+import io.kotest.property.arbitrary.numericFloat
 import io.kotest.property.checkAll
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 // The top-label lane solver the app runs, TopLabelLaneLayout.solve, tested on
 // the plain JVM: it is pure Kotlin. These are its only tests of placement

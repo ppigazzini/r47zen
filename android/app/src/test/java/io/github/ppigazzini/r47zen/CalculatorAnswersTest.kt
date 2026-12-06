@@ -7,6 +7,9 @@ import android.os.Looper
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.shell.CalculatorAnswers
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
+import io.github.ppigazzini.r47zen.shell.showCalculatorWarning
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

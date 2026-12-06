@@ -25,12 +25,13 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ANDROID_DIR="${R47_MUTATION_ANDROID_DIR:-$PROJECT_ROOT/android}"
 KOTLIN_ROOT="$ANDROID_DIR/app/src/main/java/io/github/ppigazzini/r47zen"
 
-KEYS_FILE="$KOTLIN_ROOT/PhysicalKeyboardInput.kt"
-FLUSHER_FILE="$KOTLIN_ROOT/GraphGestureFlusher.kt"
-DECODER_FILE="$KOTLIN_ROOT/KeypadSnapshot.kt"
-THEME_FILE="$KOTLIN_ROOT/LcdThemePolicy.kt"
-GESTURE_FILE="$KOTLIN_ROOT/GraphGestureAccumulator.kt"
-RASTER_FILE="$KOTLIN_ROOT/PackedLcdRaster.kt"
+KEYS_FILE="$KOTLIN_ROOT/shell/PhysicalKeyboardInput.kt"
+FLUSHER_FILE="$KOTLIN_ROOT/core/model/GraphGestureFlusher.kt"
+DECODER_FILE="$KOTLIN_ROOT/core/model/KeypadSnapshot.kt"
+THEME_FILE="$KOTLIN_ROOT/render/LcdThemePolicy.kt"
+THEME_DATA_FILE="$KOTLIN_ROOT/core/model/LcdTheme.kt"
+GESTURE_FILE="$KOTLIN_ROOT/core/model/GraphGestureAccumulator.kt"
+RASTER_FILE="$KOTLIN_ROOT/render/PackedLcdRaster.kt"
 KEYS_TEST="io.github.ppigazzini.r47zen.PcKeysTest"
 FLUSHER_TEST="io.github.ppigazzini.r47zen.GraphGestureFlusherTest"
 DECODER_TEST="io.github.ppigazzini.r47zen.KeypadSnapshotDecoderTest"
@@ -40,15 +41,15 @@ GESTURE_PROPERTY_TEST="io.github.ppigazzini.r47zen.GraphGestureAccumulatorProper
 DECODER_PROPERTY_TEST="io.github.ppigazzini.r47zen.KeypadSnapshotDecoderPropertyTest"
 RASTER_TEST="io.github.ppigazzini.r47zen.PackedLcdRasterTest"
 LCD_ORDER_TEST="io.github.ppigazzini.r47zen.ReplicaOverlayLcdOrderTest"
-PASTE_FILE="$KOTLIN_ROOT/PasteNumber.kt"
+PASTE_FILE="$KOTLIN_ROOT/core/model/PasteNumber.kt"
 GATE_FILE="$KOTLIN_ROOT/NativeFileRequestGate.kt"
-TRANSFER_FILE="$KOTLIN_ROOT/DocumentTransfer.kt"
-MIRROR_FILE="$KOTLIN_ROOT/DataFolderMirror.kt"
-MANUAL_FILE="$KOTLIN_ROOT/SavedManual.kt"
-KEY_VIEW_FILE="$KOTLIN_ROOT/CalculatorKeyView.kt"
-MAGNIFIER_FILE="$KOTLIN_ROOT/TriangulationMagnifier.kt"
-REDUCER_FILE="$KOTLIN_ROOT/AreaReducer.kt"
-LANE_FILE="$KOTLIN_ROOT/TopLabelLaneLayout.kt"
+TRANSFER_FILE="$KOTLIN_ROOT/storage/DocumentTransfer.kt"
+MIRROR_FILE="$KOTLIN_ROOT/storage/DataFolderMirror.kt"
+MANUAL_FILE="$KOTLIN_ROOT/storage/SavedManual.kt"
+KEY_VIEW_FILE="$KOTLIN_ROOT/ui/CalculatorKeyView.kt"
+MAGNIFIER_FILE="$KOTLIN_ROOT/core/geometry/TriangulationMagnifier.kt"
+REDUCER_FILE="$KOTLIN_ROOT/core/geometry/AreaReducer.kt"
+LANE_FILE="$KOTLIN_ROOT/core/geometry/TopLabelLaneLayout.kt"
 PASTE_TEST="io.github.ppigazzini.r47zen.PasteNumberTest"
 GATE_TEST="io.github.ppigazzini.r47zen.NativeFileRequestGateTest"
 TRANSFER_TEST="io.github.ppigazzini.r47zen.DocumentTransferTest"
@@ -69,7 +70,7 @@ MUT_FILES=(
     "$FLUSHER_FILE"
     "$DECODER_FILE"
     "$DECODER_FILE"
-    "$THEME_FILE"
+    "$THEME_DATA_FILE"
     "$THEME_FILE"
     "$GESTURE_FILE"
     "$GESTURE_FILE"
@@ -177,7 +178,7 @@ MUT_NEW=(
     "isEnabled = enabled || isPressed"
     "mainStep <= antiStep -> Split.MAIN"
     "alpha[row * outWidth + column] = (value * FULL).toInt().toByte()"
-    "val fraction = ((luminancePercent - MIN_LUMINANCE_PERCENT) / (MAX_LUMINANCE_PERCENT - MIN_LUMINANCE_PERCENT)).toFloat()"
+    "val fraction = ((luminancePercent - LcdTheme.MIN_LUMINANCE_PERCENT) / (LcdTheme.MAX_LUMINANCE_PERCENT - LcdTheme.MIN_LUMINANCE_PERCENT)).toFloat()"
     "return mapOf(0 to TopLabelLanePlacement.DEFAULT)"
     "private const val PATHOLOGICAL_SCALE_FLOOR = -0.5f"
 )
@@ -229,7 +230,7 @@ MUT_DESC=(
     "GraphGestureFlusher: flush with no minimum interval"
     "KeypadSnapshot: drop the per-key index from the meta-lane read"
     "KeypadSnapshot: drop the label slot from the label-lane read"
-    "LcdThemePolicy: unknown theme falls back to AMBER instead of DEFAULT"
+    "LcdTheme: unknown theme falls back to AMBER instead of DEFAULT"
     "LcdThemePolicy: collapse the luminance interpolation to its minimum"
     "GraphGestureAccumulator: drop the per-apply pan-step clamp"
     "GraphGestureAccumulator: drop the pending-backlog cap"
@@ -305,10 +306,10 @@ PY
 
 restore_backups() {
     local backup
-    for backup in "$KOTLIN_ROOT"/*.mutbak; do
-        [[ -e "$backup" ]] || continue
+    # The sources sit in package directories, so look below the root too.
+    while IFS= read -r -d '' backup; do
         mv -f "$backup" "${backup%.mutbak}"
-    done
+    done < <(find "$KOTLIN_ROOT" -name '*.mutbak' -print0)
 }
 
 apply_mutation() {

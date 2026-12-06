@@ -12,6 +12,13 @@ import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
+import io.github.ppigazzini.r47zen.core.model.DeveloperPerformanceSnapshot
+import io.github.ppigazzini.r47zen.render.SettingsMenuGlyph
+import io.github.ppigazzini.r47zen.ui.DeveloperPerformanceHudVisualPolicy
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import io.github.ppigazzini.r47zen.ui.SettingsDiscoveryHintVisualPolicy
+import io.github.ppigazzini.r47zen.ui.TouchZoneDebugVisualPolicy
 import kotlin.math.max
 import kotlin.math.min
 import org.junit.Assert.assertEquals

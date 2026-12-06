@@ -1,5 +1,6 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

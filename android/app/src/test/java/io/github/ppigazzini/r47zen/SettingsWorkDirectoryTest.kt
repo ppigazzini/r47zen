@@ -6,6 +6,11 @@ import android.os.Looper
 import androidx.core.net.toUri
 import androidx.preference.Preference
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
+import io.github.ppigazzini.r47zen.shell.SettingsFragment
+import io.github.ppigazzini.r47zen.storage.ProviderLookup
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
+import java.util.concurrent.Executor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,7 +21,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.concurrent.Executor
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")

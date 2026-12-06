@@ -5,6 +5,13 @@ import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.AppPreferences
+import io.github.ppigazzini.r47zen.core.model.LcdTheme
+import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
+import io.github.ppigazzini.r47zen.core.model.ShellSettings
+import io.github.ppigazzini.r47zen.shell.HapticFeedbackController
+import io.github.ppigazzini.r47zen.shell.MainActivityPreferenceController
+import io.github.ppigazzini.r47zen.shell.WindowModeController
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

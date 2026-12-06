@@ -5,6 +5,12 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.KeyCodes
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -74,7 +80,7 @@ class ReplicaKeypadLayoutHapticsTest {
 
         assertFalse(keyView.isPressed)
         assertEquals(listOf(1), pressedCodes)
-        assertEquals(listOf(1, CalculatorEngine.KEY_CANCEL), keyEvents)
+        assertEquals(listOf(1, KeyCodes.CANCEL), keyEvents)
     }
 
     @Test

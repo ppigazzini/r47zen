@@ -10,11 +10,37 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLanePlacement
+import io.github.ppigazzini.r47zen.core.model.KeypadLane
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.KeypadTopology
+import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
+import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
+import io.github.ppigazzini.r47zen.core.model.labelRole
+import io.github.ppigazzini.r47zen.render.C47TextRenderer
+import io.github.ppigazzini.r47zen.render.KeyRenderPainter
+import io.github.ppigazzini.r47zen.render.KeyRenderSpec
+import io.github.ppigazzini.r47zen.render.LabelSpec
+import io.github.ppigazzini.r47zen.render.MainKeyAdornmentSlot
+import io.github.ppigazzini.r47zen.render.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.render.MarkedLabel
+import io.github.ppigazzini.r47zen.render.MenuLabelMarkerGeometry
+import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.render.RectSpec
+import io.github.ppigazzini.r47zen.render.adornment
+import io.github.ppigazzini.r47zen.render.label
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.ShrinkingMode
 import io.kotest.property.arbitrary.numericFloat
 import io.kotest.property.checkAll
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,8 +49,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.ceil
-import kotlin.math.floor
 
 // The menu-label marker is a shape of its own, not a text decoration. The
 // platform's own underline is the oracle: Paint reads it from the standard

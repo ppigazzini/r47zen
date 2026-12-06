@@ -10,14 +10,16 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppigazzini.r47zen.shell.MainActivity
+import io.github.ppigazzini.r47zen.storage.DocumentTransfer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 // The real file loop on the real MainActivity: the core asks for a file, the activity
 // launches the picker, a stub answers it with a document of RecordingDocumentProvider,

@@ -3,6 +3,9 @@ package io.github.ppigazzini.r47zen
 import android.widget.ListView
 import androidx.preference.Preference
 import com.google.android.material.appbar.MaterialToolbar
+import io.github.ppigazzini.r47zen.shell.RepoNoticeIndexActivity
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
+import io.github.ppigazzini.r47zen.shell.SettingsFragment
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

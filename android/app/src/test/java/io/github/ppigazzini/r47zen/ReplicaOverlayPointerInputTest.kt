@@ -7,6 +7,12 @@ import android.view.MotionEvent
 import android.view.PointerIcon
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

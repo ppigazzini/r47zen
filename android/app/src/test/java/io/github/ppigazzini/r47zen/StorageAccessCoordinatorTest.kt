@@ -3,6 +3,8 @@ package io.github.ppigazzini.r47zen
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import io.github.ppigazzini.r47zen.storage.DocumentTransfer
+import io.github.ppigazzini.r47zen.storage.StorageAccessCoordinator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

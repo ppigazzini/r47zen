@@ -1,5 +1,10 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
+import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
+import io.github.ppigazzini.r47zen.core.model.SettingsSource
+import io.github.ppigazzini.r47zen.core.model.ShellSettings
+import io.github.ppigazzini.r47zen.core.model.StoredFix
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

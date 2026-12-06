@@ -3,6 +3,7 @@ package io.github.ppigazzini.r47zen
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppigazzini.r47zen.shell.MainActivity
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith

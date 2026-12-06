@@ -7,6 +7,14 @@ import android.graphics.Color
 import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadTopology
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import java.util.Locale
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

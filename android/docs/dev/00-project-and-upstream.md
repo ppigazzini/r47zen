@@ -166,8 +166,13 @@ check 7 holds that page to them.
 | `android/app/src/main/cpp/` | all | [04](04-native-core-and-jni.md) |
 | `android/app/src/main/cpp/r47zen/` | `pc_keyboard.c` | [03](03-upstream-interface-surfaces.md) |
 | `android/app/src/main/java/io/github/ppigazzini/r47zen/` | all | [02](02-kotlin-shell-architecture.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `AreaReducer.kt`, `C47TextRenderer.kt`, `C47TypefacePolicy.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `DesignPixelGuards.kt`, `KeyRenderPainter.kt`, `KeyRenderSpec.kt`, `KeypadFonts.kt`, `LcdThemePolicy.kt`, `MainKeyLabelMirrors.kt`, `MainMenuGlyphView.kt`, `MenuLabelMarkerGeometry.kt`, `PixelLabelImages.kt`, `PixelLabelScaler.kt`, `R47Geometry.kt`, `R47KeypadPolicy.kt`, `ReplicaChromeLayout.kt`, `ReplicaKeypadLayout.kt`, `ReplicaOverlay.kt`, `ScaledPixelText.kt`, `SettingsMenuGlyph.kt`, `SoftkeyMarks.kt`, `SoftkeyOverlayPainter.kt`, `TopLabelLaneLayout.kt`, `TriangulationMagnifier.kt` | [05](05-ui-rendering-and-gtk-mapping.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `CalculatorEngine.kt`, `DeveloperPerformanceSnapshot.kt`, `NativeDisplayRefreshLoop.kt`, `NativeFileRequestGate.kt`, `NativeKeypadSnapshotStore.kt`, `PackedLcdRaster.kt` | [06](06-runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeFileRequestGate.kt` | [06](06-runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/core/geometry/` | all | [05](05-ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/core/model/` | `DeveloperPerformanceSnapshot.kt`, `NativeKeypadSnapshotStore.kt` | [06](06-runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/render/` | all | [05](05-ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/render/` | `PackedLcdRaster.kt` | [06](06-runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/ui/` | all | [05](05-ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/ui/` | `ReplicaOverlayController.kt` | [02](02-kotlin-shell-architecture.md) |
 | `scripts/android/` | all | [08](08-tests-and-contracts.md) |
 | `scripts/android/` | `build_android.sh`, `build_sim_assets.sh`, `compute_staged_native_inputs.sh`, `generate_staged_native_metadata.sh`, `install_linux_build_deps.sh`, `prepare_native_build_inputs.sh`, `resolve_android_ndk_version.sh`, `run_library_min_sdk_seed.sh`, `stage_native_sources.sh`, `stage_program_fixture_assets.sh` | [01](01-build-and-source-layout.md) |
 | `scripts/android/` | `check_jni_surface.sh`, `check_native_exports.sh`, `check_native_format.sh`, `run_native_clang_tidy.sh` | [04](04-native-core-and-jni.md) |

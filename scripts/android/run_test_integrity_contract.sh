@@ -191,11 +191,12 @@ sandbox="$tmp/mutation-sandbox"
 mkdir -p "$sandbox/android/$seam_rel" "$sandbox/originals"
 # The seams are the *_FILE sources the spot-check names, read from the script so
 # a seam added there is sandboxed here too.
-mapfile -t seams < <(sed -n 's|^[A-Z_]*_FILE="\$KOTLIN_ROOT/\([A-Za-z0-9]*\)\.kt"$|\1|p' "$MUTATION")
+mapfile -t seams < <(sed -n 's|^[A-Z_]*_FILE="\$KOTLIN_ROOT/\([A-Za-z0-9/]*\)\.kt"$|\1|p' "$MUTATION")
 [ "${#seams[@]}" -gt 0 ] || fail "found no *_FILE seam in $MUTATION"
 for seam in "${seams[@]}"; do
-    cp "$PROJECT_ROOT/android/$seam_rel/$seam.kt" "$sandbox/android/$seam_rel/"
-    cp "$PROJECT_ROOT/android/$seam_rel/$seam.kt" "$sandbox/originals/"
+    mkdir -p "$(dirname "$sandbox/android/$seam_rel/$seam")" "$(dirname "$sandbox/originals/$seam")"
+    cp "$PROJECT_ROOT/android/$seam_rel/$seam.kt" "$sandbox/android/$seam_rel/$seam.kt"
+    cp "$PROJECT_ROOT/android/$seam_rel/$seam.kt" "$sandbox/originals/$seam.kt"
 done
 # Answer compile calls with FAKE_COMPILE_EXIT and test calls by FAKE_TEST_MODE:
 # kill (a failing test), survive (all pass), notests (zero tests ran), or noxml
@@ -235,9 +236,9 @@ run_mutation() {
         FAKE_TEST_MODE="$mode" FAKE_COMPILE_EXIT="$compile_exit" \
         bash "$MUTATION" >"$output" 2>&1 || status=$?
     local seam
-    for seam in "$sandbox/originals"/*.kt; do
-        cmp -s "$seam" "$sandbox/android/$seam_rel/$(basename "$seam")" ||
-            fail "mutation spot-check left $(basename "$seam") mutated (mode $mode)."
+    for seam in "${seams[@]}"; do
+        cmp -s "$sandbox/originals/$seam.kt" "$sandbox/android/$seam_rel/$seam.kt" ||
+            fail "mutation spot-check left $seam.kt mutated (mode $mode)."
     done
     return "$status"
 }
@@ -513,7 +514,7 @@ kover_report() {
     [ -z "$total" ] || printf '  <counter type="LINE" %s/>\n' "$total"
     printf '  <package name="io/github/ppigazzini/r47zen">\n'
     [ -z "$flusher" ] ||
-        printf '    <class name="io/github/ppigazzini/r47zen/GraphGestureFlusher"><counter type="LINE" %s/></class>\n' "$flusher"
+        printf '    <class name="io/github/ppigazzini/r47zen/core/model/GraphGestureFlusher"><counter type="LINE" %s/></class>\n' "$flusher"
     [ -z "$gate_seam" ] ||
         printf '    <class name="io/github/ppigazzini/r47zen/NativeFileRequestGate"><counter type="LINE" %s/></class>\n' "$gate_seam"
     printf '  </package>\n</report>\n'

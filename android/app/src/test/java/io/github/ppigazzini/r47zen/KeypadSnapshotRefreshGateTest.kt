@@ -1,5 +1,7 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.ui.KeypadSnapshotRefreshGate
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

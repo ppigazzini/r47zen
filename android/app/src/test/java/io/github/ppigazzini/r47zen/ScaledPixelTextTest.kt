@@ -9,6 +9,15 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.render.C47TextRenderer
+import io.github.ppigazzini.r47zen.render.KeyRenderPainter
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.render.KeypadFonts
+import io.github.ppigazzini.r47zen.render.LabelSpec
+import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.render.ScaledPixelText
+import kotlin.math.abs
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
@@ -17,8 +26,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
-import kotlin.math.ceil
 
 // The oracle for a native raster is the same font drawn as antialiased vector
 // text at eight times the native size and sampled at each cell's center. Every

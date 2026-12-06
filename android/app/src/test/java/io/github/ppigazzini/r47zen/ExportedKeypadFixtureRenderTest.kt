@@ -4,6 +4,14 @@ import android.app.Activity
 import android.graphics.Color
 import android.os.Looper
 import android.view.View
+import io.github.ppigazzini.r47zen.core.model.KeySpeech
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.KeypadTopology
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

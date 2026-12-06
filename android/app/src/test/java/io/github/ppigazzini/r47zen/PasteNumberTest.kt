@@ -1,5 +1,6 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.PasteNumber
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

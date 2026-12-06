@@ -1,6 +1,8 @@
 package io.github.ppigazzini.r47zen
 
 import android.net.Uri
+import io.github.ppigazzini.r47zen.storage.NamedDocumentOpener
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

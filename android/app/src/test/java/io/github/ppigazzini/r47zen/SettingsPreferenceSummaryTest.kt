@@ -9,9 +9,15 @@ import androidx.preference.SeekBarPreference
 import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.TwoStatePreference
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.AppPreferences
+import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
+import io.github.ppigazzini.r47zen.core.model.ShellSettings
+import io.github.ppigazzini.r47zen.shell.HapticFeedbackController
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
+import io.github.ppigazzini.r47zen.shell.SettingsFragment
 import org.junit.After
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before

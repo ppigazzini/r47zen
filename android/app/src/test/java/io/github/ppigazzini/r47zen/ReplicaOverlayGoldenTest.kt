@@ -6,6 +6,16 @@ import android.graphics.Color
 import android.graphics.RectF
 import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
+import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
+import io.github.ppigazzini.r47zen.core.model.DeveloperPerformanceSnapshot
+import io.github.ppigazzini.r47zen.core.model.LcdPalette
+import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,10 +24,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
-import java.util.Locale
-import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

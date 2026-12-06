@@ -4,6 +4,13 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadTopology
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test

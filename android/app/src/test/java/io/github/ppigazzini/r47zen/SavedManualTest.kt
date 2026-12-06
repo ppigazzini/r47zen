@@ -19,6 +19,12 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
 import androidx.preference.Preference
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
+import io.github.ppigazzini.r47zen.shell.SettingsFragment
+import io.github.ppigazzini.r47zen.storage.ProviderLookup
+import io.github.ppigazzini.r47zen.storage.SavedManual
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
+import java.util.concurrent.Executor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,7 +42,6 @@ import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowContentResolver
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
-import java.util.concurrent.Executor
 
 private const val AUTHORITY = "io.github.ppigazzini.r47zen.test.documents"
 

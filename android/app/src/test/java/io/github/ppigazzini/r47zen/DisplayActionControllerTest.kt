@@ -7,9 +7,10 @@ import android.graphics.Color
 import android.os.Looper
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
-import androidx.test.core.app.ApplicationProvider
 import androidx.core.graphics.ColorUtils
+import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.color.MaterialColors
+import io.github.ppigazzini.r47zen.shell.DisplayActionController
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,14 +1,20 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
+import io.github.ppigazzini.r47zen.core.model.LcdPalette
+import io.github.ppigazzini.r47zen.core.model.LcdTheme
+import io.github.ppigazzini.r47zen.render.LcdThemePolicy
+import io.github.ppigazzini.r47zen.render.PackedLcdRaster
+
 // Packed LCD frames and the pixels they must show, for the raster's tests and the
 // overlay's. The coordinate-to-byte rule is the one
 // keypad_generation_contract_test.c pins on the native side, and an expected pixel
 // is the text color exactly where a test lit it, never what a second decoder says.
 internal object LcdTestFrames {
     val LUMINANCE_LEVELS = listOf(
-        LcdThemePolicy.MIN_LUMINANCE_PERCENT,
-        LcdThemePolicy.DEFAULT_LUMINANCE_PERCENT,
-        LcdThemePolicy.MAX_LUMINANCE_PERCENT,
+        LcdTheme.MIN_LUMINANCE_PERCENT,
+        LcdTheme.DEFAULT_LUMINANCE_PERCENT,
+        LcdTheme.MAX_LUMINANCE_PERCENT,
     )
 
     // Each end of a row and of a byte, on the first, a middle, and the last row.

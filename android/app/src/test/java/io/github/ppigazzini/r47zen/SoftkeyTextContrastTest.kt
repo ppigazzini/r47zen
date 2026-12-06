@@ -1,10 +1,11 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.util.Locale
 
 // Android's core app quality bar asks 4.5:1 of small text. Each text color a softkey
 // draws is held to every fill it is drawn on, by WCAG 2's contrast ratio.

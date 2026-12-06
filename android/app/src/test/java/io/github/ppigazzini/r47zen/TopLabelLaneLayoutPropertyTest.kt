@@ -1,5 +1,9 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.geometry.R47TopLabelSolverPolicy
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLaneGroupInput
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLaneLayout
+import io.github.ppigazzini.r47zen.core.geometry.TopLabelLanePlacement
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.arbitrary.bind
@@ -7,13 +11,13 @@ import io.kotest.property.arbitrary.choice
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 // The lane solver's invariants, as properties over random rows of keys, before
 // any rewrite of its search. TopLabelLaneLayoutTest pins chosen rows; these

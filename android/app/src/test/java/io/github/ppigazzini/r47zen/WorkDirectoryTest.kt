@@ -4,6 +4,10 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.model.AppPreferences
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
+import io.github.ppigazzini.r47zen.storage.WorkDirectoryDocumentAccess
+import io.github.ppigazzini.r47zen.storage.WorkDirectoryDocumentEntry
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

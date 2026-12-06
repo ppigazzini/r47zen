@@ -1,5 +1,9 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.geometry.AreaReducer
+import io.github.ppigazzini.r47zen.core.geometry.DesignPixels
+import io.github.ppigazzini.r47zen.core.geometry.MagnifiedImage
+import io.github.ppigazzini.r47zen.core.geometry.TriangulationMagnifier
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.arbitrary.bind
@@ -8,11 +12,11 @@ import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.of
 import io.kotest.property.checkAll
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 // The laws TriangulationMagnifier and AreaReducer state in their headers, as
 // properties over random glyphs and scales. PixelLabelScalerTest pins the

@@ -9,16 +9,34 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
+import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
+import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
+import io.github.ppigazzini.r47zen.render.C47TextRenderer
+import io.github.ppigazzini.r47zen.render.KeyRenderSpec
+import io.github.ppigazzini.r47zen.render.KeypadFonts
+import io.github.ppigazzini.r47zen.render.LabelSpec
+import io.github.ppigazzini.r47zen.render.MainKeyAdornmentSlot
+import io.github.ppigazzini.r47zen.render.MainKeyGeometrySpec
+import io.github.ppigazzini.r47zen.render.MenuLabelMarkerShape
+import io.github.ppigazzini.r47zen.render.MenuLabelMarkerSpec
+import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.render.RectSpec
+import io.github.ppigazzini.r47zen.render.ScaledPixelText
+import io.github.ppigazzini.r47zen.render.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.render.adornment
+import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
+import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 
 // Both Smooth Labels options on the assembled keypad: every scene the fixtures
 // export, on FHD+, HD+, and QHD+ phones, and every marker style on FHD+. Each

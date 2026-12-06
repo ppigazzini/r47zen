@@ -5,6 +5,15 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
+import io.github.ppigazzini.r47zen.core.geometry.R47ReferenceGeometry
+import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
+import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
+import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
+import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
+import io.github.ppigazzini.r47zen.render.KeypadFontSet
+import io.github.ppigazzini.r47zen.render.SoftkeyGeometrySpec
+import io.github.ppigazzini.r47zen.render.label
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

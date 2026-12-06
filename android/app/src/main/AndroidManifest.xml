@@ -38,7 +38,7 @@
              600 dp and up), where the replica letterboxes into the window it
              gets; the lock still holds on phones. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".shell.MainActivity"
             tools:ignore="DiscouragedApi,LockedOrientationActivity"
             android:exported="true"
             android:screenOrientation="portrait"
@@ -50,19 +50,19 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".SettingsActivity"
+            android:name=".shell.SettingsActivity"
             android:exported="false"
             android:label="@string/settings_title"
             android:parentActivityName=".MainActivity"
             android:theme="@style/Theme.R47.Settings" />
         <activity
-            android:name=".RepoNoticeIndexActivity"
+            android:name=".shell.RepoNoticeIndexActivity"
             android:exported="false"
             android:label="@string/repo_notice_catalog_title"
             android:parentActivityName=".SettingsActivity"
             android:theme="@style/Theme.R47.Settings" />
         <activity
-            android:name=".NoticeAssetActivity"
+            android:name=".shell.NoticeAssetActivity"
             android:exported="false"
             android:label="@string/repo_notice_asset_fallback_title"
             android:parentActivityName=".RepoNoticeIndexActivity"

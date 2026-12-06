@@ -1,10 +1,12 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.GraphGestureAccumulator
+import io.github.ppigazzini.r47zen.core.model.GraphGestureBatch
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
 
 class GraphGestureAccumulatorTest {
     @Test

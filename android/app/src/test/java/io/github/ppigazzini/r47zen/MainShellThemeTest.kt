@@ -17,6 +17,12 @@ import android.util.TypedValue
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.MaterialColors
+import io.github.ppigazzini.r47zen.core.geometry.R47AndroidChromeGeometry
+import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
+import io.github.ppigazzini.r47zen.render.SettingsMenuGlyph
+import io.github.ppigazzini.r47zen.shell.WindowModeController
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
+import io.github.ppigazzini.r47zen.ui.SettingsDiscoveryHintVisualPolicy
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt

@@ -1,10 +1,14 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.geometry.DesignPixels
+import io.github.ppigazzini.r47zen.core.geometry.DeviceCoverage
+import io.github.ppigazzini.r47zen.core.geometry.MagnifiedImage
+import io.github.ppigazzini.r47zen.core.geometry.PixelLabelScaler
+import kotlin.math.abs
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.ceil
 
 // Sources are rows of '#' (ink) and '.' (paper). At scale 4 the reduction
 // averages one 4x pixel per device pixel, so the result is the 4x image itself:

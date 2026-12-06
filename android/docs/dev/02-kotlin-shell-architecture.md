@@ -34,6 +34,22 @@ The rendering files are
 the runtime loops [06-runtime-hot-paths.md](06-runtime-hot-paths.md)'s; the
 table names each.
 
+The sources split into packages by what each may depend on, so a dependency
+points one way and the pure core is testable on the plain JVM:
+
+| package | holds | may import |
+|---|---|---|
+| `core.model` | the native scene's projection, label modes and slots, settings and their defaults, the LCD themes, watchdog and gesture state | nothing of the app's, and no Android |
+| `core.geometry` | keypad geometry and policy, the top-label lane solver, the pixel-label scaler | `core.model`, no Android |
+| `render` | text, key, and softkey painting, fonts, the render spec, the LCD palette and raster | `core.*` |
+| `ui` | the key view and the replica overlay | `render`, `core.*` |
+| `storage` | the work directory, document transfer, the saved manual | `core.model` |
+| the root | `CalculatorEngine`, the JNI-bound class, its display loop, file gate, and audio | `core.*`, `storage` |
+| `shell` | the activities, settings screens, controllers, and input | everything |
+
+`test_kotlin_direction_contract.py` fails an import against the table, Android
+or a generated class under `core`, and a file cycle outside its allowed table.
+
 ## Kotlin Runtime Flow
 
 ```mermaid
@@ -92,8 +108,7 @@ flowchart LR
   change and be tested alone: a declaration two files share lives in a third,
   the setting defaults in `ShellSettings` beside the descriptors that read them,
   the softkey tuning in `KeyVisualPolicy.kt`, and the font set in
-  `KeypadFonts.kt`. `test_kotlin_cycles_contract.py` fails on a file cycle
-  outside its allowed table, which holds one: the three Activities, which name
+  `KeypadFonts.kt`. The one cycle allowed is the three Activities, which name
   each other's classes in their intents
 
 ## Main coordination flow

@@ -7,6 +7,11 @@ import io.github.ppigazzini.r47zen.LcdTestFrames.expectedPixels
 import io.github.ppigazzini.r47zen.LcdTestFrames.frameWith
 import io.github.ppigazzini.r47zen.LcdTestFrames.palettes
 import io.github.ppigazzini.r47zen.LcdTestFrames.pixelsOf
+import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
+import io.github.ppigazzini.r47zen.core.model.LcdPalette
+import io.github.ppigazzini.r47zen.render.LcdThemePolicy
+import io.github.ppigazzini.r47zen.render.PackedLcdRaster
+import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

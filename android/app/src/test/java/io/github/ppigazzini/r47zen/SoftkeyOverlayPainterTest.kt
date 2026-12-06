@@ -4,13 +4,25 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
+import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
+import io.github.ppigazzini.r47zen.render.C47TextRenderer
+import io.github.ppigazzini.r47zen.render.LabelSpec
+import io.github.ppigazzini.r47zen.render.LineAdornmentSpec
+import io.github.ppigazzini.r47zen.render.LineSpec
+import io.github.ppigazzini.r47zen.render.PointSpec
+import io.github.ppigazzini.r47zen.render.RectSpec
+import io.github.ppigazzini.r47zen.render.SoftkeyAdornmentSlot
+import io.github.ppigazzini.r47zen.render.SoftkeyOverlayAdornmentSpec
+import io.github.ppigazzini.r47zen.render.SoftkeyOverlayKind
+import io.github.ppigazzini.r47zen.render.SoftkeyOverlayPainter
+import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

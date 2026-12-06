@@ -5,17 +5,20 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
+import io.github.ppigazzini.r47zen.storage.DocumentProvider
+import io.github.ppigazzini.r47zen.storage.DocumentTransfer
+import io.github.ppigazzini.r47zen.storage.StorageAccessCoordinator
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StorageAccessCoordinatorInstrumentedTest {

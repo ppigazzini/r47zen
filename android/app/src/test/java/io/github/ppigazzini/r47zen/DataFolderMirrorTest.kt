@@ -2,6 +2,11 @@ package io.github.ppigazzini.r47zen
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.storage.DataFolderMirror
+import io.github.ppigazzini.r47zen.storage.DocumentFolder
+import io.github.ppigazzini.r47zen.storage.WorkDirectory
+import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -9,8 +14,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.File
-import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class DataFolderMirrorTest {

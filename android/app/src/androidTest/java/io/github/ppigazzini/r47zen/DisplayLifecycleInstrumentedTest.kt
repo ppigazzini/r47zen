@@ -2,15 +2,16 @@ package io.github.ppigazzini.r47zen
 
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.lifecycle.Lifecycle
+import io.github.ppigazzini.r47zen.shell.MainActivity
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class DisplayLifecycleInstrumentedTest {

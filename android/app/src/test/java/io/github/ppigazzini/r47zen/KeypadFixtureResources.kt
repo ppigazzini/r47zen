@@ -1,5 +1,6 @@
 package io.github.ppigazzini.r47zen
 
+import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 

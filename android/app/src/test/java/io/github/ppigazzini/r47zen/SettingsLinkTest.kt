@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Intent
 import androidx.preference.Preference
 import androidx.test.core.app.ApplicationProvider
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
+import io.github.ppigazzini.r47zen.shell.SettingsFragment
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

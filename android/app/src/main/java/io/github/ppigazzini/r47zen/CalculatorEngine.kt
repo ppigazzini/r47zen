@@ -7,6 +7,11 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.Keep
+import io.github.ppigazzini.r47zen.core.model.CalculatorHostSlot
+import io.github.ppigazzini.r47zen.core.model.HeldWarnings
+import io.github.ppigazzini.r47zen.core.model.KeyCodes
+import io.github.ppigazzini.r47zen.storage.NamedDocumentOpener
+import io.github.ppigazzini.r47zen.storage.PickerStart
 
 /** What the calculator asks of the screen in front of it. */
 internal interface CalculatorHost {
@@ -66,12 +71,6 @@ internal object CalculatorEngine {
 
     // Upper bound on how long a factory reset waits for the thread to end.
     private const val STOP_JOIN_FENCE_MILLIS = 1_500L
-
-    /** sendKey's release: the core has one code for every key's release. */
-    const val KEY_RELEASE = 0
-
-    /** Passed where a key code goes, for a touch the platform canceled: the press does nothing. */
-    const val KEY_CANCEL = -1
 
     const val COPY_X = 0
     const val COPY_STACK = 1
@@ -162,9 +161,9 @@ internal object CalculatorEngine {
 
     fun isReady(): Boolean = thread != null && isReadyNative()
 
-    /** Routes one key from the keypad or the keyboard: a press, a release, or [KEY_CANCEL]. */
+    /** Routes one key from the keypad or the keyboard: a press, a release, or [KeyCodes.CANCEL]. */
     fun dispatchKey(keyCode: Int) {
-        if (keyCode == KEY_CANCEL) {
+        if (keyCode == KeyCodes.CANCEL) {
             cancelKey()
         } else {
             sendKey(keyCode)

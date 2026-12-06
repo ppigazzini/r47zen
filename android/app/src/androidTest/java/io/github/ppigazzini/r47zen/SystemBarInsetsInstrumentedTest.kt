@@ -12,6 +12,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppigazzini.r47zen.core.model.AppPreferences
+import io.github.ppigazzini.r47zen.core.model.ShellSettings
+import io.github.ppigazzini.r47zen.shell.MainActivity
+import io.github.ppigazzini.r47zen.shell.SettingsActivity
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before

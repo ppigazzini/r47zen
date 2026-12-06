@@ -1,6 +1,8 @@
 package io.github.ppigazzini.r47zen
 
 import android.view.KeyEvent
+import io.github.ppigazzini.r47zen.shell.PcKeys
+import io.github.ppigazzini.r47zen.shell.PhysicalKeyboardInputController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
