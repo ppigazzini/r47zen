@@ -173,7 +173,6 @@ char *r47_display_text(bool *isError);
 void r47_calculator_main(void);
 void r47_calculator_stop(bool save);
 uint32_t r47_keypad_published_generation(void);
-void r47_keypad_mark_input(void);
 
 JNIEXPORT void JNICALL
 Java_io_github_ppigazzini_r47zen_CalculatorEngine_runCalculatorNative(

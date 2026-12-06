@@ -185,6 +185,18 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
             )
             raise AssertionError(message)
 
+    def test_main_key_count_agrees_across_sources(self) -> None:
+        """Native and Kotlin split the key codes at the same main key."""
+        native = _native_constants()["MAIN_KEY_COUNT"]
+        kotlin = _kotlin_int("MAIN_KEY_COUNT")
+        key_count = _native_constants()["KEY_COUNT"]
+        if not native == kotlin < key_count:
+            message = (
+                "keypad MAIN_KEY_COUNT drift: native="
+                f"{native} kotlin={kotlin} key count={key_count}"
+            )
+            raise AssertionError(message)
+
     def test_labels_per_key_agrees_across_sources(self) -> None:
         """Native, Kotlin, and fixture labels-per-key must be identical."""
         native = _native_constants()["LABELS_PER_KEY"]

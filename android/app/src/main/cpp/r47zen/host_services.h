@@ -109,6 +109,9 @@ void r47_services_save_pending(void);
 int r47_services_checkpoint_due_ms(bool hostStopped);
 // The calculator thread: a key arrived, so there is work to keep.
 void r47_services_note_input(void);
+// The calculator thread: the sys_current_ms of the last key, 0 before any; the
+// checkpoint waits for quiet after it, and the keypad publishes for a while after it.
+uint32_t r47_services_last_input_ms(void);
 // The calculator thread: a save ran, and whether the state file took it.
 void r47_services_note_saved(bool saved);
 // The calculator thread at rest: save if a checkpoint is due.
@@ -144,6 +147,9 @@ void r47_keys_from_host(bool fromHost);
 void r47_keys_wake(void);
 void r47_keys_on_host_stopped(bool stopped);
 void r47_key_push(int code);
+// The key code of the string upstream's btnPressed and btnFnPressed take: "00"
+// to "36" names a main key, codes 1 to 37, and "1" to "6" a softkey, 38 to 43.
+int r47_key_code_of(const char *keyId);
 void r47_key_cancel(void);
 void r47_key_push_pc(uint32_t keyval, uint32_t state, bool press);
 void r47_key_cancel_pc(uint32_t keyval);

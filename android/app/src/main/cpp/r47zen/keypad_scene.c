@@ -27,6 +27,8 @@ enum {
   KEYPAD_LABEL_LETTER = R47_KEYPAD_LABEL_LETTER,
   KEYPAD_LABELS_PER_KEY = R47_KEYPAD_LABELS_PER_KEY,
   KEYPAD_KEY_COUNT = R47_KEYPAD_KEY_COUNT,
+  KEYPAD_MAIN_KEY_COUNT = R47_KEYPAD_MAIN_KEY_COUNT,
+  KEYPAD_SOFTKEY_COUNT = R47_KEYPAD_KEY_COUNT - R47_KEYPAD_MAIN_KEY_COUNT,
   KEYPAD_META_SHIFT_F = R47_KEYPAD_META_SHIFT_F,
   KEYPAD_META_SHIFT_G = R47_KEYPAD_META_SHIFT_G,
   KEYPAD_META_CALC_MODE = R47_KEYPAD_META_CALC_MODE,
@@ -85,6 +87,12 @@ enum {
   KEYPAD_LAYOUT_CLASS_STATIC_SINGLE = 6,
   KEYPAD_LAYOUT_CLASS_SOFTKEY = 7,
 };
+
+// The main keys are upstream's key array, one code each, so the wire's count of
+// them is upstream's.
+_Static_assert(
+    sizeof(kbd_usr) / sizeof(kbd_usr[0]) == KEYPAD_MAIN_KEY_COUNT,
+    "R47_KEYPAD_MAIN_KEY_COUNT is not the length of upstream's kbd_usr");
 
 extern bool_t isFunctionItemAMenu(int16_t item);
 
@@ -567,7 +575,7 @@ resolveMainLabelRoles(const calcKey_t *key, jint keyCode,
 static jint
 resolveMainLayoutClass(jint keyCode,
                        const keypadMainLabelPresentation_t *presentation) {
-  if (keyCode >= 38) {
+  if (keyCode > KEYPAD_MAIN_KEY_COUNT) {
     return KEYPAD_LAYOUT_CLASS_SOFTKEY;
   }
   if (presentation->showTamLabels) {
@@ -651,14 +659,16 @@ static int16_t getSoftmenuDottedRow(int16_t softmenuId, int16_t itemCount,
 }
 
 static int16_t getFunctionPreviewKeyCode(void) {
-  if (!FN_timeouts_in_progress || FN_key_pressed < 38 || FN_key_pressed > 43) {
+  if (!FN_timeouts_in_progress || FN_key_pressed <= KEYPAD_MAIN_KEY_COUNT ||
+      FN_key_pressed > KEYPAD_KEY_COUNT) {
     return 0;
   }
   return FN_key_pressed;
 }
 
 static int16_t getFunctionPreviewRow(void) {
-  if (!FN_timeouts_in_progress || FN_key_pressed < 38 || FN_key_pressed > 43) {
+  if (!FN_timeouts_in_progress || FN_key_pressed <= KEYPAD_MAIN_KEY_COUNT ||
+      FN_key_pressed > KEYPAD_KEY_COUNT) {
     return -1;
   }
   if (shiftF) {
@@ -1196,7 +1206,7 @@ static void fillKeypadMetaForPresentation(
   fill[KEYPAD_META_FN_PREVIEW_NOP_OR_EXECUTED] =
       FN_timed_out_to_NOP_or_Executed;
 
-  for (int keyCode = 1; keyCode <= 37; keyCode++) {
+  for (int keyCode = 1; keyCode <= KEYPAD_MAIN_KEY_COUNT; keyCode++) {
     const calcKey_t *key = &keys[keyCode - 1];
     fill[keypadMetaIndex(KEYPAD_META_KEY_ENABLED_OFFSET, keyCode)] = 1;
     fill[keypadMetaIndex(KEYPAD_META_STYLE_ROLE_OFFSET, keyCode)] =
@@ -1208,8 +1218,8 @@ static void fillKeypadMetaForPresentation(
     fill[keypadMetaIndex(KEYPAD_META_OVERLAY_STATE_OFFSET, keyCode)] = NOVAL;
   }
 
-  for (int fnKeyIndex = 1; fnKeyIndex <= 6; fnKeyIndex++) {
-    int keyCode = 37 + fnKeyIndex;
+  for (int fnKeyIndex = 1; fnKeyIndex <= KEYPAD_SOFTKEY_COUNT; fnKeyIndex++) {
+    int keyCode = KEYPAD_MAIN_KEY_COUNT + fnKeyIndex;
     keypadSoftkeyScene_t scene;
     resolveSoftkeyScene(fnKeyIndex, &scene);
 
@@ -1268,7 +1278,7 @@ static void fillExportedKeypadLabelsForPresentation(
     const keypadMainLabelPresentation_t *presentation) {
   const calcKey_t *keys = getVisibleKeyTable(presentation);
 
-  for (int keyCode = 1; keyCode <= 37; keyCode++) {
+  for (int keyCode = 1; keyCode <= KEYPAD_MAIN_KEY_COUNT; keyCode++) {
     const calcKey_t *key = &keys[keyCode - 1];
     for (int labelType = 0; labelType < KEYPAD_LABELS_PER_KEY; labelType++) {
       keypadMainLabel_t label =
@@ -1278,9 +1288,9 @@ static void fillExportedKeypadLabelsForPresentation(
     }
   }
 
-  for (int fnKeyIndex = 1; fnKeyIndex <= 6; fnKeyIndex++) {
+  for (int fnKeyIndex = 1; fnKeyIndex <= KEYPAD_SOFTKEY_COUNT; fnKeyIndex++) {
     keypadSoftkeyScene_t scene;
-    int keyCode = 37 + fnKeyIndex;
+    int keyCode = KEYPAD_MAIN_KEY_COUNT + fnKeyIndex;
     resolveSoftkeyScene(fnKeyIndex, &scene);
     setExportedKeypadLabel(labels, keyCode, KEYPAD_LABEL_PRIMARY,
                            scene.primaryLabel);
@@ -1296,7 +1306,7 @@ static void overlayUserModeKeypadSnapshot(
       labelRoleMask(KEYPAD_LABEL_F) | labelRoleMask(KEYPAD_LABEL_G);
   const calcKey_t *keys = getVisibleKeyTable(presentation);
 
-  for (int keyCode = 1; keyCode <= 37; keyCode++) {
+  for (int keyCode = 1; keyCode <= KEYPAD_MAIN_KEY_COUNT; keyCode++) {
     const calcKey_t *key = &keys[keyCode - 1];
     keypadMainLabel_t fLabel =
         resolveMainKeyLabelInfo(key, keyCode, KEYPAD_LABEL_F, presentation);
@@ -1394,7 +1404,6 @@ static _Atomic uint32_t publishedKeypadGeneration = 0;
 static _Atomic int32_t requestedKeypadMode = -1;
 static int32_t publishedMode = 0;
 static bool keypadDirty = true;
-static uint32_t lastInputMs = 0;
 static uint32_t lastPublishMs = 0;
 
 uint32_t r47_keypad_published_generation(void) {
@@ -1402,11 +1411,6 @@ uint32_t r47_keypad_published_generation(void) {
 }
 
 void r47_keypad_mark_dirty(void) { keypadDirty = true; }
-
-void r47_keypad_mark_input(void) {
-  keypadDirty = true;
-  lastInputMs = sys_current_ms();
-}
 
 static void publishKeypad(void) {
   r47_fill_keypad_snapshot(backKeypad->fill, backKeypad->labels, publishedMode);
@@ -1433,7 +1437,8 @@ void r47_keypad_publish_at_rest(void) {
     return;
   }
   const uint32_t now = sys_current_ms();
-  if (keypadDirty || now - lastInputMs < R47_KEYPAD_ACTIVITY_WINDOW_MS) {
+  if (keypadDirty ||
+      now - r47_services_last_input_ms() < R47_KEYPAD_ACTIVITY_WINDOW_MS) {
     publishKeypad();
   }
 }

@@ -760,13 +760,14 @@ static void btnClicked_NU(const char *data) {
 static void clickItemWhileBusy(int16_t item) {
   const calcKey_t *keys = getSystemFlag(FLAG_USER) ? kbd_usr : kbd_std;
   char data[3];
-  for (int i = 0; i < 37; i++) {
+  for (int i = 0; i < (int)(sizeof(kbd_usr) / sizeof(kbd_usr[0])); i++) {
     const int button = keys[i].primary == item    ? 1
                        : keys[i].fShifted == item ? 2
                        : keys[i].gShifted == item ? 3
                                                   : 0;
     if (button != 0) {
-      if (r47_format(data, sizeof(data), "%02d", i)) { // i < 37 always fits
+      if (r47_format(data, sizeof(data), "%02d",
+                     i)) { // a key's index always fits
         r47_key_push_click(data, button);
       }
       return;

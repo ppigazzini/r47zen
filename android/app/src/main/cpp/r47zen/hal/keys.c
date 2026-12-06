@@ -8,6 +8,7 @@
 #include "r47_thread_safety.h"
 #include "host_services.h"
 #include "jni_bridge.h"
+#include "keypad_fixture_bridge.h"
 #if defined(R47_TEST_BRIDGE)
 #include "jni_program_load_test.h"
 #endif
@@ -244,11 +245,9 @@ void r47_key_cancel_pc(uint32_t keyval) {
   r47_unlock(&keyMutex);
 }
 
-// "00" to "36" is a key and "1" to "6" a softkey, the strings btnPressed and
-// btnFnPressed take.
-static int keyCodeOf(const char *data) {
-  return data[1] == 0 ? data[0] - '1' + 38
-                      : (data[0] - '0') * 10 + data[1] - '0' + 1;
+int r47_key_code_of(const char *keyId) {
+  return keyId[1] == 0 ? R47_KEYPAD_MAIN_KEY_COUNT + (keyId[0] - '0')
+                       : (keyId[0] - '0') * 10 + (keyId[1] - '0') + 1;
 }
 
 // The calculator thread, for pc_keyboard.c: upstream's keyPushKey. Button 2 or 3 is
@@ -261,7 +260,7 @@ void r47_key_push_key(const char *data, bool press, int button) {
   } else if (press && button == 3) {
     pushHostLocked(hostShiftG, 0, 0);
   }
-  pushLocked(press ? keyCodeOf(data) : 0);
+  pushLocked(press ? r47_key_code_of(data) : 0);
   pushedKeyDown = press;
   pcPressPushed = press;
   pcPressKeysym = press ? handledPcKeysym : 0;
@@ -461,7 +460,7 @@ static int popKey(void) {
   const int key = popLocked();
   r47_unlock(&keyMutex);
   if (key >= 0) {
-    r47_keypad_mark_input();
+    r47_keypad_mark_dirty();
     r47_services_note_input();
   }
   return key;

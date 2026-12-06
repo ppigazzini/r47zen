@@ -531,9 +531,7 @@ void r47_send_sim_key(const char *keyId, bool isFn, bool isRelease) {
   if (!ram || keyId == NULL) {
     return;
   }
-  const int code = keyId[1] == 0 ? keyId[0] - '1' + 38
-                                 : (keyId[0] - '0') * 10 + keyId[1] - '0' + 1;
-  r47_key_push(isRelease ? 0 : code);
+  r47_key_push(isRelease ? 0 : r47_key_code_of(keyId));
   keyDispatchNow();
 }
 #endif // HOST_TOOL_BUILD

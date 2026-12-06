@@ -15,6 +15,9 @@ enum {
   R47_KEYPAD_LABEL_LETTER = 3,
   R47_KEYPAD_LABELS_PER_KEY = 4,
   R47_KEYPAD_KEY_COUNT = 43,
+  // Key codes 1 to 37 are the main keys, upstream's kbd_std and kbd_usr in
+  // order, and 38 to 43 the six softkeys, F1 to F6.
+  R47_KEYPAD_MAIN_KEY_COUNT = 37,
   R47_KEYPAD_META_SHIFT_F = 0,
   R47_KEYPAD_META_SHIFT_G = 1,
   R47_KEYPAD_META_CALC_MODE = 2,

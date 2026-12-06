@@ -224,6 +224,8 @@ void r47_services_note_input(void) {
   lastInputMs = sys_current_ms();
 }
 
+uint32_t r47_services_last_input_ms(void) { return lastInputMs; }
+
 int r47_services_checkpoint_due_ms(bool hostStopped) {
   if (restSaveOwed && atomic_load(&autosaveEnabled)) {
     return 0;

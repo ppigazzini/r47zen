@@ -398,11 +398,7 @@ Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_sendSimKeyNative(
     return;
   }
 
-  // "00" to "36" is a key and "1" to "6" a softkey.
-  const int code = nativeKeyId[1] == 0
-                       ? nativeKeyId[0] - '1' + 38
-                       : (nativeKeyId[0] - '0') * 10 + nativeKeyId[1] - '0' + 1;
-  r47_key_push(isRelease == JNI_TRUE ? 0 : code);
+  r47_key_push(isRelease == JNI_TRUE ? 0 : r47_key_code_of(nativeKeyId));
   (*env)->ReleaseStringUTFChars(env, keyId, nativeKeyId);
 }
 

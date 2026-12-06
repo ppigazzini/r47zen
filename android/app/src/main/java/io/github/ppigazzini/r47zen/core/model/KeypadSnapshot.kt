@@ -204,6 +204,10 @@ internal data class KeypadSnapshot(
 
     companion object {
         internal const val KEY_COUNT = 43
+
+        // Codes 1 to MAIN_KEY_COUNT are the main keys, the rest the six softkeys.
+        internal const val MAIN_KEY_COUNT = 37
+
         internal const val LABELS_PER_KEY = 4
 
         // Slots 0 to 4, the shift, mode, and alpha state, are read by

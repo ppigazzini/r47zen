@@ -71,7 +71,7 @@ internal fun KeypadSnapshot.applySoftkeyDynamicMode(mode: SoftkeyDynamicMode): K
     }
 
     return transformKeyStates { code, keyState ->
-        if (code <= 37) {
+        if (code <= KeypadSnapshot.MAIN_KEY_COUNT) {
             keyState
         } else {
             keyState.withSoftkeyDynamicMode(mode)
@@ -81,7 +81,7 @@ internal fun KeypadSnapshot.applySoftkeyDynamicMode(mode: SoftkeyDynamicMode): K
 
 private fun KeypadSnapshot.applyVirtuosoBlankKeycaps(): KeypadSnapshot {
     return transformKeyStates { code, keyState ->
-        if (code <= 37) {
+        if (code <= KeypadSnapshot.MAIN_KEY_COUNT) {
             keyState.withVirtuosoMainKeyMode()
         } else {
             keyState.withSoftkeyDynamicMode(SoftkeyDynamicMode.OFF)

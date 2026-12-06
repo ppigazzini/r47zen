@@ -269,8 +269,9 @@ runs. What each one locks:
   paths in order and in its colors, the adaptive foreground has them but the
   background, and `ic_launcher_background` is the SVG's background. The
   foreground's inset and the viewports are out of its reach
-- `test_keypad_snapshot_wire_contract.py`: key count, labels per key, label-slot
-  order, total meta length, and every meta lane offset agree between
+- `test_keypad_snapshot_wire_contract.py`: key count, the main keys' share of
+  it, labels per key, label-slot order, total meta length, and every meta lane
+  offset agree between
   `keypad_fixture_bridge.h`, `KeypadSnapshot.kt`, and the exported fixture
   manifest, and each scene flag is the same bit in the header and in Kotlin,
   with none on one side alone. Each label mode the header names is the
