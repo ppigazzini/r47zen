@@ -46,8 +46,8 @@
 // of 8 would drop every row's trailing pixels from the oracle with no other
 // symptom: the digest would stay stable, stay deterministic, and stop covering
 // the right edge of the plot.
-typedef char display_hash_row_packs_into_whole_octets
-    [(SCREEN_WIDTH % 8 == 0) ? 1 : -1];
+typedef char
+    display_hash_row_packs_into_whole_octets[(SCREEN_WIDTH % 8 == 0) ? 1 : -1];
 
 // The masked strip must also start on an octet boundary, for the same reason:
 // the status-bar rows hash (SCREEN_WIDTH - STATUS_BAR_CLOCK_COLUMNS)/8 octets,
@@ -86,7 +86,7 @@ typedef char display_hash_clock_mask_packs_into_whole_octets
 // widthGraphInfoBox and draws the graph canvas from y=0, so rows 0..19 above
 // x=160 are plot, not chrome.
 static uint64_t compute_display_hash(void) {
-  uint64_t hash = 1469598103934665603ull;  // FNV-1a 64-bit offset basis
+  uint64_t hash = 1469598103934665603ull; // FNV-1a 64-bit offset basis
   for (uint32_t y = 0; y < SCREEN_HEIGHT; ++y) {
     const uint32_t first_x =
         (y < STATUS_BAR_ROWS) ? STATUS_BAR_CLOCK_COLUMNS : 0u;
@@ -97,7 +97,7 @@ static uint64_t compute_display_hash(void) {
                           (lcd_buffer_pixel_on(x + bit, y) ? 1u : 0u));
       }
       hash ^= (uint64_t)octet;
-      hash *= 1099511628211ull;  // FNV-1a 64-bit prime
+      hash *= 1099511628211ull; // FNV-1a 64-bit prime
     }
   }
   return hash;
@@ -268,7 +268,8 @@ static bool copy_file(const char *source_path, const char *destination_path) {
   return true;
 }
 
-static bool stage_program_file(const char *runtime_dir, const char *program_root,
+static bool stage_program_file(const char *runtime_dir,
+                               const char *program_root,
                                const char *program_name) {
   char source_path[PATH_MAX];
   char program_dir[PATH_MAX];
@@ -329,7 +330,8 @@ static bool fail_error(const char *scenario_name, unsigned int error) {
     return false;
   }
 
-  fprintf(stderr, "ERROR: %s hit calculator error code %u\n", scenario_name, error);
+  fprintf(stderr, "ERROR: %s hit calculator error code %u\n", scenario_name,
+          error);
   return true;
 }
 
@@ -441,9 +443,9 @@ static void read_x_register_value_string(char *out, size_t out_len) {
   }
 }
 
-static workload_result_t run_program_fixture_workload(
-  const char *runtime_dir, const char *program_root,
-  const program_fixture_scenario_t *scenario) {
+static workload_result_t
+run_program_fixture_workload(const char *runtime_dir, const char *program_root,
+                             const program_fixture_scenario_t *scenario) {
   function_worker_t worker;
   pthread_t worker_thread;
   uint64_t activity_started_at = 0;
@@ -468,7 +470,8 @@ static workload_result_t run_program_fixture_workload(
       run_to_completion_requested() ? STOP_POLICY_NONE : scenario->stop_policy;
 
   if (scenario->source == WORKLOAD_SOURCE_PROGRAM_FILE) {
-    if (!stage_program_file(runtime_dir, program_root, scenario->program_name)) {
+    if (!stage_program_file(runtime_dir, program_root,
+                            scenario->program_name)) {
       return WORKLOAD_RESULT_FAIL;
     }
   }
@@ -586,17 +589,14 @@ static workload_result_t run_program_fixture_workload(
               "WARN: %s bounded interrupt timed out "
               "(timeoutMs=%llu, directStop=%s, directStopRequests=%llu, "
               "runStop=%u)\n",
-              scenario->program_name,
-              (unsigned long long)timeout_ms,
+              scenario->program_name, (unsigned long long)timeout_ms,
               requested_direct_stop ? "yes" : "no",
               (unsigned long long)direct_stop_requests,
               (unsigned int)programRunStop);
       return WORKLOAD_RESULT_STOP_TIMEOUT;
     }
-    fprintf(stderr,
-            "ERROR: %s workload timed out (timeoutMs=%llu)\n",
-            scenario->program_name,
-            (unsigned long long)timeout_ms);
+    fprintf(stderr, "ERROR: %s workload timed out (timeoutMs=%llu)\n",
+            scenario->program_name, (unsigned long long)timeout_ms);
     return WORKLOAD_RESULT_FAIL;
   }
   if (!finish_worker(worker_thread)) {
@@ -625,7 +625,8 @@ static workload_result_t run_program_fixture_workload(
       !saw_lcd_refresh) {
     fprintf(stderr,
             "ERROR: %s workload never showed run activity after load "
-            "(load_step=%u, max_step=%u, tempInfo=%u, runStop=%u, lcdRefreshes=%llu)\n",
+            "(load_step=%u, max_step=%u, tempInfo=%u, runStop=%u, "
+            "lcdRefreshes=%llu)\n",
             scenario->program_name, (unsigned int)load_step,
             (unsigned int)max_step, (unsigned int)temporaryInformation,
             (unsigned int)programRunStop,
@@ -635,8 +636,7 @@ static workload_result_t run_program_fixture_workload(
   if (programRunStop == PGM_RUNNING || programRunStop == PGM_PAUSED) {
     fprintf(stderr,
             "ERROR: %s workload finished in an unexpected run state %u\n",
-            scenario->program_name,
-            (unsigned int)programRunStop);
+            scenario->program_name, (unsigned int)programRunStop);
     return WORKLOAD_RESULT_FAIL;
   }
   // A bounded-stop scenario tests the stop only if its R/S was pushed: a program
@@ -670,12 +670,13 @@ static workload_result_t run_program_fixture_workload(
 
   char x_value[3200];
   read_x_register_value_string(x_value, sizeof(x_value));
-  fprintf(stderr, "INFO: %s X register = %s\n", scenario->program_name, x_value);
+  fprintf(stderr, "INFO: %s X register = %s\n", scenario->program_name,
+          x_value);
   if (scenario->expected_x_sequence != NULL) {
     long actual_sequence[64];
-    size_t actual_len = extract_int_sequence(
-        x_value, actual_sequence,
-        sizeof(actual_sequence) / sizeof(actual_sequence[0]));
+    size_t actual_len = extract_int_sequence(x_value, actual_sequence,
+                                             sizeof(actual_sequence) /
+                                                 sizeof(actual_sequence[0]));
 
     bool sequence_matches = actual_len == scenario->expected_x_sequence_len;
     for (size_t i = 0; sequence_matches && i < actual_len; ++i) {
@@ -695,8 +696,8 @@ static workload_result_t run_program_fixture_workload(
   }
 
   const uint64_t display_hash = compute_display_hash();
-  fprintf(stderr, "INFO: %s display hash = 0x%016llx\n",
-          scenario->program_name, (unsigned long long)display_hash);
+  fprintf(stderr, "INFO: %s display hash = 0x%016llx\n", scenario->program_name,
+          (unsigned long long)display_hash);
   if (scenario->expected_display_hash != 0u &&
       display_hash != scenario->expected_display_hash) {
     fprintf(stderr,
@@ -708,7 +709,9 @@ static workload_result_t run_program_fixture_workload(
   }
 
   fprintf(stderr,
-          "PASS: %s workload loaded and ran (load_step=%u, max_step=%u, pause=%s, waiting=%s, view=%s, lcdRefreshes=%llu, directStop=%s, directStopRequests=%llu, x=%s)\n",
+          "PASS: %s workload loaded and ran (load_step=%u, max_step=%u, "
+          "pause=%s, waiting=%s, view=%s, lcdRefreshes=%llu, directStop=%s, "
+          "directStopRequests=%llu, x=%s)\n",
           scenario->program_name, (unsigned int)load_step,
           (unsigned int)max_step, saw_pause ? "yes" : "no",
           saw_waiting ? "yes" : "no", saw_view ? "yes" : "no",
@@ -720,7 +723,7 @@ static workload_result_t run_program_fixture_workload(
 
 static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
     {.program_name = "BinetV4.p47",
-  .source = WORKLOAD_SOURCE_PROGRAM_FILE,
+     .source = WORKLOAD_SOURCE_PROGRAM_FILE,
      .timeout_ms = 20000u,
      .resume_pause_with_zero_key = false,
      .seed_runtime = NULL,
@@ -740,7 +743,7 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      // commit that made it.
      .expected_display_hash = 0x015d36bb0e5925faull},
     {.program_name = "GudrmPL.p47",
-  .source = WORKLOAD_SOURCE_PROGRAM_FILE,
+     .source = WORKLOAD_SOURCE_PROGRAM_FILE,
      .timeout_ms = 20000u,
      .resume_pause_with_zero_key = false,
      .seed_runtime = NULL,
@@ -762,7 +765,7 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      // changed chrome, a plot-area row that moves is a changed result.
      .expected_display_hash = 0xac3443a946abd291ull},
     {.program_name = "MANSLV2.p47",
-  .source = WORKLOAD_SOURCE_PROGRAM_FILE,
+     .source = WORKLOAD_SOURCE_PROGRAM_FILE,
      .timeout_ms = 15000u,
      .resume_pause_with_zero_key = false,
      .seed_runtime = NULL,
@@ -785,7 +788,7 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      .stop_policy = STOP_POLICY_DIRECT_AFTER_ACTIVITY,
      .stop_after_activity_ms = 500u},
     {.program_name = "NQueens.p47",
-  .source = WORKLOAD_SOURCE_PROGRAM_FILE,
+     .source = WORKLOAD_SOURCE_PROGRAM_FILE,
      .timeout_ms = 20000u,
      .resume_pause_with_zero_key = true,
      .seed_runtime = seed_nqueens_n8_input,
@@ -798,7 +801,7 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      .expected_x_sequence = (const int[]){8, 4, 1, 3, 6, 2, 7, 5},
      .expected_x_sequence_len = 8},
     {.program_name = "SPIRALk.p47",
-  .source = WORKLOAD_SOURCE_PROGRAM_FILE,
+     .source = WORKLOAD_SOURCE_PROGRAM_FILE,
      .timeout_ms = 20000u,
      .resume_pause_with_zero_key = true,
      .seed_runtime = seed_spiralk_runtime_registers,
@@ -822,11 +825,10 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      .expected_display_hash = 0u},
 };
 
-static const program_fixture_scenario_t *find_program_fixture_scenario(
-    const char *program_name) {
-  for (size_t index = 0;
-       index < sizeof(kProgramFixtureScenarios) /
-                   sizeof(kProgramFixtureScenarios[0]);
+static const program_fixture_scenario_t *
+find_program_fixture_scenario(const char *program_name) {
+  for (size_t index = 0; index < sizeof(kProgramFixtureScenarios) /
+                                     sizeof(kProgramFixtureScenarios[0]);
        ++index) {
     if (strcmp(kProgramFixtureScenarios[index].program_name, program_name) ==
         0) {
@@ -892,8 +894,8 @@ int main(int argc, char **argv) {
     return result == WORKLOAD_RESULT_PASS ? 0 : 1;
   }
 
-  for (size_t index = 0;
-       index < sizeof(kProgramFixtureScenarios) / sizeof(kProgramFixtureScenarios[0]);
+  for (size_t index = 0; index < sizeof(kProgramFixtureScenarios) /
+                                     sizeof(kProgramFixtureScenarios[0]);
        ++index) {
     workload_result_t result = run_program_fixture_workload(
         runtime_dir, program_root, &kProgramFixtureScenarios[index]);

@@ -1242,8 +1242,7 @@ static void comparePage(int state, int m, const char *menu, int first) {
       fprintf(tsv, "\t%d\t%d\t%d\t%d\t", video, upMark,
               upstreamStrike(row, slot), tickOf[row][slot]);
       tsvField(ours);
-      fprintf(tsv, "\t%d\t%d\t%d\t%d\n", flags, ourMark, dottedRow,
-              ourDotted);
+      fprintf(tsv, "\t%d\t%d\t%d\t%d\n", flags, ourMark, dottedRow, ourDotted);
     }
   }
   if (upstreamDrew && ourDotted != dottedRow) {
@@ -1548,55 +1547,55 @@ static const int16_t SELF_TEST_MENUS[] = {-MNU_SYSFL, -MNU_CONVM, -MNU_BITS, 0};
 
 static void inject(void) {
   for (int key = 38; key < 38 + SLOTS; key++) {
-    char *label =
-        labels[(key - 1) * R47_KEYPAD_LABELS_PER_KEY + R47_KEYPAD_LABEL_PRIMARY];
+    char *label = labels[(key - 1) * R47_KEYPAD_LABELS_PER_KEY +
+                         R47_KEYPAD_LABEL_PRIMARY];
     int32_t *flags = &meta[R47_KEYPAD_META_SCENE_FLAGS_OFFSET + key - 1];
     int32_t *mark = &meta[R47_KEYPAD_META_OVERLAY_STATE_OFFSET + key - 1];
     int32_t *enabled = &meta[R47_KEYPAD_META_KEY_ENABLED_OFFSET + key - 1];
     switch (injected) {
-      case CLASS_TEXT_DIFFERS:
-        label[0] = label[0] == '~' ? '#' : label[0] != 0 ? '~' : 0;
-        break;
-      case CLASS_TEXT_EXTRA:
-        if (label[0] == 0) {
-          strcpy(label, "~");
-        }
-        break;
-      case CLASS_TEXT_MISSING:
-        label[0] = 0;
-        break;
-      case CLASS_VIDEO:
-        *flags ^= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
-        break;
-      case CLASS_MARK_MISSING:
-        *mark = -1;
-        break;
-      case CLASS_MARK_EXTRA:
-        *mark = *mark < 0 ? 0 : *mark;
-        break;
-      case CLASS_MARK_KIND:
-        *mark = *mark < 0 ? *mark : *mark ^ 1;
-        break;
-      case CLASS_STRIKE:
-        *flags ^= R47_KEYPAD_SCENE_FLAG_STRIKE_THROUGH;
-        break;
-      case CLASS_TICK:
-        *flags ^= R47_KEYPAD_SCENE_FLAG_TICK;
-        break;
-      case CLASS_HATCH:
-        *flags ^= R47_KEYPAD_SCENE_FLAG_HATCH;
-        break;
-      case CLASS_RIVETS:
-        *flags ^= R47_KEYPAD_SCENE_FLAG_RIVETS;
-        break;
-      case CLASS_PAIR:
-        *flags ^= R47_KEYPAD_SCENE_FLAG_PAIR_LEFT;
-        break;
-      case CLASS_EMPTY_SLOT:
-        *enabled = !*enabled;
-        break;
-      default:
-        break;
+    case CLASS_TEXT_DIFFERS:
+      label[0] = label[0] == '~' ? '#' : label[0] != 0 ? '~' : 0;
+      break;
+    case CLASS_TEXT_EXTRA:
+      if (label[0] == 0) {
+        strcpy(label, "~");
+      }
+      break;
+    case CLASS_TEXT_MISSING:
+      label[0] = 0;
+      break;
+    case CLASS_VIDEO:
+      *flags ^= R47_KEYPAD_SCENE_FLAG_REVERSE_VIDEO;
+      break;
+    case CLASS_MARK_MISSING:
+      *mark = -1;
+      break;
+    case CLASS_MARK_EXTRA:
+      *mark = *mark < 0 ? 0 : *mark;
+      break;
+    case CLASS_MARK_KIND:
+      *mark = *mark < 0 ? *mark : *mark ^ 1;
+      break;
+    case CLASS_STRIKE:
+      *flags ^= R47_KEYPAD_SCENE_FLAG_STRIKE_THROUGH;
+      break;
+    case CLASS_TICK:
+      *flags ^= R47_KEYPAD_SCENE_FLAG_TICK;
+      break;
+    case CLASS_HATCH:
+      *flags ^= R47_KEYPAD_SCENE_FLAG_HATCH;
+      break;
+    case CLASS_RIVETS:
+      *flags ^= R47_KEYPAD_SCENE_FLAG_RIVETS;
+      break;
+    case CLASS_PAIR:
+      *flags ^= R47_KEYPAD_SCENE_FLAG_PAIR_LEFT;
+      break;
+    case CLASS_EMPTY_SLOT:
+      *enabled = !*enabled;
+      break;
+    default:
+      break;
     }
   }
   if (injected == CLASS_DOTTED) {

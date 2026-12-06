@@ -114,8 +114,9 @@ static void expect_name_recorded(ioFilePath_t path, ioFileMode_t mode,
   ioFileClose();
   requestAnswer = -1;
   if (result != FILE_OK || strcmp(fileNameSelected, recorded) != 0) {
-    fprintf(stderr, "FAIL: path %d of '%s' recorded '%s', result %d; want '%s'\n",
-            path, picked, fileNameSelected, result, recorded);
+    fprintf(stderr,
+            "FAIL: path %d of '%s' recorded '%s', result %d; want '%s'\n", path,
+            picked, fileNameSelected, result, recorded);
     failures++;
   } else {
     printf("OK: path %d of '%s' records '%s'\n", path, picked, recorded);
@@ -144,8 +145,9 @@ static void expect_refused_without_a_picker(ioFilePath_t path) {
   struct stat info;
   const bool wroteAFile = stat(written, &info) == 0;
   if (result != FILE_ERROR || requests != requestsBefore || wroteAFile) {
-    fprintf(stderr, "FAIL: path %d: result %d after %d picker request(s)%s; want "
-                    "FILE_ERROR, none, and no file\n",
+    fprintf(stderr,
+            "FAIL: path %d: result %d after %d picker request(s)%s; want "
+            "FILE_ERROR, none, and no file\n",
             path, result, requests - requestsBefore,
             wroteAFile ? ", and wrote default.dat" : "");
     failures++;
@@ -162,11 +164,12 @@ static void expect_snap_settled(const char *what, const char *capture,
                                 int wantRequests, int wantReports) {
   if (access(capture, F_OK) == 0 || strcmp(_ioFileNameOverride, capture) != 0 ||
       requests != wantRequests || reports != wantReports) {
-    fprintf(stderr,
-            "FAIL: %s: file %s, name '%s', %d request(s), %d report(s); want %d "
-            "and %d\n",
-            what, access(capture, F_OK) == 0 ? "kept" : "gone",
-            _ioFileNameOverride, requests, reports, wantRequests, wantReports);
+    fprintf(
+        stderr,
+        "FAIL: %s: file %s, name '%s', %d request(s), %d report(s); want %d "
+        "and %d\n",
+        what, access(capture, F_OK) == 0 ? "kept" : "gone", _ioFileNameOverride,
+        requests, reports, wantRequests, wantReports);
     failures++;
   } else {
     printf("OK: %s\n", what);
@@ -187,7 +190,9 @@ static void take_snap_bytes(const char *content, size_t length) {
   _ioFileNameOverride[0] = '\0';
 }
 
-static void take_snap(const char *content) { take_snap_bytes(content, strlen(content)); }
+static void take_snap(const char *content) {
+  take_snap_bytes(content, strlen(content));
+}
 
 // A capture of length bytes whose header, as fnScreenDump writes it, says it holds
 // declared bytes.
@@ -223,7 +228,8 @@ static void check_snap(void) {
   snprintf(_ioFileNameOverride, sizeof(capture), "%s", capture);
   take_snap("left by a process that died");
   r47_arm_snap();
-  expect_snap_settled("arming drops a capture a dead process left", capture, 0, 0);
+  expect_snap_settled("arming drops a capture a dead process left", capture, 0,
+                      0);
 
   r47_offer_snap();
   expect_snap_settled("an armed name asks for nothing", capture, 0, 0);
@@ -264,8 +270,9 @@ static void check_snap(void) {
     ssize_t atEnd = read(ends[0], &extra, 1);
     close(ends[0]);
     size_t nameLength = strlen(requestName);
-    if (count != (ssize_t)sizes[i] || memcmp(received, content, sizes[i]) != 0 ||
-        atEnd != 0 || requestIsSave != 1 || requestCategory != 3 ||
+    if (count != (ssize_t)sizes[i] ||
+        memcmp(received, content, sizes[i]) != 0 || atEnd != 0 ||
+        requestIsSave != 1 || requestCategory != 3 ||
         nameLength != strlen("20261106-14000000.bmp") ||
         strcmp(requestName + nameLength - 6, "00.bmp") != 0) {
       fprintf(stderr,
@@ -275,8 +282,9 @@ static void check_snap(void) {
               requestCategory);
       failures++;
     }
-    expect_snap_settled("a capture reaches the picker's file as a BMP in SCREENS",
-                        capture, 1, 0);
+    expect_snap_settled(
+        "a capture reaches the picker's file as a BMP in SCREENS", capture, 1,
+        0);
   }
 
   // A capture the disk cut short: its header names more bytes than the file holds.
@@ -288,7 +296,8 @@ static void check_snap(void) {
   r47_offer_snap();
   expect_snap_settled("a capture cut short asks for nothing", capture, 0, 0);
   if (warnings != 1) {
-    fprintf(stderr, "FAIL: a capture cut short gave %d warnings, not 1\n", warnings);
+    fprintf(stderr, "FAIL: a capture cut short gave %d warnings, not 1\n",
+            warnings);
     failures++;
   }
 
@@ -305,8 +314,8 @@ static void check_snap(void) {
   _ioFileNameOverride[0] = '\0';
   requestAnswer = -1;
   r47_offer_snap();
-  expect_snap_settled("a capture the core could not write offers nothing", capture,
-                      0, 0);
+  expect_snap_settled("a capture the core could not write offers nothing",
+                      capture, 0, 0);
 
   static const char *const folders[] = {STATE_DIR, PROGRAMS_DIR, SAVE_DIR};
   for (size_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++) {
@@ -335,36 +344,40 @@ static int open_with_x(ioFilePath_t path, const char *x, uint8_t run) {
 // A running program's READP and IMPORTr ask the work directory for the file X names,
 // in its folder, with no picker, and a found one opens with its name recorded, the
 // last 19 bytes of it, as a picked one's is.
-static void expect_named_in_x(ioFilePath_t path, const char *x, const char *name,
-                              int category, const char *recorded) {
+static void expect_named_in_x(ioFilePath_t path, const char *x,
+                              const char *name, int category,
+                              const char *recorded) {
   lookupAnswer = open("/dev/null", O_RDONLY);
   const int result = open_with_x(path, x, PGM_RUNNING);
   lookupAnswer = -1;
   if (result != FILE_OK || requests != 0 || lookups != 1 ||
       strcmp(lookupName, name) != 0 || lookupCategory != category ||
       strcmp(fileNameSelected, recorded) != 0) {
-    fprintf(stderr,
-            "FAIL: path %d with X '%s': result %d, %d picker(s), %d lookup(s) of "
-            "'%s' in folder %d, recorded '%s'; want FILE_OK, none, one of '%s' in "
-            "folder %d, recorded '%s'\n",
-            path, x, result, requests, lookups, lookupName, lookupCategory,
-            fileNameSelected, name, category, recorded);
+    fprintf(
+        stderr,
+        "FAIL: path %d with X '%s': result %d, %d picker(s), %d lookup(s) of "
+        "'%s' in folder %d, recorded '%s'; want FILE_OK, none, one of '%s' in "
+        "folder %d, recorded '%s'\n",
+        path, x, result, requests, lookups, lookupName, lookupCategory,
+        fileNameSelected, name, category, recorded);
     failures++;
   } else {
-    printf("OK: a running program's path %d opens '%s' in folder %d\n", path, name,
-           category);
+    printf("OK: a running program's path %d opens '%s' in folder %d\n", path,
+           name, category);
   }
 }
 
 // X that names no file is FILE_ERROR, which the core reports as a file it cannot
 // read, before any lookup or picker.
-static void expect_x_refused(ioFilePath_t path, const char *what, const char *x) {
+static void expect_x_refused(ioFilePath_t path, const char *what,
+                             const char *x) {
   const int result = open_with_x(path, x, PGM_RUNNING);
   if (result != FILE_ERROR || requests != 0 || lookups != 0) {
-    fprintf(stderr,
-            "FAIL: path %d with %s: result %d after %d picker(s) and %d lookup(s); "
-            "want FILE_ERROR and neither\n",
-            path, what, result, requests, lookups);
+    fprintf(
+        stderr,
+        "FAIL: path %d with %s: result %d after %d picker(s) and %d lookup(s); "
+        "want FILE_ERROR and neither\n",
+        path, what, result, requests, lookups);
     failures++;
   } else {
     printf("OK: a running program's path %d refuses %s\n", path, what);
@@ -394,16 +407,19 @@ static void check_file_named_in_x(void) {
   expect_x_refused(ioPathRegImport, "a real number in X", NULL);
   expect_x_refused(ioPathLoadProgram, "an empty string", "");
   expect_x_refused(ioPathLoadProgram, "a string cut inside a glyph", "AB\x80");
-  expect_x_refused(ioPathLoadProgram, "a '/', which leaves the folder", "../PRIME");
-  expect_x_refused(ioPathRegImport, "a '/', which leaves the folder", "DATA/PRIME");
+  expect_x_refused(ioPathLoadProgram, "a '/', which leaves the folder",
+                   "../PRIME");
+  expect_x_refused(ioPathRegImport, "a '/', which leaves the folder",
+                   "DATA/PRIME");
 
   // A name the work directory does not hold is the core's file it cannot read.
   const int missing = open_with_x(ioPathLoadProgram, "MISSING", PGM_RUNNING);
   if (missing != FILE_ERROR || lookups != 1 || requests != 0) {
-    fprintf(stderr,
-            "FAIL: a name the work directory lacks: result %d after %d lookup(s) "
-            "and %d picker(s); want FILE_ERROR, one, and none\n",
-            missing, lookups, requests);
+    fprintf(
+        stderr,
+        "FAIL: a name the work directory lacks: result %d after %d lookup(s) "
+        "and %d picker(s); want FILE_ERROR, one, and none\n",
+        missing, lookups, requests);
     failures++;
   } else {
     printf("OK: a name the work directory lacks is FILE_ERROR\n");
@@ -418,10 +434,11 @@ static void check_file_named_in_x(void) {
   for (size_t i = 0; i < sizeof(notRunning) / sizeof(notRunning[0]); i++) {
     const int result = open_with_x(ioPathLoadProgram, "PRIME", notRunning[i]);
     if (result != FILE_CANCEL || requests != 1 || lookups != 0) {
-      fprintf(stderr,
-              "FAIL: READP in run state %d: result %d after %d picker(s) and %d "
-              "lookup(s); want the picker alone\n",
-              notRunning[i], result, requests, lookups);
+      fprintf(
+          stderr,
+          "FAIL: READP in run state %d: result %d after %d picker(s) and %d "
+          "lookup(s); want the picker alone\n",
+          notRunning[i], result, requests, lookups);
       failures++;
     }
   }
@@ -434,8 +451,9 @@ static void check_file_named_in_x(void) {
     failures++;
   }
   if (failures == failuresBefore) {
-    printf("OK: READP outside a run, and a running program's other files, ask the "
-           "picker\n");
+    printf(
+        "OK: READP outside a run, and a running program's other files, ask the "
+        "picker\n");
   }
 }
 
@@ -452,9 +470,11 @@ int main(void) {
   expect_request(ioPathSaveProgram, ioModeWrite, "", "program.p47", 1);
   expect_request(ioPathLoadProgram, ioModeRead, "", "program.p47", 1);
   expect_request(ioPathExportRTFProgram, ioModeWrite, "PRIME", "PRIME.rtf", 1);
-  expect_name_recorded(ioPathLoadStateFile, ioModeRead, "mystate.s47", "mystate.s47");
+  expect_name_recorded(ioPathLoadStateFile, ioModeRead, "mystate.s47",
+                       "mystate.s47");
   expect_name_recorded(ioPathLoadStateFile, ioModeRead,
-                       "a-very-long-state-file-name.s47", "state-file-name.s47");
+                       "a-very-long-state-file-name.s47",
+                       "state-file-name.s47");
   expect_name_recorded(ioPathSaveStateFile, ioModeWrite, "mystate.s47", "");
   expect_refused_without_a_picker(ioPathSaveAllPrograms);
   expect_refused_without_a_picker(ioPathExportRTFAllPrograms);

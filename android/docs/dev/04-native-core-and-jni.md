@@ -44,7 +44,9 @@ keypad fixture exporter and every host harness through `r47_glue_sources` in
 listed, a listed file is missing, or a build keeps a list of its own. Only the
 program-load test bridge, `jni_program_load_test.c`, stays out of it; an
 instrumentation build adds it. The glue follows `r47zen/.clang-format` (LLVM style, includes kept in their order,
-comments as written); `scripts/android/check_native_format.sh` checks it with
+comments as written), and so does the host C under `scripts/`, the contract
+tests and workload harnesses, which have no `.clang-format` of their own;
+`scripts/android/check_native_format.sh` checks both with
 the pinned NDK's `clang-format`, in CI and as the `native-format` pre-commit
 hook, and `--fix` applies it.
 `scripts/android/run_native_clang_tidy.sh` runs the pinned NDK's `clang-tidy`

@@ -23,7 +23,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-
 // The SNAP slot of hal/io.c.
 extern char _ioFileNameOverride[];
 extern const char *r47_picked_file_name(void);
@@ -161,11 +160,13 @@ static int check_paste_in_matrix_editor(void) {
   runFunction(ITM_M_NEW);
   runFunction(ITM_M_EDI);
   if (calcMode != CM_MIM) {
-    fprintf(stderr, "FAIL: the matrix editor did not open, mode %d\n", calcMode);
+    fprintf(stderr, "FAIL: the matrix editor did not open, mode %d\n",
+            calcMode);
     return failures + 1;
   }
   if (!r47_paste_number("1.5~") || strcmp(aimBuffer, "-1.5") != 0) {
-    fprintf(stderr, "FAIL: a paste in the matrix editor left '%s'\n", aimBuffer);
+    fprintf(stderr, "FAIL: a paste in the matrix editor left '%s'\n",
+            aimBuffer);
     failures++;
   }
   if (r47_paste_number("6") || strcmp(aimBuffer, "-1.5") != 0) {
@@ -174,7 +175,8 @@ static int check_paste_in_matrix_editor(void) {
   }
   aimBuffer[0] = '\0';
   if (r47_paste_number("1e99999") || aimBuffer[0] != '\0') {
-    fprintf(stderr, "FAIL: a dropped token in the matrix editor left '%s'\n", aimBuffer);
+    fprintf(stderr, "FAIL: a dropped token in the matrix editor left '%s'\n",
+            aimBuffer);
     failures++;
   }
   aimBuffer[0] = '\0';
@@ -368,7 +370,9 @@ static int check_paste_number(void) {
   char topListing[256];
   program_listing(topListing, sizeof(topListing));
   if (strncmp(topListing, "[8][9]", 6) != 0) {
-    fprintf(stderr, "FAIL: pastes at the top of a program left %s, want [8][9]\n", topListing);
+    fprintf(stderr,
+            "FAIL: pastes at the top of a program left %s, want [8][9]\n",
+            topListing);
     failures++;
   }
 
@@ -382,7 +386,8 @@ static int check_paste_number(void) {
   aimBuffer[0] = '\0';
   decodeOneStep(findPreviousStep(currentStep));
   if (strcmp(tmpString, "-1.5") != 0 || getNumberOfSteps() != stepsBefore + 1) {
-    fprintf(stderr, "FAIL: the program holds '%s' at %u steps, want '-1.5' at %u\n",
+    fprintf(stderr,
+            "FAIL: the program holds '%s' at %u steps, want '-1.5' at %u\n",
             tmpString, getNumberOfSteps(), stepsBefore + 1u);
     failures++;
   }
@@ -397,7 +402,8 @@ static int check_paste_number(void) {
 
   // A later paste closes it the same way in the middle of a program.
   if (!r47_paste_number("1.5") || !r47_paste_number("2")) {
-    fprintf(stderr, "FAIL: two pastes in a row in program entry were refused\n");
+    fprintf(stderr,
+            "FAIL: two pastes in a row in program entry were refused\n");
     failures++;
   }
   pemCloseNumberInput();
@@ -405,7 +411,8 @@ static int check_paste_number(void) {
   char listing[256];
   program_listing(listing, sizeof(listing));
   if (strstr(listing, "[-1.5][1.5][2]") == NULL) {
-    fprintf(stderr, "FAIL: pastes mid-program left %s, want [-1.5][1.5][2]\n", listing);
+    fprintf(stderr, "FAIL: pastes mid-program left %s, want [-1.5][1.5][2]\n",
+            listing);
     failures++;
   }
   reset_paste_state();
@@ -418,18 +425,23 @@ static int check_paste_number(void) {
 // descriptor left in native would never close, and a save's worker reads until it does.
 static int check_file_answer_with_no_request(void) {
   int failures = 0;
-  if (Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(NULL, NULL, 77, NULL)) {
-    fprintf(stderr, "FAIL: native took a file answer with no request waiting\n");
+  if (Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(
+          NULL, NULL, 77, NULL)) {
+    fprintf(stderr,
+            "FAIL: native took a file answer with no request waiting\n");
     failures++;
   }
   if (fileReady || fileDescriptor == 77) {
-    fprintf(stderr, "FAIL: native kept a file answer with no request waiting\n");
+    fprintf(stderr,
+            "FAIL: native kept a file answer with no request waiting\n");
     failures++;
   }
   atomic_store(&isCoreBlockingForIo, true);
-  if (!Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(NULL, NULL, 77, NULL) ||
+  if (!Java_io_github_ppigazzini_r47zen_CalculatorEngine_onFileSelectedNative(
+          NULL, NULL, 77, NULL) ||
       !fileReady || fileDescriptor != 77) {
-    fprintf(stderr, "FAIL: native dropped a file answer a request was waiting for\n");
+    fprintf(stderr,
+            "FAIL: native dropped a file answer a request was waiting for\n");
     failures++;
   }
   atomic_store(&isCoreBlockingForIo, false);
@@ -440,7 +452,8 @@ static int check_file_answer_with_no_request(void) {
 
 static int stringsReleased;
 
-static const char *fake_get_string_chars(JNIEnv *env, jstring string, jboolean *isCopy) {
+static const char *fake_get_string_chars(JNIEnv *env, jstring string,
+                                         jboolean *isCopy) {
   (void)env;
   if (isCopy != NULL) {
     *isCopy = JNI_FALSE;
@@ -448,7 +461,8 @@ static const char *fake_get_string_chars(JNIEnv *env, jstring string, jboolean *
   return (const char *)string;
 }
 
-static void fake_release_string_chars(JNIEnv *env, jstring string, const char *chars) {
+static void fake_release_string_chars(JNIEnv *env, jstring string,
+                                      const char *chars) {
   (void)env;
   (void)string;
   (void)chars;
@@ -484,10 +498,13 @@ static int check_file_answer_name(void) {
             &env, NULL, 77, (jstring)(uintptr_t)cases[i].name) ||
         strcmp(r47_picked_file_name(), cases[i].want) != 0) {
       const char *got = r47_picked_file_name();
-      fprintf(stderr, "FAIL: answer %zu left %zu bytes ending '%s', want %zu ending '%s'\n",
-              i, strlen(got), got + (strlen(got) > 16 ? strlen(got) - 16 : 0),
-              strlen(cases[i].want),
-              cases[i].want + (strlen(cases[i].want) > 16 ? strlen(cases[i].want) - 16 : 0));
+      fprintf(
+          stderr,
+          "FAIL: answer %zu left %zu bytes ending '%s', want %zu ending '%s'\n",
+          i, strlen(got), got + (strlen(got) > 16 ? strlen(got) - 16 : 0),
+          strlen(cases[i].want),
+          cases[i].want +
+              (strlen(cases[i].want) > 16 ? strlen(cases[i].want) - 16 : 0));
       failures++;
     }
     atomic_store(&isCoreBlockingForIo, false);
@@ -495,7 +512,8 @@ static int check_file_answer_name(void) {
     fileDescriptor = -1;
   }
   if (stringsReleased != 2) {
-    fprintf(stderr, "FAIL: native released %d of the 2 names it read\n", stringsReleased);
+    fprintf(stderr, "FAIL: native released %d of the 2 names it read\n",
+            stringsReleased);
     failures++;
   }
   return failures;
@@ -554,7 +572,8 @@ static void *fake_get_critical(JNIEnv *env, jarray array, jboolean *isCopy) {
   return fakeCriticalBuffer;
 }
 
-static void fake_release_critical(JNIEnv *env, jarray array, void *carray, jint mode) {
+static void fake_release_critical(JNIEnv *env, jarray array, void *carray,
+                                  jint mode) {
   (void)env;
   (void)array;
   (void)carray;
@@ -576,15 +595,21 @@ static int check_string_fallback_after_out_of_memory(void) {
   fakeExceptionPending = false;
   fakeCallsWithExceptionPending = 0;
   fakeNewStringCalls = 0;
-  const jstring result = jni_new_string_utf(&env, "value", "fallback", "harness");
+  const jstring result =
+      jni_new_string_utf(&env, "value", "fallback", "harness");
   if (fakeCallsWithExceptionPending != 0) {
-    fprintf(stderr, "FAIL: NewStringUTF ran %d time(s) with an OutOfMemoryError pending\n",
-            fakeCallsWithExceptionPending);
+    fprintf(
+        stderr,
+        "FAIL: NewStringUTF ran %d time(s) with an OutOfMemoryError pending\n",
+        fakeCallsWithExceptionPending);
     failures++;
   }
-  if (result == NULL || strcmp((const char *)(uintptr_t)result, "fallback") != 0 ||
+  if (result == NULL ||
+      strcmp((const char *)(uintptr_t)result, "fallback") != 0 ||
       fakeExceptionPending) {
-    fprintf(stderr, "FAIL: an out-of-memory string did not end in the fallback, cleared\n");
+    fprintf(
+        stderr,
+        "FAIL: an out-of-memory string did not end in the fallback, cleared\n");
     failures++;
   }
   return failures;
@@ -607,8 +632,10 @@ static int check_display_copy_makes_no_call_in_critical(void) {
   Java_io_github_ppigazzini_r47zen_CalculatorEngine_getPackedDisplayBuffer(
       &env, NULL, (jbyteArray)(uintptr_t)1);
   if (fakeCallsInCritical != 0 || fakeCriticalDepth != 0) {
-    fprintf(stderr, "FAIL: the display copy made %d JNI call(s) in its critical region\n",
-            fakeCallsInCritical);
+    fprintf(
+        stderr,
+        "FAIL: the display copy made %d JNI call(s) in its critical region\n",
+        fakeCallsInCritical);
     return 1;
   }
   return 0;
@@ -626,9 +653,11 @@ static void remove_print_files(const char *dir) {
     return;
   }
   char path[PATH_MAX];
-  for (struct dirent *entry = readdir(folder); entry != NULL; entry = readdir(folder)) {
+  for (struct dirent *entry = readdir(folder); entry != NULL;
+       entry = readdir(folder)) {
     if (is_print_file(entry->d_name) &&
-        snprintf(path, sizeof(path), "%s/%s", dir, entry->d_name) < (int)sizeof(path)) {
+        snprintf(path, sizeof(path), "%s/%s", dir, entry->d_name) <
+            (int)sizeof(path)) {
       unlink(path);
     }
   }
@@ -645,9 +674,11 @@ static long print_file_bytes(const char *dir) {
   int files = 0;
   char path[PATH_MAX];
   struct stat info;
-  for (struct dirent *entry = readdir(folder); entry != NULL; entry = readdir(folder)) {
+  for (struct dirent *entry = readdir(folder); entry != NULL;
+       entry = readdir(folder)) {
     if (is_print_file(entry->d_name) &&
-        snprintf(path, sizeof(path), "%s/%s", dir, entry->d_name) < (int)sizeof(path) &&
+        snprintf(path, sizeof(path), "%s/%s", dir, entry->d_name) <
+            (int)sizeof(path) &&
         stat(path, &info) == 0) {
       files++;
       bytes = (long)info.st_size;
@@ -665,7 +696,8 @@ static int check_snap(const char *runtime_dir) {
   char capture[PATH_MAX];
   snprintf(capture, sizeof(capture), "%s/snap.bmp", runtime_dir);
   if (strcmp(_ioFileNameOverride, capture) != 0) {
-    fprintf(stderr, "FAIL: init armed '%s', want '%s'\n", _ioFileNameOverride, capture);
+    fprintf(stderr, "FAIL: init armed '%s', want '%s'\n", _ioFileNameOverride,
+            capture);
     failures++;
   }
 
@@ -677,7 +709,8 @@ static int check_snap(const char *runtime_dir) {
   fnSNAP(NOPARAM);
   const long printed = print_file_bytes(data_dir);
   if (printed <= 0) {
-    fprintf(stderr, "FAIL: SNAP's register print left %ld bytes in %s\n", printed, data_dir);
+    fprintf(stderr, "FAIL: SNAP's register print left %ld bytes in %s\n",
+            printed, data_dir);
     failures++;
   }
   remove_print_files(data_dir);
@@ -692,16 +725,20 @@ static int check_snap(const char *runtime_dir) {
   }
   if (_ioFileNameOverride[0] != '\0' || read != 2 || strcmp(magic, "BM") != 0 ||
       stat(capture, &info) != 0 || info.st_size != wantSize) {
-    fprintf(stderr, "FAIL: SNAP left name '%s' and a file of %ld bytes, magic '%s'; want %ld\n",
-            _ioFileNameOverride, stat(capture, &info) == 0 ? (long)info.st_size : -1L,
-            magic, wantSize);
+    fprintf(stderr,
+            "FAIL: SNAP left name '%s' and a file of %ld bytes, magic '%s'; "
+            "want %ld\n",
+            _ioFileNameOverride,
+            stat(capture, &info) == 0 ? (long)info.st_size : -1L, magic,
+            wantSize);
     failures++;
   }
 
   // A sleep at rest runs the offer, so this fails too if the services stop calling it.
   r47_services_run();
   if (stat(capture, &info) == 0 || strcmp(_ioFileNameOverride, capture) != 0) {
-    fprintf(stderr, "FAIL: the offer left the capture or name '%s'\n", _ioFileNameOverride);
+    fprintf(stderr, "FAIL: the offer left the capture or name '%s'\n",
+            _ioFileNameOverride);
     failures++;
   }
   return failures;
@@ -725,15 +762,18 @@ static int check_capture_ends_with_the_copy(void) {
   convertDoubleToReal34Register(7.0, REGISTER_X);
   setClipboardCalls = 0;
   char *captured = r47_clipboard_text(R47_COPY_X);
-  if (captured == NULL || strcmp(captured, "7.") != 0 || setClipboardCalls != 0) {
-    fprintf(stderr, "FAIL: the Copy menu's copy gave '%s', and %d to the clipboard\n",
+  if (captured == NULL || strcmp(captured, "7.") != 0 ||
+      setClipboardCalls != 0) {
+    fprintf(stderr,
+            "FAIL: the Copy menu's copy gave '%s', and %d to the clipboard\n",
             captured != NULL ? captured : "(null)", setClipboardCalls);
     failures++;
   }
   free(captured);
   copyRegisterXToClipboard();
   if (setClipboardCalls != 1 || strcmp(setClipboardSeen, "7.") != 0) {
-    fprintf(stderr, "FAIL: a copy after the capture reached the clipboard %d times\n",
+    fprintf(stderr,
+            "FAIL: a copy after the capture reached the clipboard %d times\n",
             setClipboardCalls);
     failures++;
   }
@@ -745,7 +785,10 @@ static int check_capture_ends_with_the_copy(void) {
 static bool whole_utf8(const char *text) {
   const unsigned char *p = (const unsigned char *)text;
   while (*p) {
-    int extra = *p < 0x80 ? 0 : (*p & 0xE0) == 0xC0 ? 1 : (*p & 0xF0) == 0xE0 ? 2 : -1;
+    int extra = *p < 0x80             ? 0
+                : (*p & 0xE0) == 0xC0 ? 1
+                : (*p & 0xF0) == 0xE0 ? 2
+                                      : -1;
     if (extra < 0 || (extra == 1 && *p < 0xC2) || (*p == 0xE0 && p[1] < 0xA0) ||
         (*p == 0xED && p[1] > 0x9F)) {
       return false;
@@ -814,9 +857,9 @@ static int check_matrix_copies_are_whole(void) {
     const size_t want = (size_t)cases[i].n * cases[i].n;
     const size_t got = text ? copied_values(text) : 0;
     if (got != want || !whole_utf8(text ? text : "")) {
-      fprintf(stderr, "FAIL: a %ux%u %s matrix copied %zu of %zu values%s\n", cases[i].n,
-              cases[i].n, cases[i].complex ? "complex" : "real", got, want,
-              text && whole_utf8(text) ? "" : ", not whole UTF-8");
+      fprintf(stderr, "FAIL: a %ux%u %s matrix copied %zu of %zu values%s\n",
+              cases[i].n, cases[i].n, cases[i].complex ? "complex" : "real",
+              got, want, text && whole_utf8(text) ? "" : ", not whole UTF-8");
       failures++;
     }
     free_copy(text);
@@ -877,7 +920,8 @@ static int check_file_named_in_x(const char *runtime_dir) {
   // "Fact" and a Greek small alpha, U+03B1, which is two bytes in UTF-8.
   static const char program[] = "Fact" STD_alpha;
   static const char programFile[] = "Fact\xce\xb1.p47";
-  snprintf(path, sizeof(path), "%s/%s/%s", runtime_dir, PROGRAMS_DIR, programFile);
+  snprintf(path, sizeof(path), "%s/%s/%s", runtime_dir, PROGRAMS_DIR,
+           programFile);
   if (!copy_file(R47_UPSTREAM_RES_DIR "/PROGRAMS/FactIt.p47", path)) {
     fprintf(stderr, "FATAL: cannot stage FactIt.p47 as %s\n", path);
     return 1;
@@ -886,19 +930,21 @@ static int check_file_named_in_x(const char *runtime_dir) {
   if (loadError != ERROR_NONE || temporaryInformation != TI_PROGRAM_LOADED ||
       findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ||
       strcmp(fileNameSelected, programFile) != 0) {
-    fprintf(stderr,
-            "FAIL: READP in a program with X 'Fact<alpha>' left error %u, loaded "
-            "%s, recorded '%s'\n",
-            loadError,
-            findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ? "nothing"
-                                                                     : "FactIt",
-            fileNameSelected);
+    fprintf(
+        stderr,
+        "FAIL: READP in a program with X 'Fact<alpha>' left error %u, loaded "
+        "%s, recorded '%s'\n",
+        loadError,
+        findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ? "nothing"
+                                                                 : "FactIt",
+        fileNameSelected);
     failures++;
   }
   unlink(path);
 
   if (run_step_with_x(fnLoadProgram, NULL) != ERROR_CANNOT_READ_FILE) {
-    fprintf(stderr, "FAIL: READP in a program with a number in X read a file\n");
+    fprintf(stderr,
+            "FAIL: READP in a program with a number in X read a file\n");
     failures++;
   }
 
@@ -931,16 +977,18 @@ static int check_file_named_in_x(const char *runtime_dir) {
   convertDoubleToReal34Register(0.0, 11);
   const uint8_t importError = run_step_with_x(fnLoadRegisters, data);
   if (importError != ERROR_NONE || getRegisterDataType(11) != dtLongInteger) {
-    fprintf(stderr,
-            "FAIL: IMPORTr in a program with X of NAME_MAX bytes left error %u and "
-            "R11 of type %u\n",
-            importError, getRegisterDataType(11));
+    fprintf(
+        stderr,
+        "FAIL: IMPORTr in a program with X of NAME_MAX bytes left error %u and "
+        "R11 of type %u\n",
+        importError, getRegisterDataType(11));
     failures++;
   }
   unlink(path);
   strcat(data, STD_SPACE_EM);
   if (run_step_with_x(fnLoadRegisters, data) != ERROR_CANNOT_READ_FILE) {
-    fprintf(stderr, "FAIL: IMPORTr in a program read a file X names past NAME_MAX\n");
+    fprintf(stderr,
+            "FAIL: IMPORTr in a program read a file X names past NAME_MAX\n");
     failures++;
   }
   if (failures == 0) {
@@ -978,15 +1026,16 @@ int main(void) {
   // register pool, and fail when a register does not take the value: the core then
   // leaves the register as it was, a real after the reset, and the copies would be
   // short for that reason alone.
-  const calcRegister_t filled[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, REGISTER_X,
-                                   REGISTER_Y};
+  const calcRegister_t filled[] = {0, 1, 2, 3, 4,          5,
+                                   6, 7, 8, 9, REGISTER_X, REGISTER_Y};
   longInteger_t big;
   longIntegerInit(big);
   longInteger2Pow(60000, big);
   for (size_t i = 0; i < sizeof(filled) / sizeof(filled[0]); i++) {
     convertLongIntegerToLongIntegerRegister(big, filled[i]);
     if (getRegisterDataType(filled[i]) != dtLongInteger) {
-      fprintf(stderr, "FAIL: register %d did not take 2^60000; the pool is full\n",
+      fprintf(stderr,
+              "FAIL: register %d did not take 2^60000; the pool is full\n",
               filled[i]);
       longIntegerFree(big);
       return 1;

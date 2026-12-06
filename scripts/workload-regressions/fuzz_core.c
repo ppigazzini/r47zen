@@ -223,7 +223,8 @@ static void readStartFiles(void) {
     exit(2);
   }
   if (count > MAX_START_FILES) {
-    fprintf(stderr, "FUZZ_START_DIR holds %d files; a first byte picks one of %d\n",
+    fprintf(stderr,
+            "FUZZ_START_DIR holds %d files; a first byte picks one of %d\n",
             count, MAX_START_FILES);
     exit(2);
   }
@@ -238,7 +239,8 @@ static void readStartFiles(void) {
     const long size = ftell(file);
     rewind(file);
     uint8_t *bytes = malloc(size > 0 ? (size_t)size : 1);
-    if (size < 0 || bytes == NULL || fread(bytes, 1, (size_t)size, file) != (size_t)size) {
+    if (size < 0 || bytes == NULL ||
+        fread(bytes, 1, (size_t)size, file) != (size_t)size) {
       perror(path);
       exit(2);
     }
@@ -268,7 +270,8 @@ int LLVMFuzzerInitialize(int *argc, char ***argv) {
   readStartFiles();
 
   const char *tmp = getenv("FUZZ_TMP");
-  snprintf(dir, sizeof(dir), "%s/fuzz-%d", tmp != NULL ? tmp : "/tmp", (int)getpid());
+  snprintf(dir, sizeof(dir), "%s/fuzz-%d", tmp != NULL ? tmp : "/tmp",
+           (int)getpid());
   mkdir(dir, 0700);
   r47_native_preinit_path(dir);
   r47_init_runtime();
@@ -302,7 +305,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   nftw(dir, removeFile, 16, FTW_PHYS);
   doFnReset(CONFIRMED, false);
   const int start = data[0] % (startFileCount + 1);
-  if (start > 0 && writeInput(startFiles[start - 1].bytes, startFiles[start - 1].size)) {
+  if (start > 0 &&
+      writeInput(startFiles[start - 1].bytes, startFiles[start - 1].size)) {
     readFile();
   }
   for (size_t i = 1; i < size; i++) {

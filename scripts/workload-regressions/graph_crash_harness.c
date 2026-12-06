@@ -62,12 +62,11 @@ int main(void) {
 
   // Resolve the graphed variable the way showSoftmenu(-MNU_GRAPHS) does:
   // parse the equation's variable list and take the single variable.
-  currentSolverStatus =
-      (currentSolverStatus & ~SOLVER_STATUS_EQUATION_MODE) |
-      SOLVER_STATUS_EQUATION_GRAPHER;
+  currentSolverStatus = (currentSolverStatus & ~SOLVER_STATUS_EQUATION_MODE) |
+                        SOLVER_STATUS_EQUATION_GRAPHER;
   parseEquation(currentFormula, EQUATION_PARSER_MVAR, aimBuffer, tmpString);
-  currentSolverVariable =
-      findOrAllocateNamedVariable((char *)getNthString((uint8_t *)tmpString, 0));
+  currentSolverVariable = findOrAllocateNamedVariable(
+      (char *)getNthString((uint8_t *)tmpString, 0));
   graphVariabl1 = currentSolverVariable;
   calcMode = CM_GRAPH;
 
@@ -84,9 +83,9 @@ int main(void) {
   // Fast pan: oscillate the x-window left/right while a slow drift sweeps the
   // center across a wide range (including the exp() float-overflow region near
   // x=88), re-solving every iteration like the gesture flush.
-  const double span = 0.002;     // zoomed-in x-span
+  const double span = 0.002; // zoomed-in x-span
   double center = 0.0;
-  double drift = 0.0008;         // sweeps center across the run
+  double drift = 0.0008; // sweeps center across the run
   // Default to a long run; R47_GRAPH_HARNESS_ITERS bounds it for a fast
   // post-sync check.
   long iterations = long_env("R47_GRAPH_HARNESS_ITERS", 3000000);
@@ -96,9 +95,9 @@ int main(void) {
   const long region_slack = long_env("R47_GRAPH_HARNESS_REGION_SLACK", 2);
   int32_t baseline_regions = -1;
   for (long i = 0; i < iterations; i++) {
-    double dir = (i & 1) ? -1.0 : 1.0;          // left/right/left/right
-    center += dir * 0.45 * span + drift;        // oscillate + sweep right
-    if (center > 130.0) {                       // bounce the sweep back
+    double dir = (i & 1) ? -1.0 : 1.0;   // left/right/left/right
+    center += dir * 0.45 * span + drift; // oscillate + sweep right
+    if (center > 130.0) {                // bounce the sweep back
       center = 130.0;
       drift = -drift;
     } else if (center < -130.0) {
@@ -118,7 +117,8 @@ int main(void) {
     if (baseline_regions < 0) {
       baseline_regions = numberOfFreeMemoryRegions;
     }
-    if ((long)numberOfFreeMemoryRegions > (long)baseline_regions + region_slack ||
+    if ((long)numberOfFreeMemoryRegions >
+            (long)baseline_regions + region_slack ||
         numberOfFreeMemoryRegions >= MAX_FREE_REGIONS - 1) {
       fprintf(stderr,
               "FAIL: free memory regions rose from %d to %d by re-solve %ld "

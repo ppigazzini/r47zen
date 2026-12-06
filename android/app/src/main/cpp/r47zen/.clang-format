@@ -1,4 +1,5 @@
-# Format for the Android-owned native glue (this directory and below). The
+# Format for the Android-owned native glue (this directory and below) and, named
+# by scripts/android/check_native_format.sh, the host C under scripts/. The
 # staged upstream core is not formatted here; upstream owns its style.
 BasedOnStyle: LLVM
 # Include order is meaning here: android_mocks.h is force-included, and several

@@ -24,8 +24,7 @@ typedef struct {
 } scenario_capture_t;
 
 static void usage(const char *argv0) {
-  fprintf(stderr,
-          "Usage: %s --output-dir <dir> --upstream-commit <sha>\n",
+  fprintf(stderr, "Usage: %s --output-dir <dir> --upstream-commit <sha>\n",
           argv0);
 }
 
@@ -92,7 +91,8 @@ static bool write_scene_file(const char *output_dir,
   json_write_string(stream, scenario->name);
   fprintf(stream, ",\n  \"description\": ");
   json_write_string(stream, scenario->description);
-  fprintf(stream, ",\n  \"dynamic\": %s,\n", scenario->is_dynamic ? "true" : "false");
+  fprintf(stream, ",\n  \"dynamic\": %s,\n",
+          scenario->is_dynamic ? "true" : "false");
   fprintf(stream, "  \"meta\": [");
   for (int index = 0; index < R47_KEYPAD_META_LENGTH; index++) {
     fprintf(stream, "%s%d", index == 0 ? "" : ", ", capture->meta[index]);
@@ -103,8 +103,7 @@ static bool write_scene_file(const char *output_dir,
     fprintf(stream, "    ");
     json_write_string(stream, capture->labels[index]);
     fprintf(stream, "%s\n",
-            index + 1 ==
-                    R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY
+            index + 1 == R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY
                 ? ""
                 : ",");
   }
@@ -159,9 +158,7 @@ static bool refresh_after_state_change(void) {
   return true;
 }
 
-static bool apply_default_keypad(void) {
-  return true;
-}
+static bool apply_default_keypad(void) { return true; }
 
 static bool apply_shift_f_preview(void) {
   shiftF = true;
@@ -395,7 +392,8 @@ static bool apply_user_menus_scene(void) {
   int32_t meta[R47_KEYPAD_META_LENGTH];
   static char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
                     [R47_KEYPAD_LABEL_CAPACITY];
-  const size_t name_count = sizeof(USER_MENU_NAMES) / sizeof(USER_MENU_NAMES[0]);
+  const size_t name_count =
+      sizeof(USER_MENU_NAMES) / sizeof(USER_MENU_NAMES[0]);
   const size_t assignment_count =
       sizeof(USER_MENU_ASSIGNMENTS) / sizeof(USER_MENU_ASSIGNMENTS[0]);
 
@@ -481,9 +479,10 @@ int main(int argc, char **argv) {
       {"shift-g-preview", "G-shift preview row", true, apply_shift_g_preview},
       {"alpha-upper", "Uppercase alpha keypad", true, apply_alpha_upper},
       {"alpha-lower", "Lowercase alpha keypad", true, apply_alpha_lower},
-      {"alpha-prog-transition", "Alphabetic transition with PROG-facing layout", true,
-       apply_alpha_prog_transition},
-      {"catalog-state", "Catalog-driven alpha scene", true, apply_catalog_state},
+      {"alpha-prog-transition", "Alphabetic transition with PROG-facing layout",
+       true, apply_alpha_prog_transition},
+      {"catalog-state", "Catalog-driven alpha scene", true,
+       apply_catalog_state},
       {"dotted-row-state", "Softmenu scene with dotted-row indicator", true,
        apply_dotted_row_state},
       {"static-single-scene", "Static-single top-label layout scene", true,
@@ -493,8 +492,8 @@ int main(int argc, char **argv) {
        apply_user_menus_scene},
       {"cnst-catalog", "CONST, reached by g +", true, apply_cnst_catalog},
       {"conversion-mass", "Mass conversion pairs", true, apply_conversion_mass},
-      {"sysfl-checkboxes", "System flags as check boxes and radio buttons", true,
-       apply_sysfl_checkboxes},
+      {"sysfl-checkboxes", "System flags as check boxes and radio buttons",
+       true, apply_sysfl_checkboxes},
       {"flags-cpxj", "FLAGS, reached by f 3, with CPXj set", true,
        apply_flags_cpxj},
       {"mim-index", "Matrix editor on a 2 by 2 matrix", true, apply_mim_index},
@@ -530,7 +529,8 @@ int main(int argc, char **argv) {
   }
 
   if (!ensure_directory(output_dir)) {
-    fprintf(stderr, "ERROR: Failed to create output directory %s\n", output_dir);
+    fprintf(stderr, "ERROR: Failed to create output directory %s\n",
+            output_dir);
     return 1;
   }
 

@@ -27,17 +27,17 @@ static int bytesFormat(char *out, size_t size, const char *format, ...) {
 // list, given twice since a va_list is spent once read.
 #define CHECK(format, ...)                                                     \
   do {                                                                         \
-    for (size_t size = 0; size <= 80; size++) {                               \
+    for (size_t size = 0; size <= 80; size++) {                                \
       char expected[96];                                                       \
       char actual[96];                                                         \
       memset(expected, 'E', sizeof expected);                                  \
       memset(actual, 'E', sizeof actual);                                      \
-      const int want = snprintf(size ? expected : NULL, size, format,          \
-                                __VA_ARGS__);                                  \
-      const int got = bytesFormat(size ? actual : NULL, size, format,         \
-                                  __VA_ARGS__);                                \
+      const int want =                                                         \
+          snprintf(size ? expected : NULL, size, format, __VA_ARGS__);         \
+      const int got =                                                          \
+          bytesFormat(size ? actual : NULL, size, format, __VA_ARGS__);        \
       if (want != got || memcmp(expected, actual, sizeof expected) != 0) {     \
-        fprintf(stderr, "FAIL: %s at size %zu: want %d, got %d\n", #format,     \
+        fprintf(stderr, "FAIL: %s at size %zu: want %d, got %d\n", #format,    \
                 size, want, got);                                              \
         failures++;                                                            \
         break;                                                                 \
@@ -92,6 +92,7 @@ int main(void) {
   if (failures != 0) {
     return 1;
   }
-  printf("legacy printf: every case matches glibc's vsnprintf at sizes 0 to 80\n");
+  printf(
+      "legacy printf: every case matches glibc's vsnprintf at sizes 0 to 80\n");
   return 0;
 }

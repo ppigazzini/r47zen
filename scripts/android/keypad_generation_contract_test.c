@@ -160,15 +160,16 @@ static int check_bitblt24_fill_semantics(void) {
   // over the whitened columns, so an alternating pattern darkens exactly half.
   fill_row(0x00u);
   bitblt24(0u, dx, 0u, 0xAAAAAAu, BLT_OR, BLT_SET);
-  failures |= expect_dark_pixels("BLT_OR with BLT_SET writes val's 0 bits white",
-                                 SCREEN_WIDTH_PX - (int)dx / 2);
+  failures |=
+      expect_dark_pixels("BLT_OR with BLT_SET writes val's 0 bits white",
+                         SCREEN_WIDTH_PX - (int)dx / 2);
 
   // BLT_NONE is the untouched half of the contract: only val's 1 bits are
   // written, the 0 bits leave the destination alone.
   fill_row(0xFFu);
   bitblt24(0u, dx, 0u, 0xFFFFFFu, BLT_OR, BLT_NONE);
-  failures |= expect_dark_pixels("BLT_OR with BLT_NONE darkens only val's 1 bits",
-                                 (int)dx);
+  failures |= expect_dark_pixels(
+      "BLT_OR with BLT_NONE darkens only val's 1 bits", (int)dx);
 
   // "Value of fill doesn't apply for BLT_XOR" -- both fills must agree.
   fill_row(0xFFu);
@@ -180,11 +181,11 @@ static int check_bitblt24_fill_semantics(void) {
   // LCD_SET_VALUE, so reading the names literally blacks out the screen.
   fill_row(0x00u);
   lcd_fill_rect(0u, 0u, SCREEN_WIDTH_PX, 1u, LCD_SET_VALUE);
-  failures |= expect_dark_pixels("lcd_fill_rect with LCD_SET_VALUE fills white",
-                                 0);
+  failures |=
+      expect_dark_pixels("lcd_fill_rect with LCD_SET_VALUE fills white", 0);
   lcd_fill_rect(0u, 0u, SCREEN_WIDTH_PX, 1u, LCD_EMPTY_VALUE);
-  failures |= expect_dark_pixels("lcd_fill_rect with LCD_EMPTY_VALUE fills dark",
-                                 SCREEN_WIDTH_PX);
+  failures |= expect_dark_pixels(
+      "lcd_fill_rect with LCD_EMPTY_VALUE fills dark", SCREEN_WIDTH_PX);
 
   return failures;
 }
@@ -234,8 +235,8 @@ static int check_polarity(void) {
   lcd_buffer[0] = 1u;
   LCD_write_line(lcd_buffer);
   const int dark = count_zero_bits(lcd_buffer + ROW_DATA_OFFSET);
-  const int packed_set =
-      ROW_DATA_BYTES * 8 - count_zero_bits(packedDisplayBuffer + ROW_DATA_OFFSET);
+  const int packed_set = ROW_DATA_BYTES * 8 -
+                         count_zero_bits(packedDisplayBuffer + ROW_DATA_OFFSET);
   if (packed_set != dark) {
     fprintf(stderr,
             "FAIL: the packed snapshot row has %d set bit(s) for %d dark "
@@ -341,11 +342,9 @@ static int check_snapshot_take(void) {
   uint8_t expected[sizeof(taken)];
   memcpy(expected, packedDisplayBuffer, sizeof(expected));
   if (!lcd_try_take_packed_snapshot(taken) ||
-      memcmp(taken, expected, sizeof(taken)) != 0 ||
-      any_packed_row_flagged()) {
-    fprintf(stderr,
-            "FAIL: lcd_try_take_packed_snapshot did not copy the whole "
-            "snapshot and clear every row flag\n");
+      memcmp(taken, expected, sizeof(taken)) != 0 || any_packed_row_flagged()) {
+    fprintf(stderr, "FAIL: lcd_try_take_packed_snapshot did not copy the whole "
+                    "snapshot and clear every row flag\n");
     failures |= 1;
   } else {
     printf("OK: the take copies every row and clears every flag\n");
@@ -379,7 +378,8 @@ static int check_packed_pixel_position(void) {
       memset(line + ROW_DATA_OFFSET, 0xFF, ROW_DATA_BYTES);
       bitblt24(x, 1u, y, 1u, BLT_OR, BLT_NONE);
       LCD_write_line(line);
-      const uint8_t *packed = packedDisplayBuffer + y * ROW_STRIDE + ROW_DATA_OFFSET;
+      const uint8_t *packed =
+          packedDisplayBuffer + y * ROW_STRIDE + ROW_DATA_OFFSET;
       const unsigned int byte_index = ROW_DATA_BYTES - 1u - x / 8u;
       const uint8_t mask = (uint8_t)(0x80u >> (x % 8u));
       int stray = 0;
@@ -450,7 +450,7 @@ int main(void) {
 
   // Refresh one row, exactly as the upstream refresh path does for a changed
   // line. This must invalidate the keypad snapshot for the consumer.
-  lcd_buffer[0] = 1u;  // mark row 0 dirty
+  lcd_buffer[0] = 1u; // mark row 0 dirty
   LCD_write_line(lcd_buffer);
 
   if (keypadDirtyMarks == before) {

@@ -49,9 +49,7 @@ int requestAndroidFile(int isSave, const char *defaultName, int fileType) {
 void r47_upcall_warning(const char *text) { (void)text; }
 
 // The host side of the report: the bridge's real one calls into MainActivity.
-void r47_report_file_write_failure(void) {
-  reports++;
-}
+void r47_report_file_write_failure(void) { reports++; }
 
 static char base[256];
 static char save_dir[512];
@@ -105,7 +103,8 @@ static const char *read_text(const char *path) {
   return text;
 }
 
-static int expect_text(const char *dir, const char *name, const char *expected) {
+static int expect_text(const char *dir, const char *name,
+                       const char *expected) {
   char path[PATH_MAX];
   snprintf(path, sizeof(path), "%s/%s", dir, name);
   const char *actual = read_text(path);
@@ -191,7 +190,8 @@ static int check_slot_name_migration(void) {
   failures |= expect_text(dir, "backupR47_0.cfg", "older state");
 
   if (failures == 0) {
-    printf("OK: the slot-numbered state and saves move to upstream's names once\n");
+    printf("OK: the slot-numbered state and saves move to upstream's names "
+           "once\n");
   }
   if (chdir("/") != 0) {
     failures |= 1;
@@ -202,8 +202,8 @@ static int check_slot_name_migration(void) {
 
 static int expect_reports(const char *what, int actual, int expected) {
   if (actual != expected) {
-    fprintf(stderr, "FAIL: %s: expected %d report(s), got %d\n", what,
-            expected, actual);
+    fprintf(stderr, "FAIL: %s: expected %d report(s), got %d\n", what, expected,
+            actual);
     return 1;
   }
   printf("OK: %s (%d report(s))\n", what, actual);
@@ -267,7 +267,8 @@ static int check_state_file_replacement(void) {
                    save_state("new") == FILE_CANCEL);
   result |= expect("a save that cannot start keeps the old state file",
                    holds(backup, "old"));
-  result |= expect_reports("a save that cannot start is reported once", reports, 1);
+  result |=
+      expect_reports("a save that cannot start is reported once", reports, 1);
   rmdir(backup_temp);
   unlink(backup);
   return result;
@@ -275,8 +276,8 @@ static int check_state_file_replacement(void) {
 
 // Open path for reading with X holding x while the program is in state run, and
 // fail unless the result is want and the file read holds text.
-static int expect_named_read(ioFilePath_t path, const char *x, uint8_t run, int want,
-                             const char *text) {
+static int expect_named_read(ioFilePath_t path, const char *x, uint8_t run,
+                             int want, const char *text) {
   setX(x);
   programRunStop = run;
   char got[64] = "";
@@ -287,10 +288,11 @@ static int expect_named_read(ioFilePath_t path, const char *x, uint8_t run, int 
   ioFileClose();
   programRunStop = PGM_STOPPED;
   if (result != want || strcmp(got, text) != 0) {
-    fprintf(stderr,
-            "FAIL: path %d with X '%s' in run state %d: result %d holding '%s'; "
-            "want %d holding '%s'\n",
-            path, x, run, result, got, want, text);
+    fprintf(
+        stderr,
+        "FAIL: path %d with X '%s' in run state %d: result %d holding '%s'; "
+        "want %d holding '%s'\n",
+        path, x, run, result, got, want, text);
     return 1;
   }
   return 0;
@@ -303,26 +305,29 @@ static int check_file_named_in_x(void) {
   char namedData[PATH_MAX];
   char picked[PATH_MAX];
   snprintf(named, sizeof(named), "%s/%s/PRIME%s", base, PROGRAMS_DIR, PRGM_EXT);
-  snprintf(namedData, sizeof(namedData), "%s/%s/PRIME%s", base, DATA_DIR, DATA_EXT);
-  snprintf(picked, sizeof(picked), "%s/%s/program%s", base, PROGRAMS_DIR, PRGM_EXT);
+  snprintf(namedData, sizeof(namedData), "%s/%s/PRIME%s", base, DATA_DIR,
+           DATA_EXT);
+  snprintf(picked, sizeof(picked), "%s/%s/program%s", base, PROGRAMS_DIR,
+           PRGM_EXT);
   write_text(named, "the program X names");
   write_text(namedData, "the data X names");
   write_text(picked, "the staged program");
 
-  int failures = expect_named_read(ioPathLoadProgram, "PRIME", PGM_RUNNING, FILE_OK,
-                                   "the program X names");
+  int failures = expect_named_read(ioPathLoadProgram, "PRIME", PGM_RUNNING,
+                                   FILE_OK, "the program X names");
   failures |= expect_named_read(ioPathRegImport, "PRIME", PGM_RUNNING, FILE_OK,
                                 "the data X names");
-  failures |= expect_named_read(ioPathLoadProgram, "MISSING", PGM_RUNNING, FILE_ERROR,
-                                "");
+  failures |= expect_named_read(ioPathLoadProgram, "MISSING", PGM_RUNNING,
+                                FILE_ERROR, "");
   // The path this names exists; the '/' that reaches it is what is refused.
   failures |= expect_named_read(ioPathLoadProgram, "../" PROGRAMS_DIR "/PRIME",
                                 PGM_RUNNING, FILE_ERROR, "");
-  failures |= expect_named_read(ioPathLoadProgram, "PRIME", PGM_STOPPED, FILE_OK,
-                                "the staged program");
+  failures |= expect_named_read(ioPathLoadProgram, "PRIME", PGM_STOPPED,
+                                FILE_OK, "the staged program");
   if (failures == 0) {
-    printf("OK: a running program reads the file X names from PROGRAMS and DATA, "
-           "and a READP from the keys the staged program\n");
+    printf(
+        "OK: a running program reads the file X names from PROGRAMS and DATA, "
+        "and a READP from the keys the staged program\n");
   }
   unlink(named);
   unlink(namedData);
@@ -377,17 +382,18 @@ int main(void) {
     return 2;
   }
   ioFileClose();
-  failures |= expect_reports("closing a file opened for reading is not reported",
-                             reports, 0);
+  failures |= expect_reports(
+      "closing a file opened for reading is not reported", reports, 0);
   if (strcmp(fileNameSelected, AUTO_SAVE_FILE) != 0) {
-    fprintf(stderr, "FAIL: a read of the autosave recorded '%s'\n", fileNameSelected);
+    fprintf(stderr, "FAIL: a read of the autosave recorded '%s'\n",
+            fileNameSelected);
     failures |= 1;
   }
 
   point_autosave_at("/dev/full");
-  failures |= expect_reports(
-      "a short write caught at the close flush is reported once",
-      write_autosave(16), 1);
+  failures |=
+      expect_reports("a short write caught at the close flush is reported once",
+                     write_autosave(16), 1);
   failures |= expect_reports(
       "short writes caught during the writes are reported once, not per write",
       write_autosave(3u << 17), 1);
@@ -427,8 +433,10 @@ int main(void) {
   char small[4] = "abc";
   char fits[8];
   if (r47_format(small, sizeof(small), "%s", "toolong") || small[0] != '\0' ||
-      !r47_format(fits, sizeof(fits), "%s", "fits") || strcmp(fits, "fits") != 0) {
-    fprintf(stderr, "FAIL: r47_format kept a cut text or refused one that fits\n");
+      !r47_format(fits, sizeof(fits), "%s", "fits") ||
+      strcmp(fits, "fits") != 0) {
+    fprintf(stderr,
+            "FAIL: r47_format kept a cut text or refused one that fits\n");
     failures |= 1;
   }
 

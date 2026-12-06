@@ -53,10 +53,12 @@ static bool ends_in_lead_byte(const char *s) {
 int main(void) {
   expect_copy("ASCII that fits", "ABC", 8, "ABC");
   expect_copy("ASCII cut to the buffer", "ABCDEFGH", 4, "ABC");
-  expect_copy("a glyph that fits exactly", "\x80\x41"
-                                           "B",
-              4, "\x80\x41"
-                 "B");
+  expect_copy("a glyph that fits exactly",
+              "\x80\x41"
+              "B",
+              4,
+              "\x80\x41"
+              "B");
   expect_copy("a cut that would split a glyph", "AB\x80\x41", 4, "AB");
   expect_copy("a lead byte with no trail", "A\x80", 8, "A");
   expect_copy("a one-byte buffer", "ABC", 1, "");

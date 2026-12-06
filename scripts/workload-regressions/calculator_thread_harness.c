@@ -79,7 +79,9 @@ void __wrap_r47_upcall_warning(const char *text) {
   snprintf(warningText, sizeof(warningText), "%s", text);
   atomic_fetch_add(&warningCount, 1);
 }
-void __wrap_r47_upcall_tones_clear(void) { atomic_fetch_add(&tonesClearCount, 1); }
+void __wrap_r47_upcall_tones_clear(void) {
+  atomic_fetch_add(&tonesClearCount, 1);
+}
 
 // A disk the case controls: slow to sync, or short of room.
 extern int __real_fsync(int fd);
@@ -90,12 +92,14 @@ int __wrap_fsync(int fd) {
   atomic_store(&fsyncRunStop, (int)programRunStop);
   const int delayMs = atomic_load(&fsyncDelayMs);
   if (delayMs > 0) {
-    const struct timespec delay = {delayMs / 1000, (long)(delayMs % 1000) * 1000000};
+    const struct timespec delay = {delayMs / 1000,
+                                   (long)(delayMs % 1000) * 1000000};
     nanosleep(&delay, NULL);
   }
   return __real_fsync(fd);
 }
-extern int __real_pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex,
+extern int __real_pthread_cond_timedwait(pthread_cond_t *cond,
+                                         pthread_mutex_t *mutex,
                                          const struct timespec *until);
 int __wrap_pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex,
                                   const struct timespec *until) {
@@ -128,7 +132,8 @@ void __wrap_refreshLcd(void) {
 }
 // Bytes the disk still takes, or -1 for no limit. A write that does not fit takes none.
 static atomic_long diskRoom = -1;
-extern size_t __real_fwrite(const void *data, size_t size, size_t count, FILE *file);
+extern size_t __real_fwrite(const void *data, size_t size, size_t count,
+                            FILE *file);
 size_t __wrap_fwrite(const void *data, size_t size, size_t count, FILE *file) {
   if (atomic_load(&diskFull)) {
     return 0;
@@ -310,7 +315,8 @@ static void startSlowFactors(void) {
 // A stopped FACTORS leaves its input in X; one that ran to the end leaves the factors
 // there, so a stop that did nothing cannot pass as one that stopped it.
 static void checkFactorsStopped(const state_t *s, const char *stop) {
-  CHECK(strstr(s->x, SLOW_SEMIPRIME) != NULL, "%s did not stop FACTORS: X=%s", stop, s->x);
+  CHECK(strstr(s->x, SLOW_SEMIPRIME) != NULL, "%s did not stop FACTORS: X=%s",
+        stop, s->x);
 }
 
 static void copyFile(const char *from, const char *to) {
@@ -361,7 +367,9 @@ static void loadProgram(const char *name) {
   r47_run_at_rest(loadProgramAtRest, NULL);
 }
 
-static void runFunctionAtRest(void *arg) { runFunction((int16_t)(intptr_t)arg); }
+static void runFunctionAtRest(void *arg) {
+  runFunction((int16_t)(intptr_t)arg);
+}
 
 // LBL 01 <body> GTO 01, entered in program mode with the keys, then back to run mode.
 // The body's argument is 8 after the key tensKey, or 8 alone when tensKey is 0.
@@ -387,7 +395,9 @@ static void enterLoopWithArgument(int16_t bodyItem, int tensKey) {
 }
 
 // TONE takes one digit, and a step with no item takes none.
-static void enterLoopProgram(int16_t bodyItem) { enterLoopWithArgument(bodyItem, 0); }
+static void enterLoopProgram(int16_t bodyItem) {
+  enterLoopWithArgument(bodyItem, 0);
+}
 
 // ---- cases ----
 
@@ -407,7 +417,8 @@ static void caseKeysKeepTheirOrder(void) {
   tap(KEY_ZERO);
   tap(KEY_ONE);
   state_t s = readState();
-  CHECK(s.calcMode == CM_NIM && strcmp(s.aim, "+101") == 0, "typed aim=%s", s.aim);
+  CHECK(s.calcMode == CM_NIM && strcmp(s.aim, "+101") == 0, "typed aim=%s",
+        s.aim);
 }
 
 typedef struct {
@@ -439,7 +450,8 @@ static void caseFactorsAreRight(void) {
         "4294971521 gave %s", square.factors);
   factorCase_t large = {"41622656721349609", ""};
   r47_run_at_rest(factorAtRest, &large);
-  CHECK(strstr(large.factors, "180763589") && strstr(large.factors, "230260181"),
+  CHECK(strstr(large.factors, "180763589") &&
+            strstr(large.factors, "230260181"),
         "41622656721349609 gave %s", large.factors);
 }
 
@@ -450,13 +462,15 @@ static void caseServiceRunsBehindEarlierKeys(void) {
   cpu_set_t oneCore;
   CPU_ZERO(&oneCore);
   CPU_SET(sched_getcpu(), &oneCore);
-  CHECK(sched_setaffinity(0, sizeof(oneCore), &oneCore) == 0, "cannot pin to one core");
+  CHECK(sched_setaffinity(0, sizeof(oneCore), &oneCore) == 0,
+        "cannot pin to one core");
   startCalculator();
   for (int round = 0; round < 300; round++) {
     setStack(0, 0, 3, 4);
     tap(KEY_PLUS);
     state_t s = readState();
-    CHECK(strcmp(s.x, "7.") == 0, "round %d: the read overtook the key: X=%s", round, s.x);
+    CHECK(strcmp(s.x, "7.") == 0, "round %d: the read overtook the key: X=%s",
+          round, s.x);
     if (failures > 0) {
       return;
     }
@@ -500,7 +514,8 @@ static void caseRunStopStopsAComputationAndRunsNothing(void) {
   sleepMs(50);
   release();
   state_t s = readState();
-  CHECK(s.step == stepBefore, "R/S ran a program: step %d to %d", stepBefore, s.step);
+  CHECK(s.step == stepBefore, "R/S ran a program: step %d to %d", stepBefore,
+        s.step);
   CHECK(s.runStop != PGM_RUNNING, "a program is running");
   checkFactorsStopped(&s, "R/S");
 }
@@ -514,11 +529,16 @@ static void assertLoopStopsOn(int key) {
   const int64_t start = nowMs();
   state_t s = readState();
   CHECK(nowMs() - start < 2000, "stop took %d ms", (int)(nowMs() - start));
-  CHECK(s.runStop != PGM_RUNNING && s.runStop != PGM_PAUSED, "runStop=%d", s.runStop);
+  CHECK(s.runStop != PGM_RUNNING && s.runStop != PGM_PAUSED, "runStop=%d",
+        s.runStop);
 }
 
-static void caseRunStopStopsALoopThatNeverYields(void) { assertLoopStopsOn(KEY_RS); }
-static void caseExitStopsALoopThatNeverYields(void) { assertLoopStopsOn(KEY_EXIT); }
+static void caseRunStopStopsALoopThatNeverYields(void) {
+  assertLoopStopsOn(KEY_RS);
+}
+static void caseExitStopsALoopThatNeverYields(void) {
+  assertLoopStopsOn(KEY_EXIT);
+}
 
 static void caseToneTakesItsTime(void) {
   startCalculator();
@@ -531,7 +551,8 @@ static void caseToneTakesItsTime(void) {
   readState();
   const int afterStop = atomic_load(&toneCount);
   sleepMs(600);
-  CHECK(atomic_load(&toneCount) == afterStop, "tones kept coming after the stop");
+  CHECK(atomic_load(&toneCount) == afterStop,
+        "tones kept coming after the stop");
 }
 
 // Upstream's suite calls functions and never presses a key, so btnPressed and
@@ -543,9 +564,26 @@ static void caseToneTakesItsTime(void) {
 // no point; the clipboard copies a real reduced, 2000 as 2E+3; a reset leaves an
 // 8-level stack of real zeros.
 enum {
-  K_SQUARE = 1, K_ROOT = 2, K_LOG = 5, K_STO = 7, K_RCL = 8, K_RDOWN = 9, K_G = 12,
-  K_ENTER = 13, K_SWAP = 14, K_CHS = 15, K_E = 16, K_BACKSPACE = 17, K_XEQ = 18,
-  K_SEVEN = 19, K_UP = 23, K_FOUR = 24, K_FIVE = 25, K_TWO = 30, K_THREE = 31, K_DOT = 35
+  K_SQUARE = 1,
+  K_ROOT = 2,
+  K_LOG = 5,
+  K_STO = 7,
+  K_RCL = 8,
+  K_RDOWN = 9,
+  K_G = 12,
+  K_ENTER = 13,
+  K_SWAP = 14,
+  K_CHS = 15,
+  K_E = 16,
+  K_BACKSPACE = 17,
+  K_XEQ = 18,
+  K_SEVEN = 19,
+  K_UP = 23,
+  K_FOUR = 24,
+  K_FIVE = 25,
+  K_TWO = 30,
+  K_THREE = 31,
+  K_DOT = 35
 };
 
 // A menu of -1 is not checked; MENU_AT_RESET is the one a reset leaves.
@@ -562,30 +600,125 @@ typedef struct {
 } keyReplay_t;
 
 static const keyReplay_t keyReplays[] = {
-    {"digits, ENTER, and +", {KEY_ONE, K_TWO, K_ENTER, K_THREE, KEY_PLUS}, CM_NORMAL, "15", NULL, NULL, -1},
-    {"a decimal point", {KEY_ONE, K_TWO, K_DOT, K_FIVE, K_ENTER}, CM_NORMAL, "12.5", NULL, NULL, -1},
+    {"digits, ENTER, and +",
+     {KEY_ONE, K_TWO, K_ENTER, K_THREE, KEY_PLUS},
+     CM_NORMAL,
+     "15",
+     NULL,
+     NULL,
+     -1},
+    {"a decimal point",
+     {KEY_ONE, K_TWO, K_DOT, K_FIVE, K_ENTER},
+     CM_NORMAL,
+     "12.5",
+     NULL,
+     NULL,
+     -1},
     {"CHS during entry", {K_FIVE, K_CHS}, CM_NIM, NULL, NULL, "-5", -1},
-    {"an exponent during entry", {K_TWO, K_E, K_THREE, K_ENTER}, CM_NORMAL, "2E+3", NULL, NULL, -1},
-    {"backspace during entry", {KEY_ONE, K_TWO, K_THREE, K_BACKSPACE}, CM_NIM, NULL, NULL, "+12", -1},
-    {"f LOG is 10 to the x", {K_TWO, KEY_F, K_LOG}, CM_NORMAL, "100", NULL, NULL, -1},
-    {"x exchange y", {KEY_ONE, K_ENTER, K_TWO, K_SWAP}, CM_NORMAL, "1", "2", NULL, -1},
-    {"STO and RCL take a register", {K_SEVEN, K_STO, KEY_ZERO, K_FIVE, K_THREE, K_RCL, KEY_ZERO, K_FIVE, KEY_PLUS},
-     CM_NORMAL, "10", NULL, NULL, -1},
+    {"an exponent during entry",
+     {K_TWO, K_E, K_THREE, K_ENTER},
+     CM_NORMAL,
+     "2E+3",
+     NULL,
+     NULL,
+     -1},
+    {"backspace during entry",
+     {KEY_ONE, K_TWO, K_THREE, K_BACKSPACE},
+     CM_NIM,
+     NULL,
+     NULL,
+     "+12",
+     -1},
+    {"f LOG is 10 to the x",
+     {K_TWO, KEY_F, K_LOG},
+     CM_NORMAL,
+     "100",
+     NULL,
+     NULL,
+     -1},
+    {"x exchange y",
+     {KEY_ONE, K_ENTER, K_TWO, K_SWAP},
+     CM_NORMAL,
+     "1",
+     "2",
+     NULL,
+     -1},
+    {"STO and RCL take a register",
+     {K_SEVEN, K_STO, KEY_ZERO, K_FIVE, K_THREE, K_RCL, KEY_ZERO, K_FIVE,
+      KEY_PLUS},
+     CM_NORMAL,
+     "10",
+     NULL,
+     NULL,
+     -1},
     // TAM leaves calcMode alone. With STO's first register digit typed, EXIT must
     // cancel it for the 5 to start a number; without STO, 0 would join the 7.
-    {"EXIT cancels STO", {K_SEVEN, K_STO, KEY_ZERO, KEY_EXIT, K_FIVE}, CM_NIM, NULL, "7", "+5", -1},
+    {"EXIT cancels STO",
+     {K_SEVEN, K_STO, KEY_ZERO, KEY_EXIT, K_FIVE},
+     CM_NIM,
+     NULL,
+     "7",
+     "+5",
+     -1},
     // R-up brings level 8's zero down and lifts the 4; plain R-down would leave Y 0.
-    {"g R-down is R-up", {K_FOUR, K_G, K_RDOWN}, CM_NORMAL, "0.", "4", NULL, -1},
-    {"f XEQ enters AIM and types letters", {KEY_F, K_XEQ, K_SQUARE, K_ROOT}, CM_AIM, NULL, NULL, "AB", -1},
-    {"ENTER leaves AIM with the string in X", {KEY_F, K_XEQ, K_SQUARE, K_ROOT, K_ENTER}, CM_NORMAL, "AB", NULL,
-     NULL, -1},
-    {"NUM lock in AIM types digits", {KEY_F, K_XEQ, KEY_F, K_UP, K_SEVEN}, CM_AIM, NULL, NULL, "7", -1},
-    {"f + opens the catalog", {KEY_F, KEY_PLUS}, CM_NORMAL, NULL, NULL, NULL, -MNU_CATALOG},
+    {"g R-down is R-up",
+     {K_FOUR, K_G, K_RDOWN},
+     CM_NORMAL,
+     "0.",
+     "4",
+     NULL,
+     -1},
+    {"f XEQ enters AIM and types letters",
+     {KEY_F, K_XEQ, K_SQUARE, K_ROOT},
+     CM_AIM,
+     NULL,
+     NULL,
+     "AB",
+     -1},
+    {"ENTER leaves AIM with the string in X",
+     {KEY_F, K_XEQ, K_SQUARE, K_ROOT, K_ENTER},
+     CM_NORMAL,
+     "AB",
+     NULL,
+     NULL,
+     -1},
+    {"NUM lock in AIM types digits",
+     {KEY_F, K_XEQ, KEY_F, K_UP, K_SEVEN},
+     CM_AIM,
+     NULL,
+     NULL,
+     "7",
+     -1},
+    {"f + opens the catalog",
+     {KEY_F, KEY_PLUS},
+     CM_NORMAL,
+     NULL,
+     NULL,
+     NULL,
+     -MNU_CATALOG},
     // Holds only with the row before it, which shows f + opened the catalog.
-    {"EXIT closes the catalog", {KEY_F, KEY_PLUS, KEY_EXIT}, CM_NORMAL, NULL, NULL, NULL, MENU_AT_RESET},
-    {"f R/S enters program entry", {KEY_F, KEY_RS}, CM_PEM, NULL, NULL, NULL, -1},
+    {"EXIT closes the catalog",
+     {KEY_F, KEY_PLUS, KEY_EXIT},
+     CM_NORMAL,
+     NULL,
+     NULL,
+     NULL,
+     MENU_AT_RESET},
+    {"f R/S enters program entry",
+     {KEY_F, KEY_RS},
+     CM_PEM,
+     NULL,
+     NULL,
+     NULL,
+     -1},
     // Holds only with the row before it, which shows f R/S entered program entry.
-    {"EXIT leaves program entry", {KEY_F, KEY_RS, KEY_EXIT}, CM_NORMAL, NULL, NULL, NULL, -1},
+    {"EXIT leaves program entry",
+     {KEY_F, KEY_RS, KEY_EXIT},
+     CM_NORMAL,
+     NULL,
+     NULL,
+     NULL,
+     -1},
 };
 
 static void resetAtRest(void *arg) {
@@ -623,7 +756,9 @@ static void enterAimAtRest(void *arg) {
 
 static void aimTextAtRest(void *arg) { snprintf(arg, 64, "%.60s", aimBuffer); }
 
-static void aimAppendAtRest(void *arg) { processAimInput((int16_t)(intptr_t)arg); }
+static void aimAppendAtRest(void *arg) {
+  processAimInput((int16_t)(intptr_t)arg);
+}
 
 // Keys and PC keys share one buffer, so a PC key keeps its place between two touch
 // keys: 1, a shifted PC E (the constant e, by item), then - is 1 - e, all pushed with
@@ -634,7 +769,8 @@ static void casePcKeyRunsInOrderWithTheKeys(void) {
   pcTapShifted('E');
   tap(KEY_MINUS);
   state_t s = readState();
-  CHECK(strncmp(s.x, "-1.71828182845904523536", 23) == 0, "1, E, - gave X=%s, not 1 - e", s.x);
+  CHECK(strncmp(s.x, "-1.71828182845904523536", 23) == 0,
+        "1, E, - gave X=%s, not 1 - e", s.x);
 }
 
 // GTK's period is the R47's decimal point key; its x squared row is the Raspberry
@@ -655,11 +791,13 @@ static void casePcLoneShiftAndCtrlAreTheShifts(void) {
   r47_key_push_pc(PC_SHIFT_L, 0, true);
   r47_key_push_pc(PC_SHIFT_L, PC_SHIFT_MASK, false);
   state_t s = readState();
-  CHECK(s.shiftF && !s.shiftG, "a lone Shift gave f=%d g=%d", s.shiftF, s.shiftG);
+  CHECK(s.shiftF && !s.shiftG, "a lone Shift gave f=%d g=%d", s.shiftF,
+        s.shiftG);
   r47_key_push_pc(PC_CONTROL_L, 0, true);
   r47_key_push_pc(PC_CONTROL_L, PC_CONTROL_MASK, false);
   s = readState();
-  CHECK(!s.shiftF && s.shiftG, "a lone Ctrl gave f=%d g=%d", s.shiftF, s.shiftG);
+  CHECK(!s.shiftF && s.shiftG, "a lone Ctrl gave f=%d g=%d", s.shiftF,
+        s.shiftG);
 }
 
 static void clearShiftsAtRest(void *arg) {
@@ -679,20 +817,20 @@ static void casePcCanceledShiftOrCtrlShiftsNothing(void) {
   r47_key_push_pc(PC_CONTROL_L, 0, true);
   r47_key_cancel_pc(PC_CONTROL_L);
   state_t s = readState();
-  CHECK(!s.shiftF && !s.shiftG, "a canceled Shift and Ctrl gave f=%d g=%d", s.shiftF,
-        s.shiftG);
+  CHECK(!s.shiftF && !s.shiftG, "a canceled Shift and Ctrl gave f=%d g=%d",
+        s.shiftF, s.shiftG);
   r47_key_push_pc(PC_SHIFT_L, 0, true);
   r47_key_push_pc(PC_SHIFT_L, PC_SHIFT_MASK, false);
   s = readState();
-  CHECK(s.shiftF && !s.shiftG, "a Shift after a canceled one gave f=%d g=%d", s.shiftF,
-        s.shiftG);
+  CHECK(s.shiftF && !s.shiftG, "a Shift after a canceled one gave f=%d g=%d",
+        s.shiftF, s.shiftG);
   r47_run_at_rest(clearShiftsAtRest, NULL);
   r47_key_push_pc(PC_SHIFT_L, 0, true);
   r47_key_cancel_pc(PC_SHIFT_L);
   pcTap('f');
   s = readState();
-  CHECK(s.shiftF && !s.shiftG, "f after a canceled Shift gave f=%d g=%d", s.shiftF,
-        s.shiftG);
+  CHECK(s.shiftF && !s.shiftG, "f after a canceled Shift gave f=%d g=%d",
+        s.shiftF, s.shiftG);
   r47_run_at_rest(clearShiftsAtRest, NULL);
   r47_run_at_rest(enterAimAtRest, NULL);
   r47_key_push_pc(PC_SHIFT_L, 0, true);
@@ -700,7 +838,8 @@ static void casePcCanceledShiftOrCtrlShiftsNothing(void) {
   pcTap('q');
   s = readState();
   CHECK(s.calcMode == CM_AIM, "calcMode=%d", s.calcMode);
-  CHECK(strcmp(s.aim, "Q") == 0, "q after a canceled Shift typed aim=%s", s.aim);
+  CHECK(strcmp(s.aim, "Q") == 0, "q after a canceled Shift typed aim=%s",
+        s.aim);
 }
 
 static void setHexBaseAtRest(void *arg) {
@@ -733,8 +872,8 @@ static void casePcLetterRunsItsItemInUserMode(void) {
   setStack(0, 0, 0, 1);
   pcTap('p');
   state_t s = readState();
-  CHECK(strncmp(s.x, "3.14159265358979323846", 22) == 0, "p in USER mode gave X=%s, not pi",
-        s.x);
+  CHECK(strncmp(s.x, "3.14159265358979323846", 22) == 0,
+        "p in USER mode gave X=%s, not pi", s.x);
 }
 
 // A held shift stops a shortcut that runs an item, as GTK's shortCutCommand does: g
@@ -764,12 +903,14 @@ static void setModelAtRest(void *arg) {
 // The f letter finds the layout's own shift key, as GTK's does.
 static void casePcFLetterShiftsOnEveryLayout(void) {
   startCalculator();
-  const int models[] = {USER_R47f_g, USER_R47bk_fg, USER_R47fg_bk, USER_R47fg_g};
+  const int models[] = {USER_R47f_g, USER_R47bk_fg, USER_R47fg_bk,
+                        USER_R47fg_g};
   for (size_t i = 0; i < sizeof(models) / sizeof(models[0]); i++) {
     r47_run_at_rest(setModelAtRest, (void *)(intptr_t)models[i]);
     pcTap('f');
     state_t s = readState();
-    CHECK(s.shiftF && !s.shiftG, "model %d: f gave f=%d g=%d", models[i], s.shiftF, s.shiftG);
+    CHECK(s.shiftF && !s.shiftG, "model %d: f gave f=%d g=%d", models[i],
+          s.shiftF, s.shiftG);
   }
 }
 
@@ -788,7 +929,9 @@ static void casePcLettersInAimTypeWhatTheySay(void) {
   CHECK(strcmp(s.aim, "QWERTYq") == 0, "typed QWERTYq, aim=%s", s.aim);
 }
 
-static void readRegisterAAtRest(void *arg) { registerText(REGISTER_A, arg, 64); }
+static void readRegisterAAtRest(void *arg) {
+  registerText(REGISTER_A, arg, 64);
+}
 
 // STO, then a letter, stores to that register, as GTK's STO and RCL chain does.
 static void casePcLetterAfterStoNamesTheRegister(void) {
@@ -819,8 +962,8 @@ static void casePcCharactersBeyondAsciiType(void) {
   char typed[64] = "";
   readState();
   r47_run_at_rest(aimTextAtRest, typed);
-  CHECK(expected[0] != 0 && strcmp(typed, expected) == 0, "typed %s, expected %s", typed,
-        expected);
+  CHECK(expected[0] != 0 && strcmp(typed, expected) == 0,
+        "typed %s, expected %s", typed, expected);
 }
 
 static void readVolumeSoftkeyValueAtRest(void *arg) {
@@ -838,7 +981,8 @@ static void caseVolumeSoftkeysShowNoValue(void) {
 
 typedef struct {
   bool numLock;
-  char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY][R47_KEYPAD_LABEL_CAPACITY];
+  char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
+             [R47_KEYPAD_LABEL_CAPACITY];
 } aimFaces_t;
 
 static void readAimFacesAtRest(void *arg) {
@@ -865,17 +1009,19 @@ static void caseAimFacesFollowNumLock(void) {
   r47_run_at_rest(readAimFacesAtRest, &letters);
   r47_run_at_rest(readAimFacesAtRest, &digits);
   int key = 0;
-  while (key < R47_KEYPAD_KEY_COUNT && strcmp(aimFace(&letters, key, R47_KEYPAD_LABEL_PRIMARY), "N") != 0) {
+  while (key < R47_KEYPAD_KEY_COUNT &&
+         strcmp(aimFace(&letters, key, R47_KEYPAD_LABEL_PRIMARY), "N") != 0) {
     key++;
   }
   CHECK(key < R47_KEYPAD_KEY_COUNT, "no AIM key shows N");
   if (key == R47_KEYPAD_KEY_COUNT) {
     return;
   }
-  CHECK(strcmp(aimFace(&letters, key, R47_KEYPAD_LABEL_G), "7") == 0, "the N key's g face is %s",
-        aimFace(&letters, key, R47_KEYPAD_LABEL_G));
+  CHECK(strcmp(aimFace(&letters, key, R47_KEYPAD_LABEL_G), "7") == 0,
+        "the N key's g face is %s", aimFace(&letters, key, R47_KEYPAD_LABEL_G));
   CHECK(strcmp(aimFace(&digits, key, R47_KEYPAD_LABEL_PRIMARY), "7") == 0,
-        "the N key under NUM shows %s, not 7", aimFace(&digits, key, R47_KEYPAD_LABEL_PRIMARY));
+        "the N key under NUM shows %s, not 7",
+        aimFace(&digits, key, R47_KEYPAD_LABEL_PRIMARY));
 }
 
 // During a computation a PC key only pushes keys at the head of the buffer: s gives
@@ -889,8 +1035,8 @@ static void casePcKeyDuringAComputationOnlyPushesKeys(void) {
   const int64_t start = nowMs();
   state_t s = readState();
   CHECK(nowMs() - start < 2000, "Escape took %d ms", (int)(nowMs() - start));
-  CHECK(s.calcMode == CM_NORMAL && s.lastError == 0, "calcMode=%d lastError=%d", s.calcMode,
-        s.lastError);
+  CHECK(s.calcMode == CM_NORMAL && s.lastError == 0, "calcMode=%d lastError=%d",
+        s.calcMode, s.lastError);
   checkFactorsStopped(&s, "Escape");
 }
 
@@ -914,7 +1060,8 @@ static void casePcSoftkeyReleasedAtRestLeavesNoKeyDown(void) {
   atomic_store(&releaseWaitEnded, false);
   r47_run_at_rest_async(waitForReleaseAtRest, NULL);
   sleepMs(500);
-  CHECK(atomic_load(&releaseWaitEnded), "the calculator waits for a release no key will send");
+  CHECK(atomic_load(&releaseWaitEnded),
+        "the calculator waits for a release no key will send");
 }
 
 static void caseKeySequencesGiveWhatTheKeysSay(void) {
@@ -928,16 +1075,16 @@ static void caseKeySequencesGiveWhatTheKeysSay(void) {
     }
     state_t s = readState();
     const int menu = replay->menu == MENU_AT_RESET ? menuAtReset : replay->menu;
-    CHECK(s.calcMode == replay->calcMode, "%s: calcMode %d, expected %d", replay->name, s.calcMode,
-          replay->calcMode);
-    CHECK(replay->x == NULL || strcmp(s.x, replay->x) == 0, "%s: X=%s, expected %s", replay->name,
-          s.x, replay->x);
-    CHECK(replay->y == NULL || strcmp(s.y, replay->y) == 0, "%s: Y=%s, expected %s", replay->name,
-          s.y, replay->y);
-    CHECK(replay->aim == NULL || strcmp(s.aim, replay->aim) == 0, "%s: aim=%s, expected %s",
-          replay->name, s.aim, replay->aim);
-    CHECK(replay->menu == -1 || s.menu == menu, "%s: menu %d, expected %d", replay->name, s.menu,
-          menu);
+    CHECK(s.calcMode == replay->calcMode, "%s: calcMode %d, expected %d",
+          replay->name, s.calcMode, replay->calcMode);
+    CHECK(replay->x == NULL || strcmp(s.x, replay->x) == 0,
+          "%s: X=%s, expected %s", replay->name, s.x, replay->x);
+    CHECK(replay->y == NULL || strcmp(s.y, replay->y) == 0,
+          "%s: Y=%s, expected %s", replay->name, s.y, replay->y);
+    CHECK(replay->aim == NULL || strcmp(s.aim, replay->aim) == 0,
+          "%s: aim=%s, expected %s", replay->name, s.aim, replay->aim);
+    CHECK(replay->menu == -1 || s.menu == menu, "%s: menu %d, expected %d",
+          replay->name, s.menu, menu);
   }
 }
 
@@ -981,7 +1128,8 @@ static void caseCancelDoesNotAssign(void) {
   state_t s = readState();
   int after = 0;
   r47_run_at_rest(readAssignedAtRest, &after);
-  CHECK(after == before, "the canceled key was assigned: %d to %d", before, after);
+  CHECK(after == before, "the canceled key was assigned: %d to %d", before,
+        after);
   CHECK(s.calcMode == CM_ASSIGN, "calcMode=%d", s.calcMode);
 }
 
@@ -1005,7 +1153,8 @@ static void caseOffSavesAndKeepsTheCalculatorAlive(void) {
   for (int i = 0; i < 500 && atomic_load(&quitCount) == 0; i++) {
     sleepMs(10);
   }
-  CHECK(atomic_load(&quitCount) == 1, "quit up-calls=%d", atomic_load(&quitCount));
+  CHECK(atomic_load(&quitCount) == 1, "quit up-calls=%d",
+        atomic_load(&quitCount));
   CHECK(backupTime() != 0, "OFF wrote no backup");
   tap(KEY_PLUS);
   state_t s = readState();
@@ -1046,7 +1195,8 @@ static void caseStoppedHostSavesInsideAComputation(void) {
   atomic_store(&probeRan, false);
   r47_run_at_rest_async(markProbeRan, NULL);
   sleepMs(200);
-  CHECK(!atomic_load(&probeRan), "the computation ended first, so nothing was proven");
+  CHECK(!atomic_load(&probeRan),
+        "the computation ended first, so nothing was proven");
   r47_keys_on_host_stopped(false);
   tap(KEY_EXIT);
 }
@@ -1065,7 +1215,8 @@ static void caseStoppedHostSavesInsideARunningProgram(void) {
     sleepMs(10);
   }
   CHECK(backupTime() != 0, "a stopped host's save waited for the program");
-  CHECK(!atomic_load(&probeRan), "the program stopped first, so nothing was proven");
+  CHECK(!atomic_load(&probeRan),
+        "the program stopped first, so nothing was proven");
   r47_keys_on_host_stopped(false);
   tap(KEY_RS);
   CHECK(restWithin(2000), "the program did not stop");
@@ -1075,7 +1226,8 @@ static void caseStoppedHostSavesInsideARunningProgram(void) {
 // file open must not save: the save waits until the file is closed.
 static void pollWithAFileOpen(void *arg) {
   (void)arg;
-  CHECK(ioFileOpen(ioPathAutoSave, ioModeWrite) == FILE_OK, "no file to hold open");
+  CHECK(ioFileOpen(ioPathAutoSave, ioModeWrite) == FILE_OK,
+        "no file to hold open");
   const int64_t start = nowMs();
   while (nowMs() - start < 500) {
     key_empty();
@@ -1104,7 +1256,8 @@ static void casePasteSurvivesAComputation(void) {
   CHECK(r47_service_paste("29"), "the paste was refused");
   tap(KEY_EXIT);
   state_t s = readState();
-  CHECK(atomic_load(&pasteResult) == 1, "paste result %d", atomic_load(&pasteResult));
+  CHECK(atomic_load(&pasteResult) == 1, "paste result %d",
+        atomic_load(&pasteResult));
   CHECK(s.calcMode == CM_NIM && strstr(s.aim, "29") != NULL, "aim=%s", s.aim);
 }
 
@@ -1122,7 +1275,8 @@ static void caseFenceDoesNotWaitForABusyCalculator(void) {
   startSlowFactors();
   const int64_t start = nowMs();
   CHECK(!r47_service_save_and_wait(5000), "a save ran inside a computation");
-  CHECK(nowMs() - start < 100, "the fence waited %d ms", (int)(nowMs() - start));
+  CHECK(nowMs() - start < 100, "the fence waited %d ms",
+        (int)(nowMs() - start));
 }
 
 static void caseIdleCheckpointKeepsTypedWork(void) {
@@ -1136,7 +1290,8 @@ static void caseIdleCheckpointKeepsTypedWork(void) {
   }
   CHECK(backupTime() != 0, "no checkpoint after typing");
   state_t s = readState();
-  CHECK(s.calcMode == CM_NIM, "the checkpoint closed number entry: calcMode=%d", s.calcMode);
+  CHECK(s.calcMode == CM_NIM, "the checkpoint closed number entry: calcMode=%d",
+        s.calcMode);
 }
 
 static void caseNoCheckpointWithAutosaveOff(void) {
@@ -1165,7 +1320,8 @@ static void caseSaveRunsInsideAPause(void) {
     sleepMs(10);
   }
   CHECK(backupTime() != 0, "the pending save did not run in the pause");
-  CHECK(atomic_load(&fsyncRunStop) == PGM_PAUSED, "the save ran in run state %d, not the pause",
+  CHECK(atomic_load(&fsyncRunStop) == PGM_PAUSED,
+        "the save ran in run state %d, not the pause",
         atomic_load(&fsyncRunStop));
   tap(KEY_EXIT);
   readState();
@@ -1226,14 +1382,17 @@ static void caseFailedSaveKeepsTheFileAndTheProcess(void) {
   chmod(workDir, 0500);
   r47_service_save_and_wait(5000);
   chmod(workDir, 0700);
-  CHECK(backupSize() == whole, "a failed save changed the file to %ld bytes", backupSize());
+  CHECK(backupSize() == whole, "a failed save changed the file to %ld bytes",
+        backupSize());
   setStack(0, 0, 3, 4);
   tap(KEY_PLUS);
   state_t s = readState();
   CHECK(strcmp(s.x, "7.") == 0, "the calculator died with the save: X=%s", s.x);
 }
 
-static void readGraphVariableAtRest(void *arg) { *(int *)arg = (int)graphVariabl1; }
+static void readGraphVariableAtRest(void *arg) {
+  *(int *)arg = (int)graphVariabl1;
+}
 static void setGraphVariableAtRest(void *arg) { graphVariabl1 = *(int *)arg; }
 
 static void caseSaveKeepsTheRunningCalculatorsState(void) {
@@ -1266,7 +1425,8 @@ static void caseFileWithARunStateRestoresToRest(void) {
   if (relaunch != 0) {
     int status = 0;
     waitpid(relaunch, &status, 0);
-    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == CASE_PASSED, "relaunch status %x", status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == CASE_PASSED,
+          "relaunch status %x", status);
     return;
   }
   // Only this thread survives the fork, so the core's statics are those of a
@@ -1275,7 +1435,8 @@ static void caseFileWithARunStateRestoresToRest(void) {
   char self[1024];
   const ssize_t length = readlink("/proc/self/exe", self, sizeof(self) - 1);
   self[length] = 0;
-  execl(self, self, workDir, programDir, "--relaunch-after-run-state", (char *)NULL);
+  execl(self, self, workDir, programDir, "--relaunch-after-run-state",
+        (char *)NULL);
   _exit(99);
 }
 
@@ -1302,7 +1463,8 @@ static void caseKeypadPublishesOnlyWhatChanged(void) {
   tap(KEY_F);
   readState();
   sleepMs(50);
-  CHECK(r47_keypad_published_generation() != idle, "the f key published nothing");
+  CHECK(r47_keypad_published_generation() != idle,
+        "the f key published nothing");
 }
 
 static void caseStoppedHostParksTheThread(void) {
@@ -1363,7 +1525,8 @@ static void runXrecAtRest(void *arg) {
   dynamicMenuItem = -1;
   lastErrorCode = ERROR_NONE;
   reallyRunFunction(ITM_XEQ, label);
-  CHECK(lastErrorCode == ERROR_RAM_FULL, "the recursion ended with error %d", lastErrorCode);
+  CHECK(lastErrorCode == ERROR_RAM_FULL, "the recursion ended with error %d",
+        lastErrorCode);
 }
 
 static void returnAtRest(void *arg) {
@@ -1388,7 +1551,8 @@ static void execSelfInChild(const char *mode) {
   if (child != 0) {
     int status = 0;
     waitpid(child, &status, 0);
-    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == CASE_PASSED, "%s: status %x", mode, status);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == CASE_PASSED,
+          "%s: status %x", mode, status);
     return;
   }
   // See caseFileWithARunStateRestoresToRest: a relaunch needs a fresh image.
@@ -1445,18 +1609,22 @@ static void relaunchExpectingAFreshStart(void) {
   snprintf(path, sizeof(path), "%s/backupR47.cfg", workDir);
   startCalculator();
   const state_t s = readState();
-  CHECK(strcmp(s.x, "0.") == 0 && strcmp(s.y, "0.") == 0, "not a fresh start: X %s, Y %s", s.x,
-        s.y);
-  CHECK(atomic_load(&warningCount) == 1, "%d warnings", atomic_load(&warningCount));
-  CHECK(!fileExists(path), "the unusable file is still where the next save writes");
+  CHECK(strcmp(s.x, "0.") == 0 && strcmp(s.y, "0.") == 0,
+        "not a fresh start: X %s, Y %s", s.x, s.y);
+  CHECK(atomic_load(&warningCount) == 1, "%d warnings",
+        atomic_load(&warningCount));
+  CHECK(!fileExists(path),
+        "the unusable file is still where the next save writes");
 }
 
 // What a relaunch over a whole state file must show: the stack it saved, and no warning.
 static void relaunchExpectingTheSavedStack(void) {
   startCalculator();
   const state_t s = readState();
-  CHECK(strcmp(s.x, "4.") == 0 && strcmp(s.y, "3.") == 0, "not restored: X %s, Y %s", s.x, s.y);
-  CHECK(atomic_load(&warningCount) == 0, "%d warnings", atomic_load(&warningCount));
+  CHECK(strcmp(s.x, "4.") == 0 && strcmp(s.y, "3.") == 0,
+        "not restored: X %s, Y %s", s.x, s.y);
+  CHECK(atomic_load(&warningCount) == 0, "%d warnings",
+        atomic_load(&warningCount));
 }
 
 // A relaunch over a file cut at a line's end: a cut after the memory image restores, any
@@ -1468,22 +1636,24 @@ static void relaunchExpectingEither(void) {
   const state_t s = readState();
   const bool fresh = strcmp(s.x, "0.") == 0 && strcmp(s.y, "0.") == 0 &&
                      atomic_load(&warningCount) == 1 && !fileExists(path);
-  const bool restored =
-      strcmp(s.x, "4.") == 0 && strcmp(s.y, "3.") == 0 && atomic_load(&warningCount) == 0;
-  CHECK(fresh || restored, "X %s, Y %s, %d warnings", s.x, s.y, atomic_load(&warningCount));
+  const bool restored = strcmp(s.x, "4.") == 0 && strcmp(s.y, "3.") == 0 &&
+                        atomic_load(&warningCount) == 0;
+  CHECK(fresh || restored, "X %s, Y %s, %d warnings", s.x, s.y,
+        atomic_load(&warningCount));
 }
 
 static void writeBytes(const char *path, const char *bytes, size_t length) {
   FILE *file = fopen(path, "wb");
-  CHECK(file != NULL && fwrite(bytes, 1, length, file) == length, "cannot write %s", path);
+  CHECK(file != NULL && fwrite(bytes, 1, length, file) == length,
+        "cannot write %s", path);
   if (file) {
     fclose(file);
   }
 }
 
 // Write the saved file with its line "<name>:uint32:<old>" holding another number.
-static void writeWithField(const char *path, const char *saved, size_t length, const char *name,
-                           long value) {
+static void writeWithField(const char *path, const char *saved, size_t length,
+                           const char *name, long value) {
   char key[64];
   snprintf(key, sizeof(key), "%s:uint32:", name);
   const char *at = strstr(saved, key);
@@ -1501,7 +1671,8 @@ static void writeWithField(const char *path, const char *saved, size_t length, c
 
 // Cuts across a state file, and the cuts that crashed 0.2.0's loads, each inside a line
 // unless it lands on a line's end.
-static void sweepCuts(const char *path, const char *saved, size_t length, long steps) {
+static void sweepCuts(const char *path, const char *saved, size_t length,
+                      long steps) {
   long cuts[64];
   size_t count = 0;
   const long fixed[] = {200, 600, 4096, 20480, 40960, 43400, 45056, 100000};
@@ -1515,9 +1686,11 @@ static void sweepCuts(const char *path, const char *saved, size_t length, long s
   for (size_t i = 0; i < count; i++) {
     const bool atLineEnd = saved[cuts[i] - 1] == '\n';
     writeBytes(path, saved, (size_t)cuts[i]);
-    execSelfInChild(atLineEnd ? "--relaunch-expect-either" : "--relaunch-expect-fresh");
+    execSelfInChild(atLineEnd ? "--relaunch-expect-either"
+                              : "--relaunch-expect-fresh");
     const int kept = takeKeptStateFiles();
-    CHECK(kept == (fileExists(path) ? 0 : 1), "cut %ld: %d files kept", cuts[i], kept);
+    CHECK(kept == (fileExists(path) ? 0 : 1), "cut %ld: %d files kept", cuts[i],
+          kept);
   }
 }
 
@@ -1559,26 +1732,31 @@ static void caseUnusableStateFileIsKeptAside(void) {
     }
     writeBytes(path, saved, (size_t)(at - saved) + 1);
     execSelfInChild("--relaunch-expect-fresh");
-    CHECK(takeKeptStateFiles() == 1, "cut at a line end before the memory image was not kept");
+    CHECK(takeKeptStateFiles() == 1,
+          "cut at a line end before the memory image was not kept");
   }
   const char *firstDump = strchr(ram + 1, '\n');
   writeBytes(path, saved, (size_t)(strchr(firstDump + 1, '\n') - saved) + 1);
   execSelfInChild("--relaunch-expect-fresh");
-  CHECK(takeKeptStateFiles() == 1, "a cut between two lines of the memory image was not kept");
+  CHECK(takeKeptStateFiles() == 1,
+        "a cut between two lines of the memory image was not kept");
 
-  const long versions[] = {R47_BACKUP_VERSION_FLOOR - 1, R47_BACKUP_VERSION + 1};
+  const long versions[] = {R47_BACKUP_VERSION_FLOOR - 1,
+                           R47_BACKUP_VERSION + 1};
   for (size_t i = 0; i < 2; i++) {
     writeWithField(path, saved, length, "backupVersion", versions[i]);
     execSelfInChild("--relaunch-expect-fresh");
     char prefix[64];
     snprintf(prefix, sizeof(prefix), "backupR47.cfg.v%ld.", versions[i]);
-    CHECK(countFilesStartingWith(prefix) == 1, "version %ld was not kept as %s<time>",
-          versions[i], prefix);
+    CHECK(countFilesStartingWith(prefix) == 1,
+          "version %ld was not kept as %s<time>", versions[i], prefix);
     takeKeptStateFiles();
   }
-  writeWithField(path, saved, length, "ramSizeInBlocks", RAM_SIZE_IN_BLOCKS - 1);
+  writeWithField(path, saved, length, "ramSizeInBlocks",
+                 RAM_SIZE_IN_BLOCKS - 1);
   execSelfInChild("--relaunch-expect-fresh");
-  CHECK(takeKeptStateFiles() == 1, "a file for another memory size was not kept");
+  CHECK(takeKeptStateFiles() == 1,
+        "a file for another memory size was not kept");
   free(saved);
 }
 
@@ -1597,14 +1775,16 @@ static void assertYieldingLoopStopsOn(int16_t item, int tensKey, int stopKey) {
     atomic_store(&probeRan, false);
     r47_run_at_rest_async(markProbeRan, NULL);
     sleepMs(150);
-    CHECK(!atomic_load(&probeRan), "trial %d: the program was not running", trial);
+    CHECK(!atomic_load(&probeRan), "trial %d: the program was not running",
+          trial);
     press(stopKey);
     sleepMs(50);
     release();
     for (int i = 0; i < 200 && !atomic_load(&probeRan); i++) {
       sleepMs(10);
     }
-    CHECK(atomic_load(&probeRan), "trial %d: one press did not stop the program", trial);
+    CHECK(atomic_load(&probeRan),
+          "trial %d: one press did not stop the program", trial);
     if (!atomic_load(&probeRan)) {
       return;
     }
@@ -1612,10 +1792,18 @@ static void assertYieldingLoopStopsOn(int16_t item, int tensKey, int stopKey) {
   }
 }
 
-static void casePauseLoopStopsOnRunStop(void) { assertYieldingLoopStopsOn(ITM_PAUSE, KEY_ONE, KEY_RS); }
-static void casePauseLoopStopsOnExit(void) { assertYieldingLoopStopsOn(ITM_PAUSE, KEY_ONE, KEY_EXIT); }
-static void caseKeyTestLoopStopsOnRunStop(void) { assertYieldingLoopStopsOn(ITM_KEYQ, KEY_ZERO, KEY_RS); }
-static void caseKeyTestLoopStopsOnExit(void) { assertYieldingLoopStopsOn(ITM_KEYQ, KEY_ZERO, KEY_EXIT); }
+static void casePauseLoopStopsOnRunStop(void) {
+  assertYieldingLoopStopsOn(ITM_PAUSE, KEY_ONE, KEY_RS);
+}
+static void casePauseLoopStopsOnExit(void) {
+  assertYieldingLoopStopsOn(ITM_PAUSE, KEY_ONE, KEY_EXIT);
+}
+static void caseKeyTestLoopStopsOnRunStop(void) {
+  assertYieldingLoopStopsOn(ITM_KEYQ, KEY_ZERO, KEY_RS);
+}
+static void caseKeyTestLoopStopsOnExit(void) {
+  assertYieldingLoopStopsOn(ITM_KEYQ, KEY_ZERO, KEY_EXIT);
+}
 
 static void setAutoExecuteAtRest(void *arg) {
   (void)arg;
@@ -1657,8 +1845,10 @@ static void caseWrongProgramFileGivesTheWholeWarning(void) {
   startCalculator();
   loadProgramText("NOT_A_PROGRAM\nfoo\nbar\n");
   readState();
-  CHECK(atomic_load(&warningCount) == 1, "%d warnings", atomic_load(&warningCount));
-  CHECK(strstr(warningText, "not be loaded") != NULL, "warning was [%s]", warningText);
+  CHECK(atomic_load(&warningCount) == 1, "%d warnings",
+        atomic_load(&warningCount));
+  CHECK(strstr(warningText, "not be loaded") != NULL, "warning was [%s]",
+        warningText);
 }
 
 static void caseQueuedTonesEndWithTheRun(void) {
@@ -1730,7 +1920,8 @@ static void assertViewLoopStopsOn(int stopKey) {
     press(stopKey);
     sleepMs(60);
     release();
-    CHECK(restWithin(2000), "trial %d: one press did not stop the program", trial);
+    CHECK(restWithin(2000), "trial %d: one press did not stop the program",
+          trial);
     if (!atomic_load(&probeRan)) {
       return;
     }
@@ -1756,7 +1947,8 @@ static void caseViewLoopWithAPauseStopsOnOnePress(void) {
     press(KEY_RS);
     sleepMs(60);
     release();
-    CHECK(restWithin(2000), "trial %d: one press did not stop the program", trial);
+    CHECK(restWithin(2000), "trial %d: one press did not stop the program",
+          trial);
     if (!atomic_load(&probeRan)) {
       return;
     }
@@ -1883,11 +2075,13 @@ static void caseParkingStopsARunningTimer(void) {
   startCalculator();
   r47_run_at_rest(armSpareTimerAtRest, NULL);
   sleepMs(100);
-  CHECK(atomic_load(&timedWaits) > 0, "no wait had a deadline, so this proves nothing");
+  CHECK(atomic_load(&timedWaits) > 0,
+        "no wait had a deadline, so this proves nothing");
   atomic_store(&timedWaits, 0);
   r47_keys_on_host_stopped(true);
   sleepMs(500);
-  CHECK(atomic_load(&timedWaits) == 0, "a parked thread waited with a deadline");
+  CHECK(atomic_load(&timedWaits) == 0,
+        "a parked thread waited with a deadline");
   r47_keys_on_host_stopped(false);
   sleepMs(100);
   CHECK(atomic_load(&timedWaits) > 0, "the timer did not come back");
@@ -1935,7 +2129,8 @@ static void caseNoSaveInAPauseInsideASolver(void) {
   sleepMs(300);
   const int64_t start = nowMs();
   CHECK(!r47_service_save_and_wait(5000), "a save ran inside a solver's pause");
-  CHECK(nowMs() - start < 1000, "the fence waited %d ms", (int)(nowMs() - start));
+  CHECK(nowMs() - start < 1000, "the fence waited %d ms",
+        (int)(nowMs() - start));
   CHECK(backupTime() == 0, "a file appeared inside a solver's pause");
   tap(KEY_EXIT);
   readState();
@@ -1968,7 +2163,8 @@ static void caseSaveKeepsAQuestionOnScreen(void) {
   saveOnceIdle();
   int values[2] = {0, 0};
   r47_run_at_rest(readModeAtRest, values);
-  CHECK(values[0] == CM_CONFIRMATION, "the save closed the question: calcMode=%d", values[0]);
+  CHECK(values[0] == CM_CONFIRMATION,
+        "the save closed the question: calcMode=%d", values[0]);
   CHECK(values[1] == TI_ARE_YOU_SURE, "temporaryInformation=%d", values[1]);
 }
 
@@ -1981,7 +2177,8 @@ static void caseShortWriteKeepsTheFile(void) {
   atomic_store(&diskFull, true);
   CHECK(!saveWhenIdle(), "a save the disk refused answered saved");
   atomic_store(&diskFull, false);
-  CHECK(backupSize() == whole, "a failed write changed the file: %ld to %ld", whole, backupSize());
+  CHECK(backupSize() == whole, "a failed write changed the file: %ld to %ld",
+        whole, backupSize());
   char temp[1024];
   snprintf(temp, sizeof(temp), "%s/backupR47.cfg.tmp", workDir);
   CHECK(access(temp, F_OK) != 0, "a failed write left its temporary file");
@@ -2015,7 +2212,8 @@ static void caseCheckpointRetriesAFailedSave(void) {
   for (int i = 0; i < 300 && backupInode() == first; i++) {
     sleepMs(10);
   }
-  CHECK(backupInode() != first, "no checkpoint wrote the state the refused save lost");
+  CHECK(backupInode() != first,
+        "no checkpoint wrote the state the refused save lost");
 }
 
 static void nothingAtRest(void *arg) { (void)arg; }
@@ -2033,8 +2231,8 @@ static void caseServicesAddNoLcdRefresh(void) {
   }
   const int calls = atomic_load(&refreshLcdCount) - before;
   const int periods = (int)((nowMs() - start) / SCREEN_REFRESH_PERIOD) + 2;
-  CHECK(calls <= periods, "50 services made %d refreshLcd calls in %d periods", calls,
-        periods);
+  CHECK(calls <= periods, "50 services made %d refreshLcd calls in %d periods",
+        calls, periods);
 }
 
 // The clock counts from the calculator's start, not the phone's: upstream compares its
@@ -2044,10 +2242,13 @@ static void caseTheClockStartsWithTheCalculator(void) {
   startCalculator();
   const uint32_t clock = sys_current_ms();
   const uint32_t elapsed = (uint32_t)(nowMs() - before);
-  CHECK(clock <= elapsed + 10u, "the clock read %u ms, %u ms after the start", clock, elapsed);
+  CHECK(clock <= elapsed + 10u, "the clock read %u ms, %u ms after the start",
+        clock, elapsed);
 }
 
-static void setClockAtRest(void *arg) { r47_keys_set_clock_ms((uint32_t)(uintptr_t)arg); }
+static void setClockAtRest(void *arg) {
+  r47_keys_set_clock_ms((uint32_t)(uintptr_t)arg);
+}
 
 // The glue's own intervals take unsigned differences, so they hold across the clock's
 // wrap: a key just before it, and the checkpoint that waits for the quiet after it,
@@ -2082,12 +2283,14 @@ static void caseTheCalculatorReportsHowLongItWentUnanswered(void) {
   r47_run_at_rest_async(busyWithNoPollAtRest, NULL);
   sleepMs(300);
   const int64_t silent = r47_keys_unanswered_ms();
-  CHECK(silent >= 200, "300 ms into a run with no poll: %lld ms unanswered", (long long)silent);
+  CHECK(silent >= 200, "300 ms into a run with no poll: %lld ms unanswered",
+        (long long)silent);
   readState();
   startSlowFactors();
   sleepMs(300);
   const int64_t polling = r47_keys_unanswered_ms();
-  CHECK(polling < 200, "FACTORS polls, but %lld ms went unanswered", (long long)polling);
+  CHECK(polling < 200, "FACTORS polls, but %lld ms went unanswered",
+        (long long)polling);
   tap(KEY_EXIT);
   readState();
   // A running program R/S stopped waits for the key's release (lblGtoXeq.c), which is a
@@ -2108,7 +2311,8 @@ static void caseSaveReachesTheDisk(void) {
   readState();
   atomic_store(&fsyncCount, 0);
   saveOnceIdle();
-  CHECK(atomic_load(&fsyncCount) >= 2, "%d syncs: the file and its directory each need one",
+  CHECK(atomic_load(&fsyncCount) >= 2,
+        "%d syncs: the file and its directory each need one",
         atomic_load(&fsyncCount));
 }
 
@@ -2120,8 +2324,10 @@ static void caseSlowSaveStillAnswersInsideTheFence(void) {
   atomic_store(&fsyncDelayMs, 200);
   r47_service_save_and_wait(1);
   sleepMs(20);
-  CHECK(!r47_keys_calculator_idle(), "the first save was not running, so this proves nothing");
-  CHECK(r47_service_save_and_wait(3000), "a save was refused while the calculator was saving");
+  CHECK(!r47_keys_calculator_idle(),
+        "the first save was not running, so this proves nothing");
+  CHECK(r47_service_save_and_wait(3000),
+        "a save was refused while the calculator was saving");
   atomic_store(&fsyncDelayMs, 0);
 }
 
@@ -2147,7 +2353,8 @@ static void caseOffLeavesTheFileWithAutosaveOff(void) {
   for (int i = 0; i < 500 && atomic_load(&quitCount) == 0; i++) {
     sleepMs(10);
   }
-  CHECK(atomic_load(&quitCount) == 1, "quit up-calls=%d", atomic_load(&quitCount));
+  CHECK(atomic_load(&quitCount) == 1, "quit up-calls=%d",
+        atomic_load(&quitCount));
   CHECK(backupTime() == 0, "OFF wrote the file with autosave off");
 }
 
@@ -2160,7 +2367,9 @@ static void assigningSoftkeyAtRest(void *arg) {
   itemToBeAssigned = ITM_ADD;
 }
 
-static void readMenuAssignmentAtRest(void *arg) { *(int *)arg = userMenuItems[0].item; }
+static void readMenuAssignmentAtRest(void *arg) {
+  *(int *)arg = userMenuItems[0].item;
+}
 
 static void caseCancelOfASoftkeyDoesNotAssign(void) {
   startCalculator();
@@ -2173,7 +2382,8 @@ static void caseCancelOfASoftkeyDoesNotAssign(void) {
   state_t s = readState();
   int after = 0;
   r47_run_at_rest(readMenuAssignmentAtRest, &after);
-  CHECK(after == before, "the canceled softkey was assigned: %d to %d", before, after);
+  CHECK(after == before, "the canceled softkey was assigned: %d to %d", before,
+        after);
   CHECK(s.calcMode == CM_ASSIGN, "calcMode=%d", s.calcMode);
 }
 
@@ -2188,7 +2398,8 @@ static void caseDescriptionsLeaveTheQueueToACopy(void) {
   for (int i = 0; i < 40; i++) {
     r47_service_describe_display();
   }
-  CHECK(r47_service_copy(R47_COPY_X), "40 description requests left no room for a copy");
+  CHECK(r47_service_copy(R47_COPY_X),
+        "40 description requests left no room for a copy");
   tap(KEY_EXIT);
   readState();
   for (int i = 0; i < 200 && atomic_load(&displayTextCount) == 0; i++) {
@@ -2205,8 +2416,10 @@ static void caseRefusedKeypadModeIsAskedForAgain(void) {
   while (r47_service_copy(R47_COPY_X)) {
   }
   static int32_t fill[R47_KEYPAD_META_LENGTH];
-  static char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY][R47_KEYPAD_LABEL_CAPACITY];
-  CHECK(!r47_try_copy_app_keypad_snapshot(fill, labels, 1), "the mode was already published");
+  static char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
+                    [R47_KEYPAD_LABEL_CAPACITY];
+  CHECK(!r47_try_copy_app_keypad_snapshot(fill, labels, 1),
+        "the mode was already published");
   tap(KEY_EXIT);
   readState();
   bool copied = false;
@@ -2235,8 +2448,12 @@ static void offDisplayText(void) {
   free(r47_display_text(&isError));
 }
 static void offPickedFileName(void) { (void)r47_picked_file_name(); }
-static void offRequestAndroidFile(void) { (void)requestAndroidFile(0, "x.p47", 1); }
-static void offOpenNamedFile(void) { (void)r47_upcall_open_named_file("x.p47", 1); }
+static void offRequestAndroidFile(void) {
+  (void)requestAndroidFile(0, "x.p47", 1);
+}
+static void offOpenNamedFile(void) {
+  (void)r47_upcall_open_named_file("x.p47", 1);
+}
 static void offPcKeyHandle(void) { r47_pc_key_handle('a', 0, true, false); }
 static void offPcKeyCancel(void) { r47_pc_key_cancel(PC_SHIFT_L, false); }
 static void offKeypadPublishAtRest(void) { r47_keypad_publish_at_rest(); }
@@ -2304,7 +2521,8 @@ static void caseACoreCallOffItsThreadAborts(void) {
     int status = 0;
     waitpid(child, &status, 0);
     CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT,
-          "%s returned off the calculator thread (status %x)", entries[i].name, status);
+          "%s returned off the calculator thread (status %x)", entries[i].name,
+          status);
   }
 }
 
@@ -2318,13 +2536,14 @@ static void caseAnExitAborts(void) {
   }
   int status = 0;
   waitpid(child, &status, 0);
-  CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, "an exit ended with status %x",
-        status);
+  CHECK(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT,
+        "an exit ended with status %x", status);
 }
 
 static const double storedBounds[4] = {-7.25, 12.5, -3.75, 9.5};
-static const calcRegister_t boundVariables[4] = {RESERVED_VARIABLE_LX, RESERVED_VARIABLE_UX,
-                                                 RESERVED_VARIABLE_LY, RESERVED_VARIABLE_UY};
+static const calcRegister_t boundVariables[4] = {
+    RESERVED_VARIABLE_LX, RESERVED_VARIABLE_UX, RESERVED_VARIABLE_LY,
+    RESERVED_VARIABLE_UY};
 
 static void storeBoundsAndAMatrixAtRest(void *arg) {
   (void)arg;
@@ -2333,7 +2552,8 @@ static void storeBoundsAndAMatrixAtRest(void *arg) {
   }
   // The largest square matrix memory holds, so a copy of it aside cannot fit.
   for (uint16_t n = 120; n >= 10; n -= 2) {
-    lastErrorCode = ERROR_NONE; // a size that did not fit leaves RAM FULL behind
+    lastErrorCode =
+        ERROR_NONE; // a size that did not fit leaves RAM FULL behind
     if (initMatrixRegister(REGISTER_X, n, n, false)) {
       return;
     }
@@ -2366,12 +2586,13 @@ static void relaunchExpectingBoundsAndMatrix(void) {
   boundsAndMatrix_t read = {0};
   r47_run_at_rest(readBoundsAndMatrixAtRest, &read);
   for (int i = 0; i < 4; i++) {
-    CHECK(read.bounds[i] == storedBounds[i], "bound %d is %g, stored %g", i, read.bounds[i],
-          storedBounds[i]);
+    CHECK(read.bounds[i] == storedBounds[i], "bound %d is %g, stored %g", i,
+          read.bounds[i], storedBounds[i]);
   }
   const int n = atoi(getenv("R47_HARNESS_MATRIX_SIZE"));
   CHECK(read.xType == dtReal34Matrix && read.rows == n && read.columns == n,
-        "X is type %d, %dx%d, not %dx%d", read.xType, read.rows, read.columns, n, n);
+        "X is type %d, %dx%d, not %dx%d", read.xType, read.rows, read.columns,
+        n, n);
 }
 
 // A cold start copied the plot window over LX, UX, LY, and UY, through X and a scratch
@@ -2382,7 +2603,8 @@ static void caseAColdStartKeepsTheBoundsAndX(void) {
   r47_run_at_rest(storeBoundsAndAMatrixAtRest, NULL);
   boundsAndMatrix_t before = {0};
   r47_run_at_rest(readBoundsAndMatrixAtRest, &before);
-  CHECK(before.xType == dtReal34Matrix && before.rows > 10, "no large matrix to keep");
+  CHECK(before.xType == dtReal34Matrix && before.rows > 10,
+        "no large matrix to keep");
   char size[16];
   snprintf(size, sizeof(size), "%d", before.rows);
   setenv("R47_HARNESS_MATRIX_SIZE", size, 1);
@@ -2401,7 +2623,8 @@ static void relaunchExpectingTheMarkerGone(void) {
   char marker[1100];
   snprintf(marker, sizeof(marker), "%s/backupR47.cfg.restoring", workDir);
   startCalculator();
-  CHECK(!fileExists(marker), "the marker outlived the restore and its first refresh");
+  CHECK(!fileExists(marker),
+        "the marker outlived the restore and its first refresh");
   readState();
 }
 
@@ -2448,7 +2671,8 @@ static void caseDeleteBackupRemovesBothSaves(void) {
   writeBytes(automatic, "x", 1);
   r47_run_at_rest(deleteBackupAtRest, NULL);
   const state_t s = readState();
-  CHECK(!fileExists(manual) && !fileExists(automatic), "DELBkup left a save behind");
+  CHECK(!fileExists(manual) && !fileExists(automatic),
+        "DELBkup left a save behind");
   CHECK(s.lastError == ERROR_NONE, "DELBkup raised error %d", s.lastError);
 }
 
@@ -2464,7 +2688,8 @@ static void caseACutScreenCaptureIsNotOffered(void) {
   char picked[1100];
   snprintf(picked, sizeof(picked), "%s/picked.bmp", workDir);
   // The picker's answer is ready before any capture, so an offer never waits for one.
-  r47_set_file_request_override(open(picked, O_WRONLY | O_CREAT | O_TRUNC, 0600), 1, 3);
+  r47_set_file_request_override(
+      open(picked, O_WRONLY | O_CREAT | O_TRUNC, 0600), 1, 3);
 
   atomic_store(&diskRoom, 200); // the header and a few rows, then a full disk
   r47_run_at_rest(dumpScreenAtRest, NULL);
@@ -2475,13 +2700,16 @@ static void caseACutScreenCaptureIsNotOffered(void) {
   CHECK(atomic_load(&warningCount) == 1, "%d warnings for a cut capture",
         atomic_load(&warningCount));
   struct stat st;
-  CHECK(stat(picked, &st) == 0 && st.st_size == 0, "a cut capture reached the picker");
+  CHECK(stat(picked, &st) == 0 && st.st_size == 0,
+        "a cut capture reached the picker");
 
   r47_run_at_rest(dumpScreenAtRest, NULL);
-  for (int i = 0; i < 300 && (stat(picked, &st) != 0 || st.st_size <= 54); i++) {
+  for (int i = 0; i < 300 && (stat(picked, &st) != 0 || st.st_size <= 54);
+       i++) {
     sleepMs(10);
   }
-  CHECK(stat(picked, &st) == 0 && st.st_size > 54, "a whole capture did not reach the picker");
+  CHECK(stat(picked, &st) == 0 && st.st_size > 54,
+        "a whole capture did not reach the picker");
   CHECK(atomic_load(&warningCount) == 1, "a whole capture warned");
   r47_clear_file_request_override();
 }
@@ -2501,7 +2729,8 @@ static void readStopwatchAtRest(void *arg) {
   stopwatch_t *out = arg;
   out->value = timerValue;
   out->startTime = timerStartTime;
-  out->running = timerStartTime != TIMER_APP_STOPPED && getSystemFlag(FLAG_RUNTIM);
+  out->running =
+      timerStartTime != TIMER_APP_STOPPED && getSystemFlag(FLAG_RUNTIM);
 }
 
 static void relaunchExpectingAStoppedStopwatch(void) {
@@ -2509,7 +2738,8 @@ static void relaunchExpectingAStoppedStopwatch(void) {
   stopwatch_t read = {0};
   r47_run_at_rest(readStopwatchAtRest, &read);
   CHECK(!read.running, "the restored stopwatch says it runs");
-  CHECK(read.value >= 250, "the restored stopwatch lost its time: %u ms", read.value);
+  CHECK(read.value >= 250, "the restored stopwatch lost its time: %u ms",
+        read.value);
 }
 
 // A save takes a running stopwatch's time, as upstream's saves do, and leaves it
@@ -2520,15 +2750,16 @@ static void caseASaveKeepsTheStopwatchTime(void) {
   sleepMs(300);
   stopwatch_t before = {0};
   r47_run_at_rest(readStopwatchAtRest, &before);
-  atomic_store(&fsyncDelayMs, 200); // a slow disk must not cost the stopwatch its time
+  atomic_store(&fsyncDelayMs,
+               200); // a slow disk must not cost the stopwatch its time
   saveOnceIdle();
   atomic_store(&fsyncDelayMs, 0);
   stopwatch_t live = {0};
   r47_run_at_rest(readStopwatchAtRest, &live);
   CHECK(live.running, "the save stopped the stopwatch");
   CHECK(live.startTime == before.startTime && live.value == before.value,
-        "the save moved the stopwatch: start %u to %u, value %u to %u", before.startTime,
-        live.startTime, before.value, live.value);
+        "the save moved the stopwatch: start %u to %u, value %u to %u",
+        before.startTime, live.startTime, before.value, live.value);
   execSelfInChild("--relaunch-expect-stopped-stopwatch");
 }
 
@@ -2546,11 +2777,12 @@ static void relaunchExpectingTheReleasedState(void) {
   const state_t s = readState();
   bool factIt = false;
   r47_run_at_rest(findFactItAtRest, &factIt);
-  CHECK(strcmp(s.x, "4.") == 0 && strcmp(s.y, "3.") == 0 && strcmp(s.z, "2.") == 0 &&
-            strcmp(s.t, "1.") == 0,
+  CHECK(strcmp(s.x, "4.") == 0 && strcmp(s.y, "3.") == 0 &&
+            strcmp(s.z, "2.") == 0 && strcmp(s.t, "1.") == 0,
         "not restored: %s %s %s %s", s.t, s.z, s.y, s.x);
   CHECK(factIt, "the program FactIt is lost");
-  CHECK(atomic_load(&warningCount) == 0, "%d warnings", atomic_load(&warningCount));
+  CHECK(atomic_load(&warningCount) == 0, "%d warnings",
+        atomic_load(&warningCount));
 }
 
 // gzip takes both paths as they are: no shell reads them, so a quote or a space in
@@ -2567,8 +2799,8 @@ static bool unpackTo(const char *from, const char *to) {
     _exit(127);
   }
   int status = 0;
-  return child > 0 && waitpid(child, &status, 0) == child && WIFEXITED(status) &&
-         WEXITSTATUS(status) == 0;
+  return child > 0 && waitpid(child, &status, 0) == child &&
+         WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
 // Each released core's state file restores whole at this core, and so does the file
@@ -2579,9 +2811,11 @@ static void caseReleasedStateFilesRestore(void) {
   if (fixtures == NULL) {
     return;
   }
-  for (size_t i = 0; i < sizeof(releasedStateFiles) / sizeof(releasedStateFiles[0]); i++) {
+  for (size_t i = 0;
+       i < sizeof(releasedStateFiles) / sizeof(releasedStateFiles[0]); i++) {
     char fixture[1100];
-    snprintf(fixture, sizeof(fixture), "%s/%s", fixtures, releasedStateFiles[i]);
+    snprintf(fixture, sizeof(fixture), "%s/%s", fixtures,
+             releasedStateFiles[i]);
     char path[1100];
     snprintf(path, sizeof(path), "%s/backupR47.cfg", workDir);
     CHECK(unpackTo(fixture, path), "cannot unpack %s", releasedStateFiles[i]);
@@ -2610,7 +2844,9 @@ static void relaunchSavingAndStopping(void) {
   saveOnceIdle();
 }
 
-static void readUserKeysAtRest(void *arg) { memcpy(arg, kbd_usr, sizeof(kbd_usr)); }
+static void readUserKeysAtRest(void *arg) {
+  memcpy(arg, kbd_usr, sizeof(kbd_usr));
+}
 
 // XFNKEYS: upstream's R47 XFN keyset, the built-in successor of the user key profile
 // res/STATE/xfnToR47user.s47 that upstream removed, copied into the user keys.
@@ -2626,13 +2862,15 @@ static void relaunchExpectingTheUserKeys(void) {
   static char expected[sizeof(kbd_usr)];
   static char restored[sizeof(kbd_usr)];
   FILE *file = fopen(path, "rb");
-  CHECK(file != NULL && fread(expected, 1, sizeof(expected), file) == sizeof(expected),
+  CHECK(file != NULL &&
+            fread(expected, 1, sizeof(expected), file) == sizeof(expected),
         "no keys to compare");
   if (file) {
     fclose(file);
   }
   r47_run_at_rest(readUserKeysAtRest, restored);
-  CHECK(memcmp(expected, restored, sizeof(expected)) == 0, "the user keys changed");
+  CHECK(memcmp(expected, restored, sizeof(expected)) == 0,
+        "the user keys changed");
 }
 
 // Upstream's R47 XFN keyset, loaded with XFNKEYS, assigns user keys. They survive a save
@@ -2644,7 +2882,8 @@ static void caseUserKeysSurviveASave(void) {
   r47_run_at_rest(readUserKeysAtRest, before);
   r47_run_at_rest(loadXfnKeysetAtRest, NULL);
   r47_run_at_rest(readUserKeysAtRest, loaded);
-  CHECK(memcmp(before, loaded, sizeof(before)) != 0, "XFNKEYS changed no user key");
+  CHECK(memcmp(before, loaded, sizeof(before)) != 0,
+        "XFNKEYS changed no user key");
   char to[1100];
   snprintf(to, sizeof(to), "%s/userKeys.bin", workDir);
   writeBytes(to, loaded, sizeof(loaded));
@@ -2668,30 +2907,36 @@ static void caseTheStandInsAgreeWithGmp(void) {
   static const struct {
     const char *value;
     int fits;
-  } uintCases[] = {{"0", 1}, {"4294967295", 1}, {"4294967296", 0}, {"-1", 0},
+  } uintCases[] = {{"0", 1},
+                   {"4294967295", 1},
+                   {"4294967296", 0},
+                   {"-1", 0},
                    {"18446744073709551616", 0}};
   for (size_t i = 0; i < sizeof(uintCases) / sizeof(uintCases[0]); i++) {
     mpz_t v;
     mpz_init_set_str(v, uintCases[i].value, 10);
-    CHECK(mpz_fits_uint_p(v) == uintCases[i].fits, "mpz_fits_uint_p(%s)", uintCases[i].value);
+    CHECK(mpz_fits_uint_p(v) == uintCases[i].fits, "mpz_fits_uint_p(%s)",
+          uintCases[i].value);
     mpz_clear(v);
   }
 
   static const struct {
     const char *from;
     const char *next;
-  } primeCases[] = {{"0", "2"},
-                    {"1", "2"},
-                    {"2", "3"},
-                    {"4294967291", "4294967311"},
-                    {"18446744073709551557", "18446744073709551629"},
-                    {"1000000000000000000000000000000", "1000000000000000000000000000057"}};
+  } primeCases[] = {
+      {"0", "2"},
+      {"1", "2"},
+      {"2", "3"},
+      {"4294967291", "4294967311"},
+      {"18446744073709551557", "18446744073709551629"},
+      {"1000000000000000000000000000000", "1000000000000000000000000000057"}};
   for (size_t i = 0; i < sizeof(primeCases) / sizeof(primeCases[0]); i++) {
     mpz_t from, next;
     mpz_init_set_str(from, primeCases[i].from, 10);
     mpz_init(next);
     mpz_nextprime(next, from);
-    CHECK(mpzIs(next, primeCases[i].next), "mpz_nextprime(%s)", primeCases[i].from);
+    CHECK(mpzIs(next, primeCases[i].next), "mpz_nextprime(%s)",
+          primeCases[i].from);
     mpz_clear(from);
     mpz_clear(next);
   }
@@ -2699,12 +2944,13 @@ static void caseTheStandInsAgreeWithGmp(void) {
   static const struct {
     unsigned long n;
     const char *fib;
-  } fibCases[] = {{0, "0"},
-                  {1, "1"},
-                  {2, "1"},
-                  {93, "12200160415121876738"},
-                  {94, "19740274219868223167"},
-                  {300, "222232244629420445529739893461909967206666939096499764990979600"}};
+  } fibCases[] = {
+      {0, "0"},
+      {1, "1"},
+      {2, "1"},
+      {93, "12200160415121876738"},
+      {94, "19740274219868223167"},
+      {300, "222232244629420445529739893461909967206666939096499764990979600"}};
   for (size_t i = 0; i < sizeof(fibCases) / sizeof(fibCases[0]); i++) {
     mpz_t fib;
     mpz_init(fib);
@@ -2715,7 +2961,8 @@ static void caseTheStandInsAgreeWithGmp(void) {
 
   mpz_t half;
   mpz_init_set_si(half, -5);
-  mpz_div_2exp(half, half, 1); // GMP's obsolete name rounds toward minus infinity
+  mpz_div_2exp(half, half,
+               1); // GMP's obsolete name rounds toward minus infinity
   CHECK(mpz_get_si(half) == -3, "mpz_div_2exp(-5, 1) is %ld", mpz_get_si(half));
   mpz_clear(half);
 
@@ -2741,7 +2988,8 @@ typedef struct {
   size_t cutLength;
 } displayTexts_t;
 
-static void keepDisplayText(char *out, size_t size, bool *outError, bool isError, char *text) {
+static void keepDisplayText(char *out, size_t size, bool *outError,
+                            bool isError, char *text) {
   snprintf(out, size, "%s", text != NULL ? text : "(null)");
   *outError = isError;
   free(text);
@@ -2789,13 +3037,16 @@ static void caseDisplayTextIsWhatTheScreenShows(void) {
   startCalculator();
   displayTexts_t d = {0};
   r47_run_at_rest(readDisplayTextsAtRest, &d);
-  CHECK(strcmp(d.x, "15.") == 0 && !d.xError, "X 15 read '%s', error %d", d.x, d.xError);
-  CHECK(strcmp(d.typed, "12") == 0 && !d.typedError, "the number typed read '%s', error %d",
-        d.typed, d.typedError);
-  CHECK(strcmp(d.error, "An argument exceeds the function domain") == 0 && d.errorError,
+  CHECK(strcmp(d.x, "15.") == 0 && !d.xError, "X 15 read '%s', error %d", d.x,
+        d.xError);
+  CHECK(strcmp(d.typed, "12") == 0 && !d.typedError,
+        "the number typed read '%s', error %d", d.typed, d.typedError);
+  CHECK(strcmp(d.error, "An argument exceeds the function domain") == 0 &&
+            d.errorError,
         "the error shown read '%s', error %d", d.error, d.errorError);
-  CHECK(d.cutLength == R47_DISPLAY_TEXT_MAX - 1, "a long text was cut to %zu bytes, want %d",
-        d.cutLength, R47_DISPLAY_TEXT_MAX - 1);
+  CHECK(d.cutLength == R47_DISPLAY_TEXT_MAX - 1,
+        "a long text was cut to %zu bytes, want %d", d.cutLength,
+        R47_DISPLAY_TEXT_MAX - 1);
 }
 
 // A PC softkey pressed during a computation and let go while it still runs: the
@@ -2814,7 +3065,8 @@ static void casePcSoftkeyReleasedDuringAComputationEndsItsWait(void) {
   for (int i = 0; i < 300 && !atomic_load(&probeRan); i++) {
     sleepMs(10);
   }
-  CHECK(atomic_load(&probeRan), "the calculator still waits for a PC softkey's release");
+  CHECK(atomic_load(&probeRan),
+        "the calculator still waits for a PC softkey's release");
 }
 
 // The wait for that release is the softkey's own: another PC key let go meanwhile, a
@@ -2831,12 +3083,14 @@ static void casePcSoftkeyWaitHoldsThroughAnotherKeysRelease(void) {
   atomic_store(&probeRan, false);
   r47_run_at_rest_async(markProbeRan, NULL);
   sleepMs(500);
-  CHECK(!atomic_load(&probeRan), "another PC key's release ended the softkey's wait");
+  CHECK(!atomic_load(&probeRan),
+        "another PC key's release ended the softkey's wait");
   r47_key_push_pc(PC_F1, 0, false);
   for (int i = 0; i < 300 && !atomic_load(&probeRan); i++) {
     sleepMs(10);
   }
-  CHECK(atomic_load(&probeRan), "the softkey's own release did not end its wait");
+  CHECK(atomic_load(&probeRan),
+        "the softkey's own release did not end its wait");
 }
 
 // A save at a poll holds the state mid-run. With the host still stopped, the state the
@@ -2882,8 +3136,10 @@ static void caseHostStartInsideASleepKeepsTheTimers(void) {
   atomic_store(&startHostInsideSleep, true);
   r47_keys_wake();
   sleepMs(300);
-  CHECK(!atomic_load(&startHostInsideSleep), "no sleep at rest ran, so this proves nothing");
-  CHECK(atomic_load(&timedWaits) > 0, "the host started inside a sleep, which then waited with no deadline");
+  CHECK(!atomic_load(&startHostInsideSleep),
+        "no sleep at rest ran, so this proves nothing");
+  CHECK(atomic_load(&timedWaits) > 0,
+        "the host started inside a sleep, which then waited with no deadline");
 }
 
 static const testCase_t cases[] = {
@@ -2891,7 +3147,8 @@ static const testCase_t cases[] = {
     {"the stand-ins agree with GMP", caseTheStandInsAgreeWithGmp},
     {"an exit aborts with a log", caseAnExitAborts},
     {"a cold start keeps the bounds and X", caseAColdStartKeepsTheBoundsAndX},
-    {"a file that crashed two starts is set aside", caseAFileThatCrashedTwoStartsIsSetAside},
+    {"a file that crashed two starts is set aside",
+     caseAFileThatCrashedTwoStartsIsSetAside},
     {"DELBkup removes both saves", caseDeleteBackupRemovesBothSaves},
     {"a cut screen capture is not offered", caseACutScreenCaptureIsNotOffered},
     {"a save keeps the stopwatch time", caseASaveKeepsTheStopwatchTime},
@@ -2899,19 +3156,26 @@ static const testCase_t cases[] = {
     {"user keys survive a save", caseUserKeysSurviveASave},
     {"key goes through the buffer", caseKeyGoesThroughTheBuffer},
     {"keys keep their order", caseKeysKeepTheirOrder},
-    {"key sequences give what the keys say", caseKeySequencesGiveWhatTheKeysSay},
+    {"key sequences give what the keys say",
+     caseKeySequencesGiveWhatTheKeysSay},
     {"a PC key runs in order with the keys", casePcKeyRunsInOrderWithTheKeys},
     {"a PC period is the decimal point", casePcPeriodIsTheDecimalPoint},
-    {"a lone PC Shift is f and a lone Ctrl is g", casePcLoneShiftAndCtrlAreTheShifts},
-    {"a canceled PC Shift or Ctrl shifts nothing", casePcCanceledShiftOrCtrlShiftsNothing},
+    {"a lone PC Shift is f and a lone Ctrl is g",
+     casePcLoneShiftAndCtrlAreTheShifts},
+    {"a canceled PC Shift or Ctrl shifts nothing",
+     casePcCanceledShiftOrCtrlShiftsNothing},
     {"a PC letter in hex entry is a digit", casePcLetterInHexEntryIsADigit},
-    {"a PC letter runs its item in USER mode", casePcLetterRunsItsItemInUserMode},
+    {"a PC letter runs its item in USER mode",
+     casePcLetterRunsItsItemInUserMode},
     {"a PC shift then a letter does nothing", casePcShiftThenLetterDoesNothing},
-    {"the PC f letter shifts on every layout", casePcFLetterShiftsOnEveryLayout},
+    {"the PC f letter shifts on every layout",
+     casePcFLetterShiftsOnEveryLayout},
     {"PC letters in AIM type what they say", casePcLettersInAimTypeWhatTheySay},
-    {"a PC letter after STO names the register", casePcLetterAfterStoNamesTheRegister},
+    {"a PC letter after STO names the register",
+     casePcLetterAfterStoNamesTheRegister},
     {"PC characters beyond ASCII type", casePcCharactersBeyondAsciiType},
-    {"a PC key during a computation only pushes keys", casePcKeyDuringAComputationOnlyPushesKeys},
+    {"a PC key during a computation only pushes keys",
+     casePcKeyDuringAComputationOnlyPushesKeys},
     {"a PC softkey released at rest leaves no key down",
      casePcSoftkeyReleasedAtRestLeavesNoKeyDown},
     {"a PC softkey released during a computation ends its wait",
@@ -2920,7 +3184,8 @@ static const testCase_t cases[] = {
      casePcSoftkeyWaitHoldsThroughAnotherKeysRelease},
     {"AIM faces follow NUM", caseAimFacesFollowNumLock},
     {"the VOL softkeys show no value", caseVolumeSoftkeysShowNoValue},
-    {"the display text is what the screen shows", caseDisplayTextIsWhatTheScreenShows},
+    {"the display text is what the screen shows",
+     caseDisplayTextIsWhatTheScreenShows},
     {"a service runs behind earlier keys", caseServiceRunsBehindEarlierKeys},
     {"FACTORS gives the right factors", caseFactorsAreRight},
     {"digit during a computation does nothing",
@@ -2928,7 +3193,8 @@ static const testCase_t cases[] = {
     {"EXIT stops a computation", caseExitStopsAComputation},
     {"R/S stops a computation and runs nothing",
      caseRunStopStopsAComputationAndRunsNothing},
-    {"R/S stops a loop that never yields", caseRunStopStopsALoopThatNeverYields},
+    {"R/S stops a loop that never yields",
+     caseRunStopStopsALoopThatNeverYields},
     {"EXIT stops a loop that never yields", caseExitStopsALoopThatNeverYields},
     {"a tone takes its time", caseToneTakesItsTime},
     {"cancel takes back a key", caseCancelTakesBackAKey},
@@ -2937,11 +3203,14 @@ static const testCase_t cases[] = {
     {"cancel does not assign", caseCancelDoesNotAssign},
     {"OFF saves and keeps the calculator alive",
      caseOffSavesAndKeepsTheCalculatorAlive},
-    {"a save at rest finishes inside the fence", caseSaveAtRestFinishesInsideTheFence},
-    {"a save waits for a busy calculator", caseSaveWaitsForACalculatorThatIsBusy},
+    {"a save at rest finishes inside the fence",
+     caseSaveAtRestFinishesInsideTheFence},
+    {"a save waits for a busy calculator",
+     caseSaveWaitsForACalculatorThatIsBusy},
     {"a stopped host saves inside a computation",
      caseStoppedHostSavesInsideAComputation},
-    {"a stopped host saves the run's end at rest", caseStoppedHostSavesTheRunsEndAtRest},
+    {"a stopped host saves the run's end at rest",
+     caseStoppedHostSavesTheRunsEndAtRest},
     {"a stopped host saves inside a running program",
      caseStoppedHostSavesInsideARunningProgram},
     {"a stopped host's save waits for an open file",
@@ -2950,29 +3219,38 @@ static const testCase_t cases[] = {
     {"the fence does not wait for a busy calculator",
      caseFenceDoesNotWaitForABusyCalculator},
     {"an idle checkpoint keeps typed work", caseIdleCheckpointKeepsTypedWork},
-    {"the checkpoint retries a save the disk refused", caseCheckpointRetriesAFailedSave},
-    {"the clock starts with the calculator", caseTheClockStartsWithTheCalculator},
-    {"a checkpoint runs across the clock's wrap", caseACheckpointRunsAcrossTheClocksWrap},
+    {"the checkpoint retries a save the disk refused",
+     caseCheckpointRetriesAFailedSave},
+    {"the clock starts with the calculator",
+     caseTheClockStartsWithTheCalculator},
+    {"a checkpoint runs across the clock's wrap",
+     caseACheckpointRunsAcrossTheClocksWrap},
     {"the calculator reports how long it went unanswered",
      caseTheCalculatorReportsHowLongItWentUnanswered},
     {"services add no LCD refresh", caseServicesAddNoLcdRefresh},
-    {"descriptions leave the queue to a copy", caseDescriptionsLeaveTheQueueToACopy},
+    {"descriptions leave the queue to a copy",
+     caseDescriptionsLeaveTheQueueToACopy},
     {"no checkpoint with autosave off", caseNoCheckpointWithAutosaveOff},
     {"a save runs inside a pause", caseSaveRunsInsideAPause},
-    {"a kill during saves never cuts the file", caseKillDuringSavesNeverCutsTheFile},
+    {"a kill during saves never cuts the file",
+     caseKillDuringSavesNeverCutsTheFile},
     {"a failed save keeps the file and the process",
      caseFailedSaveKeepsTheFileAndTheProcess},
     {"a save keeps the running calculator's state",
      caseSaveKeepsTheRunningCalculatorsState},
     {"a stop key survives the buffer wipe", caseStopKeySurvivesTheBufferWipe},
-    {"a file with a run state restores to rest", caseFileWithARunStateRestoresToRest},
-    {"the keypad publishes only what changed", caseKeypadPublishesOnlyWhatChanged},
+    {"a file with a run state restores to rest",
+     caseFileWithARunStateRestoresToRest},
+    {"the keypad publishes only what changed",
+     caseKeypadPublishesOnlyWhatChanged},
     {"a stopped host parks the thread", caseStoppedHostParksTheThread},
     {"stop ends the thread during a computation",
      caseStopEndsTheThreadDuringAComputation},
     {"a bad free report does not crash", caseBadFreeReportDoesNotCrash},
-    {"a state file the core cannot take is kept aside", caseUnusableStateFileIsKeptAside},
-    {"R/S stops a PSE loop at one press in a pause", casePauseLoopStopsOnRunStop},
+    {"a state file the core cannot take is kept aside",
+     caseUnusableStateFileIsKeptAside},
+    {"R/S stops a PSE loop at one press in a pause",
+     casePauseLoopStopsOnRunStop},
     {"EXIT stops a PSE loop at one press in a pause", casePauseLoopStopsOnExit},
     {"R/S stops a KEY? loop at one press", caseKeyTestLoopStopsOnRunStop},
     {"EXIT stops a KEY? loop at one press", caseKeyTestLoopStopsOnExit},
@@ -2984,17 +3262,20 @@ static const testCase_t cases[] = {
     {"EXIT stops a VIEW loop at one press", caseViewLoopStopsOnExit},
     {"one press in a pause stops a VIEW loop with a PSE",
      caseViewLoopWithAPauseStopsOnOnePress},
-    {"a double tap leaves the program stoppable", caseDoubleTapLeavesTheProgramStoppable},
+    {"a double tap leaves the program stoppable",
+     caseDoubleTapLeavesTheProgramStoppable},
     {"KEY? sees a key behind a VIEW", caseKeyTestSeesAKeyBehindAView},
     {"stop ends the thread in a VIEW loop", caseStopEndsTheThreadInAViewLoop},
     {"a save waits out a VIEW loop", caseSaveWaitsOutAViewLoopAtItsNextRest},
-    {"a quit survives a redraw and the wipe", caseQuitSurvivesARedrawAndTheWipe},
+    {"a quit survives a redraw and the wipe",
+     caseQuitSurvivesARedrawAndTheWipe},
     {"a held key holds the program until its release",
      caseHeldKeyHoldsTheProgramUntilItsRelease},
     {"a cancel ends a hold", caseCancelEndsAHold},
     {"a stopping host ends a hold", caseStoppingHostEndsAHold},
     {"parking stops a running timer", caseParkingStopsARunningTimer},
-    {"a host start inside a sleep keeps the timers", caseHostStartInsideASleepKeepsTheTimers},
+    {"a host start inside a sleep keeps the timers",
+     caseHostStartInsideASleepKeepsTheTimers},
     {"a save runs inside a timed pause", caseSaveRunsInsideATimedPause},
     {"no save in a pause inside a solver", caseNoSaveInAPauseInsideASolver},
     {"a save keeps a question on screen", caseSaveKeepsAQuestionOnScreen},
@@ -3002,10 +3283,14 @@ static const testCase_t cases[] = {
     {"a save reaches the disk", caseSaveReachesTheDisk},
     {"a slow save still answers inside the fence",
      caseSlowSaveStillAnswersInsideTheFence},
-    {"a checkpoint waits for a quiet moment", caseCheckpointWaitsForAQuietMoment},
-    {"OFF leaves the file with autosave off", caseOffLeavesTheFileWithAutosaveOff},
-    {"a cancel of a softkey does not assign", caseCancelOfASoftkeyDoesNotAssign},
-    {"a refused keypad mode is asked for again", caseRefusedKeypadModeIsAskedForAgain},
+    {"a checkpoint waits for a quiet moment",
+     caseCheckpointWaitsForAQuietMoment},
+    {"OFF leaves the file with autosave off",
+     caseOffLeavesTheFileWithAutosaveOff},
+    {"a cancel of a softkey does not assign",
+     caseCancelOfASoftkeyDoesNotAssign},
+    {"a refused keypad mode is asked for again",
+     caseRefusedKeypadModeIsAskedForAgain},
 };
 
 // A coverage build has gcov's counters; _exit would skip the handler that writes them.
@@ -3055,12 +3340,14 @@ int main(int argc, char **argv) {
       {"--relaunch-expect-either", relaunchExpectingEither},
       {"--relaunch-expect-bounds-and-matrix", relaunchExpectingBoundsAndMatrix},
       {"--relaunch-expect-marker-gone", relaunchExpectingTheMarkerGone},
-      {"--relaunch-expect-stopped-stopwatch", relaunchExpectingAStoppedStopwatch},
+      {"--relaunch-expect-stopped-stopwatch",
+       relaunchExpectingAStoppedStopwatch},
       {"--relaunch-expect-released-state", relaunchExpectingTheReleasedState},
       {"--relaunch-save-and-stop", relaunchSavingAndStopping},
       {"--relaunch-expect-user-keys", relaunchExpectingTheUserKeys},
   };
-  for (size_t i = 0; only != NULL && i < sizeof(relaunches) / sizeof(relaunches[0]); i++) {
+  for (size_t i = 0;
+       only != NULL && i < sizeof(relaunches) / sizeof(relaunches[0]); i++) {
     if (strcmp(only, relaunches[i].mode) == 0) {
       workDir = argv[1];
       if (freopen("/dev/null", "w", stdout) == NULL) {

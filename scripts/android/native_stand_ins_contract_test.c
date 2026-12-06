@@ -33,12 +33,9 @@ int main(void) {
   static const struct {
     const char *value;
     int fits;
-  } uintCases[] = {{"0", 1},
-                   {"4294967295", 1},
-                   {"4294967296", 0},
-                   {"4294971521", 0},
-                   {"-1", 0},
-                   {"18446744073709551616", 0}};
+  } uintCases[] = {{"0", 1},          {"4294967295", 1},
+                   {"4294967296", 0}, {"4294971521", 0},
+                   {"-1", 0},         {"18446744073709551616", 0}};
   for (size_t i = 0; i < sizeof(uintCases) / sizeof(uintCases[0]); i++) {
     mpz_t v;
     mpz_init_set_str(v, uintCases[i].value, 10);
@@ -50,13 +47,13 @@ int main(void) {
   static const struct {
     const char *from;
     const char *next;
-  } primeCases[] = {{"0", "2"},
-                    {"1", "2"},
-                    {"2", "3"},
-                    {"4294967291", "4294967311"},
-                    {"18446744073709551557", "18446744073709551629"},
-                    {"1000000000000000000000000000000",
-                     "1000000000000000000000000000057"}};
+  } primeCases[] = {
+      {"0", "2"},
+      {"1", "2"},
+      {"2", "3"},
+      {"4294967291", "4294967311"},
+      {"18446744073709551557", "18446744073709551629"},
+      {"1000000000000000000000000000000", "1000000000000000000000000000057"}};
   for (size_t i = 0; i < sizeof(primeCases) / sizeof(primeCases[0]); i++) {
     mpz_t from, next;
     mpz_init_set_str(from, primeCases[i].from, 10);
@@ -88,7 +85,8 @@ int main(void) {
 
   mpz_t half;
   mpz_init_set_si(half, -5);
-  mpz_div_2exp(half, half, 1); // GMP's obsolete name rounds toward minus infinity
+  mpz_div_2exp(half, half,
+               1); // GMP's obsolete name rounds toward minus infinity
   CHECK(mpz_get_si(half) == -3, "mpz_div_2exp(-5, 1) is %ld", mpz_get_si(half));
   mpz_clear(half);
 

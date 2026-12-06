@@ -498,7 +498,8 @@ It:
   whole job
 - runs `scripts/android/check_native_format.sh` before the build, since it
   needs only the pinned NDK's `clang-format`: it checks the Android-owned glue
-  against `android/app/src/main/cpp/r47zen/.clang-format`
+  and the host C under `scripts/` against
+  `android/app/src/main/cpp/r47zen/.clang-format`
 - runs `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh`, the
   release lane's build path: it builds the APK and the bundle with that profile
   in one Gradle run, and fails unless the release library's compile database

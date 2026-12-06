@@ -1,10 +1,12 @@
 #!/bin/bash
 
-# Check that the Android-owned native glue (android/app/src/main/cpp/r47zen)
-# matches its .clang-format, with the clang-format of the pinned NDK, so the
-# check and the toolchain that compiles the glue are one LLVM release. With
-# --fix, rewrite the files instead. The staged upstream core is not checked:
-# upstream owns its style.
+# Check that the Android-owned native glue (android/app/src/main/cpp/r47zen) and
+# the host C under scripts/ match the glue's .clang-format, with the
+# clang-format of the pinned NDK, so the check and the toolchain that compiles
+# the glue are one LLVM release. No .clang-format sits above scripts/, so the
+# glue's file is named for every file. With --fix, rewrite the files instead.
+# The staged upstream core is not checked, and neither is the vendored mini-gmp:
+# their authors own their style.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
 # --hook, the pre-commit hook's mode, skips with a message when that NDK is not
@@ -45,10 +47,14 @@ clang_format="$sdk_root/ndk/$ndk_version/toolchains/llvm/prebuilt/linux-x86_64/b
 [ -x "$clang_format" ] || no_toolchain "no clang-format in NDK $ndk_version: $clang_format"
 
 cd "$PROJECT_ROOT"
-mapfile -t files < <(git ls-files 'android/app/src/main/cpp/r47zen/*.c' 'android/app/src/main/cpp/r47zen/*.h')
-[ "${#files[@]}" -gt 0 ] || fail "found no native glue sources to check"
+style=android/app/src/main/cpp/r47zen/.clang-format
+[ -f "$style" ] || fail "no $style to format with"
+mapfile -t glue < <(git ls-files 'android/app/src/main/cpp/r47zen/*.c' 'android/app/src/main/cpp/r47zen/*.h')
+mapfile -t host < <(git ls-files 'scripts/*.c' 'scripts/*.h')
+[ "${#glue[@]}" -gt 0 ] || fail "found no native glue sources to check"
+[ "${#host[@]}" -gt 0 ] || fail "found no host C sources under scripts/ to check"
 
-if ! "$clang_format" "${mode[@]}" "${files[@]}"; then
-    fail "the native glue is not clang-formatted; run $0 --fix"
+if ! "$clang_format" --style="file:$style" "${mode[@]}" "${glue[@]}" "${host[@]}"; then
+    fail "the native glue or the host C is not clang-formatted; run $0 --fix"
 fi
-echo "OK: ${#files[@]} native glue files match .clang-format ($("$clang_format" --version | sed 's/.*version \([0-9.]*\).*/clang-format \1/'))."
+echo "OK: ${#glue[@]} native glue and ${#host[@]} host C files match $style ($("$clang_format" --version | sed 's/.*version \([0-9.]*\).*/clang-format \1/'))."

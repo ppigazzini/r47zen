@@ -37,7 +37,8 @@ void stringToUtf8(const char *str, uint8_t *utf8) { strcpy((char *)utf8, str); }
 // Put a string of the core's glyphs in X, or, given NULL, a real number.
 static void setX(const char *glyphs) {
   standInXIsString = glyphs != NULL;
-  snprintf(standInX.glyphs, sizeof(standInX.glyphs), "%s", glyphs != NULL ? glyphs : "");
+  snprintf(standInX.glyphs, sizeof(standInX.glyphs), "%s",
+           glyphs != NULL ? glyphs : "");
 }
 
 #endif // HAL_IO_CORE_STAND_IN_H

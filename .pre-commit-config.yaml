@@ -98,13 +98,14 @@ repos:
         files: ^(\.github/|scripts/|android/|\.pre-commit-config\.yaml$|pyproject\.toml$|uv\.lock$|README\.md$)
         pass_filenames: false
       - id: native-format
-        # The glue's clang-format check, which CI runs before its build: a one-line
-        # slip otherwise costs a red run. Same NDK clang-format as CI; with
-        # no NDK here it skips with a message, and CI still fails.
-        name: native glue clang-format
+        # The clang-format check of the glue and the host C, which CI runs before
+        # its build: a one-line slip otherwise costs a red run. Same NDK
+        # clang-format as CI; with no NDK here it skips with a message, and CI
+        # still fails.
+        name: native clang-format
         entry: scripts/android/check_native_format.sh --hook
         language: script
-        files: ^android/app/src/main/cpp/r47zen/.*\.(c|h)$
+        files: ^(android/app/src/main/cpp/r47zen/.*|scripts/.*)\.(c|h)$|^android/app/src/main/cpp/r47zen/\.clang-format$
         pass_filenames: false
       - id: restore-boundary
         # Every tracked root entry, file or directory, must be in upstream.sh's

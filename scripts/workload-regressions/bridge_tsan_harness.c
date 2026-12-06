@@ -121,8 +121,8 @@ static void *consumer_main(void *arg) {
     extern _Atomic uint32_t packedDisplayGeneration;
     // Sample the generations the way the JNI getters do: no mutex held.
     uint32_t kg = r47_keypad_published_generation();
-    uint32_t pg = atomic_load_explicit(&packedDisplayGeneration,
-                                       memory_order_relaxed);
+    uint32_t pg =
+        atomic_load_explicit(&packedDisplayGeneration, memory_order_relaxed);
     g_consumer_sink ^= kg ^ pg;
 
     if (r47_try_copy_app_keypad_snapshot(meta, labels, (spins & 64) != 0)) {
