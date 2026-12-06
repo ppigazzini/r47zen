@@ -43,6 +43,7 @@ flowchart TD
   D --> H
   S --> H
   G --> H
+  B --> R
   C --> R
   D --> R
   E --> R
@@ -874,11 +875,12 @@ pull request build is never published.
 This is the job to require as a status check if `main` ever gets branch
 protection, not the individual test jobs. Nothing requires it: `main` takes
 direct pushes by maintainer decision, so a red `ci-required` reports the
-failure but blocks no push. It runs with `if: always()` and
-`needs` the release gate plus every test lane
-(`upstream-simulator-sanity`, `python-contracts`, `collect-pgo-profile`,
-`android-build-test-package`, `sign-dev-prerelease`, `android-tests`,
-`upstream-suite-arm64`).
+failure but blocks no push. It runs with `if: always()`, `needs` every job of
+the workflow but `publish-main-snapshot`, and reads their results from
+`toJSON(needs)`, so its `needs` list is the only list of required jobs: a job
+added there is checked with no second edit. `test_required_jobs_contract.py`
+fails when a new job is neither needed nor named in its exemption table, and
+runs the step on planted results.
 `sign-dev-prerelease` is in the set because it runs the packaging evidence
 checks on the bytes that ship.
 
@@ -888,8 +890,9 @@ directly could report green when the release gate skipped them
 closes that: it passes when the gate legitimately skipped the lane
 (`should_run != true`), and otherwise fails unless every test job genuinely
 succeeded, so a skipped, canceled, or failed test job cannot report green
-through a required check. `publish-main-snapshot` is intentionally not one of
-its dependencies because it is a publish lane, not a verification lane.
+through a required check; a run with no needed job exits 2.
+`publish-main-snapshot` is intentionally not one of its dependencies because
+it is a publish lane, not a verification lane, and is skipped off `main`.
 
 ## Production release workflow
 

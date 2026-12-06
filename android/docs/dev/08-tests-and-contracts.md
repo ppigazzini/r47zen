@@ -319,6 +319,13 @@ runs. What each one locks:
   workflows prove each refusal; and the evaluator reads `&&`, `||`, `!`, `==`,
   and an unset property as the runner does and refuses a function it does not
   know
+- `test_required_jobs_contract.py`: `ci-required` in `android-ci.yml` needs
+  every job the workflow defines but those its `EXEMPT` table names with a
+  reason, and an exemption for a job it needs or that does not exist is stale;
+  its step reads the results from `toJSON(needs)`, not a list of its own; and
+  that step, run on planted results, passes when every job succeeded or the
+  release gate skipped the lane, fails when any needed job failed, was skipped,
+  or was canceled, and exits 2 on an empty context
 - `test_kotlin_sources_contract.py`: `kotlin_sources_declaring` finds a
   declaration in a package directory, returns files once each in the order of
   their names, and refuses a name declared twice, a name declared nowhere, and a

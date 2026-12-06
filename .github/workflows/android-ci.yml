@@ -2124,17 +2124,18 @@ jobs:
 
   ci-required:
     name: CI required checks
-    # Always runs, even when the heavy test lane is skipped by the release gate.
-    # This is the single job to mark as the required status check: GitHub treats a
-    # skipped required job as passing, so gating directly on the skippable test
-    # jobs (python-contracts, collect-pgo-profile, android-build-test-package,
-    # sign-dev-prerelease, android-tests, upstream-suite-arm64) could report green
-    # having run nothing on a re-run of an
-    # already-released state.
-    # This job fails unless every test job genuinely succeeded whenever the gate
-    # asked them to run.
+    # The one aggregate verdict of this workflow, and the job to require as a
+    # status check if main ever gets branch protection. GitHub reports a
+    # skipped required job as passing, so requiring the test jobs directly could
+    # report green having run nothing on a re-run of an already-released state.
+    # This job always runs, passes when the release gate skipped the lane, and
+    # otherwise fails unless every job it needs succeeded. It needs every job
+    # but the publish, and reads their results from toJSON(needs), so the list
+    # below is the only list of required jobs; test_required_jobs_contract.py
+    # holds both.
     if: always()
     needs:
+      - resolve-upstream-core
       - upstream-release-gate
       - upstream-simulator-sanity
       - python-contracts
@@ -2146,51 +2147,37 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      - name: Verify the required test jobs succeeded
+      - name: Verify the required jobs succeeded
         shell: bash
         env:
-          SHOULD_RUN: ${{ needs.upstream-release-gate.outputs.should_run }}
-          GATE_RESULT: ${{ needs.upstream-release-gate.result }}
-          SIM_RESULT: ${{ needs.upstream-simulator-sanity.result }}
-          PY_RESULT: ${{ needs.python-contracts.result }}
-          PGO_RESULT: ${{ needs.collect-pgo-profile.result }}
-          BUILD_RESULT: ${{ needs.android-build-test-package.result }}
-          SIGN_RESULT: ${{ needs.sign-dev-prerelease.result }}
-          TESTS_RESULT: ${{ needs.android-tests.result }}
-          ARM64_RESULT: ${{ needs.upstream-suite-arm64.result }}
+          NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
 
-          if [ "$GATE_RESULT" != 'success' ]; then
-            echo "Upstream release gate did not succeed (result=$GATE_RESULT)." >&2
+          count="$(jq 'length' <<<"$NEEDS_JSON")"
+          if [ "$count" -eq 0 ]; then
+            echo "needs is empty: this check would pass having checked nothing." >&2
+            exit 2
+          fi
+
+          gate_result="$(jq -r '."upstream-release-gate".result // "absent"' <<<"$NEEDS_JSON")"
+          if [ "$gate_result" != 'success' ]; then
+            echo "Upstream release gate did not succeed (result=$gate_result)." >&2
             exit 1
           fi
 
-          if [ "$SHOULD_RUN" != 'true' ]; then
-            echo "Release gate skipped the test lane (should_run=$SHOULD_RUN): the"
+          should_run="$(jq -r '."upstream-release-gate".outputs.should_run // ""' <<<"$NEEDS_JSON")"
+          if [ "$should_run" != 'true' ]; then
+            echo "Release gate skipped the test lane (should_run=$should_run): the"
             echo "resolved release already exists, so there is nothing new to test."
             echo "Required check passes."
             exit 0
           fi
 
-          status=0
-          for pair in "upstream-simulator-sanity=$SIM_RESULT" \
-                      "python-contracts=$PY_RESULT" \
-                      "collect-pgo-profile=$PGO_RESULT" \
-                      "android-build-test-package=$BUILD_RESULT" \
-                      "sign-dev-prerelease=$SIGN_RESULT" \
-                      "android-tests=$TESTS_RESULT" \
-                      "upstream-suite-arm64=$ARM64_RESULT"; do
-            name="${pair%%=*}"
-            result="${pair#*=}"
-            if [ "$result" != 'success' ]; then
-              echo "Required test job '$name' did not succeed (result=$result)." >&2
-              status=1
-            fi
-          done
-
-          if [ "$status" -ne 0 ]; then
-            echo "One or more required test jobs failed or were skipped." >&2
+          failed="$(jq -r 'to_entries[] | select(.value.result != "success")
+            | "Required job \u0027\(.key)\u0027 did not succeed (result=\(.value.result))."' <<<"$NEEDS_JSON")"
+          if [ -n "$failed" ]; then
+            printf '%s\n' "$failed" >&2
             exit 1
           fi
-          echo "All required test jobs succeeded."
+          echo "All $count required jobs succeeded."
