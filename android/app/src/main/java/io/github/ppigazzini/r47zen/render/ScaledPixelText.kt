@@ -33,7 +33,9 @@ import kotlin.math.roundToInt
 // shape beside the label, never into the raster.
 //
 // A key label changes only with the calculator's state, so each raster and each
-// scaled bitmap is cached and built once. Main thread only: the paints and the
+// scaled bitmap is cached and built once. A draw looks a label up through one
+// held probe key per cache, so a label drawn again allocates nothing; a miss
+// stores a copy of the probe. Main thread only: the paints, the probes, and the
 // caches are shared.
 internal object ScaledPixelText {
     internal class Raster(
@@ -53,17 +55,24 @@ internal object ScaledPixelText {
         val inkWidth: Float = ink.count().toFloat()
     }
 
+    // The keys are mutable only so one instance can probe its cache; a key in
+    // a cache is a copy no one changes.
     private data class RasterKey(
-        val text: String,
-        val typeface: Typeface,
-        val nativeEm: Float,
+        var text: String = "",
+        var typeface: Typeface? = null,
+        var nativeEm: Float = 0f,
     )
 
     private data class ScaledKey(
-        val raster: RasterKey,
-        val textSize: Float,
-        val textScaleX: Float,
+        var text: String = "",
+        var typeface: Typeface? = null,
+        var nativeEm: Float = 0f,
+        var textSize: Float = 0f,
+        var textScaleX: Float = 0f,
     )
+
+    // A label scaled to its size, with the raster whose metrics place it.
+    private class Scaled(val raster: Raster, val bitmap: Bitmap)
 
     // Enough for every label on the keypad and a few menus' worth of softkeys.
     private const val RASTER_ENTRIES = 512
@@ -74,7 +83,9 @@ internal object ScaledPixelText {
     private const val PAD = 1
 
     private val rasters = LruCache<RasterKey, Raster>(RASTER_ENTRIES)
-    private val scaledBitmaps = LruCache<ScaledKey, Bitmap>(SCALED_ENTRIES)
+    private val scaledLabels = LruCache<ScaledKey, Scaled>(SCALED_ENTRIES)
+    private val rasterProbe = RasterKey()
+    private val scaledProbe = ScaledKey()
     private val rasterPaint = Paint().apply {
         isAntiAlias = false
         isSubpixelText = false
@@ -88,7 +99,8 @@ internal object ScaledPixelText {
         if (!isDrawable(label, nativeEm)) {
             return
         }
-        val raster = raster(label, typeface, nativeEm)
+        val scaled = scaledLabel(label, typeface, nativeEm)
+        val raster = scaled.raster
         val scaleY = label.textSize / nativeEm
         val scaleX = scaleY * label.textScaleX
         val baseline = when (label.verticalAnchor) {
@@ -98,7 +110,7 @@ internal object ScaledPixelText {
         }
         val inkLeft = label.anchor.x - C47TextRenderer.alignShare(label.align) * raster.inkWidth * scaleX
         val originX = inkLeft - raster.inkLead * scaleX
-        val bitmap = scaled(label, typeface, nativeEm)
+        val bitmap = scaled.bitmap
         // An alpha-only bitmap draws in the paint's color.
         bitmapPaint.color = C47TextRenderer.colorWithAlpha(label.color, label.alpha)
         canvas.drawBitmap(
@@ -113,19 +125,26 @@ internal object ScaledPixelText {
         nativeEm > 0f && label.textSize > 0f && label.text.isNotBlank()
 
     internal fun raster(label: LabelSpec, typeface: Typeface, nativeEm: Float): Raster {
-        val key = rasterKey(label, typeface, nativeEm)
-        return rasters.get(key) ?: render(key).also { rasters.put(key, it) }
+        rasterProbe.text = label.text
+        rasterProbe.typeface = typeface
+        rasterProbe.nativeEm = nativeEm
+        return rasters.get(rasterProbe) ?: rasterProbe.copy().let { key -> render(key).also { rasters.put(key, it) } }
     }
 
-    internal fun scaled(label: LabelSpec, typeface: Typeface, nativeEm: Float): Bitmap {
-        val key = ScaledKey(rasterKey(label, typeface, nativeEm), label.textSize, label.textScaleX)
-        return scaledBitmaps.get(key) ?: scale(key, raster(label, typeface, nativeEm)).also {
-            scaledBitmaps.put(key, it)
-        }
-    }
+    internal fun scaled(label: LabelSpec, typeface: Typeface, nativeEm: Float): Bitmap =
+        scaledLabel(label, typeface, nativeEm).bitmap
 
-    private fun rasterKey(label: LabelSpec, typeface: Typeface, nativeEm: Float) =
-        RasterKey(label.text, typeface, nativeEm)
+    private fun scaledLabel(label: LabelSpec, typeface: Typeface, nativeEm: Float): Scaled {
+        scaledProbe.text = label.text
+        scaledProbe.typeface = typeface
+        scaledProbe.nativeEm = nativeEm
+        scaledProbe.textSize = label.textSize
+        scaledProbe.textScaleX = label.textScaleX
+        scaledLabels.get(scaledProbe)?.let { return it }
+        val key = scaledProbe.copy()
+        val raster = raster(label, typeface, nativeEm)
+        return Scaled(raster, scale(key, raster)).also { scaledLabels.put(key, it) }
+    }
 
     private fun render(key: RasterKey): Raster {
         rasterPaint.typeface = key.typeface
@@ -153,7 +172,7 @@ internal object ScaledPixelText {
     }
 
     private fun scale(key: ScaledKey, raster: Raster): Bitmap {
-        val scaleY = key.textSize / key.raster.nativeEm
+        val scaleY = key.textSize / key.nativeEm
         val scaleX = scaleY * key.textScaleX
         val coverage = PixelLabelScaler.scale(inkOf(raster.bitmap), scaleX, scaleY)
         val bitmap = createBitmap(coverage.width, coverage.height, Bitmap.Config.ALPHA_8)

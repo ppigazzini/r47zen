@@ -300,20 +300,23 @@ internal object C47TextRenderer {
             alpha = alpha,
             textScaleX = textScaleX,
         )
-        canvas.drawText(text, x, baselineY(paint.fontMetrics, anchorY, verticalAnchor), paint)
+        // ascent and descent are the font metrics' own, read without the
+        // FontMetrics object a draw would otherwise allocate.
+        canvas.drawText(text, x, baselineY(paint.ascent(), paint.descent(), anchorY, verticalAnchor), paint)
     }
 
     // Find the baseline drawText puts a label on: its anchor is the top, the
     // bottom, or the center of the font's line box.
     fun baselineY(
-        metrics: Paint.FontMetrics,
+        ascent: Float,
+        descent: Float,
         anchorY: Float,
         verticalAnchor: Int,
     ): Float {
         return when (verticalAnchor) {
-            TEXT_ANCHOR_TOP -> anchorY - metrics.ascent
-            TEXT_ANCHOR_BOTTOM -> anchorY - metrics.descent
-            else -> anchorY - ((metrics.ascent + metrics.descent) / 2f)
+            TEXT_ANCHOR_TOP -> anchorY - ascent
+            TEXT_ANCHOR_BOTTOM -> anchorY - descent
+            else -> anchorY - ((ascent + descent) / 2f)
         }
     }
 
@@ -324,7 +327,7 @@ internal object C47TextRenderer {
     ): Float {
         paint.typeface = typeface
         paint.textSize = label.textSize
-        return baselineY(paint.fontMetrics, label.anchor.y, label.verticalAnchor)
+        return baselineY(paint.ascent(), paint.descent(), label.anchor.y, label.verticalAnchor)
     }
 
     private fun resolveTextMetrics(

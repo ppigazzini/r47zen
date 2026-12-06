@@ -526,6 +526,11 @@ android {
                 test.jvmArgs '--enable-native-access=ALL-UNNAMED'
             }
             test.jvmArgs '--add-exports=java.base/jdk.internal.access=ALL-UNNAMED'
+            // HotPathAllocationTest counts what a draw allocates. With escape
+            // analysis on, HotSpot removes allocations ART cannot be counted on
+            // to remove, an iterator among them, so the count would pass code
+            // that allocates on a phone.
+            test.jvmArgs '-XX:-DoEscapeAnalysis'
         }
     }
 

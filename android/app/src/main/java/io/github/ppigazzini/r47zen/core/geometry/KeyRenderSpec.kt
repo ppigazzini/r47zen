@@ -65,7 +65,9 @@ internal data class AccessibilitySpec(
     val contentDescription: String,
 )
 
-internal sealed interface AdornmentSpec
+internal sealed interface AdornmentSpec {
+    val id: String
+}
 
 internal sealed interface KeyRenderAdornmentSlot {
     val id: String
@@ -93,7 +95,7 @@ internal enum class SoftkeyAdornmentSlot(override val id: String) : KeyRenderAdo
 }
 
 internal data class LineAdornmentSpec(
-    val id: String,
+    override val id: String,
     val line: LineSpec,
     val color: Int,
     val strokeWidth: Float,
@@ -102,7 +104,7 @@ internal data class LineAdornmentSpec(
 
 // Several lines of one color and width, such as a hatch.
 internal data class LinesAdornmentSpec(
-    val id: String,
+    override val id: String,
     val lines: List<LineSpec>,
     val color: Int,
     val strokeWidth: Float,
@@ -110,7 +112,7 @@ internal data class LinesAdornmentSpec(
 
 // Filled circles of one radius and color, such as ASSIGN's rivets.
 internal data class DotsAdornmentSpec(
-    val id: String,
+    override val id: String,
     val centers: List<PointSpec>,
     val radius: Float,
     val color: Int,
@@ -119,7 +121,7 @@ internal data class DotsAdornmentSpec(
 // The mark that says an f or g label opens a menu: a vector shape in the
 // label's color, never part of its text. MenuLabelMarkerGeometry builds it.
 internal data class MenuLabelMarkerSpec(
-    val id: String,
+    override val id: String,
     val bounds: RectSpec,
     val color: Int,
     val shape: MenuLabelMarkerShape = MenuLabelMarkerShape.BAR,
@@ -145,7 +147,7 @@ internal enum class SoftkeyOverlayKind {
 }
 
 internal data class SoftkeyOverlayAdornmentSpec(
-    val id: String,
+    override val id: String,
     val kind: SoftkeyOverlayKind,
     val center: PointSpec,
     val color: Int,
@@ -191,8 +193,16 @@ internal data class KeyRenderSpec(
     val geometry: GeometrySpec? = null,
 )
 
+// The lookups run on every draw, so they are index loops: an iterator would
+// allocate wherever the runtime does not elide it.
 internal fun KeyRenderSpec.label(id: String): LabelSpec? {
-    return labels.firstOrNull { it.id == id }
+    for (index in labels.indices) {
+        val label = labels[index]
+        if (label.id == id) {
+            return label
+        }
+    }
+    return null
 }
 
 internal fun KeyRenderSpec.label(slot: KeyRenderLabelSlot): LabelSpec? {
@@ -200,15 +210,13 @@ internal fun KeyRenderSpec.label(slot: KeyRenderLabelSlot): LabelSpec? {
 }
 
 internal fun KeyRenderSpec.adornment(id: String): AdornmentSpec? {
-    return adornments.firstOrNull { adornment ->
-        when (adornment) {
-            is LineAdornmentSpec -> adornment.id == id
-            is LinesAdornmentSpec -> adornment.id == id
-            is DotsAdornmentSpec -> adornment.id == id
-            is SoftkeyOverlayAdornmentSpec -> adornment.id == id
-            is MenuLabelMarkerSpec -> adornment.id == id
+    for (index in adornments.indices) {
+        val adornment = adornments[index]
+        if (adornment.id == id) {
+            return adornment
         }
     }
+    return null
 }
 
 internal fun KeyRenderSpec.adornment(slot: KeyRenderAdornmentSlot): AdornmentSpec? {

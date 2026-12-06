@@ -880,6 +880,17 @@ source is missing from this page:
   changed no row is consumed without counting an LCD update, and the default
   `500 ms` plus configurable `100..1000 ms` developer-performance HUD window
   semantics on the UI observer loop
+- `HotPathAllocationTest.kt`: on a JVM without escape analysis, after a
+  warm-up, every key of every exported keypad fixture draws, and the overlay
+  redraws, with Smooth Labels off and on, without allocating, and a refresh
+  frame whose LCD changed allocates nothing; the cleanest of three batches
+  counts, so the host's rare stray allocation does not fail it. One overlay
+  first draws until three batches in a row allocate nothing: the run's first
+  draws pay the JVM's one-time costs, class loading and Robolectric's
+  method-handle linking, for as long as the JIT takes, and on one core the
+  test failed inside them without that step. Against the
+  code before the allocations were removed it fails: 168 to 416 bytes a key
+  draw, 8,400 to 17,048 an overlay redraw, and 104 a frame
 - `StorageAccessCoordinatorTest.kt` and `WorkDirectoryTest.kt`: lock a load
   failure and a dismissed picker canceling the native request, an intent that
   starts in the folder it is given and one with none left where the picker was,

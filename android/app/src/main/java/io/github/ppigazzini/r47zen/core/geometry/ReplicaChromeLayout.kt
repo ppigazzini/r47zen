@@ -33,6 +33,13 @@ internal class ReplicaChromeLayout {
         scaledModeFitTrimBottom = R47AndroidChromeGeometry.SCALED_MODE_FIT_TRIM_BOTTOM,
     )
 
+    // The last projection and what it was computed for: every frame asks for
+    // the same one, and reusing it keeps a redraw from allocating.
+    private var lastProjection: ReplicaProjection? = null
+    private var lastSpec: ReplicaChromeSpec? = null
+    private var lastWidth = 0f
+    private var lastHeight = 0f
+
     fun currentChromeSpec(): ReplicaChromeSpec {
         return nativeChromeSpec
     }
@@ -46,6 +53,9 @@ internal class ReplicaChromeLayout {
         availableWidth: Float,
         availableHeight: Float,
     ): ReplicaProjection {
+        lastProjection
+            ?.takeIf { spec === lastSpec && availableWidth == lastWidth && availableHeight == lastHeight }
+            ?.let { return it }
         val fitLeft = spec.scaledModeFitTrimLeft
         val fitTop = spec.scaledModeFitTrimTop
         val fitWidth = spec.shellWidth - spec.scaledModeFitTrimLeft - spec.scaledModeFitTrimRight
@@ -53,7 +63,11 @@ internal class ReplicaChromeLayout {
         val fitScale = min(availableWidth / fitWidth, availableHeight / fitHeight)
         val offsetX = (availableWidth - fitWidth * fitScale) / 2f - fitLeft * fitScale
         val offsetY = (availableHeight - fitHeight * fitScale) / 2f - fitTop * fitScale
-        return ReplicaProjection(fitScale, offsetX, offsetY)
+        return ReplicaProjection(fitScale, offsetX, offsetY).also {
+            lastProjection = it
+            lastSpec = spec
+            lastWidth = availableWidth
+            lastHeight = availableHeight
+        }
     }
-
 }

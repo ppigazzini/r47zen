@@ -125,7 +125,9 @@ internal object KeyRenderPainter {
         paint.strokeCap = Paint.Cap.BUTT
         paint.strokeWidth = lines.strokeWidth
         paint.color = lines.color
-        for (line in lines.lines) {
+        // Index loops here and in drawDots: an iterator would allocate on every draw.
+        for (index in lines.lines.indices) {
+            val line = lines.lines[index]
             canvas.drawLine(line.start.x, line.start.y, line.end.x, line.end.y, paint)
         }
     }
@@ -137,7 +139,8 @@ internal object KeyRenderPainter {
     ) {
         paint.style = Paint.Style.FILL
         paint.color = dots.color
-        for (center in dots.centers) {
+        for (index in dots.centers.indices) {
+            val center = dots.centers[index]
             canvas.drawCircle(center.x, center.y, dots.radius, paint)
         }
     }

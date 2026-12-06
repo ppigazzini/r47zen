@@ -6,28 +6,33 @@ import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
 import io.github.ppigazzini.r47zen.core.model.DeveloperPerformanceSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.core.model.NativeKeypadSnapshotRefreshResult
+import java.util.function.IntSupplier
+import java.util.function.LongSupplier
 
 internal interface DisplayRefreshLoop {
     fun start()
     fun stop()
 }
 
+// The Int and Long sources are IntSupplier and LongSupplier, not function types:
+// a () -> Int or () -> Long returns its value boxed, which allocates on every
+// frame once a generation passes the small-integer cache.
 internal class NativeDisplayRefreshLoop(
     // detekt 2.0.0-alpha.7 calls this unused; frameCallback's doFrame reads it.
     @Suppress("UnusedPrivateProperty")
     private val isAppRunning: () -> Boolean,
     private val isNativeInitialized: () -> Boolean,
     private val isPerformanceSnapshotEnabled: () -> Boolean = { true },
-    private val getPerformanceWindowMillis: () -> Long = { DEFAULT_PERFORMANCE_WINDOW_MILLIS },
-    private val getPackedDisplayGeneration: () -> Int,
+    private val getPerformanceWindowMillis: LongSupplier = LongSupplier { DEFAULT_PERFORMANCE_WINDOW_MILLIS },
+    private val getPackedDisplayGeneration: IntSupplier,
     private val getPackedDisplayBuffer: (ByteArray) -> Boolean,
-    private val getKeypadSnapshotGeneration: () -> Int,
-    private val getMainKeyDynamicModeCode: () -> Int,
+    private val getKeypadSnapshotGeneration: IntSupplier,
+    private val getMainKeyDynamicModeCode: IntSupplier,
     private val refreshKeypadSnapshot: (Int) -> NativeKeypadSnapshotRefreshResult,
     private val onPackedLcd: (ByteArray) -> Boolean,
     private val onDynamicRefresh: (KeypadSnapshot) -> Unit,
     private val onPerformanceSnapshot: (DeveloperPerformanceSnapshot) -> Unit = {},
-    private val measureNanos: () -> Long = System::nanoTime,
+    private val measureNanos: LongSupplier = LongSupplier(System::nanoTime),
 ) : DisplayRefreshLoop {
     companion object {
         internal const val DEFAULT_PERFORMANCE_WINDOW_MILLIS = 500L
@@ -65,7 +70,7 @@ internal class NativeDisplayRefreshLoop(
             return
         }
 
-        val performanceWindowMillis = getPerformanceWindowMillis().coerceAtLeast(1L)
+        val performanceWindowMillis = getPerformanceWindowMillis.asLong.coerceAtLeast(1L)
         if (performanceWindowMillis != lastPerformanceWindowMillis) {
             lastPerformanceWindowMillis = performanceWindowMillis
             resetPerformanceWindow()
@@ -81,10 +86,10 @@ internal class NativeDisplayRefreshLoop(
             resetPerformanceWindow()
         }
 
-        val currentDisplayGeneration = getPackedDisplayGeneration()
+        val currentDisplayGeneration = getPackedDisplayGeneration.asInt
         if (currentDisplayGeneration != lastDisplayGeneration) {
             val updateStartNanos = if (isPerformanceSnapshotEnabled) {
-                measureNanos()
+                measureNanos.asLong
             } else {
                 0L
             }
@@ -102,15 +107,15 @@ internal class NativeDisplayRefreshLoop(
                 if (changedRows && isPerformanceSnapshotEnabled) {
                     performanceLcdUpdateCount += 1
                     performanceLcdUpdateNanos +=
-                        (measureNanos() - updateStartNanos).coerceAtLeast(0L)
+                        (measureNanos.asLong - updateStartNanos).coerceAtLeast(0L)
                     performanceDirtyRowsTotal += dirtyRowsInFrame
                 }
             }
         }
 
-        val currentKeypadGeneration = getKeypadSnapshotGeneration()
+        val currentKeypadGeneration = getKeypadSnapshotGeneration.asInt
         if (currentKeypadGeneration != lastKeypadGeneration) {
-            val refreshResult = refreshKeypadSnapshot(getMainKeyDynamicModeCode())
+            val refreshResult = refreshKeypadSnapshot(getMainKeyDynamicModeCode.asInt)
             val snapshot = refreshResult.snapshot
             if (snapshot != null) {
                 onDynamicRefresh(snapshot)
@@ -187,7 +192,7 @@ internal class NativeDisplayRefreshLoop(
         isActive = true
         lastDisplayGeneration = Int.MIN_VALUE
         lastKeypadGeneration = Int.MIN_VALUE
-        lastPerformanceWindowMillis = getPerformanceWindowMillis().coerceAtLeast(1L)
+        lastPerformanceWindowMillis = getPerformanceWindowMillis.asLong.coerceAtLeast(1L)
         resetPerformanceWindow()
         Choreographer.getInstance().postFrameCallback(frameCallback)
     }

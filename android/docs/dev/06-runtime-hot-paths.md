@@ -295,6 +295,32 @@ an upstream change to the loop arrives with no commit here.
 Do not add a second polling loop for LCD pixels, keypad labels, or scene state.
 That would duplicate the most expensive JNI reads in the shell.
 
+## Allocation On The Draw And Frame Paths
+
+A key draw, the overlay's redraw, and a refresh frame allocate nothing once
+their caches are warm. `HotPathAllocationTest.kt` holds that on every exported
+keypad fixture with Smooth Labels off and on, and on frames whose LCD changes
+every time. The unit tests' JVM runs without escape analysis, so the count is
+what the bytecode allocates: HotSpot would otherwise remove an iterator ART
+cannot be counted on to remove. What keeps the count at zero:
+
+- spec lookups and the lines and dots painters are index loops, never
+  iterators;
+- vector text reads `Paint.ascent()` and `Paint.descent()`, not the
+  `FontMetrics` object `Paint.getFontMetrics()` allocates;
+- `ScaledPixelText` looks a label up through one held probe key per cache and
+  stores a copy only on a miss;
+- `CalculatorSoftkeyPainter` compares the inputs of its cached spec in place
+  instead of building a key;
+- `ReplicaChromeLayout` returns the last projection while the chrome spec and
+  the view's size hold;
+- `NativeDisplayRefreshLoop` reads its `Int` and `Long` sources through
+  `IntSupplier` and `LongSupplier`, which return them unboxed; a `() -> Long`
+  boxes its value, and a `() -> Int` does past 127.
+
+Building a spec, a cache miss, and the HUD's snapshot once a window still
+allocate; none of them runs on every draw or frame.
+
 ## Packed LCD Row Decode Path
 
 - `NativeDisplayRefreshLoop` attempts a copy only after

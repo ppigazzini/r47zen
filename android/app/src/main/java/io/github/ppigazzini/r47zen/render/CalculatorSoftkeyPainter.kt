@@ -40,14 +40,6 @@ internal class CalculatorSoftkeyPainter(
     private val softkeyValueLightColor: Int,
     private val softkeyPreviewColor: Int,
 ) {
-    private data class SoftkeyRenderSpecCacheKey(
-        val keyState: KeypadKeySnapshot,
-        val fontSet: KeypadFontSet,
-        val width: Int,
-        val height: Int,
-        val isPressed: Boolean,
-    )
-
     private val softkeyFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
@@ -78,7 +70,13 @@ internal class CalculatorSoftkeyPainter(
             KeypadSceneContract.SCENE_FLAG_PAIR_LEFT or
             KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT or
             KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER
-    private var cachedRenderSpecKey: SoftkeyRenderSpecCacheKey? = null
+    // The inputs the cached spec was built from, compared in place, so a draw
+    // that reuses the spec allocates nothing.
+    private var cachedKeyState: KeypadKeySnapshot? = null
+    private var cachedFontSet: KeypadFontSet? = null
+    private var cachedWidth = 0
+    private var cachedHeight = 0
+    private var cachedPressed = false
     private var cachedRenderSpec: KeyRenderSpec? = null
 
     fun draw(
@@ -106,20 +104,11 @@ internal class CalculatorSoftkeyPainter(
         height: Int,
         isPressed: Boolean,
     ): KeyRenderSpec {
-        val cacheKey = SoftkeyRenderSpecCacheKey(
-            keyState = keyState,
-            fontSet = fontSet,
-            width = width,
-            height = height,
-            isPressed = isPressed,
-        )
-        val cachedSpec = if (cacheKey == cachedRenderSpecKey) {
-            cachedRenderSpec
-        } else {
-            null
-        }
-        if (cachedSpec != null) {
-            return cachedSpec
+        val cached = cachedRenderSpec
+        val fits = keyState == cachedKeyState && fontSet == cachedFontSet &&
+            width == cachedWidth && height == cachedHeight && isPressed == cachedPressed
+        if (cached != null && fits) {
+            return cached
         }
 
         val renderSpec = buildRenderSpecUncached(
@@ -129,7 +118,11 @@ internal class CalculatorSoftkeyPainter(
             height = height,
             isPressed = isPressed,
         )
-        cachedRenderSpecKey = cacheKey
+        cachedKeyState = keyState
+        cachedFontSet = fontSet
+        cachedWidth = width
+        cachedHeight = height
+        cachedPressed = isPressed
         cachedRenderSpec = renderSpec
         return renderSpec
     }
