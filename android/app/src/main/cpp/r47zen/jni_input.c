@@ -1,5 +1,6 @@
 #include "jni_bridge.h"
 #include "host_services.h"
+#include "keypad_fixture_bridge.h"
 
 #include <math.h>
 #include <stdatomic.h>
@@ -543,6 +544,14 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_sendKey(JNIEnv *env,
                                                           jint keyCode) {
   (void)env;
   (void)clazz;
+  // A press is 1 to 43 and a release 0. The key buffer shares its int space with
+  // host events, from KEY_HOST_EVENT_FIRST, so any other code would run as some
+  // other event; refuse it here, where the code enters.
+  if (keyCode < 0 || keyCode > R47_KEYPAD_KEY_COUNT) {
+    LOGE("sendKey: refused key code %d, outside 0 to %d", (int)keyCode,
+         R47_KEYPAD_KEY_COUNT);
+    return;
+  }
   r47_key_push((int)keyCode);
 }
 

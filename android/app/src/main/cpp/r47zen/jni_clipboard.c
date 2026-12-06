@@ -31,6 +31,17 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_copyRegistersNative(
     JNIEnv *env, jclass clazz, jint what) {
   (void)env;
   (void)clazz;
+  // Refused here, where the kind enters, rather than queued for the calculator
+  // thread to turn down later; the caller hears no from the return value.
+  switch (what) {
+  case R47_COPY_X:
+  case R47_COPY_STACK:
+  case R47_COPY_ALL:
+    break;
+  default:
+    LOGE("copyRegistersNative: refused copy kind %d", (int)what);
+    return JNI_FALSE;
+  }
   return r47_service_copy((int)what) ? JNI_TRUE : JNI_FALSE;
 }
 

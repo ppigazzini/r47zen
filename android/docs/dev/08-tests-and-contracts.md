@@ -1218,7 +1218,9 @@ Android compatibility layer.
   JNI entry to a core symbol and first proves itself on a seeded entry. The cases are its
   `cases[]` table: every function in the `entries[]` table of
   `caseACoreCallOffItsThreadAborts`, each of which checks its thread, aborts when
-  called off the calculator thread; the GMP stand-ins and `execinfo.h` give what GMP and glibc give, on boundary values; keys
+  called off the calculator thread; `sendKey` and `copyRegistersNative` refuse a
+  key code and a copy kind out of range, and the keys after them still compute;
+  the GMP stand-ins and `execinfo.h` give what GMP and glibc give, on boundary values; keys
   keep their order; `FACTORS` gives
   the right factors, and a digit during it does nothing; `EXIT` and `R/S` stop a computation, and `R/S` runs nothing
   afterward; both stop a program loop; a stop key survives the buffer wipe; a tone

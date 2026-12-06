@@ -319,7 +319,9 @@ runtime init and for instrumentation only (see
 The clipboard export is an Android-owned bridge seam around upstream's own text for
 `Copy X Register`, `Copy Stack Registers`, and `Copy All Registers`, which keeps the
 Android menu policy out of the upstream core. A
-copy is a service request: `copyRegistersNative` queues it, and `r47_clipboard_text`
+copy is a service request: `copyRegistersNative` refuses a kind other than
+`R47_COPY_X`, `R47_COPY_STACK`, and `R47_COPY_ALL` where it enters, returning
+false, queues the rest, and `r47_clipboard_text`
 builds it at rest and answers through `onClipboardText`, so a copy during a
 computation waits for rest, and one the full queue refuses says so in a toast. The text is
 upstream's own: its builders in `src/c47/screen.c`, `copyRegisterXToClipboard`,
@@ -562,6 +564,12 @@ that thread. The two picker fields are plain, since only the main thread touches
 them; the transfer worker posts `onLost` to it rather than read the host.
 
 ### Key and service state
+
+`sendKey` takes a press, 1 to 43, or a release, 0, and refuses any other code
+where it enters: the key buffer shares its int space with host events, from
+`KEY_HOST_EVENT_FIRST`, so a stray code would run as some other event. A case
+of `calculator_thread_harness.c` calls both JNI entries with codes out of range
+and requires the keys after them to compute and each copy to be refused.
 
 | state | owner | written by (thread) | read by (thread) | change signal |
 |---|---|---|---|---|

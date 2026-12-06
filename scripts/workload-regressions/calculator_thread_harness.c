@@ -421,6 +421,30 @@ static void caseKeysKeepTheirOrder(void) {
         s.aim);
 }
 
+// The JNI edge takes key codes and copy kinds from Kotlin as plain ints. A key
+// code outside 0 to 43 and an unknown copy kind are refused there: the key
+// buffer never sees the code, so the keys after it still compute, and the copy
+// says no instead of queueing a request the calculator thread turns down.
+static void caseTheJniEdgeRefusesCodesOutOfRange(void) {
+  startCalculator();
+  setStack(0, 0, 3, 4);
+  static const jint badKeys[] = {-1, R47_KEYPAD_KEY_COUNT + 1, 100, 150, 255};
+  for (size_t i = 0; i < sizeof(badKeys) / sizeof(badKeys[0]); i++) {
+    Java_io_github_ppigazzini_r47zen_CalculatorEngine_sendKey(NULL, NULL,
+                                                              badKeys[i]);
+  }
+  tap(KEY_PLUS);
+  state_t s = readState();
+  CHECK(strcmp(s.x, "7.") == 0, "after refused key codes, 3 4 + gave X=%s",
+        s.x);
+  static const jint badKinds[] = {-1, R47_COPY_ALL + 1, 99};
+  for (size_t i = 0; i < sizeof(badKinds) / sizeof(badKinds[0]); i++) {
+    CHECK(Java_io_github_ppigazzini_r47zen_CalculatorEngine_copyRegistersNative(
+              NULL, NULL, badKinds[i]) == JNI_FALSE,
+          "copy kind %d was taken", (int)badKinds[i]);
+  }
+}
+
 typedef struct {
   const char *number;
   char factors[128];
@@ -3144,6 +3168,8 @@ static void caseHostStartInsideASleepKeepsTheTimers(void) {
 
 static const testCase_t cases[] = {
     {"a core call off its thread aborts", caseACoreCallOffItsThreadAborts},
+    {"the JNI edge refuses codes out of range",
+     caseTheJniEdgeRefusesCodesOutOfRange},
     {"the stand-ins agree with GMP", caseTheStandInsAgreeWithGmp},
     {"an exit aborts with a log", caseAnExitAborts},
     {"a cold start keeps the bounds and X", caseAColdStartKeepsTheBoundsAndX},
