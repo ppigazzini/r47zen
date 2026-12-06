@@ -12,8 +12,9 @@
 # Then each lane's wiring: collect-release-pgo-profile,
 # build-production-release-bundle, and verify-production-release in
 # android-release.yml; collect-pgo-profile, android-build-test-package, and
-# android-tests in android-ci.yml. The profile job collects through
-# build_android.sh --pgo-profile-only and outputs the profile's artifact id.
+# android-tests in android-ci.yml. The profile job calls collect-pgo-profile.yml,
+# which collects through build_android.sh --pgo-profile-only and outputs the
+# profile's artifact id.
 # The build job and the test job each need the profile job, download that
 # profile by id, and point R47_PGO_PROFILE_PATH at it for the whole job, so
 # build_android.sh, the instrumented build, and the connected tests all compile
@@ -100,16 +101,20 @@ done
 # Each lane's wiring, live lines only.
 release_live="$(strip_hash_comments <"$WORKFLOW_DIR/android-release.yml")"
 dev_live="$(strip_hash_comments <"$WORKFLOW_DIR/android-ci.yml")"
+collector_live="$(strip_hash_comments <"$WORKFLOW_DIR/collect-pgo-profile.yml")"
 # shellcheck disable=SC2016 # the workflow's own ${{ }} expressions, matched unexpanded
 wiring_problems() {
-    local live="$1" profile_job="$2" build_job="$3" test_job="$4" profile build test job block
+    local live="$1" collector="$2" profile_job="$3" build_job="$4" test_job="$5" profile build test job block
     profile="$(workflow_job_block /dev/stdin "$profile_job" <<<"$live")"
     build="$(workflow_job_block /dev/stdin "$build_job" <<<"$live")"
     test="$(workflow_job_block /dev/stdin "$test_job" <<<"$live")"
-    grep -q -- 'build_android.sh' <<<"$profile" && grep -q -- '--pgo-profile-only' <<<"$profile" ||
-        echo "$profile_job does not collect through build_android.sh --pgo-profile-only"
-    grep -q 'pgo_profile_artifact_id: \${{ steps.upload-pgo-profile.outputs.artifact-id }}' <<<"$profile" ||
-        echo "$profile_job does not output its PGO profile's artifact id"
+    grep -Eq '^    uses: \./\.github/workflows/collect-pgo-profile\.yml$' <<<"$profile" ||
+        echo "$profile_job does not call collect-pgo-profile.yml"
+    grep -q -- 'build_android.sh' <<<"$collector" && grep -q -- '--pgo-profile-only' <<<"$collector" ||
+        echo "collect-pgo-profile.yml does not collect through build_android.sh --pgo-profile-only"
+    grep -q 'pgo_profile_artifact_id: \${{ steps.upload-pgo-profile.outputs.artifact-id }}' <<<"$collector" &&
+        grep -q 'value: \${{ jobs.collect.outputs.pgo_profile_artifact_id }}' <<<"$collector" ||
+        echo "collect-pgo-profile.yml does not output its PGO profile's artifact id"
     grep -q 'build_android.sh' <<<"$build" ||
         echo "$build_job does not build through build_android.sh"
     for job in "$build_job" "$test_job"; do
@@ -139,23 +144,32 @@ wiring_problems() {
 }
 check_lane() {
     local name="$1" live="$2" profile_job="$3" build_job="$4" test_job="$5" problems
-    problems="$(wiring_problems "$live" "$profile_job" "$build_job" "$test_job")"
+    problems="$(wiring_problems "$live" "$collector_live" "$profile_job" "$build_job" "$test_job")"
     [[ -z "$problems" ]] || contract_fail "the $name lane does not run what it ships:" "$problems"
+    # seed [lane|collector] NAME FROM TO: sed FROM to TO in the lane or in
+    # collect-pgo-profile.yml, which the wiring check must then refuse.
     seed() {
-        local seed_name="$1" from="$2" to="$3" seeded
-        seeded="$(sed "s|$from|$to|" <<<"$live")"
-        [[ "$seeded" != "$live" ]] || contract_fail "$name seed '$seed_name' changed nothing; the contract is stale"
-        [[ -n "$(wiring_problems "$seeded" "$profile_job" "$build_job" "$test_job")" ]] ||
+        local target="$1" seed_name="$2" from="$3" to="$4" lane="$live" collector="$collector_live"
+        if [[ "$target" == collector ]]; then
+            collector="$(sed "s|$from|$to|" <<<"$collector_live")"
+            [[ "$collector" != "$collector_live" ]] || contract_fail "$name seed '$seed_name' changed nothing; the contract is stale"
+        else
+            lane="$(sed "s|$from|$to|" <<<"$live")"
+            [[ "$lane" != "$live" ]] || contract_fail "$name seed '$seed_name' changed nothing; the contract is stale"
+        fi
+        [[ -n "$(wiring_problems "$lane" "$collector" "$profile_job" "$build_job" "$test_job")" ]] ||
             contract_fail "the wiring check passed $name seed '$seed_name'"
     }
-    seed 'no collection' '--pgo-profile-only' '--run-sim-tests'
-    seed 'no profile output' 'pgo_profile_artifact_id: ' 'unused_artifact_id: '
-    seed 'second collection' 'build_android.sh \\$' "build_android.sh --collect-host-pgo \\\\"
-    seed 'no needs' "^      - $profile_job\$" '      - resolve-upstream-core'
-    seed 'no profile' '^      R47_PGO_PROFILE_PATH: ' '      R47_UNUSED_PROFILE_PATH: '
-    seed 'step override' '-Pr47.includeInstrumentationHost=true' '-Pr47.includeInstrumentationHost=true -Pr47.pgoProfilePath='
-    seed 'no smoke' 'run_shipped_build_smoke.sh --apk' 'true --apk'
-    seed 'minified off' ':app:assembleRelease \\$' ":app:assembleRelease -Pr47.releaseMinify=false \\\\"
+    seed lane 'no collector' 'collect-pgo-profile\.yml$' 'resolve-upstream-core.yml'
+    seed collector 'no collection' '--pgo-profile-only' '--run-sim-tests'
+    seed collector 'no profile output' 'pgo_profile_artifact_id: ' 'unused_artifact_id: '
+    seed collector 'no workflow output' 'jobs.collect.outputs.pgo_profile_artifact_id' 'jobs.collect.outputs.upstream_version'
+    seed lane 'second collection' 'build_android.sh \\$' "build_android.sh --collect-host-pgo \\\\"
+    seed lane 'no needs' "^      - $profile_job\$" '      - resolve-upstream-core'
+    seed lane 'no profile' '^      R47_PGO_PROFILE_PATH: ' '      R47_UNUSED_PROFILE_PATH: '
+    seed lane 'step override' '-Pr47.includeInstrumentationHost=true' '-Pr47.includeInstrumentationHost=true -Pr47.pgoProfilePath='
+    seed lane 'no smoke' 'run_shipped_build_smoke.sh --apk' 'true --apk'
+    seed lane 'minified off' ':app:assembleRelease \\$' ":app:assembleRelease -Pr47.releaseMinify=false \\\\"
 }
 check_lane release "$release_live" collect-release-pgo-profile build-production-release-bundle verify-production-release
 check_lane dev "$dev_live" collect-pgo-profile android-build-test-package android-tests

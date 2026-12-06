@@ -1,0 +1,213 @@
+name: Collect the host-core PGO profile
+
+# Reusable workflow that collects the host-core PGO profile a lane's library is
+# built with and its device tests run on. android-ci.yml calls it for the dev
+# APK and android-release.yml for a release; the lane's build job and test job
+# both download the one profile it uploads, by the artifact id it outputs, so
+# the two start together and use the same bytes, which a second collection would
+# not give (the program fixtures' LCD and timer work follows the clock). Like the
+# build jobs, it runs the upstream core and holds no signing input.
+
+on:
+  workflow_call:
+    inputs:
+      upstream_url:
+        description: 'Upstream repository URL, resolve-upstream-core.yml output.'
+        type: string
+        required: true
+      upstream_commit:
+        description: 'Full upstream commit SHA, resolve-upstream-core.yml output.'
+        type: string
+        required: true
+      version:
+        description: 'The version the artifacts are named for: the dev version or the release version name.'
+        type: string
+        required: true
+      release:
+        description: 'A release collection: artifacts named for the release, xlsxio built from source with no Actions cache, and the collector output kept 30 days, not 14.'
+        type: boolean
+        required: false
+        default: false
+    outputs:
+      pgo_profile_artifact_id:
+        description: 'Artifact id of the profile alone, r47-host-core.profdata.'
+        value: ${{ jobs.collect.outputs.pgo_profile_artifact_id }}
+      upstream_version:
+        description: 'The C47 release the synced core is, or empty.'
+        value: ${{ jobs.collect.outputs.upstream_version }}
+
+permissions:
+  contents: read
+
+# A caller's workflow env does not reach a called workflow.
+env:
+  SEGMENT_DOWNLOAD_TIMEOUT_MINS: '5'
+
+jobs:
+  collect:
+    name: Profile the host core
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    outputs:
+      pgo_profile_artifact_id: ${{ steps.upload-pgo-profile.outputs.artifact-id }}
+      upstream_version: ${{ steps.upstream.outputs.upstream_version }}
+    steps:
+      - name: Configure Git init defaults
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global init.defaultBranch main
+          git config --global advice.defaultBranchName false
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load shared Android defaults
+        id: defaults
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
+
+      - name: Detect runner build concurrency
+        id: jobs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          jobs=$(nproc)
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux build dependencies
+        shell: bash
+        run: bash ./scripts/android/install_linux_build_deps.sh
+
+      # Never run: no event is named 'never'. A workflow's lockfile entries must
+      # name what its local composite actions run, and gh-actions-lock does not
+      # follow ./ actions: setup-android-sdk runs android-actions/setup-android,
+      # and it and setup-xlsxio-toolchain run actions/cache.
+      - name: Lock the Android action the local composites run
+        if: github.event_name == 'never'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Lock the cache action the local composites run
+        if: github.event_name == 'never'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: never
+          key: never
+
+      - name: Set up Android SDK
+        id: android-sdk
+        uses: ./.github/actions/setup-android-sdk
+        with:
+          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
+          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
+          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
+          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
+
+      - name: Install matching host LLVM profiling runtime
+        shell: bash
+        env:
+          R47_SDK_ROOT: ${{ steps.android-sdk.outputs.sdk_root }}
+          R47_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
+        run: |
+          set -euo pipefail
+
+          clang_bin="$R47_SDK_ROOT/ndk/$R47_NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          llvm_major="$("$clang_bin" --version | sed -nE '1s/.*clang version ([0-9]+).*/\1/p')"
+
+          if [[ -z "$llvm_major" ]]; then
+            echo "Failed to determine LLVM major version from $clang_bin" >&2
+            exit 1
+          fi
+
+          bash ./scripts/android/install_host_llvm_toolchain.sh "$llvm_major"
+
+      # A release builds xlsxio from source: another lane's cache entry may have
+      # been written by a job that ran the upstream core.
+      - name: Set up xlsxio toolchain
+        uses: ./.github/actions/setup-xlsxio-toolchain
+        with:
+          url: ${{ steps.defaults.outputs.xlsxio_url }}
+          commit: ${{ steps.defaults.outputs.xlsxio_commit }}
+          prefix: ${{ steps.defaults.outputs.xlsxio_prefix }}
+          jobs: ${{ steps.jobs.outputs.jobs }}
+          cache: ${{ inputs.release && 'false' || 'true' }}
+
+      - name: Sync authoritative upstream core
+        id: upstream
+        uses: ./.github/actions/sync-upstream-core
+        with:
+          url: ${{ inputs.upstream_url }}
+          commit: ${{ inputs.upstream_commit }}
+
+      - name: Set profile metadata
+        id: meta
+        shell: bash
+        env:
+          R47_UPSTREAM_COMMIT: ${{ steps.upstream.outputs.upstream_commit }}
+          R47_ANDROID_COMMIT: ${{ github.sha }}
+          R47_VERSION: ${{ inputs.version }}
+          R47_RELEASE: ${{ inputs.release }}
+        run: |
+          set -euo pipefail
+
+          eval "$(bash ./scripts/android/resolve_android_artifact_metadata.sh \
+            --upstream-commit "$R47_UPSTREAM_COMMIT" \
+            --android-commit "$R47_ANDROID_COMMIT" \
+            --version "$R47_VERSION")"
+
+          if [[ "$R47_RELEASE" == true ]]; then
+            echo "artifact_name=$R47_ANDROID_RELEASE_ARTIFACT_STEM" >> "$GITHUB_OUTPUT"
+          else
+            echo "artifact_name=$R47_ANDROID_ARTIFACT_STEM" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Collect the host-core PGO profile
+        shell: bash
+        env:
+          R47_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
+          R47_BUILD_JOBS: ${{ steps.jobs.outputs.jobs }}
+          CMAKE_BUILD_PARALLEL_LEVEL: ${{ steps.jobs.outputs.jobs }}
+          R47_PGO_OUTPUT_DIR: ${{ github.workspace }}/ci-artifacts/pgo
+          R47_UPSTREAM_SOURCE_REPOSITORY_URL: ${{ steps.upstream.outputs.upstream_url }}
+          R47_UPSTREAM_SOURCE_COMMIT: ${{ steps.upstream.outputs.upstream_commit }}
+          R47_XLSXIO_URL: ${{ steps.defaults.outputs.xlsxio_url }}
+          R47_XLSXIO_COMMIT: ${{ steps.defaults.outputs.xlsxio_commit }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts/logs
+
+          ./scripts/android/build_android.sh \
+            --pgo-profile-only \
+            2>&1 | tee ci-artifacts/logs/collect-pgo-profile.log
+
+      # The profile alone, 828 KB in the 0.3.0 dry run, where the collector
+      # output below unpacks to 294 MB: the lane's build and test jobs download
+      # it by id.
+      - name: Upload the PGO profile
+        id: upload-pgo-profile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}-pgo-profile
+          path: ci-artifacts/pgo/r47-host-core.profdata
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload host-core PGO artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}-host-core-pgo
+          path: |
+            ci-artifacts/pgo/
+            ci-artifacts/logs/collect-pgo-profile.log
+          if-no-files-found: warn
+          retention-days: ${{ inputs.release && 30 || 14 }}

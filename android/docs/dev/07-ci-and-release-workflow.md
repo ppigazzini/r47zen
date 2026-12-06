@@ -460,7 +460,11 @@ that change none, instead of buried in the suite log. See
 This job collects the host-core PGO profile that the dev APK's library is built
 with and the device tests run on, once for both jobs. It runs after
 [`python-contracts`](#python-contracts), which gates it, and holds no signing
-input.
+input. It calls the reusable workflow `collect-pgo-profile.yml`, which the
+release lane's [`collect-release-pgo-profile`](#collect-release-pgo-profile)
+calls too, so the two lanes collect through one job definition. That workflow
+sets `SEGMENT_DOWNLOAD_TIMEOUT_MINS` itself, since a caller's workflow `env`
+does not reach a called workflow.
 
 It:
 
@@ -978,12 +982,13 @@ flowchart TD
 ### `collect-release-pgo-profile`
 
 Runs on `main`, or in a dry run, after the two resolve jobs and
-`require-green-ci`, and holds no signing input. It is
-[`collect-pgo-profile`](#collect-pgo-profile) for a release: it provisions the
-NDK, CMake, xlsxio, and the host LLVM packages that collection needs, syncs the
-resolved upstream tree, runs `./scripts/android/build_android.sh
---pgo-profile-only`, and uploads the profile alone, and the whole collector
-output, as `-pgo-profile` and `-host-core-pgo`. `build-production-release-bundle`
+`require-green-ci`, and holds no signing input. It calls the same
+`collect-pgo-profile.yml` as [`collect-pgo-profile`](#collect-pgo-profile), with
+`release: true`, which names the artifacts for the release version, builds
+xlsxio from source with no Actions cache, as every release job does, and keeps
+the collector output 30 days rather than 14. It uploads the profile alone, and
+the whole collector output, as `-pgo-profile` and `-host-core-pgo`.
+`build-production-release-bundle`
 and `verify-production-release` both download that one file, by the artifact id
 it outputs, so they start together and the device tests run the code the shipped
 library is built with.
@@ -1416,6 +1421,7 @@ The rest, and what each one gates:
 | workflow | runs on | what it does | blocks |
 |---|---|---|---|
 | `resolve-upstream-core.yml` | `workflow_call` from `android-ci.yml`, `android-release.yml`, `linux-ci.yml`, `windows-ci.yml`, `privacy-policy-pages.yml`, and `codeql.yml`, the lanes that build or scan upstream code or build its manual | resolves one upstream URL and commit per run through `upstream.sh resolve`, refusing any mode but `latest` unless a commit pin is passed | -- (a callee) |
+| `collect-pgo-profile.yml` | `workflow_call` from `android-ci.yml`'s `collect-pgo-profile` and `android-release.yml`'s `collect-release-pgo-profile` | collects the host-core PGO profile through `build_android.sh --pgo-profile-only` and outputs its artifact id; see [`collect-pgo-profile`](#collect-pgo-profile) | -- (a callee) |
 | `linux-ci.yml` | push to `main` and `github_ci`, pull request, nightly schedule, a Sunday schedule for `fuzz-core`, dispatch, which may pin `upstream_commit` | `upstream-resolver-policy` runs `test_resolver_policy.sh` and `test_fetch_retry.sh`; `linux-simulator` builds `make dist_linux`; `fuzz-core`, on the Sunday schedule and on a dispatch only, runs `build_fuzz_core.sh` for 15 minutes a reader and fails on a crash, keeping the input on the runner; `host-workload-regressions` runs the host harnesses and `run_workflow_contracts.sh` (see [08-tests-and-contracts.md](08-tests-and-contracts.md)); a green schedule or `main` push records the nightly marker | nothing requires it; it reports |
 | `windows-ci.yml` | push to `main` and `github_ci`, nightly schedule, dispatch, which may pin `upstream_commit` | `windows-simulator` builds `make dist_windows` under MSYS2 UCRT64 and bundles the stripped runtime with `scripts/windows/bundle_stripped_runtime.sh`, adding the `c47.cmd` and `r47.cmd` launchers from `.github/project/windows-launchers/`; same nightly marker as Linux | nothing requires it; it reports |
 | `shell-lint.yml` | push to `main` and `github_ci`, pull request | `shellcheck` at info severity (SC2016 and SC2015 excluded, as idioms; the pre-commit hook runs the same) and `shfmt -i 4 -ci -d` over `scripts/**/*.sh`, then `actionlint` and `zizmor --no-online-audits --min-severity=medium` over the workflows, the composite actions, and `.github/dependabot.yml`, then on `scripts/security/fixtures/checkout-keeps-credentials.yml`, which it must fail under `artipacked`, so every checkout's `persist-credentials: false` is zizmor's to hold; both jobs download the one `shellcheck` release the workflow-level `SHELLCHECK_VERSION` pins, never the runner image's copy | nothing requires it; it reports |
@@ -1841,8 +1847,8 @@ are.
   about one authoritative core revision per run.
 - Keep logs uploadable even on failure. Build and emulator issues are harder to
   triage when the workflow stops before publishing its logs.
-- Keep the collector in `collect-pgo-profile` alone, so one collection serves
-  the build and the test job; the plain host workload runner stays in
+- Keep the collector in `collect-pgo-profile.yml` alone, so one collection
+  serves each lane's build and test job; the plain host workload runner stays in
   `linux-ci.yml`'s `host-workload-regressions`, not in `android-ci.yml`.
 - Keep emulator-only ABI overrides temporary and scoped to the Android test
   lane.

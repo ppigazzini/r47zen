@@ -162,148 +162,18 @@ jobs:
   collect-release-pgo-profile:
     name: Collect the release's host-core PGO profile
     # The profile the release's library is built with and its device tests run
-    # on: build-production-release-bundle and verify-production-release both
-    # download this file, so the two start together and use the same bytes,
-    # which a second collection would not give. It runs the upstream core, so,
-    # like the build job, it holds no signing input.
+    # on, collected once for build-production-release-bundle and
+    # verify-production-release.
     needs:
       - resolve-release-inputs
       - resolve-upstream-core
       - require-green-ci
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    outputs:
-      pgo_profile_artifact_id: ${{ steps.upload-pgo-profile.outputs.artifact-id }}
-      upstream_version: ${{ steps.upstream.outputs.upstream_version }}
-    steps:
-      - name: Configure Git init defaults
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config --global init.defaultBranch main
-          git config --global advice.defaultBranchName false
-
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Load shared Android defaults
-        id: defaults
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
-
-      - name: Detect runner build concurrency
-        id: jobs
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          jobs=$(nproc)
-          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
-
-      - name: Install Linux build dependencies
-        shell: bash
-        run: bash ./scripts/android/install_linux_build_deps.sh
-
-      - name: Set up Android SDK
-        id: android-sdk
-        uses: ./.github/actions/setup-android-sdk
-        with:
-          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
-          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
-          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
-          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
-          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
-
-      - name: Install matching host LLVM profiling runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          ndk_root="${{ steps.android-sdk.outputs.sdk_root }}/ndk/${{ steps.defaults.outputs.android_ndk_version }}"
-          clang_bin="$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
-          llvm_major="$($clang_bin --version | sed -nE '1s/.*clang version ([0-9]+).*/\1/p')"
-
-          if [[ -z "$llvm_major" ]]; then
-            echo "Failed to determine LLVM major version from $clang_bin" >&2
-            exit 1
-          fi
-
-          bash ./scripts/android/install_host_llvm_toolchain.sh "$llvm_major"
-
-      - name: Set up xlsxio toolchain
-        uses: ./.github/actions/setup-xlsxio-toolchain
-        with:
-          url: ${{ steps.defaults.outputs.xlsxio_url }}
-          commit: ${{ steps.defaults.outputs.xlsxio_commit }}
-          prefix: ${{ steps.defaults.outputs.xlsxio_prefix }}
-          jobs: ${{ steps.jobs.outputs.jobs }}
-          cache: 'false'
-
-      - name: Sync authoritative upstream core
-        id: upstream
-        uses: ./.github/actions/sync-upstream-core
-        with:
-          url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
-          commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
-
-      - name: Set profile metadata
-        id: meta
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          eval "$(bash ./scripts/android/resolve_android_artifact_metadata.sh \
-            --upstream-commit "${{ steps.upstream.outputs.upstream_commit }}" \
-            --android-commit "${{ github.sha }}" \
-            --version "${{ needs.resolve-release-inputs.outputs.version_name }}")"
-
-          echo "artifact_name=$R47_ANDROID_RELEASE_ARTIFACT_STEM" >> "$GITHUB_OUTPUT"
-
-      - name: Collect the host-core PGO profile
-        shell: bash
-        env:
-          R47_NDK_VERSION: ${{ steps.defaults.outputs.android_ndk_version }}
-          R47_BUILD_JOBS: ${{ steps.jobs.outputs.jobs }}
-          CMAKE_BUILD_PARALLEL_LEVEL: ${{ steps.jobs.outputs.jobs }}
-          R47_PGO_OUTPUT_DIR: ${{ github.workspace }}/ci-artifacts/pgo
-          R47_UPSTREAM_SOURCE_REPOSITORY_URL: ${{ steps.upstream.outputs.upstream_url }}
-          R47_UPSTREAM_SOURCE_COMMIT: ${{ steps.upstream.outputs.upstream_commit }}
-          R47_XLSXIO_URL: ${{ steps.defaults.outputs.xlsxio_url }}
-          R47_XLSXIO_COMMIT: ${{ steps.defaults.outputs.xlsxio_commit }}
-        run: |
-          set -euo pipefail
-          mkdir -p ci-artifacts/logs
-          ./scripts/android/build_android.sh \
-            --pgo-profile-only \
-            2>&1 | tee ci-artifacts/logs/collect-pgo-profile.log
-
-      - name: Upload host-core PGO artifact
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.meta.outputs.artifact_name }}-host-core-pgo
-          path: |
-            ci-artifacts/pgo/
-            ci-artifacts/logs/collect-pgo-profile.log
-          if-no-files-found: warn
-          retention-days: 30
-
-      # The profile alone, 828 KB in the 0.3.0 dry run, where the artifact above
-      # unpacks to 294 MB: the build job and verify-production-release download
-      # it by id.
-      - name: Upload the release PGO profile
-        id: upload-pgo-profile
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.meta.outputs.artifact_name }}-pgo-profile
-          path: ci-artifacts/pgo/r47-host-core.profdata
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/collect-pgo-profile.yml
+    with:
+      upstream_url: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+      upstream_commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
+      version: ${{ needs.resolve-release-inputs.outputs.version_name }}
+      release: true
 
   build-production-release-bundle:
     name: Build unsigned production release assets

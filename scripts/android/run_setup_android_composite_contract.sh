@@ -27,7 +27,10 @@
 # The release lane restores no entry a job could have written after running the
 # upstream core, and saves none: android-release.yml uses neither actions/cache
 # nor actions/cache/save, and passes cache: 'false' to every xlsxio setup, so a
-# hostile commit cannot plant what a later release runs. Pure host test,
+# hostile commit cannot plant what a later release runs. A local reusable
+# workflow the release lane calls is held to the same rule: no actions/cache,
+# and an xlsxio setup whose cache is off for release: true, which each release
+# job that calls it passes. Pure host test,
 # no SDK needed.
 
 set -Eeuo pipefail
@@ -295,6 +298,33 @@ xlsxio_off="$(awk '/uses:[[:space:]]*\.\/\.github\/actions\/setup-xlsxio-toolcha
 if [ "$xlsxio_uses" -eq 0 ] || [ "$xlsxio_uses" != "$xlsxio_off" ]; then
     contract_fail "android-release.yml sets up xlsxio $xlsxio_uses time(s), $xlsxio_off of them with cache: 'false'"
 fi
+
+# The same holds in each local reusable workflow the release lane calls: it uses
+# no actions/cache, and one that sets up xlsxio turns the cache off for a
+# release, which every release job calling it says with release: true.
+# shellcheck disable=SC2016 # the workflow's own expression, matched literally
+release_off='cache: ${{ inputs.release && '"'false'"' || '"'true'"' }}'
+callees="$(grep -oE 'uses:[[:space:]]*\./\.github/workflows/[A-Za-z0-9_.-]+\.yml' <<<"$release_live" |
+    sed -E 's|.*\./||' | sort -u)"
+[ -n "$callees" ] || contract_fail "android-release.yml calls no local reusable workflow; the callee check is stale"
+for callee in $callees; do
+    callee_live="$(strip_hash_comments <"$PROJECT_ROOT/$callee")"
+    if grep -qE 'uses:[[:space:]]*actions/cache(/save)?@' <<<"$callee_live"; then
+        contract_fail "$callee, which android-release.yml calls, uses actions/cache or actions/cache/save"
+    fi
+    callee_uses="$(grep -cE 'uses:[[:space:]]*\./\.github/actions/setup-xlsxio-toolchain' <<<"$callee_live" || true)"
+    [ "$callee_uses" -gt 0 ] || continue
+    callee_off="$(sed -E 's/^[[:space:]]+//' <<<"$callee_live" | grep -cxF "$release_off" || true)"
+    [ "$callee_uses" = "$callee_off" ] ||
+        contract_fail "$callee sets up xlsxio $callee_uses time(s), $callee_off of them with the cache off for a release"
+    unflagged="$(awk -v callee="$callee" '
+        /^  [A-Za-z0-9_-]+:/ { if (calls && !flagged) print job; job = $1; calls = 0; flagged = 0 }
+        $0 ~ "uses:[[:space:]]*\\./" callee "$" { calls = 1 }
+        /^      release:[[:space:]]*true[[:space:]]*$/ { flagged = 1 }
+        END { if (calls && !flagged) print job }' <<<"$release_live")"
+    [ -z "$unflagged" ] ||
+        contract_fail "android-release.yml calls $callee without release: true, so its xlsxio cache is on:" "$unflagged"
+done
 
 # The xlsxio recipe lives in scripts/android/build_xlsxio.sh alone, and the
 # composite's cache key hashes it, so a recipe change misses every cached copy.
