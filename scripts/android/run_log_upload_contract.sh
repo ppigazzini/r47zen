@@ -17,8 +17,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/ci_contract.sh
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 
-# Print "<file>: job <name> ..." for each job that tees a log and uploads none.
-find_unuploaded_logs() {
+# Print "<file>: job <name> uploads its log" or "... uploads none ..." for each
+# job that tees a log, so a caller reads the jobs it checked and the violations
+# from one pass.
+find_log_jobs() {
     awk '
         function flush_step() {
             if (step != "" && step ~ /uses:[[:space:]]*actions\/upload-artifact@/ &&
@@ -29,8 +31,12 @@ find_unuploaded_logs() {
         }
         function flush_job() {
             flush_step()
-            if (job != "" && tees && !uploads) {
-                printf "%s: job %s tees a log into ci-artifacts/logs and uploads none with if: always()\n", FILENAME, job
+            if (job != "" && tees) {
+                if (uploads) {
+                    printf "%s: job %s uploads its log\n", FILENAME, job
+                } else {
+                    printf "%s: job %s tees a log into ci-artifacts/logs and uploads none with if: always()\n", FILENAME, job
+                }
             }
             tees = uploads = 0
         }
@@ -61,17 +67,19 @@ jobs:
           path: ci-artifacts/logs/
 EOF
 sed 's/        if: always()//' "$fixture" >"$fixture.seeded"
-[ -z "$(find_unuploaded_logs "$fixture")" ] ||
-    contract_fail "the log checker flagged a job that uploads its logs"
-[ -n "$(find_unuploaded_logs "$fixture.seeded")" ] ||
+[ "$(find_log_jobs "$fixture")" = "$fixture: job build uploads its log" ] ||
+    contract_fail "the log checker did not read the fixture job as uploading its log"
+grep -q 'uploads none' <<<"$(find_log_jobs "$fixture.seeded")" ||
     contract_fail "the log checker missed a log upload that does not run on failure"
 
-violations=""
+jobs=""
 for workflow in "$WORKFLOW_DIR"/*.yml; do
-    violations="${violations}$(find_unuploaded_logs "$workflow")"
+    jobs="${jobs}$(find_log_jobs "$workflow")"$'\n'
 done
+violations="$(grep 'uploads none' <<<"$jobs" || true)"
 if [ -n "$violations" ]; then
     mapfile -t lines <<<"$violations"
     contract_fail "a job writes a log it does not upload when it fails:" "${lines[@]}"
 fi
-contract_pass "every job that tees a log into ci-artifacts/logs uploads it with if: always()."
+contract_pass_count "$(grep -c 'uploads its log' <<<"$jobs" || true)" \
+    "job teeing a log into ci-artifacts/logs" "each uploads it with if: always()."

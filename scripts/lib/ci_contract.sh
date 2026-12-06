@@ -129,3 +129,16 @@ contract_pass() {
     echo "OK: $1"
     exit 0
 }
+
+# contract_pass_count N NOUN CLAIM prints "OK: N NOUN checked: CLAIM" and exits 0
+# when N is a positive count, and fails otherwise: a contract whose universe came
+# out empty, because what it scans for was renamed, moved, or removed, has checked
+# nothing, and "each holds" is true of no item at all.
+contract_pass_count() {
+    local count="$1" noun="$2" claim="$3"
+    case "$count" in
+        '' | *[!0-9]*) contract_fail "contract_pass_count got '$count', not a count of $noun" ;;
+    esac
+    [ "$count" -gt 0 ] || contract_fail "found no $noun to check, so '$claim' holds of nothing"
+    contract_pass "$count $noun checked: $claim"
+}

@@ -17,12 +17,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 
 status=0
+users=0
 for f in "$WORKFLOW_DIR"/*.yml "$PROJECT_ROOT/scripts/android/install_host_llvm_toolchain.sh"; do
     # Only files that actually invoke llvm-config-<major> (strip_hash_comments
     # ignores comment lines that merely mention it, e.g. a contract step's own
     # description).
     live="$(strip_hash_comments <"$f")"
     grep -qF 'llvm-config-' <<<"$live" || continue
+    users=$((users + 1))
     if ! grep -qF '"llvm-${llvm_major}"' <<<"$live"; then
         echo "FAIL: $(basename "$f") uses llvm-config-<major> but never installs the llvm-\${llvm_major} package that provides it (and llvm-profdata)." >&2
         status=1
@@ -33,4 +35,4 @@ if [ "$status" -ne 0 ]; then
     exit 1
 fi
 
-contract_pass "every file using llvm-config-<major> installs the llvm-<major> package."
+contract_pass_count "$users" "file using llvm-config-<major>" "each installs the llvm-<major> package."

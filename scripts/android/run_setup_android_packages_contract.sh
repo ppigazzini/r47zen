@@ -24,6 +24,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 
 violations=""
+setup_uses=0
 
 scan_files=("$WORKFLOW_DIR"/*.yml)
 for action_file in "$PROJECT_ROOT"/.github/actions/*/action.yml; do
@@ -31,6 +32,8 @@ for action_file in "$PROJECT_ROOT"/.github/actions/*/action.yml; do
 done
 
 for workflow in "${scan_files[@]}"; do
+    setup_uses=$((setup_uses + $(strip_hash_comments <"$workflow" |
+        grep -c 'uses:[[:space:]]*android-actions/setup-android' || true)))
     result="$(awk -v file="$workflow" '
         /^[[:space:]]*#/ { next }
         /uses:[[:space:]]*android-actions\/setup-android/ {
@@ -72,4 +75,5 @@ if [ -n "$violations" ]; then
         "$violations"
 fi
 
-contract_pass "every setup-android use pins its packages input and avoids the legacy tools package."
+contract_pass_count "$setup_uses" "setup-android use" \
+    "each passes an explicit packages input without the legacy tools package."

@@ -75,4 +75,18 @@ if ! grep -q 'echo alpha' <<<"$block" || grep -q 'echo beta' <<<"$block"; then
     exit 1
 fi
 
-echo "OK: ci_contract.sh helpers treat comment-only directives as absent, keep live code beside a comment, and isolate job blocks."
+# contract_pass_count: a contract that checked nothing has proven nothing, so a
+# zero or a non-count fails, and a positive count passes and says what it read.
+for count in 0 '' 3x; do
+    if (contract_pass_count "$count" thing "each holds." >/dev/null 2>&1); then
+        echo "FAIL: contract_pass_count passed on '$count'." >&2
+        exit 1
+    fi
+done
+passed="$(contract_pass_count 3 thing "each holds.")"
+if [ "$passed" != "OK: 3 thing checked: each holds." ]; then
+    echo "FAIL: contract_pass_count 3 printed '$passed'." >&2
+    exit 1
+fi
+
+echo "OK: ci_contract.sh helpers treat comment-only directives as absent, keep live code beside a comment, isolate job blocks, and refuse a contract that counted nothing."
