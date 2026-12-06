@@ -1443,9 +1443,12 @@ typedef struct {
 // No label mode until the first publish, so no copy succeeds before the calculator
 // thread has resolved a scene.
 static publishedKeypad_t publishedKeypads[2] = {{.mode = -1}, {.mode = -1}};
-static publishedKeypad_t *frontKeypad = &publishedKeypads[0];
+static r47_mutex_t publishedKeypadMutex = R47_MUTEX_INITIALIZER;
+// The copy the main thread reads, under the mutex; the calculator thread fills
+// the back copy alone and swaps the two under it.
+static publishedKeypad_t *
+    frontKeypad R47_GUARDED_BY(publishedKeypadMutex) = &publishedKeypads[0];
 static publishedKeypad_t *backKeypad = &publishedKeypads[1];
-static pthread_mutex_t publishedKeypadMutex = PTHREAD_MUTEX_INITIALIZER;
 static _Atomic uint32_t publishedKeypadGeneration = 0;
 static _Atomic int32_t requestedKeypadMode = -1;
 static int32_t publishedMode = 0;
@@ -1471,7 +1474,7 @@ static void publishKeypad(void) {
   keypadDirty = false;
   lastPublishMs = sys_current_ms();
 
-  pthread_mutex_lock(&publishedKeypadMutex);
+  r47_lock(&publishedKeypadMutex);
   if (memcmp(backKeypad, frontKeypad, sizeof(publishedKeypad_t)) != 0) {
     publishedKeypad_t *previous = frontKeypad;
     frontKeypad = backKeypad;
@@ -1479,7 +1482,7 @@ static void publishKeypad(void) {
     atomic_fetch_add_explicit(&publishedKeypadGeneration, 1u,
                               memory_order_relaxed);
   }
-  pthread_mutex_unlock(&publishedKeypadMutex);
+  r47_unlock(&publishedKeypadMutex);
 }
 
 // A timer can change a softkey with no key and no draw (a long press), so the
@@ -1522,7 +1525,7 @@ bool r47_try_copy_app_keypad_snapshot(
   if (!r47_runtime_ready()) {
     return false;
   }
-  if (pthread_mutex_trylock(&publishedKeypadMutex) != 0) {
+  if (!r47_trylock(&publishedKeypadMutex)) {
     return false;
   }
   const bool sameMode = frontKeypad->mode == mainKeyDynamicMode;
@@ -1530,7 +1533,7 @@ bool r47_try_copy_app_keypad_snapshot(
     memcpy(fill, frontKeypad->fill, sizeof(frontKeypad->fill));
     memcpy(labels, frontKeypad->labels, sizeof(frontKeypad->labels));
   }
-  pthread_mutex_unlock(&publishedKeypadMutex);
+  r47_unlock(&publishedKeypadMutex);
   if (!sameMode &&
       atomic_exchange_explicit(&requestedKeypadMode, mainKeyDynamicMode,
                                memory_order_relaxed) != mainKeyDynamicMode &&

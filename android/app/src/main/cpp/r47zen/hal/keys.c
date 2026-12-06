@@ -5,6 +5,7 @@
 // and waits in sys_sleep for a key, a timer, a service request, a change of host
 // visibility, the minute, or a due checkpoint.
 #include "c47.h"
+#include "r47_thread_safety.h"
 #include "host_services.h"
 #include "jni_bridge.h"
 
@@ -34,34 +35,40 @@ typedef struct {
   uint32_t state;  // and its modifiers
 } hostEvent_t;
 
-static pthread_mutex_t keyMutex = PTHREAD_MUTEX_INITIALIZER;
+static r47_mutex_t keyMutex = R47_MUTEX_INITIALIZER;
 static pthread_cond_t keyCond; // signaled on every push and service request
 // Other threads broadcast keyCond from the first onStart or key, which can come
 // before the calculator thread runs r47_keys_init, so every use goes through
 // pthread_once: POSIX leaves an init that races a use undefined.
 static pthread_once_t keyCondOnce = PTHREAD_ONCE_INIT;
-static int keyBuffer[KEY_BUFFER_SIZE];
-static int keyCount = 0;
-static hostEvent_t hostEvents[HOST_EVENT_SLOTS];
-static int nextHostEvent = 0;
-static bool pushedKeyDown = false; // a press was pushed and its release not yet
-static bool pcPressPushed = false; // that press came from a PC key while busy
-static uint32_t pcPressKeysym = 0; // and that key's keysym
+static int keyBuffer[KEY_BUFFER_SIZE] R47_GUARDED_BY(keyMutex);
+static int keyCount R47_GUARDED_BY(keyMutex) = 0;
+static hostEvent_t hostEvents[HOST_EVENT_SLOTS] R47_GUARDED_BY(keyMutex);
+static int nextHostEvent R47_GUARDED_BY(keyMutex) = 0;
+// A press was pushed and its release not yet.
+static bool pushedKeyDown R47_GUARDED_BY(keyMutex) = false;
+// That press came from a PC key while busy.
+static bool pcPressPushed R47_GUARDED_BY(keyMutex) = false;
+// And that key's keysym.
+static uint32_t pcPressKeysym R47_GUARDED_BY(keyMutex) = 0;
 // The calculator thread only: the keysym of the PC event pc_keyboard.c is handling.
 static uint32_t handledPcKeysym = 0;
 #if defined(HOST_TOOL_BUILD)
 static void callPollHook(void);
-#endif                            // HOST_TOOL_BUILD
-static bool keysFromHost = false; // false: a script pushes, then dispatches
-static bool quitPending = false;
-static bool quitInRing =
-    false;                // the main loop's pop, or a redraw's, took the quit
-static int insertAt = -1; // while the calculator thread adds keys at the head
-static pthread_t insertThread;
-static int64_t timerDeadlineUs[SYS_TIMERS]; // monotonic, 0 while not running
+#endif // HOST_TOOL_BUILD
+// False: a script pushes, then dispatches.
+static bool keysFromHost R47_GUARDED_BY(keyMutex) = false;
+static bool quitPending R47_GUARDED_BY(keyMutex) = false;
+// The main loop's pop, or a redraw's, took the quit.
+static bool quitInRing R47_GUARDED_BY(keyMutex) = false;
+// While the calculator thread adds keys at the head.
+static int insertAt R47_GUARDED_BY(keyMutex) = -1;
+static pthread_t insertThread R47_GUARDED_BY(keyMutex);
+// Monotonic, 0 while not running.
+static int64_t timerDeadlineUs[SYS_TIMERS] R47_GUARDED_BY(keyMutex);
 static int64_t lastMinute = 0;
-static bool hostStopped =
-    false; // under keyMutex: a sleep decides its wait from it
+// A sleep decides its wait from it.
+static bool hostStopped R47_GUARDED_BY(keyMutex) = false;
 static _Atomic bool calculatorIdle = false;
 // When the calculator thread last answered the host, by a poll, a sleep, or the end of
 // a wait for it, and whether it waits for the host now: a sleep, a key's release.
@@ -115,7 +122,7 @@ static void initKeyCond(void) {
 
 // Any thread, under keyMutex. The calculator thread's waits come after its
 // r47_keys_init, so only a broadcast can be the first use.
-static void broadcastKeysLocked(void) {
+R47_REQUIRES(keyMutex) static void broadcastKeysLocked(void) {
   pthread_once(&keyCondOnce, initKeyCond);
   pthread_cond_broadcast(&keyCond);
 }
@@ -133,12 +140,12 @@ void r47_keys_init(void) {
 }
 
 void r47_keys_from_host(bool fromHost) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   keysFromHost = fromHost;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
-static void pushLocked(int key) {
+R47_REQUIRES(keyMutex) static void pushLocked(int key) {
   if (keyCount ==
       KEY_BUFFER_SIZE) { // a full buffer drops the key, as DMCP does
     return;
@@ -156,6 +163,7 @@ static void pushLocked(int key) {
 
 // A full buffer drops the event before it takes a slot, so a slot the buffer still
 // holds is never written over.
+R47_REQUIRES(keyMutex)
 static void pushHostLocked(hostEventKind_t kind, uint32_t keyval,
                            uint32_t state) {
   if (keyCount == KEY_BUFFER_SIZE) {
@@ -168,12 +176,12 @@ static void pushHostLocked(hostEventKind_t kind, uint32_t keyval,
 
 // While the calculator thread takes a host event during a long operation, the keys
 // it gives go at the head of the buffer, ahead of what other threads push.
-static void beginInsertAtHeadLocked(void) {
+R47_REQUIRES(keyMutex) static void beginInsertAtHeadLocked(void) {
   insertAt = 0;
   insertThread = pthread_self();
 }
 
-static int popLocked(void) {
+R47_REQUIRES(keyMutex) static int popLocked(void) {
   if (keyCount == 0) {
     return -1;
   }
@@ -189,21 +197,22 @@ bool_t keyIsHostEvent(int key) {
 }
 
 static hostEvent_t hostEventOf(int key) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   const hostEvent_t event = hostEvents[key - KEY_HOST_EVENT_FIRST];
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
   return event;
 }
 
 // Any thread. A press is 1 to 43, a release is 0.
 void r47_key_push(int code) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   pushLocked(code);
   pushedKeyDown = code > 0;
   pcPressPushed = false;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
+R47_REQUIRES(keyMutex)
 static void pushPcLocked(hostEventKind_t kind, uint32_t keyval,
                          uint32_t state) {
   pushHostLocked(kind, keyval, state);
@@ -220,16 +229,16 @@ static void pushPcLocked(hostEventKind_t kind, uint32_t keyval,
 // Any thread. A PC key's press or release, as upstream's keyPushPcEvent sends it:
 // one host event, which pc_keyboard.c handles when the calculator thread pops it.
 void r47_key_push_pc(uint32_t keyval, uint32_t state, bool press) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   pushPcLocked(press ? hostPcKeyPress : hostPcKeyRelease, keyval, state);
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // Any thread. A PC key's up the host canceled: a release that toggles no shift.
 void r47_key_cancel_pc(uint32_t keyval) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   pushPcLocked(hostPcKeyCancel, keyval, 0);
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // "00" to "36" is a key and "1" to "6" a softkey, the strings btnPressed and
@@ -243,7 +252,7 @@ static int keyCodeOf(const char *data) {
 // a click with the f or g shift, which goes ahead of the press as a host event.
 void r47_key_push_key(const char *data, bool press, int button) {
   R47_CALCULATOR_THREAD_ONLY();
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   if (press && button == 2) {
     pushHostLocked(hostShiftF, 0, 0);
   } else if (press && button == 3) {
@@ -253,7 +262,7 @@ void r47_key_push_key(const char *data, bool press, int button) {
   pushedKeyDown = press;
   pcPressPushed = press;
   pcPressKeysym = press ? handledPcKeysym : 0;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 void r47_key_push_click(const char *data, int button) {
@@ -265,31 +274,31 @@ void r47_key_push_click(const char *data, int button) {
 // Any thread. Takes back a press the host will never release: the core then runs
 // the release with nothing to do, in order behind the press.
 void r47_key_cancel(void) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   pushHostLocked(hostCancelPress, 0, 0);
   pushedKeyDown = false;
   pcPressPushed = false;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // Any thread. A press still down when the host goes away is released here, since
 // wait_for_key_release(0) holds the calculator thread until a release arrives.
 void r47_key_release_if_down(void) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   if (pushedKeyDown) {
     pushHostLocked(hostCancelPress, 0, 0);
     pushedKeyDown = false;
     pcPressPushed = false;
   }
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // Any thread. Ends the main loop; an operation in progress sees an EXIT first.
 void r47_key_push_quit(void) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   quitPending = true;
   pushHostLocked(hostQuit, 0, 0);
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 static bool isPcEvent(hostEvent_t event) {
@@ -322,24 +331,24 @@ static void translateHostEvent(int key) {
       inKeyBuffer((uint8_t)key);
       return;
     }
-    pthread_mutex_lock(&keyMutex);
+    r47_lock(&keyMutex);
     beginInsertAtHeadLocked();
-    pthread_mutex_unlock(&keyMutex);
+    r47_unlock(&keyMutex);
     handlePcEvent(event, true);
-    pthread_mutex_lock(&keyMutex);
+    r47_lock(&keyMutex);
     insertAt = -1;
-    pthread_mutex_unlock(&keyMutex);
+    r47_unlock(&keyMutex);
     return;
   }
   if (event.kind != hostQuit) {
     return;
   }
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   beginInsertAtHeadLocked();
   pushLocked(33);
   pushLocked(0);
   insertAt = -1;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // The calculator thread, from the main loop, behind the press it cancels. A
@@ -358,11 +367,11 @@ static void cancelPressedKey(void) {
   if (assigning) {
     return;
   }
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   beginInsertAtHeadLocked();
   pushLocked(0);
   insertAt = -1;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 void keyDispatchHostEvent(int key) {
@@ -385,21 +394,21 @@ void keyDispatchHostEvent(int key) {
     handlePcEvent(event, false);
     // A PC key's press pushed while busy is over once its release comes at rest,
     // where the release runs and pushes nothing, so no wait for a release may hold.
-    pthread_mutex_lock(&keyMutex);
+    r47_lock(&keyMutex);
     if (pcPressPushed && event.keyval == pcPressKeysym) {
       pushedKeyDown = false;
       pcPressPushed = false;
     }
-    pthread_mutex_unlock(&keyMutex);
+    r47_unlock(&keyMutex);
     break;
   case hostCancelPress:
     cancelPressedKey();
     break;
   case hostQuit:
-    pthread_mutex_lock(&keyMutex);
+    r47_lock(&keyMutex);
     quitPending = false;
     quitInRing = false;
-    pthread_mutex_unlock(&keyMutex);
+    r47_unlock(&keyMutex);
     fnOff(NOPARAM);
     break;
   }
@@ -417,11 +426,11 @@ int key_empty(void) {
 #endif // HOST_TOOL_BUILD
   answered();
   saveIfHostStopped();
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   // The ring's wipe can lose a quit a redraw moved there, so an operation's poll looks
   // for it here, and key_pop brings it back.
   const bool empty = keyCount == 0 && !quitInRing;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
   return empty;
 }
 
@@ -432,22 +441,22 @@ int key_push(int k1) {
 
 int key_tail(void) {
   R47_CALCULATOR_THREAD_ONLY();
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   const int key = keyCount == 0 ? -1 : keyBuffer[0];
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
   return key;
 }
 
 // A quit an operation took as an EXIT comes back here once it pops keys again, so
 // the ring buffer's refusal of a full buffer or its wipe cannot lose it.
 static int popKey(void) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   if (keyCount == 0 && quitPending) {
     pushHostLocked(hostQuit, 0, 0);
     quitInRing = false;
   }
   const int key = popLocked();
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
   if (key >= 0) {
     r47_keypad_mark_input();
     r47_services_note_input();
@@ -467,9 +476,9 @@ int keyPopForMainLoop(void) {
   }
   const int key = popKey();
   if (keyIsHostEvent(key) && hostEventOf(key).kind == hostQuit) {
-    pthread_mutex_lock(&keyMutex);
+    r47_lock(&keyMutex);
     quitInRing = true;
-    pthread_mutex_unlock(&keyMutex);
+    r47_unlock(&keyMutex);
   }
   return key;
 }
@@ -489,7 +498,7 @@ int key_pop(void) {
 // the poll and this call would be lost: those two survive, with a release behind them.
 void key_pop_all(void) {
   R47_CALCULATOR_THREAD_ONLY();
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   int kept = 0;
   for (int i = 0; i < keyCount; i++) {
     const int key = keyBuffer[i];
@@ -501,7 +510,7 @@ void key_pop_all(void) {
     }
   }
   keyCount = kept;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 bool r47_keys_calculator_idle(void) { return atomic_load(&calculatorIdle); }
@@ -541,23 +550,23 @@ void keyDispatchNow(void) {
 
 void wait_for_key_release(int tout) {
   R47_CALCULATOR_THREAD_ONLY();
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   const int64_t deadline = tout > 0 ? monotonicUs() + (int64_t)tout * 1000 : 0;
   atomic_store(&waitingForHost, true);
   while (keysFromHost && pushedKeyDown) {
     if (deadline == 0) {
-      pthread_cond_wait(&keyCond, &keyMutex);
+      pthread_cond_wait(&keyCond, &keyMutex.m);
     } else {
       struct timespec until = {(time_t)(deadline / 1000000),
                                (long)(deadline % 1000000) * 1000};
-      if (pthread_cond_timedwait(&keyCond, &keyMutex, &until) != 0) {
+      if (pthread_cond_timedwait(&keyCond, &keyMutex.m, &until) != 0) {
         break;
       }
     }
   }
   atomic_store(&waitingForHost, false);
   answered();
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // Only the idle main loop and a program's pause sleep on this build, and the pause
@@ -569,17 +578,17 @@ static bool calculatorAtRest(void) {
 }
 
 void r47_keys_on_host_stopped(bool stopped) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   hostStopped = stopped;
   broadcastKeysLocked();
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // Any thread: wake the calculator thread for a queued service request.
 void r47_keys_wake(void) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   broadcastKeysLocked();
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 // A save the host asked for can run in a program's pause, which is a step boundary.
@@ -602,9 +611,9 @@ static void saveIfInPause(void) {
 // until RESET. Not while the core has a file open, since the HAL holds one and a save
 // opens its own, and not before the start's restore is done.
 static bool hostIsStopped(void) {
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   const bool stopped = hostStopped;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
   return stopped;
 }
 
@@ -637,7 +646,7 @@ void sys_sleep(void) {
     saveIfInPause();
   }
 
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   // Read again under the lock the wait takes: a host started since the read above has
   // broadcast already, and a wait chosen from the stale value would miss its timers.
   const bool stopped = hostStopped;
@@ -673,11 +682,11 @@ void sys_sleep(void) {
     atomic_store(&calculatorIdle, atRest);
     atomic_store(&waitingForHost, true);
     if (until == 0) {
-      pthread_cond_wait(&keyCond, &keyMutex);
+      pthread_cond_wait(&keyCond, &keyMutex.m);
     } else if (until > now) {
       struct timespec deadline = {(time_t)(until / 1000000),
                                   (long)(until % 1000000) * 1000};
-      pthread_cond_timedwait(&keyCond, &keyMutex, &deadline);
+      pthread_cond_timedwait(&keyCond, &keyMutex.m, &deadline);
     }
     atomic_store(&waitingForHost, false);
     answered();
@@ -690,7 +699,7 @@ void sys_sleep(void) {
       timerDeadlineUs[i] = 0;
     }
   }
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 
   if (ST(STAT_CLK_WKUP_ENABLE)) {
     const int64_t minute = realUs() / 60000000;
@@ -743,9 +752,9 @@ void sys_timer_start(int timer_ix, uint32_t ms_value) {
   if (timer_ix < 0 || timer_ix >= SYS_TIMERS) {
     return;
   }
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   timerDeadlineUs[timer_ix] = monotonicUs() + (int64_t)ms_value * 1000;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 void sys_timer_disable(int timer_ix) {
@@ -753,9 +762,9 @@ void sys_timer_disable(int timer_ix) {
   if (timer_ix < 0 || timer_ix >= SYS_TIMERS) {
     return;
   }
-  pthread_mutex_lock(&keyMutex);
+  r47_lock(&keyMutex);
   timerDeadlineUs[timer_ix] = 0;
-  pthread_mutex_unlock(&keyMutex);
+  r47_unlock(&keyMutex);
 }
 
 void reset_auto_off(void) {}

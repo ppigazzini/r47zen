@@ -1,5 +1,6 @@
 #include "host_services.h"
 #include "jni_bridge.h"
+#include "r47_thread_safety.h"
 
 #include <pthread.h>
 #include <stdatomic.h>
@@ -35,22 +36,22 @@ typedef struct {
   char *text;
 } service_t;
 
-static pthread_mutex_t serviceMutex = PTHREAD_MUTEX_INITIALIZER;
+static r47_mutex_t serviceMutex = R47_MUTEX_INITIALIZER;
 static pthread_cond_t saveCond;
 static pthread_once_t saveCondOnce = PTHREAD_ONCE_INIT;
-static service_t queue[SERVICE_QUEUE_SIZE];
-static int queueHead = 0;
-static int queueCount = 0;
-static bool gesturePending = false;
-static bool describePending = false;
-static float gestureDx = 0.0f;
-static float gestureDy = 0.0f;
-static float gestureScale = 1.0f;
-static unsigned long savesRequested = 0;
-static unsigned long savesDone = 0;
-static unsigned long savedUpTo =
-    0; // the last ticket a save the disk took covered
-static bool saveInProgress = false;
+static service_t queue[SERVICE_QUEUE_SIZE] R47_GUARDED_BY(serviceMutex);
+static int queueHead R47_GUARDED_BY(serviceMutex) = 0;
+static int queueCount R47_GUARDED_BY(serviceMutex) = 0;
+static bool gesturePending R47_GUARDED_BY(serviceMutex) = false;
+static bool describePending R47_GUARDED_BY(serviceMutex) = false;
+static float gestureDx R47_GUARDED_BY(serviceMutex) = 0.0f;
+static float gestureDy R47_GUARDED_BY(serviceMutex) = 0.0f;
+static float gestureScale R47_GUARDED_BY(serviceMutex) = 1.0f;
+static unsigned long savesRequested R47_GUARDED_BY(serviceMutex) = 0;
+static unsigned long savesDone R47_GUARDED_BY(serviceMutex) = 0;
+// The last ticket a save the disk took covered.
+static unsigned long savedUpTo R47_GUARDED_BY(serviceMutex) = 0;
+static bool saveInProgress R47_GUARDED_BY(serviceMutex) = false;
 
 // An idle checkpoint bounds what a kill can cost, since onStop's save may not run
 // before the process dies: the state is saved once the keys have been quiet this long,
@@ -80,7 +81,7 @@ static void initSaveCond(void) {
 }
 
 static bool enqueue(serviceKind_t kind, int value, char *text) {
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   const bool room = queueCount < SERVICE_QUEUE_SIZE;
   if (room) {
     service_t *slot = &queue[(queueHead + queueCount) % SERVICE_QUEUE_SIZE];
@@ -89,7 +90,7 @@ static bool enqueue(serviceKind_t kind, int value, char *text) {
     slot->text = text;
     queueCount++;
   }
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   if (room) {
     r47_keys_wake();
   } else {
@@ -117,9 +118,9 @@ bool r47_service_graph_reset(void) {
 bool r47_service_copy(int what) { return enqueue(serviceCopy, what, NULL); }
 
 void r47_service_describe_display(void) {
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   describePending = true;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   r47_keys_wake();
 }
 
@@ -128,12 +129,12 @@ bool r47_service_keypad_mode(int mode) {
 }
 
 void r47_service_graph_gesture(float dxNorm, float dyNorm, float scale) {
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   gesturePending = true;
   gestureDx += dxNorm;
   gestureDy += dyNorm;
   gestureScale *= scale;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   r47_keys_wake();
 }
 
@@ -149,9 +150,9 @@ bool r47_service_save_and_wait(int timeoutMs) {
     until.tv_nsec -= 1000000000;
   }
 
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   const unsigned long ticket = ++savesRequested;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   r47_keys_wake();
 
   // A calculator that is busy, or parked at a picker, cannot answer, so waiting out the
@@ -160,11 +161,11 @@ bool r47_service_save_and_wait(int timeoutMs) {
   const struct timespec graceStep = {0, 1000000};
   int graceMs = R47_SAVE_IDLE_GRACE_MS;
   while (!r47_keys_calculator_idle() && graceMs > 0) {
-    pthread_mutex_lock(&serviceMutex);
+    r47_lock(&serviceMutex);
     const bool finished = savesDone >= ticket;
     const bool saved = savedUpTo >= ticket;
     const bool saving = saveInProgress;
-    pthread_mutex_unlock(&serviceMutex);
+    r47_unlock(&serviceMutex);
     if (finished) {
       return saved;
     }
@@ -178,14 +179,14 @@ bool r47_service_save_and_wait(int timeoutMs) {
     return false;
   }
 
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   while (savesDone < ticket) {
-    if (pthread_cond_timedwait(&saveCond, &serviceMutex, &until) != 0) {
+    if (pthread_cond_timedwait(&saveCond, &serviceMutex.m, &until) != 0) {
       break;
     }
   }
   const bool saved = savedUpTo >= ticket;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   return saved;
 }
 
@@ -198,13 +199,13 @@ bool r47_services_autosave_enabled(void) {
 }
 
 static bool saveMarked(void) {
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   saveInProgress = true;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   const bool saved = r47_save_settled();
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   saveInProgress = false;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   return saved;
 }
 
@@ -253,7 +254,7 @@ bool r47_services_checkpoint(bool hostStopped) {
 // file took it. A later save the disk takes saves what an earlier refused one asked.
 static void completeSaves(unsigned long upTo, bool saved) {
   pthread_once(&saveCondOnce, initSaveCond);
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   if (upTo > savesDone) {
     savesDone = upTo;
   }
@@ -261,7 +262,7 @@ static void completeSaves(unsigned long upTo, bool saved) {
     savedUpTo = upTo;
   }
   pthread_cond_broadcast(&saveCond);
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
 }
 
 void r47_services_save_pending(void) {
@@ -269,10 +270,10 @@ void r47_services_save_pending(void) {
   if (keysCheckedAtRest) {
     return;
   }
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   const unsigned long ticket = savesRequested;
   const bool pending = savesDone < ticket && !saveInProgress;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   if (pending) {
     completeSaves(ticket, saveMarked());
     restSaveOwed = true;
@@ -287,17 +288,17 @@ void r47_save_before_picker(void) {
 }
 
 bool r47_services_save_waiting(void) {
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   const bool waiting = savesDone < savesRequested;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   return waiting;
 }
 
 bool r47_services_pending(void) {
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   const bool pending = queueCount > 0 || gesturePending || describePending ||
                        savesDone < savesRequested;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
   return pending;
 }
 
@@ -389,20 +390,20 @@ bool r47_services_run(void) {
   bool ran = false;
 
   for (;;) {
-    pthread_mutex_lock(&serviceMutex);
+    r47_lock(&serviceMutex);
     if (queueCount == 0) {
-      pthread_mutex_unlock(&serviceMutex);
+      r47_unlock(&serviceMutex);
       break;
     }
-    pthread_mutex_unlock(&serviceMutex);
+    r47_unlock(&serviceMutex);
     if (keysPendingAtRest()) {
       return ran;
     }
-    pthread_mutex_lock(&serviceMutex);
+    r47_lock(&serviceMutex);
     const service_t service = queue[queueHead];
     queueHead = (queueHead + 1) % SERVICE_QUEUE_SIZE;
     queueCount--;
-    pthread_mutex_unlock(&serviceMutex);
+    r47_unlock(&serviceMutex);
 
     runService(&service);
     if (service.kind != serviceHostScript) {
@@ -415,7 +416,7 @@ bool r47_services_run(void) {
     return ran;
   }
 
-  pthread_mutex_lock(&serviceMutex);
+  r47_lock(&serviceMutex);
   const bool gesture = gesturePending;
   const float dx = gestureDx;
   const float dy = gestureDy;
@@ -428,7 +429,7 @@ bool r47_services_run(void) {
   describePending = false;
   const unsigned long saveTicket = savesRequested;
   const bool save = savesDone < saveTicket;
-  pthread_mutex_unlock(&serviceMutex);
+  r47_unlock(&serviceMutex);
 
   if (gesture) {
     r47_apply_graph_gesture(dx, dy, scale);

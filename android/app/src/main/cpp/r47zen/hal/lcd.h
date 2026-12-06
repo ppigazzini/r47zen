@@ -1,6 +1,7 @@
 #ifndef R47ZEN_HAL_LCD_H
 #define R47ZEN_HAL_LCD_H
 
+#include "../r47_thread_safety.h"
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -8,8 +9,8 @@
 
 // The packed snapshot the core writes under packedDisplayMutex, and the count
 // of its changes the main thread polls.
-extern uint8_t *packedDisplayBuffer;
-extern pthread_mutex_t packedDisplayMutex;
+extern r47_mutex_t packedDisplayMutex;
+extern uint8_t *packedDisplayBuffer R47_PT_GUARDED_BY(packedDisplayMutex);
 extern _Atomic uint32_t packedDisplayGeneration;
 
 void init_lcd_buffers(void);

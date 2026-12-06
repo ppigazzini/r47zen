@@ -76,6 +76,26 @@ Android-only branch of `hal/io.c`, which the host build compiles out, and the
 instrumentation bridge, which it does not compile. `runCalculatorNative` is the one
 exception: it is the calculator thread.
 
+Which lock guards which variable is the compiler's to check, not the tables'
+alone. `r47zen/r47_thread_safety.h` wraps a pthread mutex as `r47_mutex_t`, a
+capability Clang's thread-safety analysis can name, and the glue compiles with
+`-Werror=thread-safety`: a variable marked `R47_GUARDED_BY` read or written
+without its mutex, or a function marked `R47_REQUIRES` called without it, fails
+the app build. `keyMutex` guards the key FIFO, the host events, the pressed-key
+state, the head inserts, the timers, `quitPending`, `quitInRing`, `keysFromHost`,
+and `hostStopped`, and the `*Locked` helpers in `hal/keys.c` require it;
+`serviceMutex` guards the service queue, the merged gesture, and the save
+tickets; `packedDisplayMutex` guards the rows behind `packedDisplayBuffer`;
+`publishedKeypadMutex` guards `frontKeypad`, while the calculator thread fills
+the back copy alone. `run_native_clang_tidy.sh` first sees the flag refuse a
+seeded unguarded write. The analysis sees only annotated glue: not the core, a
+function pointer, code an `#if` compiles out, or a condition wait, which takes
+`.m` and releases the lock inside. `fileMutex`, the program-load bridge's
+mutexes, and the calculator-thread rule itself are not annotated: the
+calculator-only functions are called from the core, which the analysis does not
+see, so the debug build's `R47_CALCULATOR_THREAD_ONLY` check and the harness case
+that calls each checked function off the thread hold that rule.
+
 - `CalculatorEngine.start()` runs `runCalculatorNative` on the `R47Calculator`
   thread, once per process, with a stack of `THREAD_STACK_BYTES`, the stack the
   Linux simulator's calculator thread gets: upstream starts that thread with

@@ -11,8 +11,8 @@ extern uint8_t *lcd_buffer;
 
 // Android consumes a packed LCD snapshot. Keep it separate from the live
 // lcd_buffer so native refresh paths can still clear row dirty flags.
-uint8_t *packedDisplayBuffer = NULL;
-pthread_mutex_t packedDisplayMutex = PTHREAD_MUTEX_INITIALIZER;
+r47_mutex_t packedDisplayMutex = R47_MUTEX_INITIALIZER;
+uint8_t *packedDisplayBuffer R47_PT_GUARDED_BY(packedDisplayMutex) = NULL;
 
 // Lock-free display-change signal. The calculator thread writes it under
 // packedDisplayMutex (LCD_write_line) while the Android UI thread samples it with
@@ -37,14 +37,14 @@ bool lcd_try_take_packed_snapshot(uint8_t *dst) {
   if (!packedDisplayBuffer || !dst) {
     return false;
   }
-  if (pthread_mutex_trylock(&packedDisplayMutex) != 0) {
+  if (!r47_trylock(&packedDisplayMutex)) {
     return false;
   }
   memcpy(dst, packedDisplayBuffer, SCREEN_HEIGHT * LCD_ROW_SIZE_BYTES);
   for (size_t row = 0; row < SCREEN_HEIGHT; row++) {
     packedDisplayBuffer[row * LCD_ROW_SIZE_BYTES] = 0u;
   }
-  pthread_mutex_unlock(&packedDisplayMutex);
+  r47_unlock(&packedDisplayMutex);
   return true;
 }
 
@@ -55,12 +55,16 @@ void init_lcd_buffers(void) {
       LOGE("init_lcd_buffers: cannot allocate the packed LCD buffer");
       abort();
     }
+    // No other thread sees the rows before the ready flag publishes the
+    // pointer, but they are the mutex's, and taking it once costs nothing.
+    r47_lock(&packedDisplayMutex);
     memset(packedDisplayBuffer, 0, SCREEN_HEIGHT * LCD_ROW_SIZE_BYTES);
     for (int row = 0; row < SCREEN_HEIGHT; row++) {
       packedDisplayBuffer[row * LCD_ROW_SIZE_BYTES] = 1u;
       packedDisplayBuffer[row * LCD_ROW_SIZE_BYTES + 1] =
           SCREEN_HEIGHT - row - 1;
     }
+    r47_unlock(&packedDisplayMutex);
   }
 
   if (!lcd_buffer) {
@@ -97,7 +101,7 @@ void LCD_write_line(uint8_t *line_buf) {
   }
 
   const size_t buffer_row = (size_t)(SCREEN_HEIGHT - row_id - 1u);
-  pthread_mutex_lock(&packedDisplayMutex);
+  r47_lock(&packedDisplayMutex);
   uint8_t *snapshot_line =
       packedDisplayBuffer + buffer_row * LCD_ROW_SIZE_BYTES;
   // lcd_buffer follows the DMCP polarity the upstream simulator HALs use, a 1
@@ -121,7 +125,7 @@ void LCD_write_line(uint8_t *line_buf) {
     atomic_fetch_add_explicit(&packedDisplayGeneration, 1u,
                               memory_order_relaxed);
   }
-  pthread_mutex_unlock(&packedDisplayMutex);
+  r47_unlock(&packedDisplayMutex);
   // Dynamic softmenus (notably the EQN editor, MNU_EQN) rebuild their softkey labels
   // on the refresh path, with no key event at the moment the labels change, so any
   // screen write may have changed the keypad.

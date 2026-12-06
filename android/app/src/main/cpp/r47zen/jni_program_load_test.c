@@ -41,7 +41,7 @@ static uint64_t r47_capture_display_hash(void) {
   }
 
   uint64_t hash = 1469598103934665603ULL;
-  pthread_mutex_lock(&packedDisplayMutex);
+  r47_lock(&packedDisplayMutex);
   for (size_t row = 0; row < SCREEN_HEIGHT; row++) {
     const uint8_t *snapshot_line =
         packedDisplayBuffer + row * LCD_ROW_SIZE_BYTES;
@@ -50,7 +50,7 @@ static uint64_t r47_capture_display_hash(void) {
       hash *= 1099511628211ULL;
     }
   }
-  pthread_mutex_unlock(&packedDisplayMutex);
+  r47_unlock(&packedDisplayMutex);
   return hash;
 }
 
@@ -215,7 +215,7 @@ Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_captureDisplayHashNative(
 // packed display framebuffer so a lifecycle event's effect on the framebuffer
 // can be checked without running a graphing program.
 static void r47_fill_test_display_pattern(void) {
-  pthread_mutex_lock(&packedDisplayMutex);
+  r47_lock(&packedDisplayMutex);
   for (size_t row = 0; row < SCREEN_HEIGHT; row++) {
     uint8_t *snapshot_line = packedDisplayBuffer + row * LCD_ROW_SIZE_BYTES;
     for (size_t byte_index = 2; byte_index < LCD_ROW_SIZE_BYTES; byte_index++) {
@@ -223,7 +223,7 @@ static void r47_fill_test_display_pattern(void) {
           (uint8_t)((row * 31u + byte_index * 7u) & 0xFFu);
     }
   }
-  pthread_mutex_unlock(&packedDisplayMutex);
+  r47_unlock(&packedDisplayMutex);
 }
 
 static void saveKeepsDisplayAtRest(void *arg) {

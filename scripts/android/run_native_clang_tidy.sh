@@ -10,7 +10,10 @@
 # command, and a tracked glue .c no database compiles fails the run. Each tracked
 # glue header must also compile alone, with a glue file's flags and
 # android_mocks.h forced as the build forces it, so a header names what it needs;
-# a seeded header that names JNIEnv without <jni.h> is seen to fail first.
+# a seeded header that names JNIEnv without <jni.h> is seen to fail first. The
+# build's -Werror=thread-safety is seen to work with this NDK's clang: a seeded
+# write to a guarded variable without its mutex must fail it, and the same write
+# under the mutex must compile.
 # The staged upstream core is not checked: upstream owns it.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
@@ -132,4 +135,30 @@ PY
 not_alone="$(headers_alone "${glue_headers[@]/#/$PROJECT_ROOT/}")"
 [ -z "$not_alone" ] || fail "glue headers that do not compile alone: $not_alone"
 
-echo "OK: clang-tidy reports nothing in ${#units[@]} native glue files, and ${#glue_headers[@]} glue headers compile alone."
+# The thread-safety analysis, on a seed with and without the lock.
+thread_safety_seed() {
+    local body="$1"
+    printf '#include "r47_thread_safety.h"\nstatic r47_mutex_t seededMutex = R47_MUTEX_INITIALIZER;\nstatic int seededCount R47_GUARDED_BY(seededMutex) = 0;\nvoid r47_seeded_write(void);\nvoid r47_seeded_write(void) { %s }\n' "$body" >"$scratch/seeded_thread.c"
+    python3 - "${databases[0]}" "$scratch/seeded_thread.c" <<'PY'
+import json, shlex, subprocess, sys
+db = json.load(open(sys.argv[1]))
+unit = next(e for e in db if "/cpp/r47zen/" in e["file"])
+args = shlex.split(unit["command"])
+flags, skip = [], False
+for a in args[1:]:
+    if skip:
+        skip = False
+    elif a in ("-o", "-MT", "-MF"):
+        skip = True
+    elif a not in ("-c", "-MD", unit["file"]):
+        flags.append(a)
+cmd = [args[0], *flags, "-Wthread-safety", "-Werror=thread-safety", "-fsyntax-only", sys.argv[2]]
+sys.exit(subprocess.run(cmd, cwd=unit["directory"], capture_output=True).returncode)
+PY
+}
+thread_safety_seed 'seededCount = 1;' &&
+    fail "-Werror=thread-safety passed a seeded write to a guarded variable without its mutex."
+thread_safety_seed 'r47_lock(&seededMutex); seededCount = 1; r47_unlock(&seededMutex);' ||
+    fail "a seeded write under its mutex does not compile; the thread-safety seed is broken."
+
+echo "OK: clang-tidy reports nothing in ${#units[@]} native glue files, ${#glue_headers[@]} glue headers compile alone, and -Werror=thread-safety refuses a seeded unguarded write."

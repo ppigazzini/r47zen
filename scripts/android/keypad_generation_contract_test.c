@@ -106,9 +106,6 @@ extern void lcd_fill_rect(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy,
                           int val);
 extern void lcd_clear_buf(void);
 extern bool lcd_buffer_pixel_on(uint32_t x, uint32_t y);
-extern uint8_t *packedDisplayBuffer;
-extern pthread_mutex_t packedDisplayMutex;
-extern _Atomic uint32_t packedDisplayGeneration;
 
 #define ROW_STRIDE LCD_ROW_SIZE_BYTES
 
@@ -326,9 +323,9 @@ static int check_snapshot_take(void) {
 
   // A held lock refuses the take and leaves both buffers alone.
   memset(taken, 0xA5, sizeof(taken));
-  pthread_mutex_lock(&packedDisplayMutex);
+  r47_lock(&packedDisplayMutex);
   const bool took_while_held = lcd_try_take_packed_snapshot(taken);
-  pthread_mutex_unlock(&packedDisplayMutex);
+  r47_unlock(&packedDisplayMutex);
   if (took_while_held || taken[0] != 0xA5u || !any_packed_row_flagged()) {
     fprintf(stderr,
             "FAIL: lcd_try_take_packed_snapshot copied or cleared while the "

@@ -85,9 +85,11 @@ endif()
 # callers use, from the header its file owns: C links a call to a definition by
 # name alone, so a drifted type would otherwise compile, link, and be undefined
 # behavior. Both checks are about definitions in the glue, which upstream
-# cannot trip.
+# cannot trip. -Werror=thread-safety holds each variable r47_thread_safety.h
+# marks to the mutex that guards it; upstream is not annotated, so it cannot
+# trip that either.
 set_source_files_properties(${ANDROID_SOURCES} PROPERTIES COMPILE_OPTIONS
-    "-Wall;-Wextra;-Werror=missing-prototypes;-Werror=missing-variable-declarations")
+    "-Wall;-Wextra;-Werror=missing-prototypes;-Werror=missing-variable-declarations;-Wthread-safety;-Werror=thread-safety")
 
 add_library(r47zen SHARED
     ${R47_STAGED_C47_SOURCES}
