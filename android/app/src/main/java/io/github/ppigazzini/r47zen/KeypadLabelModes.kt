@@ -97,7 +97,7 @@ private fun KeypadKeySnapshot.withVirtuosoMainKeyMode(): KeypadKeySnapshot {
         gLabel = "",
         letterLabel = "",
         labelRoles = 0,
-        overlayState = KeypadKeySnapshot.NO_VALUE,
+        mark = null,
     )
 }
 
@@ -125,7 +125,7 @@ private fun KeypadKeySnapshot.withSoftkeyDynamicMode(mode: SoftkeyDynamicMode): 
                 KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT.inv() and
                 KeypadSceneContract.SCENE_FLAG_DOUBLE_DIVIDER.inv() and
                 KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET.inv(),
-            overlayState = KeypadKeySnapshot.NO_VALUE,
+            mark = null,
         )
     }
 }

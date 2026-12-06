@@ -269,7 +269,11 @@ runs. What each one locks:
   order, total meta length, and every meta lane offset agree between
   `keypad_fixture_bridge.h`, `KeypadSnapshot.kt`, and the exported fixture
   manifest, and each scene flag is the same bit in the header and in Kotlin,
-  with none on one side alone. The header is read through
+  with none on one side alone. Each softkey mark upstream's
+  `radioButtonCatalog.h` numbers is a `SoftkeyMark` of the same code, both
+  ways, and its `NOVAL` is the decoder's `NO_VALUE`, so a mark upstream adds
+  fails here rather than draw as `UNKNOWN`; a seeded new mark, a renumbered
+  one, and an empty parse fail first. The header is read through
   `_keypad_wire.py`, the one place a Python reader of the fixtures takes the
   layout from, so no deriver or test keeps a slot or offset of its own; a
   seeded header with a meta lane inserted and two slots swapped must move
@@ -530,8 +534,9 @@ source is missing from this page:
   from a fixed seed that proves `KeypadSnapshot.fromNative(...)` stays total for
   an arbitrary, possibly malformed, `meta`/`labels` pair -- never throws, falls
   back to `EMPTY` on short `meta`, and never indexes out of bounds for any key
-  code; a failure is shrunk to the smallest failing input before it is
-  reported
+  code; and that every overlay code decodes once to one mark: `NO_VALUE` to
+  none, each code `SoftkeyMark` numbers to that mark, any other to `UNKNOWN`. A
+  failure is shrunk to the smallest failing input before it is reported
 - `MainKeySnapshotRenderTest.kt`: locks that an unchanged snapshot does not
   reset a rendered key, alpha-layout behavior, layout-class-sensitive keypad
   rendering, render-spec stability for rejected snapshots, and

@@ -143,7 +143,7 @@ class ReplicaOverlayControllerLabelModeTest {
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB))
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertEquals(upstreamMarkFlags, keyState.sceneFlags and upstreamMarkFlags)
-        assertEquals(KeypadSceneContract.OVERLAY_CB_TRUE, keyState.overlayState)
+        assertEquals(SoftkeyMark.CHECK_TRUE, keyState.mark)
     }
 
     @Test
@@ -164,7 +164,7 @@ class ReplicaOverlayControllerLabelModeTest {
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH))
         assertFalse(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET))
         assertEquals(0, keyState.sceneFlags and upstreamMarkFlags)
-        assertEquals(KeypadKeySnapshot.NO_VALUE, keyState.overlayState)
+        assertEquals(null, keyState.mark)
     }
 
     @Test
@@ -300,7 +300,7 @@ class ReplicaOverlayControllerLabelModeTest {
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH))
         assertFalse(softkeyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET))
-        assertEquals(KeypadKeySnapshot.NO_VALUE, softkeyState.overlayState)
+        assertEquals(null, softkeyState.mark)
     }
 
     @Test
@@ -361,7 +361,7 @@ class ReplicaOverlayControllerLabelModeTest {
                     KeypadSceneContract.SCENE_FLAG_STRIKE_THROUGH or
                     KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET or
                     upstreamMarkFlags
-            this[META_OVERLAY_STATE_OFFSET + 37] = KeypadSceneContract.OVERLAY_CB_TRUE
+            this[META_OVERLAY_STATE_OFFSET + 37] = checkNotNull(SoftkeyMark.CHECK_TRUE.code)
         }
     }
 

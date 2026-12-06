@@ -10,7 +10,8 @@ internal data class KeypadKeySnapshot(
     val labelRoles: Int,
     val layoutClass: Int,
     val sceneFlags: Int,
-    val overlayState: Int,
+    // The mark upstream draws on a softkey, or null for none.
+    val mark: SoftkeyMark?,
     // What a screen reader says when a label mode hides the drawn labels (Zen, softkey
     // labels off): the description of the labels before they were hidden. Null when
     // the labels show, which the key then describes itself.
@@ -29,7 +30,7 @@ internal data class KeypadKeySnapshot(
             labelRoles = 0,
             layoutClass = 0,
             sceneFlags = 0,
-            overlayState = NO_VALUE,
+            mark = null,
         )
     }
 }
@@ -94,15 +95,37 @@ internal object KeypadSceneContract {
     // The key's strikes are in the LCD's light ink, not its dark ink.
     const val SCENE_FLAG_STRIKE_LIGHT_INK = 1 shl 18
 
-    const val OVERLAY_RB_FALSE = 0
-    const val OVERLAY_RB_TRUE = 1
-    const val OVERLAY_CB_FALSE = 2
-    const val OVERLAY_CB_TRUE = 3
-    const val OVERLAY_MB_FALSE = 4
-    const val OVERLAY_MB_TRUE = 5
-
     fun labelRole(labelRoles: Int, slot: Int): Int {
         return (labelRoles shr (slot * 4)) and 0xF
+    }
+}
+
+// The mark upstream draws on a softkey, numbered as radioButtonCatalog.h numbers
+// it: a radio button, a check box, or a menu badge, each off or on. The marks are
+// in upstream's order, so each one's code is its ordinal, and UNKNOWN is last.
+// The overlay lane is decoded once, in fromNative: NO_VALUE is no mark, and a code
+// this enum does not number is UNKNOWN, which draws nothing rather than a guessed
+// mark. test_keypad_snapshot_wire_contract.py holds the codes to upstream's both
+// ways.
+internal enum class SoftkeyMark {
+    RADIO_FALSE,
+    RADIO_TRUE,
+    CHECK_FALSE,
+    CHECK_TRUE,
+    MENU_FALSE,
+    MENU_TRUE,
+    UNKNOWN,
+    ;
+
+    val code: Int?
+        get() = if (this == UNKNOWN) null else ordinal
+
+    companion object {
+        private val byCode = entries.mapNotNull { mark -> mark.code?.let { it to mark } }.toMap()
+
+        fun fromNative(code: Int): SoftkeyMark? {
+            return if (code == KeypadKeySnapshot.NO_VALUE) null else byCode[code] ?: UNKNOWN
+        }
     }
 }
 
@@ -285,7 +308,7 @@ internal data class KeypadSnapshot(
                     labelRoles = keyMetaAt(META_LABEL_ROLE_OFFSET, index),
                     layoutClass = keyMetaAt(META_LAYOUT_CLASS_OFFSET, index),
                     sceneFlags = keyMetaAt(META_SCENE_FLAGS_OFFSET, index),
-                    overlayState = keyMetaAt(META_OVERLAY_STATE_OFFSET, index),
+                    mark = SoftkeyMark.fromNative(keyMetaAt(META_OVERLAY_STATE_OFFSET, index)),
                 )
             }
 

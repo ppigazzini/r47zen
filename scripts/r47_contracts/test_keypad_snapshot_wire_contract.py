@@ -29,7 +29,7 @@ from r47_contracts._keypad_wire import (
     lane_slots,
 )
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
-from r47_contracts._repo_paths import KEYPAD_FIXTURES_ROOT
+from r47_contracts._repo_paths import KEYPAD_FIXTURES_ROOT, REPO_ROOT
 
 _KOTLIN_SNAPSHOT: Final = kotlin_sources_declaring("KeypadSceneContract")[0]
 _FIXTURE_MANIFEST: Final = KEYPAD_FIXTURES_ROOT / "manifest.json"
@@ -65,6 +65,43 @@ def _kotlin_int(name: str) -> int:
         message = f"const val {name} not found in {_KOTLIN_SNAPSHOT}"
         raise AssertionError(message)
     return int(match.group(1))
+
+
+_UPSTREAM_MARKS: Final = (
+    REPO_ROOT / "src" / "c47" / "c47Extensions" / "radioButtonCatalog.h"
+)
+_MARK_KINDS: Final = {"RB": "RADIO", "CB": "CHECK", "MB": "MENU"}
+
+
+def upstream_marks(text: str) -> dict[str, int]:
+    """Return the softkey marks upstream defines, by their Kotlin names."""
+    return {
+        f"{_MARK_KINDS[kind]}_{state}": int(value)
+        for kind, state, value in re.findall(
+            r"^#define (RB|CB|MB)_(FALSE|TRUE)\s+(-?\d+)\b",
+            text,
+            re.MULTILINE,
+        )
+    }
+
+
+def kotlin_marks(text: str) -> dict[str, int]:
+    """Return every SoftkeyMark entry but UNKNOWN, with its ordinal, its code."""
+    body = re.search(r"enum class SoftkeyMark \{(.*?);", text, re.DOTALL)
+    names = re.findall(r"\b([A-Z][A-Z_]+)\b", body.group(1)) if body else []
+    return {name: index for index, name in enumerate(names) if name != "UNKNOWN"}
+
+
+def mark_problems(upstream: dict[str, int], kotlin: dict[str, int]) -> list[str]:
+    """Return each mark the two sides number differently, both ways."""
+    if not upstream or not kotlin:
+        counts = f"{len(upstream)} upstream and {len(kotlin)} Kotlin marks"
+        return [f"parsed {counts}, so compared none"]
+    return [
+        f"{name}: upstream {upstream.get(name)}, Kotlin {kotlin.get(name)}"
+        for name in sorted(upstream.keys() | kotlin.keys())
+        if upstream.get(name) != kotlin.get(name)
+    ]
 
 
 def _manifest() -> dict[str, object]:
@@ -180,6 +217,33 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         if native != kotlin:
             message = f"keypad scene flag drift: native={native} kotlin={kotlin}"
             raise AssertionError(message)
+
+    def test_softkey_marks_match_upstream(self) -> None:
+        """Every mark upstream numbers is a SoftkeyMark of that code, both ways.
+
+        The overlay lane passes upstream's mark through, so a mark upstream adds
+        decodes to UNKNOWN and draws nothing until the enum names it; this fails
+        on that day. NOVAL, no mark, is the decoder's NO_VALUE.
+        """
+        upstream_text = _UPSTREAM_MARKS.read_text(encoding="utf-8")
+        kotlin_text = _KOTLIN_SNAPSHOT.read_text(encoding="utf-8")
+        upstream, kotlin = upstream_marks(upstream_text), kotlin_marks(kotlin_text)
+        seeded = upstream_marks(
+            upstream_text + "#define MB_HALF 6\n#define CB_TRUE 9\n",
+        )
+        if not mark_problems({**seeded, "RADIO_HALF": 6}, kotlin) or not mark_problems(
+            {},
+            kotlin,
+        ):
+            message = "the mark comparison passed a seeded drift or an empty parse"
+            raise AssertionError(message)
+        problems = mark_problems(upstream, kotlin)
+        noval = re.search(r"^#define NOVAL\s+(-?\d+)", upstream_text, re.MULTILINE)
+        no_value = _kotlin_int("NO_VALUE")
+        if noval is None or int(noval.group(1)) != no_value:
+            problems.append(f"upstream NOVAL is not the decoder's NO_VALUE {no_value}")
+        if problems:
+            raise AssertionError("\n".join(problems))
 
     def test_the_python_readers_follow_a_seeded_header(self) -> None:
         """A meta lane inserted and two slots swapped move every derived index."""

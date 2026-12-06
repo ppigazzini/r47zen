@@ -61,7 +61,7 @@ class CalculatorSoftkeyPainterCanvasTest {
             keyState = KeypadKeySnapshot.EMPTY.copy(
                 primaryLabel = "FILE",
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_CB,
-                overlayState = KeypadSceneContract.OVERLAY_CB_TRUE,
+                mark = SoftkeyMark.CHECK_TRUE,
             ),
             fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
             width = WIDTH,
@@ -165,7 +165,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         val bitmap = render(
             KeypadKeySnapshot.EMPTY.copy(
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_CB,
-                overlayState = KeypadSceneContract.OVERLAY_CB_TRUE,
+                mark = SoftkeyMark.CHECK_TRUE,
             ),
         )
 
@@ -178,7 +178,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         val bitmap = render(
             KeypadKeySnapshot.EMPTY.copy(
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_CB,
-                overlayState = KeypadSceneContract.OVERLAY_RB_TRUE,
+                mark = SoftkeyMark.RADIO_TRUE,
             ),
         )
 
@@ -191,7 +191,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         val bitmap = render(
             KeypadKeySnapshot.EMPTY.copy(
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_CB,
-                overlayState = KeypadSceneContract.OVERLAY_MB_TRUE,
+                mark = SoftkeyMark.MENU_TRUE,
             ),
         )
 

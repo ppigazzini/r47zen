@@ -115,8 +115,12 @@ internal class CalculatorSoftkeyPainter(
         isPressed: Boolean,
     ): KeyRenderSpec {
         val reverseVideo = keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_REVERSE_VIDEO)
-        val showOverlay = keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB) &&
-            keyState.overlayState >= 0
+        // An UNKNOWN mark, a code upstream numbers and this app does not, draws
+        // nothing and reserves no room, rather than a guessed mark.
+        val shownMark = keyState.mark?.takeIf {
+            it != SoftkeyMark.UNKNOWN && keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_SHOW_CB)
+        }
+        val showOverlay = shownMark != null
         val emptySoftkeySlot = keyState.isEmptySoftkeySlot()
 
         val softkeyBounds = RectSpec(
@@ -191,14 +195,14 @@ internal class CalculatorSoftkeyPainter(
         } else {
             null
         }
-        overlayCenter?.let { center ->
-            adornments += buildSoftkeyOverlaySpec(
-                overlayState = keyState.overlayState,
+        if (overlayCenter != null && shownMark != null) {
+            buildSoftkeyOverlaySpec(
+                mark = shownMark,
                 fontSet = fontSet,
                 height = height,
-                center = center,
+                center = overlayCenter,
                 color = decorColor,
-            )
+            )?.let { adornments += it }
         }
 
         if (keyState.primaryLabel.isNotBlank()) {
@@ -324,29 +328,29 @@ internal class CalculatorSoftkeyPainter(
     }
 
     private fun buildSoftkeyOverlaySpec(
-        overlayState: Int,
+        mark: SoftkeyMark,
         fontSet: KeypadFontSet,
         height: Int,
         center: PointSpec,
         color: Int,
-    ): SoftkeyOverlayAdornmentSpec {
+    ): SoftkeyOverlayAdornmentSpec? {
         val size = KeyVisualPolicy.SOFTKEY_OVERLAY_SIZE
-        return when (overlayState) {
-            KeypadSceneContract.OVERLAY_RB_FALSE -> SoftkeyOverlayAdornmentSpec(
+        return when (mark) {
+            SoftkeyMark.RADIO_FALSE -> SoftkeyOverlayAdornmentSpec(
                 id = SoftkeyAdornmentSlot.OVERLAY.id,
                 kind = SoftkeyOverlayKind.RADIO_FALSE,
                 center = center,
                 color = color,
             )
 
-            KeypadSceneContract.OVERLAY_RB_TRUE -> SoftkeyOverlayAdornmentSpec(
+            SoftkeyMark.RADIO_TRUE -> SoftkeyOverlayAdornmentSpec(
                 id = SoftkeyAdornmentSlot.OVERLAY.id,
                 kind = SoftkeyOverlayKind.RADIO_TRUE,
                 center = center,
                 color = color,
             )
 
-            KeypadSceneContract.OVERLAY_CB_FALSE -> SoftkeyOverlayAdornmentSpec(
+            SoftkeyMark.CHECK_FALSE -> SoftkeyOverlayAdornmentSpec(
                 id = SoftkeyAdornmentSlot.OVERLAY.id,
                 kind = SoftkeyOverlayKind.CHECKBOX_FALSE,
                 center = center,
@@ -354,7 +358,7 @@ internal class CalculatorSoftkeyPainter(
                 frameBounds = overlayMarkBounds(center, size),
             )
 
-            KeypadSceneContract.OVERLAY_CB_TRUE -> SoftkeyOverlayAdornmentSpec(
+            SoftkeyMark.CHECK_TRUE -> SoftkeyOverlayAdornmentSpec(
                 id = SoftkeyAdornmentSlot.OVERLAY.id,
                 kind = SoftkeyOverlayKind.CHECKBOX_TRUE,
                 center = center,
@@ -362,70 +366,68 @@ internal class CalculatorSoftkeyPainter(
                 frameBounds = overlayMarkBounds(center, size),
             )
 
-            KeypadSceneContract.OVERLAY_MB_FALSE,
-            KeypadSceneContract.OVERLAY_MB_TRUE -> {
-                val frameBounds = RectSpec(
-                    left = center.x - KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_WIDTH,
-                    top = center.y - KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_HEIGHT,
-                    right = center.x + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_WIDTH,
-                    bottom = center.y + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_HEIGHT,
-                )
-                val label = C47TextRenderer.buildFittedLabelSpec(
-                    id = SoftkeyLabelSlot.OVERLAY_MENU.id,
-                    text = "M",
-                    paint = softkeyAuxPaint,
-                    typeface = C47TypefacePolicy.standardFirst(
-                        text = "M",
-                        fontSet = fontSet,
-                    ),
-                    baseSize = height * KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_SIZE_RATIO,
-                    maxWidth = KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_MAX_WIDTH,
-                    x = center.x,
-                    anchorY = center.y - KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_BASELINE_OFFSET,
-                    color = color,
-                    minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
-                )
-                val underline = if (overlayState == KeypadSceneContract.OVERLAY_MB_TRUE) {
-                    LineAdornmentSpec(
-                        id = SoftkeyAdornmentSlot.OVERLAY_UNDERLINE.id,
-                        line = LineSpec(
-                            start = PointSpec(
-                                center.x + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_START_X,
-                                center.y + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_Y,
-                            ),
-                            end = PointSpec(
-                                center.x + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_END_X,
-                                center.y + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_Y,
-                            ),
-                        ),
-                        color = color,
-                        strokeWidth = KeyVisualPolicy.SOFTKEY_DECOR_STROKE_WIDTH,
-                    )
-                } else {
-                    null
-                }
-                SoftkeyOverlayAdornmentSpec(
-                    id = SoftkeyAdornmentSlot.OVERLAY.id,
-                    kind = if (overlayState == KeypadSceneContract.OVERLAY_MB_TRUE) {
-                        SoftkeyOverlayKind.MENU_BADGE_TRUE
-                    } else {
-                        SoftkeyOverlayKind.MENU_BADGE_FALSE
-                    },
-                    center = center,
-                    color = color,
-                    frameBounds = frameBounds,
-                    label = label,
-                    underline = underline,
-                )
-            }
-
-            else -> SoftkeyOverlayAdornmentSpec(
-                id = SoftkeyAdornmentSlot.OVERLAY.id,
-                kind = SoftkeyOverlayKind.RADIO_FALSE,
-                center = center,
-                color = color,
-            )
+            SoftkeyMark.MENU_FALSE -> buildMenuBadgeSpec(on = false, fontSet, height, center, color)
+            SoftkeyMark.MENU_TRUE -> buildMenuBadgeSpec(on = true, fontSet, height, center, color)
+            SoftkeyMark.UNKNOWN -> null
         }
+    }
+
+    private fun buildMenuBadgeSpec(
+        on: Boolean,
+        fontSet: KeypadFontSet,
+        height: Int,
+        center: PointSpec,
+        color: Int,
+    ): SoftkeyOverlayAdornmentSpec {
+        val frameBounds = RectSpec(
+            left = center.x - KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_WIDTH,
+            top = center.y - KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_HEIGHT,
+            right = center.x + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_WIDTH,
+            bottom = center.y + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_HALF_HEIGHT,
+        )
+        val label = C47TextRenderer.buildFittedLabelSpec(
+            id = SoftkeyLabelSlot.OVERLAY_MENU.id,
+            text = "M",
+            paint = softkeyAuxPaint,
+            typeface = C47TypefacePolicy.standardFirst(
+                text = "M",
+                fontSet = fontSet,
+            ),
+            baseSize = height * KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_SIZE_RATIO,
+            maxWidth = KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_MAX_WIDTH,
+            x = center.x,
+            anchorY = center.y - KeyVisualPolicy.SOFTKEY_OVERLAY_MB_TEXT_BASELINE_OFFSET,
+            color = color,
+            minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE,
+        )
+        val underline = if (on) {
+            LineAdornmentSpec(
+                id = SoftkeyAdornmentSlot.OVERLAY_UNDERLINE.id,
+                line = LineSpec(
+                    start = PointSpec(
+                        center.x + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_START_X,
+                        center.y + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_Y,
+                    ),
+                    end = PointSpec(
+                        center.x + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_END_X,
+                        center.y + KeyVisualPolicy.SOFTKEY_OVERLAY_MB_UNDERLINE_Y,
+                    ),
+                ),
+                color = color,
+                strokeWidth = KeyVisualPolicy.SOFTKEY_DECOR_STROKE_WIDTH,
+            )
+        } else {
+            null
+        }
+        return SoftkeyOverlayAdornmentSpec(
+            id = SoftkeyAdornmentSlot.OVERLAY.id,
+            kind = if (on) SoftkeyOverlayKind.MENU_BADGE_TRUE else SoftkeyOverlayKind.MENU_BADGE_FALSE,
+            center = center,
+            color = color,
+            frameBounds = frameBounds,
+            label = label,
+            underline = underline,
+        )
     }
 
     private fun overlayMarkBounds(center: PointSpec, size: Float): RectSpec {
@@ -443,7 +445,7 @@ internal class CalculatorSoftkeyPainter(
         return contentSceneFlags == KeypadSceneContract.SCENE_FLAG_SOFTKEY &&
             !isEnabled &&
             primaryLabel.isBlank() &&
-            overlayState == KeypadKeySnapshot.NO_VALUE
+            mark == null
     }
 
     private fun drawRenderSpec(

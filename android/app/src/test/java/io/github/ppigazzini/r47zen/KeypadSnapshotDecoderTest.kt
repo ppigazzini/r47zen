@@ -45,7 +45,7 @@ class KeypadSnapshotDecoderTest {
         meta[META_LAYOUT_CLASS_OFFSET + keyIndex] = KeypadSceneContract.LAYOUT_CLASS_ALPHA
         meta[META_SCENE_FLAGS_OFFSET + keyIndex] =
             KeypadSceneContract.SCENE_FLAG_STRIKE_OUT or KeypadSceneContract.SCENE_FLAG_TICK
-        meta[META_OVERLAY_STATE_OFFSET + keyIndex] = KeypadSceneContract.OVERLAY_CB_TRUE
+        meta[META_OVERLAY_STATE_OFFSET + keyIndex] = checkNotNull(SoftkeyMark.CHECK_TRUE.code)
 
         val snapshot = KeypadSnapshot.fromNative(meta, labels)
         val keyState = snapshot.keyStateFor(keyIndex + 1)
@@ -82,7 +82,7 @@ class KeypadSnapshotDecoderTest {
         assertEquals(KeypadSceneContract.LAYOUT_CLASS_ALPHA, keyState.layoutClass)
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_STRIKE_OUT))
         assertTrue(keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_TICK))
-        assertEquals(KeypadSceneContract.OVERLAY_CB_TRUE, keyState.overlayState)
+        assertEquals(SoftkeyMark.CHECK_TRUE, keyState.mark)
     }
 
     @Test

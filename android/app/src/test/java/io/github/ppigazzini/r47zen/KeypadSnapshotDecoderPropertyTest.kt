@@ -21,7 +21,8 @@ import org.junit.Test
 // end of a short array. Labels are unique per position so a decoder that reads
 // the wrong slot, the wrong key, or nothing at all fails. Kotest's checkAll runs
 // from a fixed seed and shrinks a failing input before reporting it; pure
-// Kotlin, so it runs on the plain JVM with no Robolectric.
+// Kotlin, so it runs on the plain JVM with no Robolectric. Each overlay code
+// decodes to its SoftkeyMark, or to UNKNOWN when upstream numbers no such mark.
 class KeypadSnapshotDecoderPropertyTest {
     @Test
     fun fromNative_isTotalForArbitraryMetaAndLabels() {
@@ -49,6 +50,31 @@ class KeypadSnapshotDecoderPropertyTest {
                 }
                 assertSame(KeypadKeySnapshot.EMPTY, snapshot.keyStateFor(0))
                 assertSame(KeypadKeySnapshot.EMPTY, snapshot.keyStateFor(KeypadSnapshot.KEY_COUNT + 1))
+            }
+        }
+    }
+
+    // The overlay lane carries upstream's softkey mark codes. Every code decodes
+    // once, here: NO_VALUE to no mark, each code upstream numbers to its mark,
+    // and anything else to UNKNOWN, which draws nothing, never a guessed mark.
+    @Test
+    fun fromNative_decodesEveryOverlayCodeToOneMark() {
+        val overlayOffset = KeypadSnapshot.META_LENGTH - KeypadSnapshot.KEY_COUNT
+        val markCodes = SoftkeyMark.entries.mapNotNull { it.code }
+
+        runBlocking {
+            checkAll(CONFIG, Arb.int(-160..160)) { code ->
+                val meta = IntArray(KeypadSnapshot.META_LENGTH)
+                meta.fill(code, overlayOffset, KeypadSnapshot.META_LENGTH)
+                val snapshot = KeypadSnapshot.fromNative(meta, emptyArray())
+                val expected = when (code) {
+                    KeypadKeySnapshot.NO_VALUE -> null
+                    in markCodes -> SoftkeyMark.entries.single { it.code == code }
+                    else -> SoftkeyMark.UNKNOWN
+                }
+                for (key in 1..KeypadSnapshot.KEY_COUNT) {
+                    assertSame("overlay code $code on key $key", expected, snapshot.keyStateFor(key).mark)
+                }
             }
         }
     }

@@ -531,7 +531,10 @@ capture ([03](03-upstream-interface-surfaces.md#softkey-capture)):
   conversion key's unit and its arrow, which the right key of a pair draws first
 - reverse video, from the strings' video
 - the checkbox, radio-button, or macro mark, as `SCENE_FLAG_SHOW_CB` and the
-  overlay state
+  overlay lane, upstream's mark code, which `KeypadSnapshot.fromNative(...)`
+  decodes once to a `SoftkeyMark`: a code upstream numbers that the enum does
+  not is `UNKNOWN`, which draws nothing and reserves no room, never a guessed
+  mark
 - strike-through and strike-out, and their ink (`SCENE_FLAG_STRIKE_LIGHT_INK`)
 - the tick over a key whose double press is blocked or on the stopwatch's top
   row, the diagonal hatch of `diagonalsOnTop`, which upstream draws over the
