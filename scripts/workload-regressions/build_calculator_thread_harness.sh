@@ -4,6 +4,17 @@
 # as the app does, and proves what that model promises: a key during a computation
 # never re-enters the core, EXIT and R/S stop one, a save waits for rest or a pause
 # unless the host has stopped, and OFF saves and keeps the calculator alive.
+# Each case in calculator_thread_harness.c's cases[] table says what it holds.
+#
+# Before it links, the script compiles the glue again with a section per definition
+# and runs jni_core_reach.py over it, for the reach and the direction checks
+# (android/docs/dev/04-native-core-and-jni.md#direction), and fails on a definition in
+# hal/ that no object refers to but those USED_OUTSIDE_THIS_HARNESS names; each check
+# is proven on a seed first. The link wraps the up-calls, the disk calls, and the
+# waits the cases control (the --wrap list below), so no JVM is involved.
+# UndefinedBehaviorSanitizer does not recover, so undefined behavior in the glue or
+# the core fails a case. linux-ci.yml's host-workload-regressions runs the --coverage
+# build. It proves nothing about ART, bionic, or arm64.
 #
 # --coverage builds the same harness with gcov's counters in upstream's key-path files
 # and the glue, in a directory of its own, runs every case, and writes coverage.txt

@@ -33,7 +33,11 @@
 //
 // Each difference falls into a class. An enforced class fails the run, but in
 // the states EXEMPTIONS names; the others are counted and printed with
-// examples, so the run measures them.
+// examples, so the run measures them. A check that dies or does not finish, a
+// state that compares no softkey, and a fresh calculator with fewer than
+// MIN_FRESH_SOFTKEYS compared fail the run too. Before the states, --self-test
+// injects one fault per class and the run fails unless each is counted by its
+// class (see the injections below).
 //
 // A state that holds more than calcMode, a plot or a command-line argument, is
 // entered through the core's own functions, as a user's key enters it.

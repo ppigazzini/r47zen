@@ -11,10 +11,10 @@
 // visibility each widget is given.
 //
 // The core asks the GUI for a view through calcModeNormalGui, calcModeAimGui,
-// and calcModeTamGui, which the app's HAL leaves empty; run_main_key_parity.sh
-// wraps them at link time, so the lane draws the view the core asked for last,
-// as the simulator would, after the normal view, which the simulator reaches
-// every view from. In each state it compares, per main key, the scene's
+// and calcModeTamGui, which the app's HAL leaves empty;
+// run_main_key_parity_contract.sh wraps them at link time, so the lane draws the
+// view the core asked for last, as the simulator would, after the normal view,
+// which the simulator reaches every view from. In each state it compares, per main key, the scene's
 // primary, f, g, and letter labels in label mode ON with the text of the widget
 // the view shows in that place; a widget the view does not show reads as
 // empty.

@@ -1,4 +1,8 @@
 #!/bin/bash
+# Collect the host PGO profile the Android release library is built with, from
+# upstream's testSuite under the pinned NDK Clang; --help says how and lists the
+# training corpus. It trains on that corpus, not on run_workload_regressions.sh's
+# fixtures, so the two are separate verification surfaces.
 
 set -Eeuo pipefail
 

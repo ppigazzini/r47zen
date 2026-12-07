@@ -3,14 +3,20 @@
 #
 # ThreadSanitizer is the hard gate for repo-owned synchronization: a data race
 # or lock-order inversion in the Android bridge (android/app/src/main/cpp/r47zen)
-# aborts the run. The upstream-owned C47 core is driven only under the bridge's
-# own locks, so it must not contribute races; any that survive come with a
-# checked-in suppression file scoped to upstream paths, the same way the
-# AddressSanitizer/UndefinedBehaviorSanitizer lane handles un-ownable upstream
-# undefined behavior. The harness itself (bridge_tsan_harness.c) races the live
+# aborts the run. The upstream-owned C47 core runs only on the calculator thread
+# and no lock serializes it, so a race on core state fails the run too. The
+# checked-in suppression file is scoped to upstream paths, the way the
+# AddressSanitizer/UndefinedBehaviorSanitizer lane defers un-ownable upstream
+# undefined behavior, and holds no active entry;
+# scripts/android/run_bridge_tsan_lane_contract.sh keeps halt_on_error=1 and
+# admits only a suppression that names a staged upstream path. The harness
+# itself (bridge_tsan_harness.c) races the live
 # input/refresh producer path against the UI read path so a missing acquire on a
 # generation counter, a torn read across a trylock fast path, or a lock-order
-# inversion between the two display mutexes fails the run.
+# inversion between the two display mutexes fails the run. It proves only the
+# paths it drives: a new native that reads core state from another thread stays
+# unseen until the harness calls it. R47_TSAN_HARNESS_ITERS bounds the run, and
+# linux-ci.yml's host-workload-regressions runs it.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

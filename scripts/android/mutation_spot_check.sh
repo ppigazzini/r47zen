@@ -14,7 +14,11 @@
 #
 # A mutant is "killed" when the targeted test fails with the mutation applied and
 # "survived" when the test still passes, which marks an assertion gap. The
-# original sources are always restored, including on error.
+# original sources are always restored, including on error. The mutants, and the
+# test class that must kill each, are the parallel records below; three are
+# scored by the gesture and decoder property tests. It mutates no native glue:
+# native_mutation_spot_check.sh does. Each mutant is applied through
+# mutation_tools.py, whose replace step refuses a text found twice or not at all.
 
 set -Eeuo pipefail
 

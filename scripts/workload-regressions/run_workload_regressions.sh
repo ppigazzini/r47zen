@@ -1,4 +1,25 @@
 #!/bin/bash
+# Build the staged core and the Android bridge for the host, in HOST_TOOL_BUILD and
+# PC_BUILD, and run the imported .p47 fixtures REQUIRED_PROGRAM_FIXTURE_SPECS lists,
+# the one list of them. host_workload_regression.c is the harness: it has no
+# calculator thread and no main loop, but runs each program on a worker thread
+# while it pushes keys and watches, and each fixture's entry in its
+# kProgramFixtureScenarios table says what that fixture proves. Every fixture runs
+# in its own process under an outer timeout and kill.
+#
+# A fixture fails the run when it ends with a calculator error in lastErrorCode, but
+# the solver abort the harness's own R/S raises in MANSLV2; with gmpMemInBytes not
+# at 0, the invariant upstream's items.c self-check holds; on a wrong value or
+# display hash; or on the outer timeout, unless a tolerate setting below names it.
+# R47_WORKLOAD_SEED_GMP_LEAK=1 leaks one long integer per fixture, to prove the GMP
+# check fires. The runner's list, the harness's table, and the fixtures
+# ProgramFixtureInstrumentedTest runs must be one set, or the runner fails before
+# it builds.
+#
+# linux-ci.yml's host-workload-regressions job runs it. It proves the shared core
+# starts the fixtures, computes the verified results, and stops MANSLV2 on a pushed
+# R/S within a bound; it proves nothing about Android's stop delivery or the UI
+# thread, and adds nothing to the emulator's fixtures.
 
 set -Eeuo pipefail
 

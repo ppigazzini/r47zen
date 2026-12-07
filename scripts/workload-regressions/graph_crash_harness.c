@@ -9,6 +9,11 @@
 // AddressSanitizer sees a fault. Built with AddressSanitizer so any native
 // fault prints a stack trace. R47_GRAPH_HARNESS_ITERS bounds the run; a
 // negative slack forces the failure path, which is how to check it still fires.
+// linux-ci.yml's host-workload-regressions runs 4000 re-solves. The full default
+// soak stops near re-solve 326,000 on an overrun in upstream's figlabel, which
+// glibc's _FORTIFY_SOURCE=3 turns into an abort: the softkey label LX with the
+// value -1.0002 needs 17 bytes of a 16-byte buffer. That is not this harness's
+// subject, and the CI bound never reaches it.
 
 #include "keypad_fixture_bridge.h"
 #include "screen.h"

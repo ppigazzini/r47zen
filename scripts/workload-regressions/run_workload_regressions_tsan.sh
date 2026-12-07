@@ -4,8 +4,11 @@
 # ThreadSanitizer. The harness's worker runs each program as the calculator thread
 # while the main thread watches it and stops it with keys, the way the app's threads
 # meet, so a data race between them, in the glue or in the harness, fails the fixture
-# and the run. The watcher reads only the state the worker publishes through
-# r47_keys_set_poll_hook, so the harness itself is race-free by construction.
+# and the run. The watcher reads only the state the worker copies, under a mutex,
+# through r47_keys_set_poll_hook, which hal/keys.c calls at every sleep and every
+# poll of a running program in a host build, so the harness itself is race-free by
+# construction and a race the lane finds is in the glue. TSAN_OPTIONS halts on the
+# first report.
 #
 # SPIRALk's dense plot is slow under ThreadSanitizer, as under AddressSanitizer in
 # run_workload_regressions_sanitized.sh, so the outer timeout bounds it and records

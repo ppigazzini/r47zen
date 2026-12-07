@@ -732,7 +732,7 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      // A regression pin, not an independent oracle: the hash is this harness's
      // own recorded output, so it proves the final image did not change, not
      // that it is right. Re-pin only with a bitmap diff that accounts for every
-     // moved pixel, as 08-tests-and-contracts.md describes. Run-to-run
+     // moved pixel, as the GudrmPL entry below describes. Run-to-run
      // deterministic over repeated host runs: BinetV4 parks at its plot prompt,
      // leaving a stable final image. BinetV4 does not end in
      // GRAPHMODE: its rows 0..19 are status bar at full width, measured as the

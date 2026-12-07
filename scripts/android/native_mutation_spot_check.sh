@@ -6,6 +6,10 @@
 # contract passes marks an assertion gap, and one that does not compile cannot be
 # scored, so both fail the run. The sources are restored on every exit.
 #
+# The android-tests job in android-ci.yml runs it after the Kotlin spot check.
+# jni_input.c, which only the clipboard harness holds, has no mutant. Each mutant
+# is applied through mutation_tools.py, as the Kotlin spot check applies its own.
+#
 # Needs a host C compiler, as the two contracts do; no SDK, no device.
 
 set -Eeuo pipefail

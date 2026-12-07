@@ -10,7 +10,8 @@
 // own init: MainActivity posts a keypad refresh after first layout, and onStart
 // starts the host, while the thread is still initializing. The steady-state phase races a producer, pushing keys and
 // requests as the UI does, against a consumer reading the way the display loop does.
-// A race here is a hard failure, because no lock serializes the core any more.
+// A race here is a hard failure, because no lock serializes the core: only the
+// calculator thread runs it.
 #include "jni_bridge.h"
 #include "host_services.h"
 #include "keypad_fixture_bridge.h"

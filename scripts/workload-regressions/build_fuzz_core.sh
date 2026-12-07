@@ -11,6 +11,12 @@
 # starts reaches the upstream core's undefined constructs, decNumber's signed shifts
 # among them, which this repo cannot fix. The run lists the sites for triage.
 #
+# A key that runs on is stopped with EXIT, as a user stops a program; one that takes no
+# EXIT runs into -timeout, a finding. A finding is keys pressed from a start file, so
+# read its stack before counting a red run as new. Out of scope: a file no calculator
+# wrote, an edited one among them; a file a past release wrote is read only as a start
+# file. linux-ci.yml's fuzz-core job runs it for 15 minutes a reader.
+#
 # R47_FUZZ_SECONDS sets the time per reader (default 60). R47_FUZZ_TARGETS limits the
 # readers (default "program backup state data").
 set -Eeuo pipefail

@@ -1,10 +1,16 @@
 #!/bin/bash
 
 # Build and run the host keypad-snapshot generation contract test on Linux.
-# No emulator or device is required: it links hal/lcd.c on the host and asserts
-# that a screen refresh (LCD_write_line) marks the keypad dirty, which
-# the Android display loop relies on to re-read dynamic softkeys such as the EQN
-# editor. See scripts/android/keypad_generation_contract_test.c.
+# No emulator or device is required: it links hal/lcd.c alone on the host and
+# holds six of its contracts, each a section of
+# scripts/android/keypad_generation_contract_test.c: a screen refresh
+# (LCD_write_line) marks the keypad dirty, which the Android display loop relies
+# on to re-read dynamic softkeys such as the EQN editor; bitblt24's fill semantics
+# are upstream's; lcd_buffer has the upstream simulator HALs' polarity; a packed
+# row is flagged only when its pixels change, and the snapshot take copies every
+# row and refuses while its lock is held; a dark pixel lands where
+# PackedLcdRaster decodes it; and fills and clears reach the softkey capture.
+# linux-ci.yml runs it as a step of its own, since it needs the staged tree.
 
 set -Eeuo pipefail
 
