@@ -295,8 +295,8 @@ runs. What each one locks:
   it, labels per key, label-slot order, total meta length, and every meta lane
   offset agree between
   `keypad_fixture_bridge.h`, `KeypadSnapshot.kt`, and the exported fixture
-  manifest, and each scene flag is the same bit in the header and in Kotlin,
-  with none on one side alone. Each label mode the header names is the
+  manifest, each scene flag is the same bit in the header and in Kotlin,
+  with none on one side alone, and each layout class the same number. Each label mode the header names is the
   `MainKeyDynamicMode` of its code, and every Kotlin code is a native mode, so
   a renumbered mode, which the core would read as ON, fails here; a seeded
   renumbering and an empty parse fail first. Each softkey mark upstream's

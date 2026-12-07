@@ -4,8 +4,9 @@ The native bridge fills a keypad-snapshot meta lane array and a per-key label
 grid whose dimensions the Kotlin `KeypadSnapshot` decoder and the exported test
 fixtures must agree on, byte for byte, across the JNI boundary. A drift in the
 key count, labels-per-key, label-slot order, or total meta length silently
-misdecodes every key's labels and metadata, and a scene flag bit that moves on
-one side alone is read as another flag.
+misdecodes every key's labels and metadata, a scene flag bit that moves on one
+side alone is read as another flag, and a layout class renumbered on one side
+lays a key's labels out as another class.
 
 This is a genuine three-source oracle: it parses the `R47_KEYPAD_*` enum in
 `keypad_fixture_bridge.h`, the `KeypadSnapshot` `const val`s, and the exported
@@ -142,6 +143,21 @@ def label_mode_problems(native: dict[str, int], kotlin: dict[str, int]) -> list[
     return problems
 
 
+def layout_class_problems(
+    native: dict[str, int],
+    kotlin: dict[str, int],
+) -> list[str]:
+    """Return each layout class the two sides number differently, both ways."""
+    if not native or not kotlin:
+        counts = f"{len(native)} native and {len(kotlin)} Kotlin layout classes"
+        return [f"parsed {counts}, so compared none"]
+    return [
+        f"{name}: native {native.get(name)}, Kotlin {kotlin.get(name)}"
+        for name in sorted(native.keys() | kotlin.keys())
+        if native.get(name) != kotlin.get(name)
+    ]
+
+
 def _manifest() -> dict[str, object]:
     """Load the exported keypad fixture manifest."""
     return json.loads(_FIXTURE_MANIFEST.read_text(encoding="utf-8"))
@@ -267,6 +283,34 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         if native != kotlin:
             message = f"keypad scene flag drift: native={native} kotlin={kotlin}"
             raise AssertionError(message)
+
+    def test_layout_classes_match_kotlin(self) -> None:
+        """Every layout class is the same number in native and Kotlin, both ways.
+
+        A key's class crosses JNI in its meta lane, and the renderer lays the
+        key's labels out by it, so a class renumbered on one side draws as
+        another with no error.
+        """
+        native = {
+            name: value
+            for name, value in _native_constants().items()
+            if name.startswith("LAYOUT_CLASS_")
+        }
+        kotlin = {
+            name: value
+            for name, value in _kotlin_offset_constants().items()
+            if name.startswith("LAYOUT_CLASS_")
+        }
+        renumbered = {**native, "LAYOUT_CLASS_ALPHA": len(native)}
+        if not layout_class_problems(renumbered, kotlin) or not layout_class_problems(
+            {},
+            kotlin,
+        ):
+            message = "the class comparison passed a seeded drift or an empty parse"
+            raise AssertionError(message)
+        problems = layout_class_problems(native, kotlin)
+        if problems:
+            raise AssertionError("\n".join(problems))
 
     def test_softkey_marks_match_upstream(self) -> None:
         """Every mark upstream numbers is a SoftkeyMark of that code, both ways.

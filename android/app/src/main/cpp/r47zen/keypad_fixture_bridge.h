@@ -82,6 +82,16 @@ enum {
   R47_KEYPAD_SCENE_FLAG_DOUBLE_DIVIDER = 1 << 17,
   // Upstream drew the key's strikes in the LCD's light ink, not its dark ink.
   R47_KEYPAD_SCENE_FLAG_STRIKE_LIGHT_INK = 1 << 18,
+  // A key's R47_KEYPAD_META_LAYOUT_CLASS_OFFSET lane; KeypadSnapshot.kt decodes
+  // the same numbers as LAYOUT_CLASS_*.
+  R47_KEYPAD_LAYOUT_CLASS_DEFAULT = 0,
+  R47_KEYPAD_LAYOUT_CLASS_PACKED = 1,
+  R47_KEYPAD_LAYOUT_CLASS_OFFSET = 2,
+  R47_KEYPAD_LAYOUT_CLASS_EDGE = 3,
+  R47_KEYPAD_LAYOUT_CLASS_ALPHA = 4,
+  R47_KEYPAD_LAYOUT_CLASS_TAM = 5,
+  R47_KEYPAD_LAYOUT_CLASS_STATIC_SINGLE = 6,
+  R47_KEYPAD_LAYOUT_CLASS_SOFTKEY = 7,
   // The main-key label modes a scene is resolved in, as MainKeyDynamicMode
   // numbers them in nativeCode.
   R47_KEYPAD_MAIN_LABEL_MODE_ON = 0,
