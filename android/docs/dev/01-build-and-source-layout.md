@@ -107,8 +107,8 @@ hydrated on demand, or only exercised in CI before updating the docs.
   `android/r47-defaults.properties`, one `R47_DEFAULT_*` key each: the compile,
   target, and minimum SDK, the compile SDK minor, build tools, NDK, CMake, the
   Gradle and AGP versions, the shipped ABI filter, the hosted test and 16 KB
-  test API levels and the test ABI filters, the pinned xlsxio URL plus commit,
-  and the minizip version, URLs, and checksums, among others. Read the values from the file; a page that
+  test API levels and the test ABI filters, and the pinned xlsxio URL plus
+  commit, among others. Read the values from the file; a page that
   copies one is wrong the day the key moves.
 - three kinds of reader parse that file: Gradle through
   `java.util.Properties`, `build_android.sh` by sourcing it as shell, and the

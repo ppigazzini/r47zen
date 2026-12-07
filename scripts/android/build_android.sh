@@ -398,8 +398,6 @@ ensure_upstream_core_hydrated() {
 
 ensure_xlsxio_toolchain() {
     local xlsxio_prefix="$R47_XLSXIO_PREFIX"
-    local minizip_prefix=""
-    local cmake_args=()
 
     if command -v xlsxio_xlsx2csv >/dev/null 2>&1; then
         return 0
@@ -410,106 +408,14 @@ ensure_xlsxio_toolchain() {
         return 0
     fi
 
+    pkg-config --exists minizip 2>/dev/null ||
+        fail "Building xlsxio needs minizip, which pkg-config does not find; on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs it."
     echo "--- Bootstrapping pinned xlsxio toolchain ---"
-    if ! pkg-config --exists minizip 2>/dev/null; then
-        minizip_prefix=$(ensure_local_minizip_prefix) || return 1
-        cmake_args+=("-DMINIZIP_DIR=$minizip_prefix")
-    fi
     bash "$SCRIPT_DIR/build_xlsxio.sh" --url "$R47_XLSXIO_URL" --commit "$R47_XLSXIO_COMMIT" \
-        --prefix "$xlsxio_prefix" --jobs "$R47_BUILD_JOBS" --cmake "$R47_CMAKE_BIN" \
-        -- "${cmake_args[@]}" || return 1
+        --prefix "$xlsxio_prefix" --jobs "$R47_BUILD_JOBS" --cmake "$R47_CMAKE_BIN" || return 1
 
     export PATH="$xlsxio_prefix/bin:$PATH"
     command -v xlsxio_xlsx2csv >/dev/null 2>&1
-}
-
-ensure_local_minizip_prefix() {
-    local version="${R47_DEFAULT_MINIZIP_VERSION-}"
-    local version_token="${version//[:+~]/_}"
-    local minizip_prefix="${R47_MINIZIP_PREFIX:-$HOME/.cache/r47/minizip/${version_token:-pinned}}"
-    local work_dir="${TMPDIR:-/tmp}/r47-minizip-deb"
-    local extract_dir="$work_dir/extract"
-    local deb_file="$work_dir/libminizip-dev.deb"
-    local deb_url=""
-    local deb_sha256=""
-    local host_arch=""
-    local actual_sha256=""
-    local lib_file=""
-
-    if [ -f "$minizip_prefix/include/minizip/unzip.h" ] && [ -f "$minizip_prefix/lib/libminizip.a" ]; then
-        printf '%s\n' "$minizip_prefix"
-        return 0
-    fi
-
-    host_arch=$(uname -m)
-    case "$host_arch" in
-        x86_64 | amd64)
-            deb_url="${R47_DEFAULT_MINIZIP_AMD64_URL-}"
-            deb_sha256="${R47_DEFAULT_MINIZIP_AMD64_SHA256-}"
-            ;;
-        aarch64 | arm64)
-            deb_url="${R47_DEFAULT_MINIZIP_ARM64_URL-}"
-            deb_sha256="${R47_DEFAULT_MINIZIP_ARM64_SHA256-}"
-            ;;
-        *)
-            echo "ERROR: No pinned minizip package for host architecture '$host_arch'. Install a static minizip development package and set R47_MINIZIP_PREFIX to a prefix containing include/minizip/unzip.h and lib/libminizip.a." >&2
-            return 1
-            ;;
-    esac
-
-    if [ -z "$deb_url" ] || [ -z "$deb_sha256" ]; then
-        echo "ERROR: Pinned minizip package metadata is missing from $DEFAULTS_FILE. Set R47_MINIZIP_PREFIX to a prefix containing include/minizip/unzip.h and lib/libminizip.a." >&2
-        return 1
-    fi
-
-    if ! command -v dpkg-deb >/dev/null 2>&1; then
-        echo "ERROR: The pinned minizip bootstrap requires dpkg-deb. Install a static minizip development package and set R47_MINIZIP_PREFIX." >&2
-        return 1
-    fi
-
-    echo "--- Bootstrapping pinned minizip ($version, $host_arch) ---" >&2
-    rm -rf "$work_dir"
-    mkdir -p "$work_dir"
-
-    if command -v curl >/dev/null 2>&1; then
-        curl --fail --silent --show-error --location "$deb_url" --output "$deb_file"
-    elif command -v wget >/dev/null 2>&1; then
-        wget --quiet --output-document "$deb_file" "$deb_url"
-    else
-        echo "ERROR: The pinned minizip bootstrap requires curl or wget. Set R47_MINIZIP_PREFIX." >&2
-        return 1
-    fi
-
-    if [ ! -s "$deb_file" ]; then
-        echo "ERROR: Failed to download the pinned minizip package from $deb_url. Set R47_MINIZIP_PREFIX to a prefix containing include/minizip/unzip.h and lib/libminizip.a." >&2
-        return 1
-    fi
-
-    if command -v sha256sum >/dev/null 2>&1; then
-        actual_sha256=$(sha256sum "$deb_file" | awk '{print $1}')
-    else
-        actual_sha256=$(shasum -a 256 "$deb_file" | awk '{print $1}')
-    fi
-
-    if [ "$actual_sha256" != "$deb_sha256" ]; then
-        echo "ERROR: Pinned minizip package SHA-256 mismatch for $deb_url (expected $deb_sha256, got $actual_sha256)." >&2
-        return 1
-    fi
-
-    dpkg-deb -x "$deb_file" "$extract_dir"
-    # "|| true": head's early exit can kill find with SIGPIPE, which pipefail
-    # would turn into an exit before the message below.
-    lib_file=$(find "$extract_dir" -path '*/libminizip.a' | head -n1 || true)
-    if [ -z "$lib_file" ]; then
-        echo "ERROR: Pinned minizip package did not contain libminizip.a. Set R47_MINIZIP_PREFIX." >&2
-        return 1
-    fi
-
-    mkdir -p "$minizip_prefix/include/minizip" "$minizip_prefix/lib"
-    cp -f "$extract_dir"/usr/include/minizip/*.h "$minizip_prefix/include/minizip/"
-    cp -f "$lib_file" "$minizip_prefix/lib/"
-
-    printf '%s\n' "$minizip_prefix"
 }
 
 resolve_cmake_bin() {

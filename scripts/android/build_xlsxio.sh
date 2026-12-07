@@ -5,13 +5,11 @@
 # xlsxio_xlsx2csv. build_android.sh, when the tool is neither on PATH nor
 # cached, and the setup-xlsxio-toolchain composite both build it here, so the
 # recipe lives once; the composite's cache key hashes this file, so a change to
-# the recipe misses every cached copy.
-#
-# Extra CMake arguments after -- are appended: build_android.sh passes
-# -DMINIZIP_DIR when the host has no minizip.
+# the recipe misses every cached copy. xlsxio's own FindMinizip finds the
+# host's minizip; install_linux_build_deps.sh installs it.
 #
 # Usage: build_xlsxio.sh --url <repository> --commit <sha> --prefix <dir>
-#            --jobs <n> [--work-dir <dir>] [--cmake <binary>] [-- <cmake args>]
+#            --jobs <n> [--work-dir <dir>] [--cmake <binary>]
 
 set -Eeuo pipefail
 
@@ -38,10 +36,6 @@ while [[ $# -gt 0 ]]; do
             esac
             shift 2
             ;;
-        --)
-            shift
-            break
-            ;;
         *)
             echo "Unknown argument: $1" >&2
             exit 2
@@ -49,7 +43,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 if [[ -z "$url" || ! "$commit" =~ ^[0-9a-f]{40}$ || -z "$prefix" || ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
-    echo "Usage: build_xlsxio.sh --url <repository> --commit <40-hex sha> --prefix <dir> --jobs <n> [--work-dir <dir>] [--cmake <binary>] [-- <cmake args>]" >&2
+    echo "Usage: build_xlsxio.sh --url <repository> --commit <40-hex sha> --prefix <dir> --jobs <n> [--work-dir <dir>] [--cmake <binary>]" >&2
     exit 2
 fi
 work_dir="${work_dir:-${TMPDIR:-/tmp}/r47-xlsxio-$commit}"
@@ -68,8 +62,7 @@ mkdir -p "$prefix"
     -DBUILD_DOCUMENTATION=FALSE \
     -DBUILD_EXAMPLES=FALSE \
     -DBUILD_TOOLS=ON \
-    -DWITH_LIBZIP=OFF \
-    "$@"
+    -DWITH_LIBZIP=OFF
 "$cmake_bin" --build "$work_dir/build" --parallel "$jobs"
 "$cmake_bin" --install "$work_dir/build" --prefix "$prefix"
 "$prefix/bin/xlsxio_xlsx2csv" -h >/dev/null

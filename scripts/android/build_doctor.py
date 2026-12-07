@@ -7,7 +7,8 @@ build does, then runs this with what it resolved; the rows read the host and
 the tree against those facts. A row fails when the host lacks what the build
 cannot provide: the build JDK, the SDK platform and build tools, the NDK,
 CMake at the pinned version, the host tools and libraries upstream's Meson
-needs, or a retired native path that is back. Another installed NDK than the
+needs, minizip when xlsxio is still to be built, or a retired native path that
+is back. Another installed NDK than the
 pin warns. xlsxio, the fonts, the upstream lock, and the staged inputs, which
 a full build provides, report without failing.
 
@@ -225,6 +226,15 @@ def provided_rows(args: argparse.Namespace, host: Host) -> Iterator[Row]:
         yield Row("xlsxio", f"ready on PATH ({on_path})")
     elif _executable(cached):
         yield Row("xlsxio", f"cached at {cached}")
+    elif (
+        host.which("pkg-config")
+        and host.run(["pkg-config", "--exists", "minizip"], None).returncode != 0
+    ):
+        yield Row(
+            "xlsxio",
+            f"not built yet, and a full build needs minizip to build it; {INSTALLS} it",
+            failed=True,
+        )
     else:
         yield Row(
             "xlsxio",

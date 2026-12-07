@@ -215,6 +215,14 @@ SEEDS: Final[dict[str, Seed]] = {
         {"host libraries": f"missing: gmp; {INSTALLS} installs them"},
         1,
     ),
+    "no minizip to build xlsxio with": Seed(
+        lambda s: _stub(s.bin / "pkg-config", '[ "$2" != minizip ]'),
+        {
+            "xlsxio": "not built yet, and a full build needs minizip to build it;"
+            f" {INSTALLS} installs it",
+        },
+        1,
+    ),
     "xlsxio in the build's prefix": Seed(
         lambda s: _stub(s.base / "xlsxio" / "bin" / "xlsxio_xlsx2csv", "exit 0"),
         {"xlsxio": "cached at {base}/xlsxio/bin/xlsxio_xlsx2csv"},
