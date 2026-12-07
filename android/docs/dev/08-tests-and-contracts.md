@@ -163,8 +163,11 @@ contract's types state as refinements: a size at zero or below
 (`PositiveNumber`), a share outside (0, 1] (`Ratio`), a color channel outside
 0..255 (`Alpha`), and a coordinate space other than `logical_canvas`. A rule
 across fields, such as a minimum not above its maximum or two alphas summed,
-stays a check in `validate_geometry_dataset.py`, since a type cannot spell it. `load_contract_document` stays schema-free for the validator CLI,
-which accepts foreign dataset paths. The derived goldens are not shape-checked
+stays a check in `validate_geometry_dataset.py`, since a type cannot spell it.
+`load_contract_document` stays schema-free for the validator CLI, which
+accepts foreign dataset paths; the UI-contract checks it runs on the canonical
+dataset alone read that dataset through `load_physical_geometry`, and read
+both inputs by their types. The derived goldens are not shape-checked
 on purpose: the whole-document re-derivation their tests perform is the
 stronger claim. The geometry and UI-contract derivers and their tests read
 through these loaders, so `run_contract_suite.sh` exercises the gate on every

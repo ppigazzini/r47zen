@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
@@ -15,15 +14,7 @@ from r47_contracts._contract_data import (
     Family,
     load_android_ui_contract,
     load_contract_document,
-)
-from r47_contracts._contract_data import (
-    mapping_member as contract_mapping_member,
-)
-from r47_contracts._contract_data import (
-    number_member as contract_number_member,
-)
-from r47_contracts._contract_data import (
-    string_member as contract_string_member,
+    load_physical_geometry,
 )
 from r47_contracts._kotlin_consts import parse_kotlin_const_values_from_paths
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
@@ -36,7 +27,28 @@ from r47_contracts.derive_touch_grid import build_touch_grid_payload
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from r47_contracts._contract_data import AndroidUiContract
+    from r47_contracts._contract_data import (
+        AndroidUiContract,
+        BasedOn,
+        Chrome,
+        DiscoveryHint,
+        KeyStrip,
+        KeySurface,
+        LcdFrameBuffer,
+        LcdWindows,
+        LetterLegend,
+        LogicalCanvas,
+        MainKeySurface,
+        OverlayVisualPolicy,
+        PerformanceHud,
+        PhysicalGeometry,
+        Rect,
+        SettingsMenuGlyph,
+        TextSizes,
+        TopLabelSolver,
+        TopLegend,
+        TouchZoneDebug,
+    )
 
 _MIN_SEQUENCE_LENGTH = 2
 _SINGLETON_SEQUENCE_LENGTH = 1
@@ -51,7 +63,6 @@ _KOTLIN_KEYPAD_POLICY_PATH = kotlin_sources_declaring("R47KeySurfacePolicy")[0]
 _KOTLIN_KEY_VIEW_PATH = kotlin_sources_declaring("CalculatorKeyView")[0]
 _KOTLIN_SETTINGS_MENU_GLYPH_PATH = kotlin_sources_declaring("SettingsMenuGlyph")[0]
 _KOTLIN_REPLICA_OVERLAY_PATH = kotlin_sources_declaring("ReplicaOverlay")[0]
-_ARGB_COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{8}$")
 _SIGNED_INT32_THRESHOLD = 0x80000000
 _UINT32_RANGE = 0x100000000
 _ALPHA_MAX = 255
@@ -90,31 +101,31 @@ class _FamilyAnalysisContext:
 
 @dataclass(frozen=True)
 class _SplitAndroidUiContractContext:
-    physical_root: dict[str, object]
+    physical_root: PhysicalGeometry
     android_contract: AndroidUiContract
     reference_width: float
     reference_height: float
-    based_on: dict[str, object]
-    logical_canvas: dict[str, object]
-    chrome: dict[str, object]
-    key_surface: dict[str, object]
-    lcd_windows: dict[str, object]
-    main_menu_button: dict[str, object]
-    native_lcd_window: dict[str, object]
-    lcd_frame_buffer: dict[str, object]
-    main_key_surface: dict[str, object]
-    standard_key_surface: dict[str, object]
-    matrix_key_surface: dict[str, object]
-    first_label_text_sizes: dict[str, object]
-    second_label: dict[str, object]
-    third_label: dict[str, object]
-    fourth_label: dict[str, object]
-    top_label_solver: dict[str, object]
-    overlay_visual_policy: dict[str, object]
-    settings_menu_glyph_policy: dict[str, object]
-    settings_discovery_hint_policy: dict[str, object]
-    developer_performance_hud_policy: dict[str, object]
-    touch_zone_debug_policy: dict[str, object]
+    based_on: BasedOn
+    logical_canvas: LogicalCanvas
+    chrome: Chrome
+    key_surface: KeySurface
+    lcd_windows: LcdWindows
+    main_menu_button: Rect
+    native_lcd_window: Rect
+    lcd_frame_buffer: LcdFrameBuffer
+    main_key_surface: MainKeySurface
+    standard_key_surface: KeyStrip
+    matrix_key_surface: KeyStrip
+    first_label_text_sizes: TextSizes
+    second_label: TopLegend
+    third_label: TopLegend
+    fourth_label: LetterLegend
+    top_label_solver: TopLabelSolver
+    overlay_visual_policy: OverlayVisualPolicy
+    settings_menu_glyph_policy: SettingsMenuGlyph
+    settings_discovery_hint_policy: DiscoveryHint
+    developer_performance_hud_policy: PerformanceHud
+    touch_zone_debug_policy: TouchZoneDebug
     row_height: int
     row_gap: int
     softkey_touch_row_top: int
@@ -204,16 +215,10 @@ def _require_string(value: object, *, label: str) -> str:
     return value
 
 
-def _argb_color_member(mapping: dict[str, object], key: str, *, label: str) -> int:
-    raw_value = contract_string_member(mapping, key, label=label)
-    if _ARGB_COLOR_PATTERN.fullmatch(raw_value) is None:
-        message = f"Expected {label}.{key} to be #AARRGGBB, got {raw_value!r}"
-        raise GeometryValidationError(message)
-
-    parsed = int(raw_value[1:], 16)
-    if parsed >= _SIGNED_INT32_THRESHOLD:
-        parsed -= _UINT32_RANGE
-    return parsed
+def _signed_argb(color: str) -> int:
+    """Return `#AARRGGBB`, which the schema checked, as Kotlin's signed Int."""
+    parsed = int(color[1:], 16)
+    return parsed - _UINT32_RANGE if parsed >= _SIGNED_INT32_THRESHOLD else parsed
 
 
 def _policy_error(label: str, message: str) -> str:
@@ -679,72 +684,15 @@ def _family_metrics(
 
 
 def _build_split_android_ui_contract_context(
-    physical_root: dict[str, object],
+    physical_root: PhysicalGeometry,
     android_contract: AndroidUiContract,
     entries: list[RawEntry],
 ) -> _SplitAndroidUiContractContext:
-    reference_frame = contract_mapping_member(
-        physical_root,
-        "reference_frame",
-        label="geometry document",
-    )
-    based_on = contract_mapping_member(
-        android_contract,
-        "based_on",
-        label="android_ui_contract",
-    )
-    logical_canvas = contract_mapping_member(
-        android_contract,
-        "logical_canvas",
-        label="android_ui_contract",
-    )
-    chrome = contract_mapping_member(
-        android_contract,
-        "chrome",
-        label="android_ui_contract",
-    )
-    key_surface = contract_mapping_member(
-        android_contract,
-        "key_surface",
-        label="android_ui_contract",
-    )
-    overlay_visual_policy = contract_mapping_member(
-        android_contract,
-        "overlay_visual_policy",
-        label="android_ui_contract",
-    )
-    label_layout = contract_mapping_member(
-        android_contract,
-        "label_layout",
-        label="android_ui_contract",
-    )
-    first_label = contract_mapping_member(
-        label_layout,
-        "primary_legend",
-        label="android_ui_contract.label_layout",
-    )
-    main_key_surface = contract_mapping_member(
-        key_surface,
-        "main_key",
-        label="android_ui_contract.key_surface",
-    )
-    standard_key_surface = contract_mapping_member(
-        key_surface,
-        "standard_key",
-        label="android_ui_contract.key_surface",
-    )
-    matrix_key_surface = contract_mapping_member(
-        key_surface,
-        "matrix_key",
-        label="android_ui_contract.key_surface",
-    )
+    chrome = android_contract["chrome"]
+    key_surface = android_contract["key_surface"]
+    overlay = android_contract["overlay_visual_policy"]
+    label_layout = android_contract["label_layout"]
     row_height, row_pitch = _family_metrics(
-        entries,
-        table="vertical_main",
-        family="rows",
-    )
-    softkey_touch_row_top = _softkey_touch_row_top()
-    softkey_row_top = _family_first_start(
         entries,
         table="vertical_main",
         family="rows",
@@ -759,115 +707,48 @@ def _build_split_android_ui_contract_context(
         table="horizontal_main",
         family="matrix_4x4",
     )
-
     return _SplitAndroidUiContractContext(
         physical_root=physical_root,
         android_contract=android_contract,
-        reference_width=contract_number_member(
-            reference_frame,
-            "width",
-            label="reference_frame",
-        ),
-        reference_height=contract_number_member(
-            reference_frame,
-            "height",
-            label="reference_frame",
-        ),
-        based_on=based_on,
-        logical_canvas=logical_canvas,
+        reference_width=float(physical_root["reference_frame"]["width"]),
+        reference_height=float(physical_root["reference_frame"]["height"]),
+        based_on=android_contract["based_on"],
+        logical_canvas=android_contract["logical_canvas"],
         chrome=chrome,
         key_surface=key_surface,
-        lcd_windows=contract_mapping_member(
-            chrome,
-            "lcd_windows",
-            label="android_ui_contract.chrome",
-        ),
-        main_menu_button=contract_mapping_member(
-            chrome,
-            "main_menu_button",
-            label="android_ui_contract.chrome",
-        ),
-        native_lcd_window=contract_mapping_member(
-            contract_mapping_member(
-                chrome,
-                "lcd_windows",
-                label="android_ui_contract.chrome",
-            ),
-            "native",
-            label="android_ui_contract.chrome.lcd_windows",
-        ),
-        lcd_frame_buffer=contract_mapping_member(
-            chrome,
-            "lcd_frame_buffer",
-            label="android_ui_contract.chrome",
-        ),
-        main_key_surface=main_key_surface,
-        standard_key_surface=standard_key_surface,
-        matrix_key_surface=matrix_key_surface,
-        first_label_text_sizes=contract_mapping_member(
-            first_label,
-            "text_sizes",
-            label="android_ui_contract.label_layout.primary_legend",
-        ),
-        second_label=contract_mapping_member(
-            label_layout,
-            "top_f_legend",
-            label="android_ui_contract.label_layout",
-        ),
-        third_label=contract_mapping_member(
-            label_layout,
-            "top_g_legend",
-            label="android_ui_contract.label_layout",
-        ),
-        fourth_label=contract_mapping_member(
-            label_layout,
-            "right_side_letter_legend",
-            label="android_ui_contract.label_layout",
-        ),
-        top_label_solver=contract_mapping_member(
-            android_contract,
-            "top_label_solver",
-            label="android_ui_contract",
-        ),
-        overlay_visual_policy=overlay_visual_policy,
-        settings_menu_glyph_policy=contract_mapping_member(
-            overlay_visual_policy,
-            "settings_menu_glyph",
-            label="android_ui_contract.overlay_visual_policy",
-        ),
-        settings_discovery_hint_policy=contract_mapping_member(
-            overlay_visual_policy,
-            "settings_discovery_hint",
-            label="android_ui_contract.overlay_visual_policy",
-        ),
-        developer_performance_hud_policy=contract_mapping_member(
-            overlay_visual_policy,
-            "developer_performance_hud",
-            label="android_ui_contract.overlay_visual_policy",
-        ),
-        touch_zone_debug_policy=contract_mapping_member(
-            overlay_visual_policy,
-            "touch_zone_debug",
-            label="android_ui_contract.overlay_visual_policy",
-        ),
+        lcd_windows=chrome["lcd_windows"],
+        main_menu_button=chrome["main_menu_button"],
+        native_lcd_window=chrome["lcd_windows"]["native"],
+        lcd_frame_buffer=chrome["lcd_frame_buffer"],
+        main_key_surface=key_surface["main_key"],
+        standard_key_surface=key_surface["standard_key"],
+        matrix_key_surface=key_surface["matrix_key"],
+        first_label_text_sizes=label_layout["primary_legend"]["text_sizes"],
+        second_label=label_layout["top_f_legend"],
+        third_label=label_layout["top_g_legend"],
+        fourth_label=label_layout["right_side_letter_legend"],
+        top_label_solver=android_contract["top_label_solver"],
+        overlay_visual_policy=overlay,
+        settings_menu_glyph_policy=overlay["settings_menu_glyph"],
+        settings_discovery_hint_policy=overlay["settings_discovery_hint"],
+        developer_performance_hud_policy=overlay["developer_performance_hud"],
+        touch_zone_debug_policy=overlay["touch_zone_debug"],
         row_height=row_height,
         row_gap=row_pitch - row_height,
-        softkey_touch_row_top=softkey_touch_row_top,
-        softkey_row_top=softkey_row_top,
+        softkey_touch_row_top=_softkey_touch_row_top(),
+        softkey_row_top=_family_first_start(
+            entries,
+            table="vertical_main",
+            family="rows",
+        ),
         standard_key_width=standard_key_width,
         standard_pitch=standard_pitch,
         matrix_key_width=matrix_key_width,
         matrix_pitch=matrix_pitch,
-        standard_right_strip_width=contract_number_member(
-            standard_key_surface,
-            "right_strip_width",
-            label="android_ui_contract.key_surface.standard_key",
+        standard_right_strip_width=float(
+            key_surface["standard_key"]["right_strip_width"]
         ),
-        matrix_right_strip_width=contract_number_member(
-            matrix_key_surface,
-            "right_strip_width",
-            label="android_ui_contract.key_surface.matrix_key",
-        ),
+        matrix_right_strip_width=float(key_surface["matrix_key"]["right_strip_width"]),
     )
 
 
@@ -875,15 +756,7 @@ def _split_android_ui_metadata_errors(
     context: _SplitAndroidUiContractContext,
 ) -> list[str]:
     errors: list[str] = []
-    if contract_string_member(
-        context.based_on,
-        "physical_dataset",
-        label="android_ui_contract.based_on",
-    ) != contract_string_member(
-        context.physical_root,
-        "dataset",
-        label="geometry document",
-    ):
+    if context.based_on["physical_dataset"] != context.physical_root["dataset"]:
         errors.append(
             (
                 "ERROR [android_ui_contract.based_on] physical_dataset must "
@@ -891,14 +764,8 @@ def _split_android_ui_metadata_errors(
             ),
         )
 
-    if contract_number_member(
-        context.based_on,
-        "physical_version",
-        label="android_ui_contract.based_on",
-    ) != contract_number_member(
-        context.physical_root,
-        "version",
-        label="geometry document",
+    if float(context.based_on["physical_version"]) != float(
+        context.physical_root["version"]
     ):
         errors.append(
             (
@@ -908,18 +775,8 @@ def _split_android_ui_metadata_errors(
         )
 
     if (
-        contract_number_member(
-            context.logical_canvas,
-            "width",
-            label="android_ui_contract.logical_canvas",
-        )
-        != context.reference_width
-        or contract_number_member(
-            context.logical_canvas,
-            "height",
-            label="android_ui_contract.logical_canvas",
-        )
-        != context.reference_height
+        float(context.logical_canvas["width"]) != context.reference_width
+        or float(context.logical_canvas["height"]) != context.reference_height
     ):
         errors.append(
             (
@@ -934,21 +791,9 @@ def _split_android_ui_metadata_errors(
 def _split_android_ui_layout_errors(
     context: _SplitAndroidUiContractContext,
 ) -> list[str]:
-    settings_strip_tap_height = contract_number_member(
-        context.chrome,
-        "settings_strip_tap_height",
-        label="android_ui_contract.chrome",
-    )
-    lcd_frame_buffer_width = contract_number_member(
-        context.lcd_frame_buffer,
-        "pixel_width",
-        label="android_ui_contract.chrome.lcd_frame_buffer",
-    )
-    lcd_frame_buffer_height = contract_number_member(
-        context.lcd_frame_buffer,
-        "pixel_height",
-        label="android_ui_contract.chrome.lcd_frame_buffer",
-    )
+    settings_strip_tap_height = float(context.chrome["settings_strip_tap_height"])
+    lcd_frame_buffer_width = float(context.lcd_frame_buffer["pixel_width"])
+    lcd_frame_buffer_height = float(context.lcd_frame_buffer["pixel_height"])
     errors: list[str] = []
     if sorted(context.lcd_windows) != ["native"]:
         errors.append(
@@ -962,7 +807,6 @@ def _split_android_ui_layout_errors(
         _lcd_window_mode_errors(
             mode_name="native",
             rect=context.native_lcd_window,
-            label="android_ui_contract.chrome.lcd_windows.native",
             settings_strip_tap_height=settings_strip_tap_height,
             reference_width=context.reference_width,
         ),
@@ -985,14 +829,7 @@ def _split_android_ui_layout_errors(
         ),
     )
 
-    if (
-        contract_number_member(
-            context.main_key_surface,
-            "painted_body_height",
-            label="android_ui_contract.key_surface.main_key",
-        )
-        != context.row_height
-    ):
+    if float(context.main_key_surface["painted_body_height"]) != context.row_height:
         errors.append(
             (
                 "ERROR [android_ui_contract.key_surface.main_key] "
@@ -1024,14 +861,8 @@ def _split_android_ui_layout_errors(
             ),
         )
 
-    if contract_number_member(
-        context.second_label,
-        "text_size",
-        label="android_ui_contract.label_layout.top_f_legend",
-    ) != contract_number_member(
-        context.third_label,
-        "text_size",
-        label="android_ui_contract.label_layout.top_g_legend",
+    if float(context.second_label["text_size"]) != float(
+        context.third_label["text_size"]
     ):
         errors.append(
             (
@@ -1040,14 +871,8 @@ def _split_android_ui_layout_errors(
             ),
         )
 
-    if contract_number_member(
-        context.second_label,
-        "horizontal_gap",
-        label="android_ui_contract.label_layout.top_f_legend",
-    ) != contract_number_member(
-        context.third_label,
-        "horizontal_gap",
-        label="android_ui_contract.label_layout.top_g_legend",
+    if float(context.second_label["horizontal_gap"]) != float(
+        context.third_label["horizontal_gap"]
     ):
         errors.append(
             (
@@ -1056,14 +881,8 @@ def _split_android_ui_layout_errors(
             ),
         )
 
-    if contract_number_member(
-        context.second_label,
-        "vertical_lift",
-        label="android_ui_contract.label_layout.top_f_legend",
-    ) != contract_number_member(
-        context.third_label,
-        "vertical_lift",
-        label="android_ui_contract.label_layout.top_g_legend",
+    if float(context.second_label["vertical_lift"]) != float(
+        context.third_label["vertical_lift"]
     ):
         errors.append(
             (
@@ -1078,13 +897,12 @@ def _split_android_ui_layout_errors(
 def _lcd_window_mode_errors(
     *,
     mode_name: str,
-    rect: dict[str, object],
-    label: str,
+    rect: Rect,
     settings_strip_tap_height: float,
     reference_width: float,
 ) -> list[str]:
     errors: list[str] = []
-    rect_top = contract_number_member(rect, "top", label=label)
+    rect_top = float(rect["top"])
     if rect_top != settings_strip_tap_height:
         errors.append(
             (
@@ -1094,8 +912,8 @@ def _lcd_window_mode_errors(
             ),
         )
 
-    lcd_window_left = contract_number_member(rect, "left", label=label)
-    lcd_window_width = contract_number_member(rect, "width", label=label)
+    lcd_window_left = float(rect["left"])
+    lcd_window_width = float(rect["width"])
     centered_width = (2.0 * lcd_window_left) + lcd_window_width
     if abs(centered_width - reference_width) > _FLOAT_TOLERANCE:
         errors.append(
@@ -1113,21 +931,9 @@ def _native_lcd_window_layout_errors(
     *,
     frame_buffer_aspect_ratio: float,
 ) -> list[str]:
-    native_lcd_window_top = contract_number_member(
-        context.native_lcd_window,
-        "top",
-        label="android_ui_contract.chrome.lcd_windows.native",
-    )
-    native_lcd_window_height = contract_number_member(
-        context.native_lcd_window,
-        "height",
-        label="android_ui_contract.chrome.lcd_windows.native",
-    )
-    native_lcd_window_width = contract_number_member(
-        context.native_lcd_window,
-        "width",
-        label="android_ui_contract.chrome.lcd_windows.native",
-    )
+    native_lcd_window_top = float(context.native_lcd_window["top"])
+    native_lcd_window_height = float(context.native_lcd_window["height"])
+    native_lcd_window_width = float(context.native_lcd_window["width"])
     errors: list[str] = []
     if abs(native_lcd_window_width - round(native_lcd_window_width)) > _FLOAT_TOLERANCE:
         errors.append(
@@ -1175,45 +981,17 @@ def _native_lcd_window_layout_errors(
 
 def _main_menu_button_layout_errors(
     *,
-    rect: dict[str, object],
-    native_lcd_window: dict[str, object],
+    rect: Rect,
+    native_lcd_window: Rect,
     settings_strip_tap_height: float,
 ) -> list[str]:
-    menu_top = contract_number_member(
-        rect,
-        "top",
-        label="android_ui_contract.chrome.main_menu_button",
-    )
-    menu_left = contract_number_member(
-        rect,
-        "left",
-        label="android_ui_contract.chrome.main_menu_button",
-    )
-    menu_width = contract_number_member(
-        rect,
-        "width",
-        label="android_ui_contract.chrome.main_menu_button",
-    )
-    menu_height = contract_number_member(
-        rect,
-        "height",
-        label="android_ui_contract.chrome.main_menu_button",
-    )
-    native_left = contract_number_member(
-        native_lcd_window,
-        "left",
-        label="android_ui_contract.chrome.lcd_windows.native",
-    )
-    native_top = contract_number_member(
-        native_lcd_window,
-        "top",
-        label="android_ui_contract.chrome.lcd_windows.native",
-    )
-    native_width = contract_number_member(
-        native_lcd_window,
-        "width",
-        label="android_ui_contract.chrome.lcd_windows.native",
-    )
+    menu_top = float(rect["top"])
+    menu_left = float(rect["left"])
+    menu_width = float(rect["width"])
+    menu_height = float(rect["height"])
+    native_left = float(native_lcd_window["left"])
+    native_top = float(native_lcd_window["top"])
+    native_width = float(native_lcd_window["width"])
     errors: list[str] = []
     if abs(menu_top) > _FLOAT_TOLERANCE:
         errors.append(
@@ -1317,107 +1095,55 @@ def _split_android_ui_constant_errors(
         (
             (
                 "NATIVE_SHELL_DRAW_CORNER_RADIUS",
-                contract_number_member(
-                    context.chrome,
-                    "native_shell_draw_corner_radius",
-                    label="android_ui_contract.chrome",
-                ),
+                float(context.chrome["native_shell_draw_corner_radius"]),
             ),
             (
                 "TOP_BEZEL_SETTINGS_TAP_HEIGHT",
-                contract_number_member(
-                    context.chrome,
-                    "settings_strip_tap_height",
-                    label="android_ui_contract.chrome",
-                ),
+                float(context.chrome["settings_strip_tap_height"]),
             ),
             (
                 "NON_SOFTKEY_VIEW_HEIGHT",
-                contract_number_member(
-                    context.chrome,
-                    "non_softkey_view_height",
-                    label="android_ui_contract.chrome",
-                ),
+                float(context.chrome["non_softkey_view_height"]),
             ),
             (
                 "NATIVE_LCD_WINDOW_LEFT",
-                contract_number_member(
-                    context.native_lcd_window,
-                    "left",
-                    label="android_ui_contract.chrome.lcd_windows.native",
-                ),
+                float(context.native_lcd_window["left"]),
             ),
             (
                 "NATIVE_LCD_WINDOW_TOP",
-                contract_number_member(
-                    context.native_lcd_window,
-                    "top",
-                    label="android_ui_contract.chrome.lcd_windows.native",
-                ),
+                float(context.native_lcd_window["top"]),
             ),
             (
                 "NATIVE_LCD_WINDOW_WIDTH",
-                contract_number_member(
-                    context.native_lcd_window,
-                    "width",
-                    label="android_ui_contract.chrome.lcd_windows.native",
-                ),
+                float(context.native_lcd_window["width"]),
             ),
             (
                 "NATIVE_LCD_WINDOW_HEIGHT",
-                contract_number_member(
-                    context.native_lcd_window,
-                    "height",
-                    label="android_ui_contract.chrome.lcd_windows.native",
-                ),
+                float(context.native_lcd_window["height"]),
             ),
             (
                 "MAIN_MENU_BUTTON_LEFT",
-                contract_number_member(
-                    context.main_menu_button,
-                    "left",
-                    label="android_ui_contract.chrome.main_menu_button",
-                ),
+                float(context.main_menu_button["left"]),
             ),
             (
                 "MAIN_MENU_BUTTON_TOP",
-                contract_number_member(
-                    context.main_menu_button,
-                    "top",
-                    label="android_ui_contract.chrome.main_menu_button",
-                ),
+                float(context.main_menu_button["top"]),
             ),
             (
                 "MAIN_MENU_BUTTON_WIDTH",
-                contract_number_member(
-                    context.main_menu_button,
-                    "width",
-                    label="android_ui_contract.chrome.main_menu_button",
-                ),
+                float(context.main_menu_button["width"]),
             ),
             (
                 "MAIN_MENU_BUTTON_HEIGHT",
-                contract_number_member(
-                    context.main_menu_button,
-                    "height",
-                    label="android_ui_contract.chrome.main_menu_button",
-                ),
+                float(context.main_menu_button["height"]),
             ),
             (
                 "PIXEL_WIDTH",
-                contract_number_member(
-                    context.lcd_frame_buffer,
-                    "pixel_width",
-                    label="android_ui_contract.chrome.lcd_frame_buffer",
-                ),
+                float(context.lcd_frame_buffer["pixel_width"]),
             ),
             (
                 "PIXEL_HEIGHT",
-                contract_number_member(
-                    context.lcd_frame_buffer,
-                    "pixel_height",
-                    label="android_ui_contract.chrome.lcd_frame_buffer",
-                ),
+                float(context.lcd_frame_buffer["pixel_height"]),
             ),
         ),
         kotlin_label="R47Geometry.kt",
@@ -1428,152 +1154,68 @@ def _split_android_ui_constant_errors(
             (
                 (
                     "MAIN_KEY_DRAW_CORNER_RADIUS",
-                    contract_number_member(
-                        context.main_key_surface,
-                        "draw_corner_radius",
-                        label="android_ui_contract.key_surface.main_key",
-                    ),
+                    float(context.main_key_surface["draw_corner_radius"]),
                 ),
                 (
                     "SOFTKEY_DRAW_CORNER_RADIUS",
-                    contract_number_member(
-                        contract_mapping_member(
-                            context.key_surface,
-                            "softkey",
-                            label="android_ui_contract.key_surface",
-                        ),
-                        "draw_corner_radius",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
+                    float(context.key_surface["softkey"]["draw_corner_radius"]),
                 ),
                 (
                     "MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA",
-                    contract_number_member(
-                        context.main_key_surface,
-                        "painted_body_width_bonus",
-                        label="android_ui_contract.key_surface.main_key",
-                    ),
+                    float(context.main_key_surface["painted_body_width_bonus"]),
                 ),
                 (
                     "DEFAULT_PRIMARY_LEGEND_TEXT_SIZE",
-                    contract_number_member(
-                        context.first_label_text_sizes,
-                        "default",
-                        label=(
-                            "android_ui_contract.label_layout.primary_legend.text_sizes"
-                        ),
-                    ),
+                    float(context.first_label_text_sizes["default"]),
                 ),
                 (
                     "NUMERIC_PRIMARY_LEGEND_TEXT_SIZE",
-                    contract_number_member(
-                        context.first_label_text_sizes,
-                        "numeric",
-                        label=(
-                            "android_ui_contract.label_layout.primary_legend.text_sizes"
-                        ),
-                    ),
+                    float(context.first_label_text_sizes["numeric"]),
                 ),
                 (
                     "SHIFT_STYLE_PRIMARY_LEGEND_TEXT_SIZE",
-                    contract_number_member(
-                        context.first_label_text_sizes,
-                        "shifted",
-                        label=(
-                            "android_ui_contract.label_layout.primary_legend.text_sizes"
-                        ),
-                    ),
+                    float(context.first_label_text_sizes["shifted"]),
                 ),
                 (
                     "TOP_F_G_LABEL_TEXT_SIZE",
-                    contract_number_member(
-                        context.second_label,
-                        "text_size",
-                        label="android_ui_contract.label_layout.top_f_legend",
-                    ),
+                    float(context.second_label["text_size"]),
                 ),
                 (
                     "TOP_F_G_LABEL_HORIZONTAL_GAP",
-                    contract_number_member(
-                        context.second_label,
-                        "horizontal_gap",
-                        label="android_ui_contract.label_layout.top_f_legend",
-                    ),
+                    float(context.second_label["horizontal_gap"]),
                 ),
                 (
                     "TOP_F_G_LABEL_VERTICAL_LIFT",
-                    contract_number_member(
-                        context.second_label,
-                        "vertical_lift",
-                        label="android_ui_contract.label_layout.top_f_legend",
-                    ),
+                    float(context.second_label["vertical_lift"]),
                 ),
                 (
                     "FOURTH_LABEL_TEXT_SIZE",
-                    contract_number_member(
-                        context.fourth_label,
-                        "text_size",
-                        label=(
-                            "android_ui_contract.label_layout.right_side_letter_legend"
-                        ),
-                    ),
+                    float(context.fourth_label["text_size"]),
                 ),
                 (
                     "FOURTH_LABEL_X_OFFSET_FROM_MAIN_KEY_BODY_RIGHT",
-                    contract_number_member(
-                        context.fourth_label,
-                        "x_offset_from_main_key_body_right",
-                        label=(
-                            "android_ui_contract.label_layout.right_side_letter_legend"
-                        ),
-                    ),
+                    float(context.fourth_label["x_offset_from_main_key_body_right"]),
                 ),
                 (
                     "FOURTH_LABEL_Y_OFFSET_FROM_MAIN_KEY_BODY_TOP",
-                    contract_number_member(
-                        context.fourth_label,
-                        "y_offset_from_main_key_body_top",
-                        label=(
-                            "android_ui_contract.label_layout.right_side_letter_legend"
-                        ),
-                    ),
+                    float(context.fourth_label["y_offset_from_main_key_body_top"]),
                 ),
                 (
                     "TOP_F_G_LABEL_MAX_SHIFT_FRACTION",
-                    contract_number_member(
-                        context.top_label_solver,
-                        "max_shift_fraction",
-                        label="android_ui_contract.top_label_solver",
-                    ),
+                    float(context.top_label_solver["max_shift_fraction"]),
                 ),
                 (
                     "TOP_F_G_LABEL_MIN_SCALE",
-                    contract_number_member(
-                        context.top_label_solver,
-                        "min_scale",
-                        label="android_ui_contract.top_label_solver",
-                    ),
+                    float(context.top_label_solver["min_scale"]),
                 ),
                 (
                     "TOP_F_G_LABEL_SCALE_STEP",
-                    contract_number_member(
-                        context.top_label_solver,
-                        "scale_step",
-                        label="android_ui_contract.top_label_solver",
-                    ),
+                    float(context.top_label_solver["scale_step"]),
                 ),
                 (
                     "MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW",
-                    contract_number_member(
-                        context.main_key_surface,
-                        "painted_body_height",
-                        label="android_ui_contract.key_surface.main_key",
-                    )
-                    / contract_number_member(
-                        context.chrome,
-                        "non_softkey_view_height",
-                        label="android_ui_contract.chrome",
-                    ),
+                    float(context.main_key_surface["painted_body_height"])
+                    / float(context.chrome["non_softkey_view_height"]),
                 ),
                 (
                     "STANDARD_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION",
@@ -1588,58 +1230,18 @@ def _split_android_ui_constant_errors(
         ),
     )
     settings_menu_glyph = context.settings_menu_glyph_policy
-    settings_menu_main = contract_mapping_member(
-        settings_menu_glyph,
-        "main_menu",
-        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph",
-    )
-    settings_menu_onboarding = contract_mapping_member(
-        settings_menu_glyph,
-        "onboarding_hint",
-        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph",
-    )
+    settings_menu_main = settings_menu_glyph["main_menu"]
+    settings_menu_onboarding = settings_menu_glyph["onboarding_hint"]
     settings_discovery_hint = context.settings_discovery_hint_policy
-    settings_discovery_hint_colors = contract_mapping_member(
-        settings_discovery_hint,
-        "colors",
-        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint",
-    )
-    settings_discovery_hint_card = contract_mapping_member(
-        settings_discovery_hint,
-        "card",
-        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint",
-    )
-    settings_discovery_hint_stroke = contract_mapping_member(
-        settings_discovery_hint,
-        "stroke",
-        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint",
-    )
-    settings_discovery_hint_text = contract_mapping_member(
-        settings_discovery_hint,
-        "text",
-        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint",
-    )
-    settings_discovery_hint_fill = contract_mapping_member(
-        settings_discovery_hint,
-        "fill",
-        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint",
-    )
-    settings_discovery_hint_pulse = contract_mapping_member(
-        settings_discovery_hint,
-        "pulse",
-        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint",
-    )
+    settings_discovery_hint_colors = settings_discovery_hint["colors"]
+    settings_discovery_hint_card = settings_discovery_hint["card"]
+    settings_discovery_hint_stroke = settings_discovery_hint["stroke"]
+    settings_discovery_hint_text = settings_discovery_hint["text"]
+    settings_discovery_hint_fill = settings_discovery_hint["fill"]
+    settings_discovery_hint_pulse = settings_discovery_hint["pulse"]
     developer_performance_hud = context.developer_performance_hud_policy
-    developer_performance_hud_text = contract_mapping_member(
-        developer_performance_hud,
-        "text",
-        label="android_ui_contract.overlay_visual_policy.developer_performance_hud",
-    )
-    developer_performance_hud_shadow = contract_mapping_member(
-        developer_performance_hud,
-        "shadow",
-        label="android_ui_contract.overlay_visual_policy.developer_performance_hud",
-    )
+    developer_performance_hud_text = developer_performance_hud["text"]
+    developer_performance_hud_shadow = developer_performance_hud["shadow"]
     touch_zone_debug = context.touch_zone_debug_policy
     overlay_visual_consts = parse_kotlin_const_values_from_paths(
         [
@@ -1653,331 +1255,173 @@ def _split_android_ui_constant_errors(
             (
                 (
                     "TAB_WIDTH_TO_HEIGHT_RATIO",
-                    contract_number_member(
-                        settings_menu_glyph,
-                        "tab_width_to_height_ratio",
-                        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph",
-                    ),
+                    float(settings_menu_glyph["tab_width_to_height_ratio"]),
                 ),
                 (
                     "MAIN_MENU_TAB_HEIGHT_DP",
-                    contract_number_member(
-                        settings_menu_main,
-                        "tab_height_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph.main_menu",
-                    ),
+                    float(settings_menu_main["tab_height_dp"]),
                 ),
                 (
                     "MAIN_MENU_GAP_DP",
-                    contract_number_member(
-                        settings_menu_main,
-                        "gap_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph.main_menu",
-                    ),
+                    float(settings_menu_main["gap_dp"]),
                 ),
                 (
                     "MAIN_MENU_BOTTOM_INSET_DP",
-                    contract_number_member(
-                        settings_menu_main,
-                        "bottom_inset_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph.main_menu",
-                    ),
+                    float(settings_menu_main["bottom_inset_dp"]),
                 ),
                 (
                     "ONBOARDING_TAB_HEIGHT_DP",
-                    contract_number_member(
-                        settings_menu_onboarding,
-                        "tab_height_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph.onboarding_hint",
-                    ),
+                    float(settings_menu_onboarding["tab_height_dp"]),
                 ),
                 (
                     "ONBOARDING_GAP_DP",
-                    contract_number_member(
-                        settings_menu_onboarding,
-                        "gap_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_menu_glyph.onboarding_hint",
-                    ),
+                    float(settings_menu_onboarding["gap_dp"]),
                 ),
                 (
                     "SURFACE_COLOR_ARGB",
-                    _argb_color_member(
-                        settings_discovery_hint_colors,
-                        "surface_argb",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.colors",
-                    ),
+                    _signed_argb(settings_discovery_hint_colors["surface_argb"]),
                 ),
                 (
                     "ON_SURFACE_COLOR_ARGB",
-                    _argb_color_member(
-                        settings_discovery_hint_colors,
-                        "on_surface_argb",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.colors",
-                    ),
+                    _signed_argb(settings_discovery_hint_colors["on_surface_argb"]),
                 ),
                 (
                     "STROKE_COLOR_ARGB",
-                    _argb_color_member(
-                        settings_discovery_hint_colors,
-                        "stroke_argb",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.colors",
-                    ),
+                    _signed_argb(settings_discovery_hint_colors["stroke_argb"]),
                 ),
                 (
                     "MENU_ORANGE_FALLBACK_COLOR_ARGB",
-                    _argb_color_member(
-                        settings_discovery_hint_colors,
-                        "menu_orange_fallback_argb",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.colors",
+                    _signed_argb(
+                        settings_discovery_hint_colors["menu_orange_fallback_argb"]
                     ),
                 ),
                 (
                     "MENU_BLUE_FALLBACK_COLOR_ARGB",
-                    _argb_color_member(
-                        settings_discovery_hint_colors,
-                        "menu_blue_fallback_argb",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.colors",
+                    _signed_argb(
+                        settings_discovery_hint_colors["menu_blue_fallback_argb"]
                     ),
                 ),
                 (
                     "CARD_OUTER_MARGIN_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "outer_margin_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["outer_margin_dp"]),
                 ),
                 (
                     "CARD_MIN_WIDTH_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "min_width_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["min_width_dp"]),
                 ),
                 (
                     "CARD_MAX_WIDTH_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "max_width_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["max_width_dp"]),
                 ),
                 (
                     "CARD_WIDTH_RATIO",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "width_ratio",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["width_ratio"]),
                 ),
                 (
                     "CARD_HORIZONTAL_PADDING_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "horizontal_padding_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["horizontal_padding_dp"]),
                 ),
                 (
                     "CARD_VERTICAL_PADDING_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "vertical_padding_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["vertical_padding_dp"]),
                 ),
                 (
                     "CARD_CORNER_RADIUS_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "corner_radius_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["corner_radius_dp"]),
                 ),
                 (
                     "CARD_LINE_SPACING_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "line_spacing_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["line_spacing_dp"]),
                 ),
                 (
                     "CARD_GLYPH_TEXT_GAP_DP",
-                    contract_number_member(
-                        settings_discovery_hint_card,
-                        "glyph_text_gap_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.card",
-                    ),
+                    float(settings_discovery_hint_card["glyph_text_gap_dp"]),
                 ),
                 (
                     "CARD_STROKE_WIDTH_DP",
-                    contract_number_member(
-                        settings_discovery_hint_stroke,
-                        "width_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.stroke",
-                    ),
+                    float(settings_discovery_hint_stroke["width_dp"]),
                 ),
                 (
                     "CARD_STROKE_EXTRA_WIDTH_DP",
-                    contract_number_member(
-                        settings_discovery_hint_stroke,
-                        "extra_width_dp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.stroke",
-                    ),
+                    float(settings_discovery_hint_stroke["extra_width_dp"]),
                 ),
                 (
                     "INFO_TEXT_SIZE_SP",
-                    contract_number_member(
-                        settings_discovery_hint_text,
-                        "size_sp",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.text",
-                    ),
+                    float(settings_discovery_hint_text["size_sp"]),
                 ),
                 (
                     "FILL_ALPHA_BASE",
-                    contract_number_member(
-                        settings_discovery_hint_fill,
-                        "alpha_base",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.fill",
-                    ),
+                    float(settings_discovery_hint_fill["alpha_base"]),
                 ),
                 (
                     "FILL_ALPHA_DELTA",
-                    contract_number_member(
-                        settings_discovery_hint_fill,
-                        "alpha_delta",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.fill",
-                    ),
+                    float(settings_discovery_hint_fill["alpha_delta"]),
                 ),
                 (
                     "CARD_STROKE_ALPHA_BASE",
-                    contract_number_member(
-                        settings_discovery_hint_stroke,
-                        "alpha_base",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.stroke",
-                    ),
+                    float(settings_discovery_hint_stroke["alpha_base"]),
                 ),
                 (
                     "CARD_STROKE_ALPHA_DELTA",
-                    contract_number_member(
-                        settings_discovery_hint_stroke,
-                        "alpha_delta",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.stroke",
-                    ),
+                    float(settings_discovery_hint_stroke["alpha_delta"]),
                 ),
                 (
                     "PULSE_PERIOD_MS",
-                    contract_number_member(
-                        settings_discovery_hint_pulse,
-                        "period_ms",
-                        label="android_ui_contract.overlay_visual_policy.settings_discovery_hint.pulse",
-                    ),
+                    float(settings_discovery_hint_pulse["period_ms"]),
                 ),
                 (
                     "TEXT_SIZE_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "size_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["size_dp"]),
                 ),
                 (
                     "MIN_AVAILABLE_HEIGHT_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "min_available_height_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["min_available_height_dp"]),
                 ),
                 (
                     "TEXT_HEIGHT_RATIO",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "height_ratio",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["height_ratio"]),
                 ),
                 (
                     "MIN_TEXT_SIZE_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "min_size_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["min_size_dp"]),
                 ),
                 (
                     "MAX_TEXT_SIZE_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "max_size_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["max_size_dp"]),
                 ),
                 (
                     "MIN_LABEL_WIDTH_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "min_label_width_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["min_label_width_dp"]),
                 ),
                 (
                     "MAX_LABEL_HORIZONTAL_MARGIN_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "max_label_horizontal_margin_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
+                    float(
+                        developer_performance_hud_text["max_label_horizontal_margin_dp"]
                     ),
                 ),
                 (
                     "BASELINE_BOTTOM_INSET_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "baseline_bottom_inset_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["baseline_bottom_inset_dp"]),
                 ),
                 (
                     "LEADING_INSET_DP",
-                    contract_number_member(
-                        developer_performance_hud_text,
-                        "leading_inset_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.text",
-                    ),
+                    float(developer_performance_hud_text["leading_inset_dp"]),
                 ),
                 (
                     "SHADOW_RADIUS_DP",
-                    contract_number_member(
-                        developer_performance_hud_shadow,
-                        "radius_dp",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.shadow",
-                    ),
+                    float(developer_performance_hud_shadow["radius_dp"]),
                 ),
                 (
                     "SHADOW_COLOR_ARGB",
-                    _argb_color_member(
-                        developer_performance_hud_shadow,
-                        "argb",
-                        label="android_ui_contract.overlay_visual_policy.developer_performance_hud.shadow",
-                    ),
+                    _signed_argb(developer_performance_hud_shadow["argb"]),
                 ),
                 (
                     "ZONE_STROKE_WIDTH_DP",
-                    contract_number_member(
-                        touch_zone_debug,
-                        "stroke_width_dp",
-                        label="android_ui_contract.overlay_visual_policy.touch_zone_debug",
-                    ),
+                    float(touch_zone_debug["stroke_width_dp"]),
                 ),
                 (
                     "STROKE_ALPHA",
-                    contract_number_member(
-                        touch_zone_debug,
-                        "stroke_alpha",
-                        label="android_ui_contract.overlay_visual_policy.touch_zone_debug",
-                    ),
+                    float(touch_zone_debug["stroke_alpha"]),
                 ),
             ),
             kotlin_label="SettingsMenuGlyph.kt / ReplicaOverlay.kt",
@@ -1987,7 +1431,7 @@ def _split_android_ui_constant_errors(
 
 
 def _split_android_ui_contract_errors(
-    physical_root: dict[str, object],
+    physical_root: PhysicalGeometry,
     android_contract: AndroidUiContract,
     entries: list[RawEntry],
 ) -> list[str]:
@@ -2069,7 +1513,7 @@ def run_cli(
     if args.data.resolve() == R47_PHYSICAL_GEOMETRY_DATA_PATH.resolve():
         errors.extend(
             _split_android_ui_contract_errors(
-                root,
+                load_physical_geometry(),
                 load_android_ui_contract(R47_ANDROID_UI_CONTRACT_PATH),
                 entries,
             ),
