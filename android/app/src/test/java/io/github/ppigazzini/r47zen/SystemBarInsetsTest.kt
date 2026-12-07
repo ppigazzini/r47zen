@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import io.github.ppigazzini.r47zen.shell.NoticeAssetActivity
 import io.github.ppigazzini.r47zen.shell.RepoNoticeIndexActivity
@@ -27,7 +28,8 @@ import org.robolectric.annotation.Config
  * padding, replaced rather than accumulated on a second pass, dropped while disabled but for a
  * caption bar, which a desktop window keeps in fullscreen, consumed so no descendant pads again,
  * and applied to the content root of `SettingsActivity`, `RepoNoticeIndexActivity`, and
- * `NoticeAssetActivity`.
+ * `NoticeAssetActivity`; and drawing edge to edge gives both bars light icons, whatever the
+ * window had before.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
@@ -93,6 +95,19 @@ class SystemBarInsetsTest {
         dispatchSafeAreaInsets(root)
 
         assertFalse("a descendant received the insets the root already padded for", childSawInsets)
+    }
+
+    @Test
+    fun edgeToEdgeGivesBothBarsLightIcons() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        bars.isAppearanceLightStatusBars = true
+        bars.isAppearanceLightNavigationBars = true
+
+        SystemBarInsets.drawEdgeToEdge(activity)
+
+        assertFalse(bars.isAppearanceLightStatusBars)
+        assertFalse(bars.isAppearanceLightNavigationBars)
     }
 
     @Test

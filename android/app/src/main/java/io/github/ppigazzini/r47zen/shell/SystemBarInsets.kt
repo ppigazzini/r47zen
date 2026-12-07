@@ -1,14 +1,11 @@
 package io.github.ppigazzini.r47zen.shell
 
 import android.app.Activity
-import android.graphics.Color
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 /**
@@ -24,12 +21,18 @@ import androidx.core.view.WindowInsetsCompat
 internal object SystemBarInsets {
     private val SAFE_AREA = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
 
-    /** Draws [activity] edge to edge behind transparent bars with light icons. */
-    fun drawEdgeToEdge(activity: ComponentActivity) {
-        activity.enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+    /**
+     * Draws [activity] edge to edge behind transparent bars with light icons.
+     * WindowCompat clears the bars and sets the cutout mode, and leaves the
+     * icons' appearance to the window's insets controller.
+     */
+    fun drawEdgeToEdge(activity: Activity) {
+        val window = activity.window
+        WindowCompat.enableEdgeToEdge(window)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
     }
 
     /** Pads the root of [activity]'s content view by the safe area. */

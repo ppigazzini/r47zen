@@ -709,11 +709,12 @@ Current repository icon surfaces:
   visible-system-bar, inset, icon-contrast, and scrim guidance for view-based
   activities that draw behind or alongside system bars. The page enables the
   layout with `WindowCompat.enableEdgeToEdge(window)`.
-  `SystemBarInsets.drawEdgeToEdge` calls the `SystemBarStyle` overload of
-  `ComponentActivity.enableEdgeToEdge`, which the
+  `SystemBarInsets.drawEdgeToEdge` makes that call and sets light icons on both
+  bars through `WindowInsetsControllerCompat`, the pair the
   [EdgeToEdge reference](https://developer.android.com/reference/androidx/activity/EdgeToEdge)
-  deprecates from `androidx.activity` 1.14.0-alpha03 in favor of that call plus
-  `WindowInsetsControllerCompat` for icon appearance.
+  names when it deprecates `ComponentActivity.enableEdgeToEdge` from
+  `androidx.activity` 1.14.0-alpha03; with Kotlin warnings as errors, a build
+  still on the deprecated call would fail on that bump.
 - [Android 15 behavior changes: edge-to-edge](https://developer.android.com/about/versions/15/behavior-changes-15#edge-to-edge):
   what targeting API 35 or higher changes for the system bars and the display
   cutout: `Window.setStatusBarColor` has no effect,
@@ -723,21 +724,19 @@ Current repository icon surfaces:
   and warns separately that edge-to-edge "may not display for all users"; the
   second asks for `enableEdgeToEdge()` and inset handling, which every activity
   has (`SystemBarInsetsTest.kt`, `SystemBarInsetsInstrumentedTest.kt`). Every
-  call site Play names is in the `EdgeToEdgeApi*` classes of `androidx.activity`
-  behind `SystemBarInsets.drawEdgeToEdge`, not in app code, and
-  `WindowCompat.enableEdgeToEdge(window)`, the replacement the entry above
-  names, makes the same three calls. The calls stay because each still does
-  work: below API 35 the color calls clear the bars, and the theme attributes
+  call site Play names is in library code behind
+  `SystemBarInsets.drawEdgeToEdge`, not in app code:
+  `WindowCompat.enableEdgeToEdge(window)` makes the three calls. The calls stay
+  because each still does work: below API 35 the color calls clear the bars, and the theme attributes
   that could replace them are deprecated with them; from API 35 the
   navigation-bar color still sets the 3-button bar; on API 28 and 29
   `SHORT_EDGES` spares fullscreen mode, the default, the cutout letterbox that
   the
   [default cutout mode](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
   applies while the bars hide, a claim read from that reference and not run on
-  an API 28 or 29 device. Play also names `EdgeToEdgeApi23`, which runs only
-  below API 26, so its scan appears to ignore the API level that reaches a call
-  (inferred), and any build with transparent bars down to `minSdk` keeps the
-  recommendation. No gate watches this. Re-check it when the catalog moves
+  an API 28 or 29 device. `WindowCompat.enableEdgeToEdge(window)` clears the bars
+  on every API level, so any build with transparent bars down to `minSdk` keeps
+  the recommendation. No gate watches this. Re-check it when the catalog moves
   `androidx.activity` or `androidx.core`, or when Play rewords the
   recommendation: map Play's obfuscated names through the `mapping.txt` in the
   release's APK packaging-evidence asset
