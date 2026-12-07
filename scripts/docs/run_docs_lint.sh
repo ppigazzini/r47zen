@@ -288,9 +288,10 @@ fi
 log "check 6: intra-repo anchors name a heading ($n dead)"
 
 # --- 7. a page that inventories a set names every member ---------------------
-# Three pages list a set this repo defines elsewhere: 04 splits the native glue
-# by responsibility, 07 describes every workflow and composite action, and 08
-# maps every host CI contract, Python suite module, and Kotlin test source. A list that reads as
+# Four pages list a set this repo defines elsewhere: 04 splits the native glue
+# by responsibility, 07 describes every workflow and composite action, 08
+# maps every host CI contract, Python suite module, and Kotlin test source, and
+# 10 numbers this lint's checks. A list that reads as
 # complete and is not sends a reader past the file that matters. Each set is
 # read from the file that defines it, never kept here, and a member counts as
 # named when its file name (a composite action: its .github/actions/ path)
@@ -356,6 +357,20 @@ inventory "$DEV/08-tests-and-contracts.md" "contract suite module" \
 inventory "$DEV/08-tests-and-contracts.md" "Kotlin test source" \
     "$(git ls-files 'android/app/src/test/*.kt' 'android/app/src/androidTest/*.kt' |
         sed 's|.*/||')"
+# 10 gives each check of this lint a numbered item, after the paragraph that
+# names the lint: the numbers must run as this file's do, so a check added or
+# removed edits the page in the same commit.
+lint_checks="$(sed -n 's/^# --- \([0-9]\+\)\. .*/\1/p' "$REPO_ROOT/scripts/docs/run_docs_lint.sh" |
+    tr '\n' ' ')"
+page_checks="$(awk '
+    /^`bash \.\/scripts\/docs\/run_docs_lint\.sh`/ { inside = 1; next }
+    inside && /^## / { exit }
+    inside && /^[0-9]+\. / { sub(/\..*/, ""); printf "%s ", $0 }
+' "$DEV/10-writing.md")"
+if [[ -z "$lint_checks" || "$lint_checks" != "$page_checks" ]]; then
+    note "UNLISTED      $DEV/10-writing.md numbers the docs lint's checks '${page_checks% }', the lint '${lint_checks% }'"
+    n=$((n + 1))
+fi
 log "check 7: pages that inventory a set name every member ($n unlisted)"
 
 # --- 8. tracked text uses American spelling ----------------------------------

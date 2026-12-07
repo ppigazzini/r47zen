@@ -471,16 +471,15 @@ What each rule rests on:
   after `R47_SAVE_IDLE_GRACE_MS` and the save stays pending: it runs last in the next
   `r47_services_run()`, or in a program's pause. If the process dies first, what changed
   since the last save is lost and the last file stands whole.
-- `r47_save_settled()` must stay persistence-only. Background save and Settings entry
-  are passive transitions and must not redraw the LCD.
-- `MainActivity.onResume()` for a normal Settings return must also stay passive
+- `MainActivity.onResume()` for a normal Settings return must stay passive
   from the native LCD point of view. The display loop is already running and the
   overlay resume path can handle geometry replay without a native force refresh.
 - PiP mode changes stay UI-side as well. The PiP callback must route through
   `ReplicaOverlayController` so PiP exit reuses the pending geometry replay
   path for the current keypad snapshot instead of forcing a native redraw.
-- `r47_force_refresh()` is the explicit redraw path for runtime init and the
-  test-owned refresh seam.
+- [04](04-native-core-and-jni.md#lifecycle-save-and-explicit-refresh-contract)
+  owns the save itself, which must not redraw the LCD, and `r47_force_refresh()`,
+  the one explicit redraw.
 
 ## Keypad Scene-Application Path
 
@@ -584,8 +583,8 @@ operation.
   native today, stays that way; a stop's save redraws once, as `r47_services_run`
   refreshes the LCD after any service it ran.
 - `scripts/workload-regressions/run_workload_regressions.sh` exercises long host runs
-  across the canonical host workload set: the imported `.p47` fixtures `BinetV4.p47`,
-  `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`, and `SPIRALk.p47`. Each workload runs in
+  across the canonical host workload set, the imported `.p47` fixtures its
+  `REQUIRED_PROGRAM_FIXTURE_SPECS` lists. Each workload runs in
   its own host process under the same outer timeout-and-kill safety net, while
   `MANSLV2` stays the maintained stop-after-activity scenario inside that framework,
   stopped by a pushed `R/S`. It has no calculator thread and no main loop.

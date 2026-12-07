@@ -257,36 +257,20 @@ newer API shows only on the minSdk row.
 
 ## Repository ownership map
 
-Top-level repo-owned overlay paths:
+[00](00-project-and-upstream.md#clean-overlay-checkout-before-hydration) says
+which paths this repo tracks and which a sync hydrates, its
+[ownership table](00-project-and-upstream.md#ownership-table) who owns each,
+and its [source zones](00-project-and-upstream.md#source-zones) which page
+owns each script directory and source file. Two build facts it leaves to
+this page:
 
-- `android/` owns the Android shell, compat inputs, compliance assets, and
-  maintainer docs. That includes the repo-owned notice inventory used for
-  Android packaging and the shared `mini-gmp` notice text consumed by
-  simulator CI artifacts. It also owns the policy for copying notice text from
-  hydrated upstream submodules such as `dep/jimtcl` when those modules become
-  part of maintained CI package evidence.
-- `scripts/` owns repo-only automation, including the stable maintainer
-  entry points `scripts/android/build_android.sh` and
-  `scripts/upstream-sync/upstream.sh`; the
-  [source zones table](00-project-and-upstream.md#source-zones) maps each of
-  its directories to the page that owns it.
-- `.github/` and the tracked root files (`git ls-files | grep -v /`), among
-  them `upstream.source`, `pyproject.toml`, and `.pre-commit-config.yaml`, are
-  repo-owned overlay paths outside the Android module.
-
-Shared upstream-shaped top-level surfaces when the active lane hydrates them:
-
-- `src/`
-- `dep/decNumberICU` and related upstream root build inputs
-- `meson.build` and `meson_options.txt`
-- repo-root `res/fonts`
-- fuller-hydration or CI-owned upstream surfaces such as `Makefile`,
-  `docs/code/meson.build`, `subprojects/`, and `tools/`
-
-Maintenance rule:
-
-- add new repo-owned automation under `scripts/` and its grouped feature
-  folders, not under `tools/`, `src/`, or other upstream-shaped folders.
+- `android/` also owns the notice text the packages ship: the notice
+  inventory Android packaging reads, the `mini-gmp` notice the simulator CI
+  artifacts carry, and the rule for copying notice text from a hydrated
+  upstream submodule such as `dep/jimtcl` when one joins the package evidence.
+- New repo-owned automation goes under `scripts/` and its feature folders,
+  never under `tools/`, `src/`, or another upstream-shaped folder: git ignores
+  those, and a sync writes upstream's tree there.
 
 ## Android Root Dependency Split
 
@@ -505,8 +489,8 @@ Public maintainer entry points:
   the repo-owned `scripts/android/run_connected_android_tests.sh` wrapper,
   which runs one selection per class: each non-fixture instrumentation class on
   its own, then the whole `ProgramFixtureInstrumentedTest` class, which covers
-  `BinetV4.p47`, `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`, and `SPIRALk.p47`,
-  under GNU `timeout --kill-after`. A comma-joined class filter runs only its
+  the host workload set,
+  [08](08-tests-and-contracts.md#host-regression-and-build-contracts), under GNU `timeout --kill-after`. A comma-joined class filter runs only its
   first class under `connectedReleaseAndroidTest`, so no filter names two.
   Every selection is required: a timeout fails the lane rather than degrading
   coverage, and so does a selection that reports success having executed no
@@ -906,55 +890,6 @@ names, and release gating.
   contents, zip alignment, and ELF `LOAD` segment alignment. For release it also
   accepts a bundle, mapping file, and native-symbol archive so provenance can
   travel with the output.
-
-## Verification by change type
-
-- Kotlin-only Android UI changes: `cd android && ./gradlew assembleDebug`.
-- Android module-only changes with the staged tree already current:
-  `./scripts/android/build_android.sh --android-only`, which refuses a stale
-  one.
-- Host or cache diagnosis before building: `./scripts/android/build_android.sh --doctor`.
-- Robolectric, release-test-helper, or runtime-seam changes:
-    `cd android && ./gradlew :app:testReleaseUnitTest -Pr47.releaseChannel=dev -Pr47.testBuildType=release -Pr47.releaseMinify=false -Pr47.releaseShrinkResources=false`.
-- PROGRAMS fixture, SAF, release-source-set helper, or Activity Result
-  lifecycle changes:
-    `cd android && ./gradlew :app:assembleReleaseAndroidTest -Pr47.releaseChannel=dev -Pr47.testBuildType=release -Pr47.includeInstrumentationHost=true -Pr47.releaseMinify=false -Pr47.releaseShrinkResources=false`,
-  then run `scripts/android/run_connected_android_tests.sh` on a device or
-  emulator with all four `R47_PRERELEASE_*` inputs set and the
-  `R47_CONNECTED_ANDROID_TEST_*` variables it requires; any keystore works, and
-  CI generates a throwaway one in-job for these installs. Set
-  `R47_CONNECTED_ANDROID_TEST_ABI_FILTERS=arm64-v8a,x86_64` when that emulator
-  is `x86_64`. The
-  hosted gate runs one selection per non-fixture class plus one bounded
-  `ProgramFixtureInstrumentedTest` selection that covers
-  `BinetV4.p47`, `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`, and
-  `SPIRALk.p47`. That grouped PROGRAMS selection must still observe run
-  activity, stop cleanly on `R/S`, and fail the Android
-  lane if its outer timeout is hit. When the change touches background save,
-  Settings return, or packed-LCD lifecycle preservation, the same release-path
-  wrapper lane must also pass `DisplayLifecycleInstrumentedTest`.
-- JNI, HAL, CMake, or packaging changes: `./scripts/android/build_android.sh`.
-- packaging evidence changes with local proof: `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh --verify-packaging`
-- root core or generator changes: `make test` and then `./scripts/android/build_android.sh`.
-  If `xlsxio_xlsx2csv` is only available in the pinned cache, export the cached
-  `~/.cache/r47/xlsxio/<commit>/bin` path first.
-- CI-only changes: verify the touched workflow files against the local build
-  contract and the artifact names described above. Keep Android artifact names
-  on the `upstream short + Android short` rule and keep Linux plus Windows
-  simulator package names upstream-only. When one job needs data from
-  another, promote it through `jobs.<job_id>.outputs` and consume it via
-  `needs.<job_id>.outputs.*` instead of reading another job's
-  `steps.<step_id>.outputs.*`. In the Windows lane, keep any step that runs
-  before `msys2/setup-msys2` on a host shell such as `pwsh` or `bash`. Keep the
-  protected release workflow on the same wrapper-owned host-core optimization
-  flow as `android-build-test-package`, and keep the signed bundle on the
-  collected `r47-host-core.profdata` path.
-- sync or restore-boundary changes: confirm
-  `restore_path_reowns_upstream_root_surface` still refuses `src` and `src/*`,
-  and that no tracked local override under `src/**` returns; confirm the
-  build-only staged metadata under `android/.staged-native/cpp` regenerates and
-  the retired `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}`
-  snapshot paths stay absent.
 
 ## When to rebuild from the top
 

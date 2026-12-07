@@ -1,29 +1,16 @@
 #!/bin/bash
 
 # Hold a production release version to the rules in
-# android/docs/dev/10-writing.md#version-numbers: every release gets a new
-# major.minor.patch. A release whose app code a feature changed since the
-# previous release bumps MINOR and resets PATCH (or bumps MAJOR); any other
-# release bumps PATCH. App code is android/app/src/main/, what this repo ships
-# in the APK. A feature is a commit since the previous release that touches app
-# code and whose Conventional Commits subject is feat, or carries a "!" after
-# its type or scope. A subject with no Conventional Commits type also counts, so
-# a commit the rules cannot read never passes as a fix. A release that changes
-# app code by fixes and other types only, or only the upstream firmware, CI, the
-# build, tests, or docs, is a PATCH release.
+# android/docs/dev/10-writing.md#version-numbers, which owns them and their
+# reasons: the MINOR or the PATCH step from the previous release, by whether a
+# feature changed app code since it, and from a pre-release the step npm
+# semver's inc() takes.
 #
 # The previous release is named by its version, from the
 # "- Android version <name> (<code>)" line resolve_previous_release.sh reads,
 # and by the r47zen commit it was built from, the android_source_commit in its
 # evidence. The diff needs that commit in the local history, so a CI checkout
 # needs fetch-depth 0.
-#
-# A previous name with a "-" suffix is a SemVer pre-release of its
-# major.minor.patch and sorts before it: every release before these rules was
-# one (0.1.13-signed.2026102901 precedes 0.1.13). From a pre-release the steps
-# are npm semver's inc(): PATCH drops the suffix (0.1.13-x -> 0.1.13), MINOR
-# drops it when PATCH is 0 and bumps MINOR otherwise (0.1.13-x -> 0.2.0,
-# 0.2.0-x -> 0.2.0), and MAJOR drops it when MINOR and PATCH are 0.
 #
 # Prints app_changed=<true|false> and expected=<version>, then exits 0 when
 # --version is a valid next version and 1 with the reason on stderr otherwise.

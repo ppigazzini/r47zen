@@ -83,15 +83,7 @@ names, listing copy, and policy declarations should avoid implying that this
 repository speaks for the upstream project team or for the wider R47
 community.
 
-Its main responsibilities are:
-
-- the Android app module under `android/`
-- the Android-owned native bridge under
-  `android/app/src/main/cpp/r47zen`
-- repo-only sync, staging, build, packaging, contract, and workload scripts
-  under `scripts/`
-- GitHub Actions workflow and release plumbing under `.github/`
-- maintainer documentation under `android/docs/dev/`
+The [ownership table](#ownership-table) says which paths it owns.
 
 ## What The Upstream Project Is
 
@@ -116,25 +108,6 @@ engine, simulator-oriented source tree, core keyboard and menu behavior,
 generated native inputs, root Meson build graph, and related root assets used
 by the Android lane.
 
-## What This Repository Owns Versus What It Consumes
-
-This repository owns the Android overlay.
-
-Upstream owns the shared calculator behavior.
-
-In practice, that split looks like this:
-
-- repo-owned overlay paths: `android/`, `scripts/`, `.github/`, and the tracked
-  root files (`git ls-files | grep -v /`), `upstream.source` among them
-- upstream-shaped shared inputs when hydrated: `src/`, `dep/decNumberICU`,
-  `meson.build`, `meson_options.txt`, repo-root `res/fonts`, and other root
-  build inputs used by the active lane
-- build-only Android staged native inputs:
-  `android/.staged-native/cpp`
-
-Do not treat the build-only staged tree as a source-of-truth boundary. It is a
-compiled-input boundary, not the owner of shared calculator logic.
-
 ## Ownership Table
 
 | Surface | Owner | Purpose |
@@ -145,6 +118,9 @@ compiled-input boundary, not the owner of shared calculator logic.
 | `scripts/upstream-sync/` | this repo | upstream resolution and overlay restore boundary |
 | `src/`, `dep/`, `meson.build`, `res/fonts` | upstream when hydrated | shared calculator core and build inputs |
 | `android/.staged-native/cpp` | generated build input | Android native compile input only |
+
+The staged tree is a compiled-input boundary, not a source of truth: shared
+calculator logic is fixed in the hydrated `src/`, never in its staged copy.
 
 ## Source zones
 

@@ -491,7 +491,7 @@ on it, but neither looks for a race.
   Linux host harness for long native runs. It compiles the staged core plus the
   Android bridge in `HOST_TOOL_BUILD` and `PC_BUILD`, then runs the canonical host
   workload set in isolated host processes: the imported `.p47` fixtures
-  `BinetV4.p47`, `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`, and `SPIRALk.p47`. It
+  `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists. It
   has no calculator thread and no main loop: a worker thread runs the function while
   the harness pushes keys and watches. Every workload runs under the same outer GNU
   `timeout --kill-after` safety net so a hung workload degrades coverage instead of
@@ -664,19 +664,58 @@ asked for again" holds that.
 
 `jni_lifecycle.c` owns two different display-affecting paths and they do not
 share the same contract.
+[02](02-kotlin-shell-architecture.md#lifecycle-contract) says when the activity
+asks for a save, and
+[06](06-runtime-hot-paths.md#lifecycle-save-and-explicit-refresh-path) how long
+the main thread waits for it.
 
-- `r47_save_settled()` persists. It wraps `saveCalc()`, undoes what that shutdown
-  routine changes in a running calculator, and never touches `packedDisplayBuffer`,
-  so it must stay display-passive for Settings entry, normal background save, and
-  other lifecycle-only transitions. A confirmation prompt on show is the one case that
-  refreshes the screen, to put the prompt back.
+- `saveStateNative(SAVE_FENCE_MILLIS)` reaches `r47_service_save_and_wait()`,
+  which takes a ticket and waits up to `R47_SAVE_IDLE_GRACE_MS` for
+  `r47_keys_calculator_idle()`. A calculator that does not get there cannot
+  answer, so the call returns false and the save stays pending; an idle one is
+  waited for up to the fence. It also returns false when the disk refused the
+  file, which a toast reports. `r47_services_run()` runs a pending save last, so
+  that it holds what the requests ahead of it changed.
+- `r47_save_settled()` persists. It wraps `saveCalc()`, undoes what that
+  shutdown routine changes in a running calculator
+  ([03](03-upstream-interface-surfaces.md#the-save-upstream-runs)), does nothing
+  once a factory reset asked for no save, and never touches
+  `packedDisplayBuffer`, so it must stay display-passive for Settings entry,
+  normal background save, and other lifecycle-only transitions. A confirmation
+  prompt on show is the one case that refreshes the screen, to put the prompt
+  back.
   `DisplayLifecycleInstrumentedTest.backgroundSavePreservesInjectedDisplaySnapshot`
   proves the display-passive contract deterministically: it injects a non-trivial
   framebuffer pattern, hashes it, runs the save, and re-hashes, all on the calculator
   thread at rest (via the `backgroundSaveKeepsInjectedDisplayBuffer` bridge), with no
   program run, so the assertion does not depend on an emergent graph render.
-- `r47_force_refresh()` is the explicit native redraw for runtime init and the
-  test-owned `ProgramLoadTestBridge.forceRefresh()`.
+- It returns whether the state file took the save: `hal/io.c` records each
+  refused write, through `r47_io_take_write_failure()`
+  ([File I/O boundary](#file-io-boundary)). A refused save leaves the work
+  unsaved, so the idle checkpoint writes it again a whole
+  `R47_CHECKPOINT_INTERVAL_MS` later, with no key in between and no write on
+  every rest while the disk stays full.
+- It runs at rest for the save service and the idle checkpoint; in a program's
+  pause for a pending save, when the pause is a step boundary; in
+  `r47_calculator_main()` after the main loop; before a picker in
+  `r47_save_before_picker()`; and, once the host has stopped, at the next poll of
+  a computation or a running program for a pending save (`saveIfHostStopped` in
+  `key_empty()`), unless the core has a file open. The last two can run inside a
+  computation: the saved image then holds the run, which a restore clears, and
+  the blocks the computation held, which stay allocated until RESET. Either one
+  leaves a save owed at the next rest, which the checkpoint takes at once, host
+  stopped or not, so the state the run ends in reaches the disk too.
+- `setAutoSaveNative(...)` passes the `auto_save_minimize` setting. With it off
+  there is no idle checkpoint, no save before a picker, and no save after OFF,
+  and `onHostStopped` checks the setting itself.
+- A save folds a running stopwatch into the saved copy and starts it again: a
+  file saved running would restore as running with its time lost.
+- `r47_force_refresh()` is the explicit native redraw for runtime init, which
+  calls it directly, and for instrumentation, which reaches it through
+  `ProgramLoadTestBridge.forceRefresh()`. `test_jni_registration_contract.py`
+  fails a reference to `r47_force_refresh` from any other glue source or header,
+  or a second one in runtime init. A stop's save still redraws once, since
+  `r47_services_run` refreshes the LCD after any service it ran.
 - runtime init clears a restored run state and sanitizes restored
   graph bounds before that first redraw, so a corrupted save cannot carry a dead
   keypad or non-finite, collapsed, or out-of-range windows into the first refresh.

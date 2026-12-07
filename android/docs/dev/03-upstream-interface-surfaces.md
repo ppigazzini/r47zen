@@ -83,60 +83,18 @@ flowchart LR
   "Solver abort" and switches undo off, so `programRunStop`, the hourglass,
   `FLAG_SOLVING`, and `FLAG_INTING` are cleared.
 
-## Lifecycle Save And Explicit Refresh Contract
+## The Save Upstream Runs
 
-- `MainActivity.onStop()` calls `CalculatorEngine.onHostStopped(...)`, which calls
-  `saveStateNative(SAVE_FENCE_MILLIS)`. `r47_service_save_and_wait()` takes a ticket
-  and waits up to `R47_SAVE_IDLE_GRACE_MS` for `r47_keys_calculator_idle()`. A
-  calculator that does not get there cannot answer, so the call returns false and the
-  save stays pending; an idle one is waited for up to the fence. It also returns
-  false when the disk refused the file, which a toast reports. `r47_services_run()`
-  runs a pending save last, so that it holds what the requests ahead of it changed.
-- `r47_save_settled()` wraps `saveCalc()`, upstream's shutdown routine, which resets
-  the graph variable and dismisses a confirmation; the wrapper restores both for a
-  calculator that keeps running. It must stay display-passive for a normal background
-  save or Settings-entry transition, and it does nothing once a factory reset asked
-  for no save. It returns whether the state file took the save: `hal/io.c` records
-  each refused write, through `r47_io_take_write_failure()`. A refused save leaves
-  the work unsaved, so the idle checkpoint writes it again a whole
-  `R47_CHECKPOINT_INTERVAL_MS` later, with no key in between and no write on every
-  rest while the disk stays full.
-- It runs at rest for the save service and the idle checkpoint; in
-  a program's pause for a pending save, when the pause is a step boundary; in
-  `r47_calculator_main()` after the main loop; before a picker in
-  `r47_save_before_picker()`; and, once the host has stopped, at the next poll of a
-  computation or a running program for a pending save (`saveIfHostStopped` in
-  `key_empty()`), unless the core has a file open. The last two can run inside a
-  computation: the saved image then holds the run, which a restore clears, and
-  the blocks the computation held, which stay allocated until RESET. Either one
-  leaves a save owed at the next rest, which the checkpoint takes at once, host
-  stopped or not, so the state the run ends in reaches the disk too.
-- `setAutoSaveNative(...)` passes the `auto_save_minimize` setting. With it off there
-  is no idle checkpoint, no save before a picker, and no save after OFF, and
-  `onHostStopped` checks the setting itself.
-- `hal/io.c` writes the state file whole or not at all: `ioFileOpen(ioPathBackup, ...)`
-  opens `<file>.tmp`, `ioFileClose()` renames it over `backupR47.cfg` and syncs
-  the directory, and a save that cannot start returns `FILE_CANCEL`, because
-  `saveCalc` ends the process on an error. A kill during a save leaves the last
-  complete file. Before the restore, a file that is cut, older than upstream's floor,
-  for another RAM size, or newer than this core's `BACKUP_VERSION`, or whose restore
-  did not finish twice, is moved aside and kept
-  ([04](04-native-core-and-jni.md)). The version range is upstream's: `BACKUP_VERSION`
-  and the floor in `restoreCalc()`, read at staging.
-- A save folds a running stopwatch into the saved copy, as upstream's own saves do by
-  stopping it, and starts it again: `timerStartTime` is not saved, so a file saved
-  running would restore as running with its time lost.
-- `MainActivity.onResume()` must not trigger a native redraw for a normal
-  Settings return: the display loop and the overlay resume hook already preserve
-  the current snapshot, so a redraw there is redundant.
-- `r47_force_refresh()` is the native redraw for runtime init, which calls it
-  directly, and for instrumentation, which reaches it through
-  `ProgramLoadTestBridge.forceRefresh()`. `CalculatorEngine` has no redraw entry
-  point; a passive lifecycle callback that does not replace calculator state must
-  not gain one. `test_jni_registration_contract.py` fails a reference to
-  `r47_force_refresh` from any other glue source or header, or a second one in
-  runtime init. A stop's save still redraws once, since `r47_services_run`
-  refreshes the LCD after any service it ran.
+The lifecycle save calls upstream's shutdown save in a calculator that keeps
+running. [04](04-native-core-and-jni.md#lifecycle-save-and-explicit-refresh-contract)
+owns the wrapper, when it runs, and the explicit redraw.
+
+- `saveCalc()` resets the graph variable and dismisses a confirmation, which
+  the wrapper restores, and ends the process on an error, so `hal/io.c` answers
+  a save that cannot start with `FILE_CANCEL`
+  ([04](04-native-core-and-jni.md#file-io-boundary)).
+- Upstream's own saves stop a running stopwatch, and `timerStartTime` is not in
+  the file, so the wrapper folds a running stopwatch into the saved copy.
 
 ## Input Dispatch Contract
 

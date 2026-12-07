@@ -828,8 +828,8 @@ The hosted instrumentation lane relies on:
 
 - `ProgramFixtureInstrumentedTest` plus
   `scripts/android/run_connected_android_tests.sh` for the READP load-and-run
-  matrix over `BinetV4.p47`, `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`, and
-  `SPIRALk.p47`. The wrapper runs each non-fixture Android instrumentation
+  matrix over the host workload set, the fixtures
+  `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists. The wrapper runs each non-fixture Android instrumentation
   class in a `connectedReleaseAndroidTest` selection of its own, because a
   comma-joined class filter runs only its first class, and the complete
   `ProgramFixtureInstrumentedTest` class in one last bounded selection. That
@@ -1050,9 +1050,8 @@ This workflow:
   `scripts/android/resolve_previous_release.sh`, from the production release
   bodies (the `Android version <name> (<code>)` line this workflow writes),
   refuses any other value, and caps the code at 100000. Play's ceiling is
-  2100000000 and a code can never be lowered or reused, which is why the
-  retired `YYYYMMDDVV` pattern, already above 96% of the ceiling, is
-  rejected. Codes above the cap in older releases are ignored by the check.
+  2100000000 and a code can never be lowered or reused, which is why a
+  `YYYYMMDDVV` date code, already above 96% of the ceiling, is rejected. Codes above the cap in older releases are ignored by the check.
   An `allow_overwrite` re-cut keeps the previous release's code and version
   and must set `play_track` to `none`: Play takes a code once, across every
   track
@@ -1766,7 +1765,9 @@ artifacts, not only with the Gradle or CMake text.
 
 ## Local Reproduction Map
 
-Use the smallest local lane that matches the failure surface:
+Use the smallest local lane that matches the failure surface;
+[08](08-tests-and-contracts.md#which-lane-to-run-first) maps a change, rather
+than a red lane, to the lane to run first:
 
 - shared core or Meson drift in a hydrated checkout: `make test`
 - diagnostic host wait or progress regression:

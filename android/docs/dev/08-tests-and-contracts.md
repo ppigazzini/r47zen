@@ -1193,8 +1193,8 @@ Each instrumentation source and what it covers:
   calculator thread at rest, through `r47_run_at_rest`
 - `ProgramFixtureInstrumentedTest.kt`: stages canonical `PROGRAMS` fixtures and
   exposes one Android test method per required fixture so the hosted emulator
-  lane can batch `BinetV4.p47`, `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`,
-  and `SPIRALk.p47` inside the grouped `ProgramFixtureInstrumentation`
+  lane can batch the host workload set, the fixtures
+  `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists, inside the grouped `ProgramFixtureInstrumentation`
   selection while still reporting fixture-local progress through the
   instrumentation stream. It seeds `NQueens` with `host_workload_regression.c`'s
   `N = 8` and holds the integers in X to that harness's answer, `8 4 1 3 6 2 7 5`,
@@ -1485,8 +1485,8 @@ Android compatibility layer.
   checks before it builds. The lane runs the harness this way.
 - `scripts/workload-regressions/run_workload_regressions.sh` builds the staged
   core plus Android bridge in `HOST_TOOL_BUILD` and `PC_BUILD`, then runs the
-  canonical host workload set: the imported `.p47` fixtures `BinetV4.p47`,
-  `GudrmPL.p47`, `MANSLV2.p47`, `NQueens.p47`, and `SPIRALk.p47`. Every imported
+  canonical host workload set: the imported `.p47` fixtures its
+  `REQUIRED_PROGRAM_FIXTURE_SPECS` lists, the one list of them. Every imported
   fixture runs in its own host process under the same outer timeout-and-kill safety
   net, while `MANSLV2` remains the bounded stop-after-activity probe inside that
   framework. It has no calculator thread and no main loop: a worker thread runs the
@@ -2137,7 +2137,7 @@ guards or proves itself on seeded fixtures (it can fail), or only reads text
 | `run_dev_release_prune_contract.sh` | `select_dev_releases_to_prune.sh`, fed a release list out of order with a production release, a full release whose tag ends in `-dev`, a pre-release that is not `-dev`, and seven `-dev` pre-releases from 1 to 30 days old, keeps the newest 3 by `publishedAt` whatever their age and the rest within 7 days, deletes the others, and lists no other release; a longer TTL or a larger keep deletes nothing more, and `keep_min` 0, a word for a number, and a date `jq` cannot read are refused | yes, a fixture release list |
 | `run_version_naming_contract.sh` | `check_release_version.sh` takes the MINOR step with PATCH 0 when a `feat` commit, one with a `!`, or one with no type changed `android/app/src/main/` since the previous release, and the PATCH step when fixes and other types alone changed it, a feature outside it or one reverted before the release did, or it is unchanged, drops a pre-release suffix as npm semver's `inc()` does, and refuses a malformed, skipped, or repeated version; `read_upstream_version.sh` prints `VERSION1` only when upstream's tag of that name, annotated or lightweight, points at the core commit, and nothing for a commit past the release, a remote it cannot read, no commit, a missing file, or a malformed define; `resolve_android_artifact_metadata.sh` names files `r47zen_<version>_<upstream8>_<android8>`, titles a dev release with the same stem, and keeps the commit-only dev tag; each of the README's two Obtainium link filters selects only its own app's APK name, and its version regexes cut the version out of the dev title and out of the production tag `r47zen-v<version>` that `android-release.yml` cuts | yes, seeded git repositories |
 | `run_production_signing_scope_contract.sh` | each signing key is named only by its signing job, and the Play upload identity only by `upload-to-play`, with no stored service-account key | yes, fixtures |
-| `run_docs_lint_contract.sh` | `scripts/docs/run_docs_lint.sh` fails with its own report on seeded failures of every check: a broken link, with a title or by reference too, and a tree whose links all broke, a dead path, in parentheses too, a dead page in a code span, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a `CLAUDE.md` that imports nothing, an `AGENTS.md` rule that links no page and a rule list it reads as empty, a dead anchor, a workflow no page lists and a test named only inside a longer name, a British spelling, and a private tracker ID of each shape, for the zone table a file in a directory no row owns, a row naming a deleted file, a path two rows own, and an empty table, and for the page index and the temperature table a page the index leaves out, a new page with no temperature, a row for a page that does not exist, a temperature none of hot, warm, and cold, and an index it reads as empty, and a word that states what the tree was, on a page and in a comment; passes the clean tree; and exits 2 in a copy that is not a git checkout | yes, a copy of the tracked tree as a git repository |
+| `run_docs_lint_contract.sh` | `scripts/docs/run_docs_lint.sh` fails with its own report on seeded failures of every check: a broken link, with a title or by reference too, and a tree whose links all broke, a dead path, in parentheses too, a dead page in a code span, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a `CLAUDE.md` that imports nothing, an `AGENTS.md` rule that links no page and a rule list it reads as empty, a dead anchor, a workflow no page lists, a test named only inside a longer name, and a lint check 10 does not number, a British spelling, and a private tracker ID of each shape, for the zone table a file in a directory no row owns, a row naming a deleted file, a path two rows own, and an empty table, and for the page index and the temperature table a page the index leaves out, a new page with no temperature, a row for a page that does not exist, a temperature none of hot, warm, and cold, and an index it reads as empty, and a word that states what the tree was, on a page and in a comment; passes the clean tree; and exits 2 in a copy that is not a git checkout | yes, a copy of the tracked tree as a git repository |
 | `run_packaging_abis_contract.sh` | `resolve_packaging_expected_abis` in `scripts/lib/android_abis.sh`, which `build_android.sh`'s packaging and PGO checks read, expects the ABIs Gradle builds: `R47_VERIFY_PACKAGING_ABIS`, else a non-empty `r47.abiFilters` override, else `R47_DEFAULT_ANDROID_ABI_FILTERS`, with an empty override falling to that key; it refuses a defaults file whose key is missing or empty | yes, fixture defaults files |
 | `run_green_ci_pair_contract.sh` | `require_green_ci_pair.sh` passes a `-dev` release with an APK and fails one without, an empty answer, a missing tag, and a short commit, and passes with a warning under `--warn-only`; `android-release.yml`'s build needs `require-green-ci`, which reads the release and warns only in a dry run | yes, fixtures |
 | `run_stale_release_assets_contract.sh` | `stale_release_assets.sh` lists the first cut's four files on a tag holding both cuts, nothing on one holding only the new, and nothing (and fails) when an uploaded file is missing; `publish-production-release` deletes what it lists after the upload, only on `allow_overwrite` | yes, fixtures |
@@ -2185,20 +2185,50 @@ when one of them guards something that matters.
 
 ## Which Lane To Run First
 
+The smallest lane that covers a change, by what the change touches.
+[07](07-ci-and-release-workflow.md#local-reproduction-map) maps a red CI lane
+to the local command that reproduces it, with the release-path Gradle
+properties.
+
+- host or cache trouble before a build: run
+  `./scripts/android/build_android.sh --doctor`
+- Kotlin change: run `cd android && ./gradlew :app:testDebugUnitTest lint`,
+  then `bash ./scripts/r47_contracts/run_contract_suite.sh`, whose derivers
+  read Kotlin sources. With the staged tree current,
+  `./scripts/android/build_android.sh --android-only` builds the app and
+  refuses a stale tree
 - geometry or label-policy change rooted in `scripts/r47_contracts/`: run the
   grouped contract-script lane first
-- keypad-scene export, decoder, renderer, keyboard, or runtime-coordinator
-  change in Kotlin: run `cd android && ./gradlew :app:testDebugUnitTest`
-- SAF, `READP`, redraw-gate, or other Android-only
-  runtime seam change: run
-  `:app:assembleDebugAndroidTest`, then `:app:connectedDebugAndroidTest`
+- Robolectric, release-test-helper, or runtime-seam change: run
+  `:app:testReleaseUnitTest` on the release path, as 07's map gives it
+- instrumentation, SAF, `READP`, redraw-gate, PROGRAMS fixture, or Activity
+  Result change: run `scripts/android/run_connected_android_tests.sh` on an
+  emulator with the `R47_CONNECTED_ANDROID_TEST_*` variables it requires. It
+  passes `-Pr47.includeInstrumentationHost=true` and
+  `-Pr47.includeProgramLoadTestBridge=true`, without which the tests that call
+  `ProgramLoadTestBridge` cannot run, and runs each class as a selection of its
+  own. A release-path run needs all four `R47_PRERELEASE_*` inputs, which any
+  keystore satisfies, and on an `x86_64` emulator
+  `R47_CONNECTED_ANDROID_TEST_ABI_FILTERS=arm64-v8a,x86_64`. A change to
+  background save, Settings return, or packed-LCD lifecycle preservation must
+  pass `DisplayLifecycleInstrumentedTest` there
 - calculator thread, key buffer, service queue, or keypad publish change: run
   `build_calculator_thread_harness.sh`, then
   `scripts/workload-regressions/build_bridge_tsan_harness.sh`
+- JNI, HAL, CMake, or packaging change: run
+  `./scripts/android/build_android.sh`; for local packaging evidence,
+  `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh --verify-packaging`
 - 16 KB runtime proof on a connected target: run
   `bash ./scripts/android/run_16kb_runtime_smoke.sh`
-- sync allowlist or upstream overlay contract change: run
-  `bash ./scripts/upstream-sync/upstream.sh verify-restore-boundary`
+- root core or generator change: run `make test`, then
+  `./scripts/android/build_android.sh`;
+  [01](01-build-and-source-layout.md#local-start-to-end-pipeline) says how to
+  put the pinned `xlsxio_xlsx2csv` on `PATH`
+- sync allowlist, restore-boundary, or upstream overlay contract change: run
+  `bash ./scripts/upstream-sync/upstream.sh verify-restore-boundary`, then a
+  full build, which re-stages the metadata and fails when an
+  [app-module path](01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+  is present
 - pause, wait, or progress change: run
   `scripts/workload-regressions/run_workload_regressions.sh`
 - host-core PGO collector, or a change to how a build consumes its profile: run
@@ -2209,6 +2239,8 @@ when one of them guards something that matters.
 - GMP name, mini-gmp, or native compile flag change: after a release build
   (`R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh`), run
   `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`
+- workflow change: run `bash scripts/android/run_workflow_contracts.sh`, and
+  hold the change to [07's rules](07-ci-and-release-workflow.md#ci-change-rules)
 - release identity, signing, or packaging change: run
   `bash scripts/android/run_workflow_contracts.sh`, lint,
   `:app:testDebugUnitTest`, `:app:assembleDebugAndroidTest`,

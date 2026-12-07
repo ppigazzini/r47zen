@@ -383,9 +383,9 @@ runs in seconds on every pull request and on every push to `main` or
    AGENTS.md names - citing a file inside it rests a claim on content no other
    reader has; a name with no extension passes,
 5. a missing `AGENTS.md` or `CLAUDE.md`, or a `CLAUDE.md` whose `@AGENTS.md`
-   import is backticked, fenced, or gone - where a `CLAUDE.md` exists, Claude
-   Code by default reads it and not `AGENTS.md`, so that one line carries the
-   whole contract; and an item of an `AGENTS.md` rule list, its non-negotiables,
+   import is backticked, fenced, or gone - that one line carries the whole
+   contract, for the reason
+   [09](09-official-references.md#agent-instructions) gives; and an item of an `AGENTS.md` rule list, its non-negotiables,
    verification discipline, surprising facts, and definition of done, that
    links no page, or such a list it reads as empty,
 6. a `page.md#anchor` or `#anchor` link whose anchor matches no heading of the
@@ -398,10 +398,11 @@ runs in seconds on every pull request and on every push to `main` or
    composite action on
    [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md), a host CI
    contract, a contract suite module, or a Kotlin test source on
-   [08-tests-and-contracts.md](08-tests-and-contracts.md). It reads each set
-   from the file that defines it, and it checks that the page names the
-   member as a whole word, so a longer name that contains it does not count,
-   not that the page says anything true about it,
+   [08-tests-and-contracts.md](08-tests-and-contracts.md), and a check of this
+   lint the list below does not number in order. It reads each set from the
+   file that defines it, and it checks that the page names the member as a
+   whole word, so a longer name that contains it does not count, not that the
+   page says anything true about it,
 8. a British spelling that `scripts/lib/american_spelling.sh` lists, in any
    tracked text file. A source file is read whole. In markdown a fenced block,
    a code span, and a quoted span are skipped, since a quotation keeps the
