@@ -36,6 +36,10 @@
 #   * "Change hot code, re-read its page" needs the page: a file no page owns
 #     sends its author nowhere, and one many pages name sends them everywhere.
 #                                                                    -> check 10
+#   * A reader starts at the dev README's page index, and 10's temperature table
+#     says which pages to re-read when. A page added with no row reads as absent
+#     there, and a row left for a page removed sends the reader nowhere.
+#                                                                    -> check 11
 #
 # NOT checked, deliberately: whether a sentence is true. A fluent invented
 # rationale parses, links, and names no dead path. Only a reader catches that.
@@ -463,6 +467,78 @@ else
 fi
 rm -f "$zone_table"
 log "check 10: every source file has one owning page ($n problems)"
+
+# --- 11. every dev page is indexed and has a temperature ----------------------
+# The "Read In Order" list of the dev README indexes the numbered pages, and the
+# table under "Hot and cold" on 10 gives every page under android/docs/dev/ a
+# temperature, "this page" standing for 10 itself. It fails a page either names
+# other than once, a row naming a page that does not exist, a temperature that
+# is not hot, warm, or cold, a row it cannot read, and a list it reads as empty.
+n=0
+DEV_DIR=android/docs/dev
+INDEX_PAGE=$DEV_DIR/README.md
+HEAT_PAGE=$DEV_DIR/10-writing.md
+# Print the page each item of the README's "Read In Order" list links first.
+index_rows() {
+    awk '
+        /^#+ / { inside = ($0 == "## Read In Order"); next }
+        inside && /^- / {
+            if (match($0, /\]\([^)#]+\)/)) print substr($0, RSTART + 2, RLENGTH - 3)
+            else print "?"
+        }
+    ' "$INDEX_PAGE"
+}
+# Print "page<TAB>temperature" for each row of the table under "Hot and cold".
+heat_rows() {
+    awk -F'|' '
+        /^#+ / { inside = ($0 ~ /^#+ Hot and cold$/); next }
+        !inside || !/^\| / || /^\| page \|/ { next }
+        {
+            page = $2; heat = $4
+            if (page ~ /^ *this page *$/) page = "10-writing.md"
+            else if (match(page, /\]\([^)#]+\)/)) page = substr(page, RSTART + 2, RLENGTH - 3)
+            else page = "?"
+            sub(/^ +/, "", heat); split(heat, word, /[^a-z]/)
+            print page "\t" word[1]
+        }
+    ' "$HEAT_PAGE"
+}
+dev_pages="$(git ls-files -- ":(glob)$DEV_DIR/*.md" | sed 's|.*/||')"
+index="$(index_rows)"
+heat="$(heat_rows)"
+if [ -z "$index" ] || [ -z "$heat" ]; then
+    note "EMPTY SET     check 11 read no row from the page index of $INDEX_PAGE or the temperature table of $HEAT_PAGE"
+    n=$((n + 1))
+else
+    while IFS= read -r page; do
+        listed="$(grep -cxF -- "$page" <<<"$index")"
+        if [[ "$page" =~ ^[0-9][0-9]- ]] && [ "$listed" -ne 1 ]; then
+            note "UNINDEXED     $DEV_DIR/$page is in the README's Read In Order list $listed times, not once"
+            n=$((n + 1))
+        fi
+        rated="$(cut -f1 <<<"$heat" | grep -cxF -- "$page")"
+        if [ "$rated" -ne 1 ]; then
+            note "NO HEAT       $DEV_DIR/$page has $rated rows in the temperature table on 10, not one"
+            n=$((n + 1))
+        fi
+    done <<<"$dev_pages"
+    while IFS= read -r page; do
+        if ! grep -qxF -- "$page" <<<"$dev_pages"; then
+            note "INDEX DEAD    the README's Read In Order list names $page, which is no page"
+            n=$((n + 1))
+        fi
+    done <<<"$index"
+    while IFS=$'\t' read -r page temperature; do
+        if ! grep -qxF -- "$page" <<<"$dev_pages"; then
+            note "INDEX DEAD    the temperature table on 10 names $page, which is no page"
+            n=$((n + 1))
+        elif [[ ! "$temperature" =~ ^(hot|warm|cold)$ ]]; then
+            note "NO HEAT       $DEV_DIR/$page is '$temperature' in the temperature table on 10, not hot, warm, or cold"
+            n=$((n + 1))
+        fi
+    done <<<"$heat"
+fi
+log "check 11: every dev page is indexed and has a temperature ($n problems)"
 
 if [[ "$fail" -ne 0 ]]; then
     log "DOCS GATE FAILED"

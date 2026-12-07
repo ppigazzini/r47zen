@@ -144,8 +144,11 @@ edits both in one commit.
 ### Hot and cold
 
 These pages do not age alike, and treating them the same is why they rot. A page
-is **hot** when it describes something that moves. It is **cold** when what it
-describes barely moves.
+is **hot** when it describes something that moves, **cold** when what it
+describes barely moves, and **warm** between: what it describes moves seldom,
+but a move makes it wrong at once. How often a page moved,
+`git rev-list --count --since=<date> HEAD -- <page>`, is the measure; each row
+says what dates the page.
 
 **Change hot code, re-read its page in the same commit.** Not "later": a doc is
 wrong from the moment the change lands, and nobody knows which claim broke
@@ -154,19 +157,20 @@ better than the person who broke it. A source file's page is the one the
 
 | page | owns | temperature |
 |---|---|---|
-| [00-project-and-upstream.md](00-project-and-upstream.md) | what this repo owns, what upstream owns, where the overlay boundary sits, where new work goes | hot - tracks upstream |
-| [01-build-and-source-layout.md](01-build-and-source-layout.md) | build entry points, ownership boundaries, staged inputs, compile flow | hot - tracks this repo |
-| [02-kotlin-shell-architecture.md](02-kotlin-shell-architecture.md) | lifecycle, helper ownership, storage, settings, and input flow | hot - tracks this repo |
-| [03-upstream-interface-surfaces.md](03-upstream-interface-surfaces.md) | the interface from the Android shell into upstream-owned runtime behavior | hot - tracks upstream |
-| [04-native-core-and-jni.md](04-native-core-and-jni.md) | CMake, JNI registration, HAL seams, SAF bridge, native packaging | hot - tracks this repo |
-| [05-ui-rendering-and-gtk-mapping.md](05-ui-rendering-and-gtk-mapping.md) | logical canvas, LCD projection, keypad geometry, renderer rules | hot - tracks upstream |
-| [06-runtime-hot-paths.md](06-runtime-hot-paths.md) | the calculator thread and its rule, the main hot loops, redraw paths | hot - tracks this repo |
-| [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md) | every workflow and composite action, the lane split, release gating, artifacts, `dependabot.yml`, local reproduction | hot - tracks this repo |
-| [08-tests-and-contracts.md](08-tests-and-contracts.md) | verification surfaces, contract owners, focused suites, rerun lanes | hot - tracks this repo |
-| [09-official-references.md](09-official-references.md) | external links | hot - tracks pages outside this repo, which move with no commit here |
+| [README.md](README.md) | the page index and the reading order | cold - only a page added, removed, or retitled edits it, and check 11 holds it to the pages |
+| [00-project-and-upstream.md](00-project-and-upstream.md) | what this repo owns, what upstream owns, where the overlay boundary sits, where new work goes | warm - tracks upstream; a file added outside a directory row, or moved, edits its zone table |
+| [01-build-and-source-layout.md](01-build-and-source-layout.md) | build entry points, ownership boundaries, staged inputs, compile flow | hot - each build, staging, and sync script it names |
+| [02-kotlin-shell-architecture.md](02-kotlin-shell-architecture.md) | lifecycle, helper ownership, storage, settings, and input flow | hot - each controller, screen, setting, and package rule it names |
+| [03-upstream-interface-surfaces.md](03-upstream-interface-surfaces.md) | the interface from the Android shell into upstream-owned runtime behavior | hot - tracks upstream; each core symbol the glue calls |
+| [04-native-core-and-jni.md](04-native-core-and-jni.md) | CMake, JNI registration, HAL seams, SAF bridge, native packaging | hot - each glue file, CMake flag, and JNI entry it names |
+| [05-ui-rendering-and-gtk-mapping.md](05-ui-rendering-and-gtk-mapping.md) | logical canvas, LCD projection, keypad geometry, renderer rules | warm - tracks upstream; its geometry and label rules derive from upstream's fonts, tables, and captions |
+| [06-runtime-hot-paths.md](06-runtime-hot-paths.md) | the calculator thread and its rule, the main hot loops, redraw paths | warm - a hot path seldom moves, and a moved one makes the page wrong |
+| [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md) | every workflow and composite action, the lane split, release gating, artifacts, `dependabot.yml`, local reproduction | hot - each job and step of every workflow it names |
+| [08-tests-and-contracts.md](08-tests-and-contracts.md) | verification surfaces, contract owners, focused suites, rerun lanes | hot - each contract, harness, and test file it names; check 7 fails a contract or test source it leaves out |
+| [09-official-references.md](09-official-references.md) | external links | warm - tracks pages outside this repo, which move with no commit here |
 | this page | the rules, the version rules, and the gates | cold for the rules; hot for [the gates](#the-gates), which track `scripts/docs/run_docs_lint.sh` and `.pre-commit-config.yaml` |
 | [11-reviewing-a-change.md](11-reviewing-a-change.md) | the four checks for a change that crosses a seam, and where each seam's inventory lives | cold |
-| [12-cutting-a-release.md](12-cutting-a-release.md) | the ordered release procedure, the refusals and their recovery, re-releasing a past build | hot - tracks `android-release.yml` |
+| [12-cutting-a-release.md](12-cutting-a-release.md) | the ordered release procedure, the refusals and their recovery, re-releasing a past build | warm - tracks `android-release.yml`, whose inputs and refusals it walks |
 
 The rows that track upstream describe a tree **this repo does not control**. No
 tracked file pins an upstream commit: CI resolves the newest commit on every
@@ -410,6 +414,11 @@ runs in seconds on every pull request and on every push to `main` or
    `scripts/`, or `.github/` that no row owns, one two rows own at the same
    rank, an entry that owns no file, a row it cannot read, and a table it reads
    as empty. It checks which page owns a file, not that the page describes it.
+11. a page under `android/docs/dev/` that the dev README's "Read In Order" list,
+   for a numbered page, or the [temperature table](#hot-and-cold), for every
+   page, names other than once; a row of either that names no page; a
+   temperature that is not hot, warm, or cold; and a list it reads as empty. It
+   checks that a page has a temperature, not that the temperature is right.
 
 It exits 1 on any of these and 2 when it could not run, as in a directory that
 is not a git checkout, where it reads no markdown.

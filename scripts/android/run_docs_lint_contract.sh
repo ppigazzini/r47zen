@@ -6,11 +6,12 @@
 # check, and the lint must exit 1 with that check's report: a broken link, a dead
 # path, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a
 # CLAUDE.md that no longer imports AGENTS.md, a dead anchor, a workflow no page
-# lists, a British spelling, a private tracker ID, and a source file the zone
-# table does not give exactly one page. The clean copy must pass,
-# and a copy that is not a git checkout must exit 2: a lint that read no
-# markdown checked nothing. Checks 7, 8, and 9 also seed themselves inside the
-# lint; checks 1 to 6 and 10 have no other negative control. Pure host test.
+# lists, a British spelling, a private tracker ID, a source file the zone
+# table does not give exactly one page, and a dev page the README's index or
+# 10's temperature table leaves out. The clean copy must pass, and a copy that
+# is not a git checkout must exit 2: a lint that read no markdown checked
+# nothing. Checks 7, 8, and 9 also seed themselves inside the lint; checks 1 to
+# 6, 10, and 11 have no other negative control. Pure host test.
 
 set -Eeuo pipefail
 
@@ -106,6 +107,17 @@ expect_caught "check 10, an empty zone table" "EMPTY SET" \
     "sed -i '/^| \`/d' android/docs/dev/00-project-and-upstream.md"
 expect_caught "check 9, an audit row ID" "PRIVATE-ID" \
     "printf '\nAs %s found.\n' K-''01 >>$page"
+heat=android/docs/dev/10-writing.md
+expect_caught "check 11, a page the index leaves out" "UNINDEXED" \
+    "sed -i '/^- \\[05-ui-rendering/d' $page"
+expect_caught "check 11, a new page with no temperature" "NO HEAT" \
+    "printf '# New\n' >android/docs/dev/13-new-page.md"
+expect_caught "check 11, a row for a page that does not exist" "INDEX DEAD" \
+    "sed -i 's/(11-reviewing-a-change.md) | the four/(13-gone.md) | the four/' $heat"
+expect_caught "check 11, a temperature none of the three" "NO HEAT" \
+    "sed -i 's/| cold - only a page added/| tepid - only a page added/' $heat"
+expect_caught "check 11, an index it reads as empty" "EMPTY SET" \
+    "sed -i 's/^## Read In Order\$/## Read First/' $page"
 
 rm -rf "$tree/.git"
 status="$(run_lint)"
