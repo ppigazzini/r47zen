@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # The words that state what this tree was rather than what it is, which
-# android/docs/dev/10-writing.md bars from pages and comments: the before and
+# android/docs/dev/writing.md bars from pages and comments: the before and
 # after belongs in the commit message, which nothing here reads.
 # scripts/docs/run_docs_lint.sh (check 12) sources this file.
 #

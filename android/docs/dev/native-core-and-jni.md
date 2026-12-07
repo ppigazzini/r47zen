@@ -2,9 +2,9 @@
 
 This page covers the Android-owned native bridge, CMake integration, JNI
 registration, HAL seams, and packaging constraints. Read
-`03-upstream-interface-surfaces.md` for the broader map of which upstream core
+`upstream-interface-surfaces.md` for the broader map of which upstream core
 entry points the Android shell actually depends on. Read
-`08-tests-and-contracts.md` for the JNI, SAF, and host-regression verification
+`tests-and-contracts.md` for the JNI, SAF, and host-regression verification
 surfaces.
 
 ## JNI And Native Flow
@@ -50,7 +50,7 @@ host-script queue, compile only under `R47_TEST_BRIDGE` or `HOST_TOOL_BUILD`,
 each declared in its owning header's block for that condition.
 `check_native_test_seams.sh` reads every symbol of the shipped-shape library
 before it is stripped and fails on any of them, a bridge name, or a library with
-no symbol table ([08](08-tests-and-contracts.md#host-ci-contracts)). The glue follows `r47zen/.clang-format` (LLVM style, includes kept in their order,
+no symbol table ([tests and contracts](tests-and-contracts.md#host-ci-contracts)). The glue follows `r47zen/.clang-format` (LLVM style, includes kept in their order,
 comments as written), and so does the host C under `scripts/`, the contract
 tests and workload harnesses, which have no `.clang-format` of their own;
 `scripts/android/check_native_format.sh` checks both with
@@ -150,7 +150,7 @@ includes without rewriting staged source files during the Gradle build.
 One staged file takes a second forced include: `softmenus.c` alone compiles
 with `r47zen/softkey_capture_redirect.h`, set on that source in
 `CMakeLists.txt`, which renames its softkey draw calls to the softkey capture's
-([03](03-upstream-interface-surfaces.md#softkey-capture)). The target compiles
+([upstream interface surfaces](upstream-interface-surfaces.md#softkey-capture)). The target compiles
 with `R47_SOFTKEY_CAPTURE_REQUIRED`, so a `softmenus.c` built without the
 header fails the link, `showSoftmenuCurrentPart` defined twice. ThinLTO cannot
 undo the rename, since the preprocessor made it; the release-native build links
@@ -164,14 +164,14 @@ does, so each one has a check that runs it:
 | `stubs/gtk/gtk.h`, `stubs/gdk/gdk.h`, `stubs/cairo.h` | the GTK, GDK, and Cairo types the core's headers name; no GTK call runs on Android | the build: a call that reached them would not link |
 | `stubs/android/log.h` | the NDK's log header on the host; on Android it defers to the NDK's with `#include_next` | `check_native_hardening.sh` fails a packaged library that imports no `__android_log_print` |
 | `execinfo.h` | `<execinfo.h>`, below the NDK's API 33 | the calculator thread harness reads `strs[1]` under AddressSanitizer and frees the array |
-| `mpz_fits_uint_p`, `mpz_nextprime`, `mpz_fib_ui`, `mpz_div_2exp` in `gmp_names.h`, which `android_mocks.h` includes | GMP names mini-gmp lacks | the harness's "the stand-ins agree with GMP" case, on boundary values computed apart; of the four, upstream's suite on the app's configuration catches only a wrong `mpz_fib_ui` ([08](08-tests-and-contracts.md#upstream-suite-on-the-apps-configuration)) |
+| `mpz_fits_uint_p`, `mpz_nextprime`, `mpz_fib_ui`, `mpz_div_2exp` in `gmp_names.h`, which `android_mocks.h` includes | GMP names mini-gmp lacks | the harness's "the stand-ins agree with GMP" case, on boundary values computed apart; of the four, upstream's suite on the app's configuration catches only a wrong `mpz_fib_ui` ([tests and contracts](tests-and-contracts.md#upstream-suite-on-the-apps-configuration)) |
 
 The Android native module compiles the staged upstream core in `PC_BUILD` mode
 and runs upstream's `mainLoop()` on one thread of its own, as upstream's simulator
 does. That means the Android-owned bridge layer must provide the DMCP HAL that
 loop and every long operation call: the key buffer, `sys_sleep`, the timers, and
 the rest of `src/c47/hal/keys.h`, in `hal/keys.c`
-([03](03-upstream-interface-surfaces.md#dmcp-hal-contract)).
+([upstream interface surfaces](upstream-interface-surfaces.md#dmcp-hal-contract)).
 
 `PC_BUILD` is defined for every config in
 `android/app/src/main/cpp/CMakeLists.txt`, including the shipped `Release`
@@ -205,7 +205,7 @@ the packed snapshot Kotlin reads keeps a 1 bit as a dark pixel.
 `android/app/src/main/cpp/CMakeLists.txt` passes and consumes
 `R47_STAGED_CPP_DIR` so the live Android native build reads shared-native inputs
 from the build-only staging root, never from the app module;
-[01](01-build-and-source-layout.md#canonical-versus-staged-native-inputs) names
+[build and source layout](build-and-source-layout.md#canonical-versus-staged-native-inputs) names
 the app-module paths that must stay absent.
 
 The glue is split by responsibility. Every file `glue_sources.txt` lists
@@ -226,7 +226,7 @@ appears below; `run_docs_lint.sh` fails when one does not:
   thread queues a request and the calculator thread runs it from `sys_sleep` at
   rest, apart from the key buffer because a long operation wipes that buffer; a
   save also runs in a program's pause and at a stopped host's poll
-  ([06](06-runtime-hot-paths.md#calculator-thread)). It also owns the idle checkpoint
+  ([runtime hot paths](runtime-hot-paths.md#calculator-thread)). It also owns the idle checkpoint
 - `jni_upcalls.c` for the JVM handle, the `CalculatorEngine` class reference and
   method IDs, and every call from native into Kotlin
 - `jni_display.c` for packed LCD generations and pixels and keypad snapshot
@@ -254,7 +254,7 @@ appears below; `run_docs_lint.sh` fails when one does not:
 - `softkey_capture.c` for the softkey capture: the forwarders
   `softkey_capture_redirect.h` points `softmenus.c`'s draw calls at, and the
   `showSoftmenuCurrentPart` that wraps upstream's
-  ([03](03-upstream-interface-surfaces.md#softkey-capture))
+  ([upstream interface surfaces](upstream-interface-surfaces.md#softkey-capture))
 - `hal/io.c` for file I/O through the SAF handoff, state and program files, the
   temporary copy and rename that replace the state file whole, and the `hal/io.h`
   exports
@@ -365,7 +365,7 @@ the whole merged motion is rejected. That is a gap: it is read from
 
 `CalculatorEngine` has no redraw entry point; `r47_force_refresh()` redraws at
 runtime init and for instrumentation only (see
-[03-upstream-interface-surfaces.md](03-upstream-interface-surfaces.md)).
+[upstream-interface-surfaces.md](upstream-interface-surfaces.md)).
 
 The clipboard export is an Android-owned bridge seam around upstream's own text for
 `Copy X Register`, `Copy Stack Registers`, and `Copy All Registers`, which keeps the
@@ -388,7 +388,7 @@ matrices can exceed what one binder call carries, and `CalculatorAnswers` then
 says the copy was not made instead of crashing, as it does when the calculator
 answers an empty text because it could not allocate the copy.
 `clipboard_overflow_harness.c` holds the copies whole and the capture to the one
-copy it runs ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+copy it runs ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
 
 Shared helpers in `jni_bridge.h` centralize `JNIEnv` acquisition,
 detach-on-scope-exit for native-owned threads, exception detection and clearing
@@ -430,7 +430,7 @@ device.
 
 One thread runs core code: the calculator thread, `R47Calculator`, which
 `CalculatorEngine` starts for the life of the process. Its loop and its rule are on
-[06](06-runtime-hot-paths.md#calculator-thread). Every lock below exists so the other
+[runtime hot paths](runtime-hot-paths.md#calculator-thread). Every lock below exists so the other
 threads can hand it work or read what it published; none of them guards core state.
 The host harnesses, with TSan, are the only check of the lock rules: CI's `x86_64`
 emulator runs the instrumented tests on this thread, and every phone runs the app
@@ -482,7 +482,7 @@ on it, but neither looks for a race.
   `build_calculator_thread_harness.sh` runs, fails on a route from any other JNI
   entry to a core symbol, and a debug build aborts at a checked HAL call or request
   off the thread (`R47_CALCULATOR_THREAD_ONLY`);
-  [06](06-runtime-hot-paths.md#calculator-thread) owns both. The reach check misses
+  [runtime hot paths](runtime-hot-paths.md#calculator-thread) owns both. The reach check misses
   a pointer stored at run time and called later, the Android-only branch of
   `hal/io.c`, and the instrumentation bridge; the abort covers only the calls that
   carry it, and only in a debug build. `build_bridge_tsan_harness.sh` fails on a race
@@ -502,7 +502,7 @@ on it, but neither looks for a race.
   already covers `prime` and `factorial` through upstream `testSuite` inputs
 - `build_calculator_thread_harness.sh` is the host proof
   of the thread itself: upstream's `mainLoop()` on its own thread, as the app runs it
-  ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+  ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
 - `scripts/workload-regressions/collect_host_pgo_profile.sh` builds that same
   upstream `src/testSuite/testSuite` target with the pinned NDK Clang and
   `llvm-profdata` under ThinLTO plus LLVM IRPGO instrumentation, and runs the
@@ -563,7 +563,7 @@ on it, but neither looks for a race.
   native that waits: `R47_SAVE_IDLE_GRACE_MS` for a calculator that is not idle, and
   up to `SAVE_FENCE_MILLIS` for one that is.
 - If a shared-core loop polls no keys, Android cannot preempt it
-  ([06](06-runtime-hot-paths.md#residual-hang-a-core-loop-with-no-poll)).
+  ([runtime hot paths](runtime-hot-paths.md#residual-hang-a-core-loop-with-no-poll)).
 - native-owned JVM work acquires `JNIEnv` through `jni_acquire_env()` and
   `jni_release_env()` so attach and detach remain scope-bound
 - file I/O handoff uses a condition-based native wait path so the calculator
@@ -577,7 +577,7 @@ Practical rule:
 Activity recreation runs nothing native: `CalculatorEngine.start()` returns, the new
 Activity attaches as the host, and the calculator never notices. The new
 `ReplicaOverlay` gets the frame from its first packed copy, which it decodes whole
-([06](06-runtime-hot-paths.md#lcd-frame-state-inventory)).
+([runtime hot paths](runtime-hot-paths.md#lcd-frame-state-inventory)).
 `DisplayLifecycleInstrumentedTest.kt` exercises that contract through full
 `ActivityScenario.recreate()` coverage
 (`activityRecreationPreservesSpiralkGraphSnapshot`). The main loop keeps repainting
@@ -597,7 +597,7 @@ Native code reaches Kotlin through `g_jvm` and the class reference and method ID
 `g_fileWriteFailedId`, `g_quitId`, `g_clipboardTextId`, `g_setClipboardId`,
 `g_pasteResultId`, `g_warningId`, and `g_displayTextId`. This table, with
 `CalculatorEngine.host` behind them, is their state inventory for the checks in
-[11-reviewing-a-change.md](11-reviewing-a-change.md#the-four-checks).
+[reviewing-a-change.md](reviewing-a-change.md#the-four-checks).
 
 | access | function | thread |
 |---|---|---|
@@ -664,9 +664,9 @@ asked for again" holds that.
 
 `jni_lifecycle.c` owns two different display-affecting paths and they do not
 share the same contract.
-[02](02-kotlin-shell-architecture.md#lifecycle-contract) says when the activity
+[Kotlin shell architecture](kotlin-shell-architecture.md#lifecycle-contract) says when the activity
 asks for a save, and
-[06](06-runtime-hot-paths.md#lifecycle-save-and-explicit-refresh-path) how long
+[runtime hot paths](runtime-hot-paths.md#lifecycle-save-and-explicit-refresh-path) how long
 the main thread waits for it.
 
 - `saveStateNative(SAVE_FENCE_MILLIS)` reaches `r47_service_save_and_wait()`,
@@ -678,7 +678,7 @@ the main thread waits for it.
   that it holds what the requests ahead of it changed.
 - `r47_save_settled()` persists. It wraps `saveCalc()`, undoes what that
   shutdown routine changes in a running calculator
-  ([03](03-upstream-interface-surfaces.md#the-save-upstream-runs)), does nothing
+  ([upstream interface surfaces](upstream-interface-surfaces.md#the-save-upstream-runs)), does nothing
   once a factory reset asked for no save, and never touches
   `packedDisplayBuffer`, so it must stay display-passive for Settings entry,
   normal background save, and other lifecycle-only transitions. A confirmation
@@ -769,7 +769,7 @@ The SAF path works as follows:
 
 That save runs inside a computation when a running program reaches a file request,
 as a stopped host's save does at a poll
-([06](06-runtime-hot-paths.md#calculator-thread)), which is why a restore clears a
+([runtime hot paths](runtime-hot-paths.md#calculator-thread)), which is why a restore clears a
 run state. While the
 thread is parked, keys pile up in the FIFO, service requests in their queue, and
 `onStop()`'s save, which the picker itself triggers, gives up after its grace period
@@ -815,7 +815,7 @@ no key ends the wait: the run polls no key until the read returns, and
 `CalculatorWatchdog` counts the wait as silence, as it counts a SOLVE that never
 converges, and after 10 s offers its restart, which ends a provider that never answers
 at the cost of what changed since the last save
-([02](02-kotlin-shell-architecture.md#lifecycle-contract)).
+([Kotlin shell architecture](kotlin-shell-architecture.md#lifecycle-contract)).
 
 The state file is the one private file that holds the user's work, so it is replaced
 whole: `ioFileOpen(ioPathBackup, ioModeWrite)` opens `<file>.tmp` and `ioFileClose()`
@@ -1019,7 +1019,7 @@ and `<base>/DATA/<X>.d47` there.
 ## 16 KB and packaging contract
 
 The checked-in Android build relies on the NDK's default 16 KB alignment, which
-[the 16 KB page](09-official-references.md#native-and-build-integration) states
+[the 16 KB page](official-references.md#native-and-build-integration) states
 for NDK r28 and higher:
 
 - the NDK is `R47_DEFAULT_ANDROID_NDK_VERSION` in

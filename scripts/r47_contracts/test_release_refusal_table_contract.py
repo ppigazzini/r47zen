@@ -1,14 +1,14 @@
-"""Hold page 12's refusal table to the messages the release scripts print.
+"""Hold the release page's refusal table to the messages the release scripts print.
 
-A release operator searches 12's "When the workflow refuses" table for the line the
-run printed, so a script that rewords a refusal leaves its row unfindable. Each code
-span with a blank in a row's first cell quotes a message. Split at its `<...>`
-placeholders, its `...` elisions, and its numbers, which a script prints from a
-variable, every piece of at least six characters must appear in a tracked script or
-workflow under `scripts/` or `.github/`. A contract or a test does not count: it
-prints a message with the values filled in, so it would vouch for a row the real
-script no longer prints. A span with no blank, such as a job name, is a name, not a
-message. Seeded tables prove each refusal first.
+A release operator searches the release page's "When the workflow refuses" table for
+the line the run printed, so a script that rewords a refusal leaves its row
+unfindable. Each code span with a blank in a row's first cell quotes a message.
+Split at its `<...>` placeholders, its `...` elisions, and its numbers, which a
+script prints from a variable, every piece of at least six characters must appear in
+a tracked script or workflow under `scripts/` or `.github/`. A contract or a test
+does not count: it prints a message with the values filled in, so it would vouch for
+a row the real script no longer prints. A span with no blank, such as a job name, is
+a name, not a message. Seeded tables prove each refusal first.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from typing import Final
 
 from r47_contracts._repo_paths import REPO_ROOT
 
-PAGE: Final = REPO_ROOT / "android" / "docs" / "dev" / "12-cutting-a-release.md"
+PAGE: Final = REPO_ROOT / "android" / "docs" / "dev" / "cutting-a-release.md"
 SECTION: Final = "## When the workflow refuses"
 MIN_PIECE: Final = 6
 

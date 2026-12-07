@@ -96,7 +96,7 @@ jobs:
           # The next release's two numbers live in the tracked defaults file
           # and the form confirms both, so a typo stops here instead of
           # becoming a tag or a Play upload. check_next_release.sh holds every
-          # refusal, page 12's table lists them, and its outputs are this job's.
+          # refusal, the release page's table lists them, and its outputs are this job's.
           outputs="$(bash ./scripts/android/check_next_release.sh \
             --fetch "$GITHUB_REPOSITORY" \
             --releases-json "${RUNNER_TEMP}/releases.json" \

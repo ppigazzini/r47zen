@@ -17,7 +17,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-// Page 06's rule: a hot path allocates nothing it does not measure. The unit
+// The hot-paths page's rule: a hot path allocates nothing it does not measure. The unit
 // tests' JVM runs without escape analysis (app/build.gradle), so the count is
 // what the bytecode allocates, as on ART, which cannot be counted on to remove
 // an allocation. A path is measured in batches after a warm-up has filled its

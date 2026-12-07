@@ -62,7 +62,7 @@
 #     comes from the resolved upstream.
 #
 # NOT done here: Android lint.
-# android/docs/dev/01-build-and-source-layout.md owns each flag; --help lists
+# android/docs/dev/build-and-source-layout.md owns each flag; --help lists
 # them.
 
 set -Eeuo pipefail

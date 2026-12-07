@@ -4,13 +4,13 @@ This page explains the GitHub Actions lane split for the Android overlay, the
 separate protected production-release workflow, what each job verifies, which
 artifacts it publishes, and how to reproduce the same checks locally.
 
-Read `00-project-and-upstream.md` first and
-`01-build-and-source-layout.md` second. This page assumes the project and build
+Read `project-and-upstream.md` first and
+`build-and-source-layout.md` second. This page assumes the project and build
 ownership boundary is already clear.
 
 Read this page when a task touches `.github/workflows/android-ci.yml`, Android
 build scripts, packaging evidence, instrumentation coverage, or release
-publication. Read `08-tests-and-contracts.md` for the contract-to-suite map
+publication. Read `tests-and-contracts.md` for the contract-to-suite map
 behind those lanes.
 
 ## Workflow Graph
@@ -143,7 +143,7 @@ upstream commit and applies a release gate:
   the previous production release and warns, without failing, when the next
   release would refuse the file's numbers: a code that is not the previous
   code plus one, or a version that is not the next step under the
-  [version rules](10-writing.md#version-numbers), a forgotten "open the next
+  [version rules](writing.md#version-numbers), a forgotten "open the next
   release" commit included. A check that could not run, such as a `gh` call
   that failed, fails the step, which `continue-on-error` keeps from failing
   the job
@@ -409,7 +409,7 @@ means the job needs what only CI holds: a secret, an environment, an arm64
 runner, or another job's artifact. A job that stages, generates, or hydrates
 reruns through `build_android.sh`, not Gradle alone, and a rerun of one Gradle
 step takes the `-P` properties that step passes in the workflow, which holds
-them. [08](08-tests-and-contracts.md#which-lane-to-run-first) says which lane to
+them. [tests and contracts](tests-and-contracts.md#which-lane-to-run-first) says which lane to
 run first for a change.
 
 ### `android-ci.yml`
@@ -424,7 +424,7 @@ workflow on this page reports and none blocks a push.
 | `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
 | `upstream-release-gate` | decides whether the run builds and publishes a `-dev` release; its `publishes` output gates the publish, the 16 KB smoke, and the minSdk row | - |
 | `upstream-simulator-sanity` | upstream's own suite on the synced core, before Android enters | `make test` |
-| `python-contracts` | the Python contract suite and the host CI contracts, the run that gates; the provenance drift report in the summary ([08](08-tests-and-contracts.md)) | `bash scripts/r47_contracts/run_contract_suite.sh`, `bash scripts/android/run_workflow_contracts.sh` |
+| `python-contracts` | the Python contract suite and the host CI contracts, the run that gates; the provenance drift report in the summary ([tests and contracts](tests-and-contracts.md)) | `bash scripts/r47_contracts/run_contract_suite.sh`, `bash scripts/android/run_workflow_contracts.sh` |
 | `collect-pgo-profile` | the host-core PGO profile, through `collect-pgo-profile.yml` | `./scripts/android/build_android.sh --pgo-profile-only` |
 | `android-build-test-package` | the unsigned dev APK and bundle built with that profile; the format, hardening, clang-tidy, lint, minSdk, and detekt gates; upstream's suite on the app's configuration; the keypad fixture drift report | `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh` |
 | `upstream-suite-arm64` | upstream's suite built for the app's arm64 target, run on an arm64 runner: the one job that runs the arm64 code the app ships | on an arm64 Linux machine, `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`, as its header says |
@@ -436,7 +436,7 @@ workflow on this page reports and none blocks a push.
 ### `android-release.yml`
 
 The protected production workflow, dispatched by hand.
-[12-cutting-a-release.md](12-cutting-a-release.md) is the procedure for
+[cutting-a-release.md](cutting-a-release.md) is the procedure for
 dispatching it, recovering from a refusal, and re-releasing a past build.
 
 ```mermaid
@@ -526,7 +526,7 @@ GitHub runs it, so each mode runs exactly its jobs, and a refused one nothing
 after the resolve job; `scripts/android/run_release_dry_run_contract.sh` holds
 the rest, each on seeded copies first. A dry run checks the lane's steps, not
 the release key, the environments, the attestation, or Play;
-[12](12-cutting-a-release.md#dry-run) gives the command.
+[cutting a release](cutting-a-release.md#dry-run) gives the command.
 
 ### `linux-ci.yml`
 
@@ -540,7 +540,7 @@ Sunday schedule for `fuzz-core`, and a dispatch, which may pin
 | `upstream-resolver-policy` | the resolver's pin policy, and a fetch that retries a transient error | `bash scripts/upstream-sync/test_resolver_policy.sh`, `bash scripts/upstream-sync/test_fetch_retry.sh` |
 | `nightly-change-gate` | skips a scheduled rebuild of a pair already built, and the nightly rebuild on the Sunday schedule | - |
 | `linux-simulator` | builds upstream's Linux simulator | `make dist_linux` |
-| `host-workload-regressions` | the host harnesses and staged-tree contracts ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)) and the host CI contracts | the row's script, as 08 lists it |
+| `host-workload-regressions` | the host harnesses and staged-tree contracts ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)) and the host CI contracts | the row's script, as the tests page lists it |
 | `fuzz-core` | fuzzes each reader of a file a user hands the calculator, 15 minutes a reader, on the Sunday schedule and on dispatch | `bash scripts/workload-regressions/build_fuzz_core.sh` |
 | `record-nightly-marker` | records the pair as built after a green schedule run or `main` push | - |
 
@@ -577,7 +577,7 @@ dispatch; it publishes the [Pages site](#the-pages-site).
 | `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
 | `manual` | the cropped manual, built only when its inputs changed | `bash scripts/docs/prepare_manual_site.sh` |
 | `screens` | the calculator screens and the device the home page shows, rendered from the resolved core | `bash scripts/site-screens/render_site_screens.sh` |
-| `build` | checks the manual and the screens, and stages the site: the policy, the manual, the screens, and the home page last | `bash scripts/docs/stage_pages_home.sh` |
+| `build` | checks the manual and the screens, and stages the site: the policy, the manual, the screens, the home page, and the developer docs last | `bash scripts/docs/stage_pages_home.sh`, `uv run --locked --only-group docs zensical build --strict -f android/mkdocs.yml` |
 | `deploy` | deploys the site to GitHub Pages, from `main` only | - |
 
 ### `docs-lint.yml`
@@ -586,7 +586,7 @@ Runs on a push to `main` or `github_ci`, a pull request, and a weekly schedule.
 
 | job | what it does or proves | local rerun |
 |---|---|---|
-| `docs-lint` | the docs rot gate ([10](10-writing.md#the-gates)), then, on a push or pull request, the commit rules over each commit it adds | `bash scripts/docs/run_docs_lint.sh`, `bash scripts/docs/check_commit_message.sh --range origin/main..HEAD` |
+| `docs-lint` | the docs rot gate ([writing](writing.md#the-gates)), the developer docs site built with `--strict`, then, on a push or pull request, the commit rules over each commit it adds | `bash scripts/docs/run_docs_lint.sh`, `uv run --locked --only-group docs zensical build --strict -f android/mkdocs.yml`, `bash scripts/docs/check_commit_message.sh --range origin/main..HEAD` |
 | `external-links` | every external link in tracked markdown answers, on the schedule and on dispatch | `bash scripts/docs/check_external_links.sh` |
 
 ### `shell-lint.yml`
@@ -734,6 +734,15 @@ Console's privacy-policy field; and upstream's cropped manual at
 Settings opens. `run_pages_home_contract.sh`, `run_site_screens_contract.sh`,
 `run_privacy_policy_single_source_contract.sh`, and `run_manual_site_contract.sh`
 hold the workflow to the four.
+
+The site also holds the developer docs, `android/docs/dev/` built by zensical
+from `android/mkdocs.yml`, at `https://ppigazzini.github.io/r47zen/docs/`, with
+`llms.txt` and `llms-full.txt` there; the [writing page](writing.md#doc-pages)
+says how the pages and the site's nav stay in one order. The `build` job builds
+them with `--strict` after the home page, so a docs build that fails holds back
+the deploy, policy page included, and `docs-lint` builds them the same way on
+every push, so a branch meets the failure first. The theme loads no font from
+another origin; a page holding a diagram loads Mermaid from `unpkg.com`.
 
 The manual is built here, not fetched from upstream's releases: GitLab offers no
 fixed URL for the latest PDF, and its job artifacts are closed to anonymous readers
@@ -1028,7 +1037,7 @@ which both Android workflows and `build_android.sh` call, and
 - a published file is `r47zen_<version>_<upstream short>_<android short>.<ext>`:
   the version first, then both short commits, joined by `_`, so a SemVer
   reader takes the version field exactly
-  ([version rules](10-writing.md#version-numbers)). The production version is
+  ([version rules](writing.md#version-numbers)). The production version is
   `0.1.13`-shaped, the dev version `0.1.14-53.1`-shaped
 - a production tag is `r47zen-v<version>`
 - a dev tag and every workflow artifact of the Android CI lane keep the

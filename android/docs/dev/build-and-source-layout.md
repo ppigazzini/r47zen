@@ -3,14 +3,14 @@
 This page is the canonical Android ownership, build, and rebuild contract for
 this repository. Do not split that contract into a second guide.
 
-Read `00-project-and-upstream.md` first. This page starts after the project,
+Read `project-and-upstream.md` first. This page starts after the project,
 upstream, and ownership boundary are already established.
 
 Use this page for build entry points, source ownership, staged-input boundaries,
 and checkout-sensitive root surfaces. Read
-`07-ci-and-release-workflow.md` for the GitHub Actions lane split and
-`03-upstream-interface-surfaces.md` for the Android-facing upstream
-interface map. Read `08-tests-and-contracts.md` for the contract-to-test and
+`ci-and-release-workflow.md` for the GitHub Actions lane split and
+`upstream-interface-surfaces.md` for the Android-facing upstream
+interface map. Read `tests-and-contracts.md` for the contract-to-test and
 rerun-lane map.
 
 ## Build At A Glance
@@ -41,7 +41,7 @@ rerun-lane map.
   `closed=True` TypedDict is stdlib `typing` from Python 3.15, which is why
   3.15 is the floor and ruff's `runtime-evaluated-base-classes` names
   `typing.TypedDict`. Dependabot's updater installs 3.15, so its `uv` entry
-  proposes these too ([07](07-ci-and-release-workflow.md#composite-actions-and-dependabot)).
+  proposes these too ([CI and release workflow](ci-and-release-workflow.md#composite-actions-and-dependabot)).
 - A Python move is one commit: `requires-python`, ruff's `target-version`, ty's
   `python-version`, and every `setup-python` move together, and
   `run_action_pin_consistency_contract.sh` fails until all four agree.
@@ -64,11 +64,11 @@ rerun-lane map.
 - `scripts/r47_contracts/data/r47_physical_geometry.json` and
   `scripts/r47_contracts/data/r47zen_ui_contract.json`: the two hand-kept
   inputs the geometry derivers in `scripts/r47_contracts/` read
-  ([08](08-tests-and-contracts.md#python-contract-suite)).
+  ([tests and contracts](tests-and-contracts.md#python-contract-suite)).
 - `android/app/src/main/java/io/github/ppigazzini/r47zen/`: the Kotlin shell
-  ([02](02-kotlin-shell-architecture.md)).
+  ([Kotlin shell architecture](kotlin-shell-architecture.md)).
 - `android/app/src/main/cpp/r47zen/`: the native glue
-  ([04](04-native-core-and-jni.md)).
+  ([native core and JNI](native-core-and-jni.md)).
 - `android/.staged-native/cpp/`: the staged build-only copy of the core.
 - `android/gradle/wrapper/`: the tracked Gradle wrapper the build runs.
 - `android/app/build.gradle`: the app's build script, in Groovy, on AGP's
@@ -149,7 +149,7 @@ hydrated on demand, or only exercised in CI before updating the docs.
     or R8 in a minified release, compiles into dex; no JVM runs on a device. A
     higher level can let the Kotlin compiler use a newer Java feature
     directly, and can force a higher `minSdk`. The Java versions and d8 pages
-    in [the toolchain references](09-official-references.md#toolchain-references)
+    in [the toolchain references](official-references.md#toolchain-references)
     state each of these.
 
     The key stays below the build JDK because moving it changes shipped dex,
@@ -234,7 +234,7 @@ hydrated on demand, or only exercised in CI before updating the docs.
   resolution as `kotlin-gradle-plugin:<AGP's> -> <catalog's>`. No contract
   holds the pair. JetBrains states the Gradle and AGP range each KGP fully
   supports
-  ([toolchain references](09-official-references.md#toolchain-references));
+  ([toolchain references](official-references.md#toolchain-references));
   no contract compares the pins to it. Prove an AGP or `kotlin` bump with lint,
   the JVM unit tests, detekt, and `:app:compileDebugAndroidTestKotlin`; running the
   instrumented tests is the connected lane's.
@@ -261,10 +261,10 @@ newer API shows only on the minSdk row.
 
 ## Repository ownership map
 
-[00](00-project-and-upstream.md#clean-overlay-checkout-before-hydration) says
+[project and upstream](project-and-upstream.md#clean-overlay-checkout-before-hydration) says
 which paths this repo tracks and which a sync hydrates, its
-[ownership table](00-project-and-upstream.md#ownership-table) who owns each,
-and its [source zones](00-project-and-upstream.md#source-zones) which page
+[ownership table](project-and-upstream.md#ownership-table) who owns each,
+and its [source zones](project-and-upstream.md#source-zones) which page
 owns each script directory and source file. Two build facts it leaves to
 this page:
 
@@ -287,7 +287,7 @@ this page:
 - A script's header names each `R47_*` variable it reads, and what it
   changes, so the header, not a page, is where a script's settings and test
   seams are listed; check 13 of the docs lint holds that
-  ([10](10-writing.md#the-gates)).
+  ([writing](writing.md#the-gates)).
 
 ## Android Root Dependency Split
 
@@ -463,7 +463,7 @@ Public maintainer entry points:
   job, `--pgo-profile-only`, and a build job with `R47_PGO_PROFILE_PATH`. The
   wrapper builds the APK and bundle with the collected profile, and the script
   runs upstream's suite as the app builds the core, with that profile
-  ([08](08-tests-and-contracts.md#upstream-suite-on-the-apps-configuration)).
+  ([tests and contracts](tests-and-contracts.md#upstream-suite-on-the-apps-configuration)).
 - `cd android && ./gradlew assembleDebug` refreshes a stale staged tree itself:
   `prepareStagedNativeInputs` runs before the native build. Its prerequisites
   are those of that task, `meson`, `ninja`, `xlsxio_xlsx2csv` on `PATH` (or
@@ -507,7 +507,7 @@ Public maintainer entry points:
   which runs one selection per class: each non-fixture instrumentation class on
   its own, then the whole `ProgramFixtureInstrumentedTest` class, which covers
   the host workload set,
-  [08](08-tests-and-contracts.md#host-regression-and-build-contracts), under GNU `timeout --kill-after`. A comma-joined class filter runs only its
+  [tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts), under GNU `timeout --kill-after`. A comma-joined class filter runs only its
   first class under `connectedReleaseAndroidTest`, so no filter names two.
   Every selection is required: a timeout fails the lane rather than degrading
   coverage, and so does a selection that reports success having executed no
@@ -610,7 +610,7 @@ Internal helpers:
   `fnEditMatrix` directly, and one loads `res/PROGRAMS/FactRec.p47`, so an
   upstream rename or a dropped program breaks this render first; the Pages lane
   then republishes the live screens
-  ([07-ci-and-release-workflow.md](07-ci-and-release-workflow.md#the-pages-site)).
+  ([ci-and-release-workflow.md](ci-and-release-workflow.md#the-pages-site)).
   It then runs `:app:testDebugUnitTest --rerun` on `SiteDeviceSvgTest`, so it
   needs a JDK and the Android SDK, and lays the stack screen into the device the
   test draws with `scripts/site-screens/compose_device_svg.sh`.
@@ -623,7 +623,7 @@ Internal helpers:
   the same scenes. Like the app's CMake build, it compiles `softmenus.c` with
   `r47zen/softkey_capture_redirect.h` and the glue with
   `R47_SOFTKEY_CAPTURE_REQUIRED`, so the softkey capture records there as in
-  the app ([03](03-upstream-interface-surfaces.md#softkey-capture)); the other
+  the app ([upstream interface surfaces](upstream-interface-surfaces.md#softkey-capture)); the other
   host builds of the glue leave both out, and the capture records nothing. It writes the
   tracked test resources, or `--output-dir`. Each scene names the label mode
   the app's scene entry, `r47_fill_keypad_snapshot`, resolves it in. A scene
@@ -766,7 +766,7 @@ Build-safety rule:
   | `generateRuntimeFontAssets` | assets `fonts/` | the three fonts in `res/fonts`, hydrated from upstream |
   | `generateRepoNoticeAssets` | assets `repo-notices/`, with `NOTICE-INDEX.json` | `android/compliance/repo-notices/components.json` and the files it names |
   | `generateXlsxioLicense` | asset `LICENSE.txt` | `android/compliance/repo-notices/source-texts/xlsxio-mit.txt` |
-  | `generateThirdPartySpdx` | asset `THIRD-PARTY.spdx.json` | the runtime modules and the verification metadata; see [07](07-ci-and-release-workflow.md#spdx-inventory) |
+  | `generateThirdPartySpdx` | asset `THIRD-PARTY.spdx.json` | the runtime modules and the verification metadata; see [CI and release workflow](ci-and-release-workflow.md#spdx-inventory) |
   | `generateSourceManifest` | asset `SOURCE` | the Android, upstream, and xlsxio repositories and commits |
   | `generate<Variant>LibraryLicenseAssets` | assets `library-licenses/` | the OSS licenses plugin's output for the variant |
   | `generateUpstreamGlyphNames` | Kotlin `UpstreamGlyphNames.kt` | the glyph defines in upstream's `src/c47/fonts.h` |
@@ -853,7 +853,7 @@ Practical note:
 ## CI lane
 
 The GitHub Actions workflow at `.github/workflows/android-ci.yml` keeps the same
-ownership model as the local build. `07-ci-and-release-workflow.md` owns the full
+ownership model as the local build. `ci-and-release-workflow.md` owns the full
 lane split, per-job descriptions, artifact names, and release gating; this
 section records only the build-layout details that live here.
 
@@ -881,12 +881,12 @@ Store-release signing lives in the separate protected workflow
 build job holds no signing input; `sign-production-release`, the one job bound
 to the `production-release` environment, signs the unsigned outputs with
 `scripts/android/sign_android_artifacts.sh`. See the signing isolation section
-of `07-ci-and-release-workflow.md`.
+of `ci-and-release-workflow.md`.
 
 ## Release and packaging policy
 
 This section keeps the build-configuration policy that lives with the build
-layout. See `07-ci-and-release-workflow.md` for the CI lane split, the signed
+layout. See `ci-and-release-workflow.md` for the CI lane split, the signed
 dev-prerelease publication, the protected production release workflow, artifact
 names, and release gating.
 

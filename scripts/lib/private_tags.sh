@@ -3,7 +3,7 @@
 # The IDs of working notes no reader of this repo has: the rows, reviewers, and
 # decisions of an audit or a plan kept outside the tree. A page, a comment, or a
 # commit message that cites one rests on content only its author can see
-# (android/docs/dev/10-writing.md, "Say what a private note's ID stands for").
+# (android/docs/dev/writing.md, "Say what a private note's ID stands for").
 # scripts/docs/run_docs_lint.sh (check 9, every tracked text file) and
 # scripts/docs/check_commit_message.sh (a commit message) both source this file,
 # so the two cannot disagree on a form.

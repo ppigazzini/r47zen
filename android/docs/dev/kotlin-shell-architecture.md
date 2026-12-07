@@ -2,7 +2,7 @@
 
 This page maps the Kotlin shell: the single-activity coordinator, helper
 ownership, lifecycle, storage, settings, and input flow. Read
-`00-project-and-upstream.md` and `01-build-and-source-layout.md` first.
+`project-and-upstream.md` and `build-and-source-layout.md` first.
 
 ## Top-level model
 
@@ -18,20 +18,20 @@ The keypad render path is explicitly spec-first: `MainKeySpecBuilder` and
 `KeyRenderPainter` and `C47TextRenderer` own the shared draw-stage policy.
 
 Use this page for Kotlin-side ownership, coordinator structure, lifecycle, and
-storage flow. Read `03-upstream-interface-surfaces.md` for the upstream bridge
-contract, `06-runtime-hot-paths.md` for the hottest runtime loops, and
-`08-tests-and-contracts.md` for the focused parity and lifecycle regression
+storage flow. Read `upstream-interface-surfaces.md` for the upstream bridge
+contract, `runtime-hot-paths.md` for the hottest runtime loops, and
+`tests-and-contracts.md` for the focused parity and lifecycle regression
 surfaces.
 
 ## Kotlin Structure At A Glance
 
 This page owns the files under
 `android/app/src/main/java/io/github/ppigazzini/r47zen/` that the
-[source zones table](00-project-and-upstream.md#source-zones) does not give to
+[source zones table](project-and-upstream.md#source-zones) does not give to
 another page: the activities, settings, shell coordination, storage, and input.
 The rendering files are
-[05-ui-rendering-and-gtk-mapping.md](05-ui-rendering-and-gtk-mapping.md)'s and
-the runtime loops [06-runtime-hot-paths.md](06-runtime-hot-paths.md)'s; the
+[ui-rendering-and-gtk-mapping.md](ui-rendering-and-gtk-mapping.md)'s and
+the runtime loops [runtime-hot-paths.md](runtime-hot-paths.md)'s; the
 table names each.
 
 The sources split into packages by what each may depend on, so a dependency
@@ -77,11 +77,11 @@ flowchart LR
 
 | Concern | Primary Kotlin owner | Boundary this page cares about | Read next |
 | --- | --- | --- | --- |
-| activity and settings coordination | `MainActivity`, `SettingsActivity`, `SettingsSwitchPreference` | startup, preferences, PiP, intent routing, helper wiring, and explicit settings-switch widget tinting | `03-upstream-interface-surfaces.md` |
-| native execution coordination | `CalculatorEngine`, `NativeDisplayRefreshLoop`, `NativeKeypadSnapshotStore` | one calculator thread, one UI-side poller, one cached keypad snapshot owner, and one lightweight developer-only performance snapshot path | `06-runtime-hot-paths.md` |
-| overlay and scene coordination | `ReplicaOverlayController`, `ReplicaOverlay`, `ReplicaKeypadLayout` | scene application after layout, including PiP-exit geometry replay, not the geometry formulas themselves | `05-ui-rendering-and-gtk-mapping.md` |
-| storage coordination | `StorageAccessCoordinator`, `WorkDirectory`, `SavedManual` | SAF routing, where each file picker starts, the work-directory tree `SettingsActivity` stores, the saved manual's read grant, save and load ordering | `03-upstream-interface-surfaces.md`, `08-tests-and-contracts.md` |
-| Android input adapters | `DisplayActionController`, `PhysicalKeyboardInputController`, `PcKeys` | convert Android events into a key, a service request, or a small Android-side action | `03-upstream-interface-surfaces.md` |
+| activity and settings coordination | `MainActivity`, `SettingsActivity`, `SettingsSwitchPreference` | startup, preferences, PiP, intent routing, helper wiring, and explicit settings-switch widget tinting | `upstream-interface-surfaces.md` |
+| native execution coordination | `CalculatorEngine`, `NativeDisplayRefreshLoop`, `NativeKeypadSnapshotStore` | one calculator thread, one UI-side poller, one cached keypad snapshot owner, and one lightweight developer-only performance snapshot path | `runtime-hot-paths.md` |
+| overlay and scene coordination | `ReplicaOverlayController`, `ReplicaOverlay`, `ReplicaKeypadLayout` | scene application after layout, including PiP-exit geometry replay, not the geometry formulas themselves | `ui-rendering-and-gtk-mapping.md` |
+| storage coordination | `StorageAccessCoordinator`, `WorkDirectory`, `SavedManual` | SAF routing, where each file picker starts, the work-directory tree `SettingsActivity` stores, the saved manual's read grant, save and load ordering | `upstream-interface-surfaces.md`, `tests-and-contracts.md` |
+| Android input adapters | `DisplayActionController`, `PhysicalKeyboardInputController`, `PcKeys` | convert Android events into a key, a service request, or a small Android-side action | `upstream-interface-surfaces.md` |
 
 ## Architecture boundary
 
@@ -96,18 +96,18 @@ flowchart LR
   composes only `virtuoso` after decode, while the softkey mode masks decoded
   softkey scene bits before rendering; `menu_label_marker` picks the shape of
   the mark on f and g labels that open a menu, a presentation the native scene
-  never sees ([shapes](05-ui-rendering-and-gtk-mapping.md#typography-and-label-roles));
+  never sees ([shapes](ui-rendering-and-gtk-mapping.md#typography-and-label-roles));
   and `smooth_labels` draws the labels in the standard face from the font's own
   pixels, their stairs smoothed by triangulation, also unseen by the native
-  scene ([how](05-ui-rendering-and-gtk-mapping.md#typography-and-label-roles))
+  scene ([how](ui-rendering-and-gtk-mapping.md#typography-and-label-roles))
 - `KeypadTopology`, work-directory preferences, and shell
   preferences are Android-local models
 - geometry constants, render-spec builders, label placement formulas, painter
   policy, and chrome projection are rendering contracts owned by
-  `05-ui-rendering-and-gtk-mapping.md`, not by this page
+  `ui-rendering-and-gtk-mapping.md`, not by this page
 - JNI signatures, up-call bindings, and the thread rule are native-interface
-  contracts owned by `04-native-core-and-jni.md` and
-  `03-upstream-interface-surfaces.md`
+  contracts owned by `native-core-and-jni.md` and
+  `upstream-interface-surfaces.md`
 - no two Kotlin files depend on each other through their types, so each can
   change and be tested alone: a declaration two files share lives in a third,
   the setting defaults in `ShellSettings` beside the descriptors that read them,
@@ -119,7 +119,7 @@ flowchart LR
 
 Calculator state does not live in `Activity` fields. The durable owner is the
 native core, and only the calculator thread runs core code
-([06](06-runtime-hot-paths.md#calculator-thread)).
+([runtime hot paths](runtime-hot-paths.md#calculator-thread)).
 
 Main flow:
 
@@ -176,9 +176,9 @@ shell area. This is a manual observability aid, not a runtime-policy seam or a
 replacement for real benchmark and profiler work.
 
 This page stops at the coordination boundary. Read
-`06-runtime-hot-paths.md` for cadence, skip gates, and the thread rule;
-`05-ui-rendering-and-gtk-mapping.md` for geometry formulas and label placement;
-and `03-upstream-interface-surfaces.md` for the exact JNI entry points and
+`runtime-hot-paths.md` for cadence, skip gates, and the thread rule;
+`ui-rendering-and-gtk-mapping.md` for geometry formulas and label placement;
+and `upstream-interface-surfaces.md` for the exact JNI entry points and
 up-calls.
 
 ## Lifecycle contract
@@ -210,7 +210,7 @@ up-calls.
   as a nested engine that upstream never lets poll, so no key stops one that does
   not converge, and none stops a running program's `READP` or `IMPORTr` waiting for a
   provider that does not answer
-  ([04](04-native-core-and-jni.md#file-io-boundary)). After 10 s the watchdog offers
+  ([native core and JNI](native-core-and-jni.md#file-io-boundary)). After 10 s the watchdog offers
   a restart, once per such silence, and its message names both. The
   restart starts the Activity again in a new process from the last save and saves
   nothing from the stuck run. `MainActivity`
@@ -239,7 +239,7 @@ up-calls.
   display-passive: `saveCalc` does not touch the LCD. A calculator in a computation,
   a program's pause, or a parked file request cannot answer, so the wait gives up
   after a short grace period and the save stays pending until it can run
-  ([06](06-runtime-hot-paths.md#calculator-thread)). If the process dies first, the
+  ([runtime hot paths](runtime-hot-paths.md#calculator-thread)). If the process dies first, the
   last completed save stands, whole. `auto_save_minimize` also governs the idle
   checkpoint, the save before a picker, and the save after OFF, whose default action
   minimizes the app, through `setAutoSaveNative`. This is read
@@ -293,7 +293,7 @@ Focused verification for this lifecycle contract lives in
 `WorkDirectoryTest.kt`, `StorageAccessCoordinatorInstrumentedTest.kt`,
 `DocumentLoopInstrumentedTest.kt`, which drives the registered launchers through a
 real file request, and `MainShellThemeTest.kt` as mapped in
-`08-tests-and-contracts.md`.
+`tests-and-contracts.md`.
 
 ## Input surfaces
 
@@ -334,7 +334,7 @@ LCD frame restarts a wait of `DISPLAY_DESCRIPTION_SETTLE_MS` (300 ms), so a type
 number or a running program asks once, after it, through `describeDisplayNative`;
 the calculator answers when it is at rest, and requests that come while one waits are
 that one, so a program is read once, at its stop
-([03](03-upstream-interface-surfaces.md)). With no service running, nothing is
+([upstream interface surfaces](upstream-interface-surfaces.md)). With no service running, nothing is
 asked. A keypad rebuild keeps the node (`clearReplicaViews`).
 
 Each path ultimately resolves to a key or a PC key on the FIFO, a service request,
@@ -344,7 +344,7 @@ Every key, from the keypad and the physical keyboard, goes through the one
 FIFO in `hal/keys.c`, in the order it was pushed, and Kotlin never decides what a
 key means. `R/S` and `EXIT` have no path of their own: a running program or a
 long operation polls the buffer and sees them
-([06](06-runtime-hot-paths.md#what-a-key-does-during-a-computation)). A touch the
+([runtime hot paths](runtime-hot-paths.md#what-a-key-does-during-a-computation)). A touch the
 platform cancels sends `KeyInput.Cancel` instead of a release, and
 what the press had left to do on its release does not happen: a function does not
 run, a single step does not step, and an `ASSIGN` does not assign. What upstream does
@@ -363,7 +363,7 @@ before the event, and `PhysicalKeyboardInputController` sends every press and
 release (`sendPcKeyNative`). On the calculator thread `pc_keyboard.c`, a port of
 GTK's own handler, decides what the key does in the mode it lands in: a shortcut
 row, a typed character, a hex digit, a register name, or a key click
-([03](03-upstream-interface-surfaces.md#input-dispatch-contract)). A key that is
+([upstream interface surfaces](upstream-interface-surfaces.md#input-dispatch-contract)). A key that is
 no PC key, such as Back or a volume key, stays with Android. Ctrl+C, Ctrl+D, and
 Ctrl+A copy X, the stack, and every register through GTK's own commands. Two keys
 also reach the app's menu, which GTK has no counterpart of: Ctrl+V runs `Paste
@@ -398,7 +398,7 @@ so no fixed length guards it. `PasteNumberTest.kt` locks clip text to tokens,
 `CalculatorAnswersTest.kt` locks the answer,
 `clipboard_overflow_harness.c` locks tokens to stack values against the live core,
 and `calculator_thread_harness.c` locks a paste across a computation
-([08](08-tests-and-contracts.md)). It does not paste dates, times, tagged angles,
+([tests and contracts](tests-and-contracts.md)). It does not paste dates, times, tagged angles,
 matrices, or strings.
 
 `ReplicaOverlay` also owns the shell-level focus policy for the physical-
@@ -585,7 +585,7 @@ instead of Android focus search on keypad descendants.
   redraw request, not the copy alone). The first field is the UI-thread
   `Choreographer#doFrame(...)` cadence, not the phone panel's raw refresh
   rate. The second field counts accepted non-empty packed LCD snapshot copies,
-  not raw native row writes. Read `06-runtime-hot-paths.md` for the default
+  not raw native row writes. Read `runtime-hot-paths.md` for the default
   `500 ms` sample window, the `100..1000 ms` clamp, and the exact `DR` and
   `Upd` semantics.
 - keypad haptics are Android-view concerns first: `ReplicaKeypadLayout` uses

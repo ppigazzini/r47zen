@@ -4,7 +4,7 @@
 # android-release.yml refuses a release that fails here before anything builds;
 # android-ci.yml runs it with --warn on every push to main, so a forgotten
 # "open the next release" commit shows at push time instead of at release time.
-# Page 12's refusal table lists the messages.
+# The release page's refusal table lists the messages.
 #
 # The checks read only files: --releases-json is what `gh api
 # repos/<repo>/releases?per_page=100` returns, and --evidence-dir holds what `gh
@@ -227,7 +227,7 @@ if [[ "$recut" == true ]]; then
 elif [[ "$evidence_ok" == true ]]; then
     # Every release gets a new major.minor.patch: MINOR with PATCH 0 when a
     # feature changed app code since the previous release, PATCH otherwise
-    # (android/docs/dev/10-writing.md#version-numbers).
+    # (android/docs/dev/writing.md#version-numbers).
     if ! version_check="$(bash "$SCRIPT_DIR/check_release_version.sh" \
         --version "$version_name" --previous-version "$previous_name" \
         --previous-commit "$previous_commit" --head "$head_rev" --repo "$repo" 2>&1)"; then

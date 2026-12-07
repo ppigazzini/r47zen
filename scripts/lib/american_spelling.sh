@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# The British spellings android/docs/dev/10-writing.md bans, and how a line of
+# The British spellings android/docs/dev/writing.md bans, and how a line of
 # prose is read for them. scripts/docs/run_docs_lint.sh (check 8, every tracked
 # text file) and scripts/docs/check_commit_message.sh (a commit message) both
 # source this file, so the two cannot disagree on a word.

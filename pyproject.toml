@@ -29,6 +29,9 @@ dev = [
     # which loads them with PyYAML rather than matching their text.
     "pyyaml>=6.0.4",
 ]
+docs = [
+    "zensical>=0.1.5",
+]
 
 [tool.pytest]
 minversion = "9.2"

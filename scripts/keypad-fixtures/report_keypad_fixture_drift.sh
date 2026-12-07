@@ -11,7 +11,7 @@
 # comparison on seeded copies.
 #
 # When a scene drifts, re-export with export_upstream_keypad_fixtures.sh, then re-derive
-# the goldens that read the fixtures (page 08 of android/docs/dev, "Python Contract
+# the goldens that read the fixtures (android/docs/dev/tests-and-contracts.md, "Python Contract
 # Suite"), each move root-caused, and run the JVM tests on the new scenes.
 #
 # Usage: report_keypad_fixture_drift.sh [<exported dir>]

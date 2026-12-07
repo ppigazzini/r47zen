@@ -34,6 +34,10 @@ name: Pages
 # outside the nightly run, the live PDF goes out again and the run stays red, so a
 # broken manual does not hold back the policy.
 #
+# The developer docs, android/docs/dev built by zensical from android/mkdocs.yml,
+# as https://ppigazzini.github.io/r47zen/docs/, with llms.txt and llms-full.txt
+# there. The build is --strict, as docs-lint.yml's on every push.
+#
 # The deployment is the Actions-based Pages flow: an uploaded artifact, no
 # gh-pages branch.
 #
@@ -53,6 +57,10 @@ on:
       - scripts/docs/prepare_manual_site.sh
       - scripts/docs/stage_pages_home.sh
       - scripts/site-screens/**
+      - android/docs/dev/**
+      - android/mkdocs.yml
+      - pyproject.toml
+      - uv.lock
   schedule:
     - cron: '54 3 * * *'
   workflow_dispatch:
@@ -280,6 +288,23 @@ jobs:
       - name: Stage the home page
         shell: bash
         run: bash ./scripts/docs/stage_pages_home.sh _site
+
+      # The same uv android-ci pins; run_action_pin_consistency_contract.sh
+      # holds both to the uv-pre-commit rev.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.13'
+          checksum: 'f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9'
+
+      # The pages under android/docs/dev, with llms.txt and llms-full.txt, at
+      # /r47zen/docs/; android/mkdocs.yml says what the site holds.
+      - name: Stage the developer docs
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run --locked --only-group docs zensical build --strict -f android/mkdocs.yml
+          cp -R android/build/docs-site _site/docs
 
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

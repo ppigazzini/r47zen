@@ -1,0 +1,129 @@
+# The developer docs site: the pages under android/docs/dev, built by zensical
+# into build/docs-site and published by the Pages workflow at
+# https://ppigazzini.github.io/r47zen/docs/, beside the home page, the privacy
+# policy, and the manual, since a deploy replaces the whole Pages site. It lives
+# under android/ because the repository root holds only the files upstream does
+# not, and the root's docs/ is upstream's.
+#
+#   uv run --locked --group docs zensical build --strict -f android/mkdocs.yml
+#
+# test_docs_site_contract.py holds the nav and the llms.txt sections to the dev
+# README's "Read In Order" list: the same pages in the same order, each llms.txt
+# line with the README's description of its page.
+site_name: R47 Zen developer docs
+site_description: >-
+  The maintainer reference for R47 Zen, the Android shell, build pipeline, and
+  maintainer overlay around the upstream C47 calculator core.
+site_url: https://ppigazzini.github.io/r47zen/docs/
+repo_url: https://github.com/ppigazzini/r47zen
+repo_name: ppigazzini/r47zen
+edit_uri: blob/main/android/docs/dev/
+docs_dir: docs/dev
+site_dir: build/docs-site
+
+theme:
+  name: material
+  # The system font stack: the theme's default loads Roboto from Google Fonts,
+  # and nothing on this site loads from another origin for a font.
+  font: false
+  features:
+    - navigation.top
+    - navigation.tracking
+    - navigation.footer
+    - content.code.copy
+    - toc.follow
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+# Flat, in reading order: one audience, a dozen pages, each named for its
+# subject. The README is the home page, as GitHub shows it for the folder.
+nav:
+  - Home: README.md
+  - Project and upstream: project-and-upstream.md
+  - Build and source layout: build-and-source-layout.md
+  - Kotlin shell architecture: kotlin-shell-architecture.md
+  - Upstream interface surfaces: upstream-interface-surfaces.md
+  - Native core and JNI: native-core-and-jni.md
+  - UI rendering and GTK mapping: ui-rendering-and-gtk-mapping.md
+  - Runtime hot paths: runtime-hot-paths.md
+  - CI and release workflow: ci-and-release-workflow.md
+  - Tests and contracts: tests-and-contracts.md
+  - Official references: official-references.md
+  - Writing: writing.md
+  - Reviewing a change: reviewing-a-change.md
+  - Cutting a release: cutting-a-release.md
+
+# Every check the builder makes on a link and on the nav, raised to a warning so
+# that --strict fails the build on it: a page or an anchor a link names that does
+# not exist, a page no nav entry lists, and a link it cannot read as one to a
+# page.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - admonition
+  # A diagram is a `mermaid` block, which GitHub draws too; the theme draws it on
+  # the site. The formatter is named by a Python tag, which is why the YAML hook
+  # parses this file with --unsafe.
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - tables
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  # /docs/llms.txt, a manifest of the pages in reading order, and
+  # /docs/llms-full.txt, their whole text, per llmstxt.org.
+  - llmstxt:
+      markdown_description: >-
+        The maintainer reference for R47 Zen, the Android shell, build pipeline,
+        and maintainer overlay around the upstream C47 calculator core, which a
+        sync hydrates from upstream and the build stages for the NDK. The pages
+        are code-facing, for a contributor or an agent changing this repository,
+        not end-user usage docs.
+      full_output: llms-full.txt
+      sections:
+        Read in order:
+          - README.md: The page index, the reading order, and where to start by task or symptom.
+          - project-and-upstream.md: what this repo is, what the upstream C47 project is, what this repo owns, and how the Android overlay interfaces with upstream-owned sources and runtime behavior.
+          - build-and-source-layout.md: build entry points, ownership boundaries, staged inputs, compile flow, and checkout-sensitive root surfaces.
+          - kotlin-shell-architecture.md: Android lifecycle, helper ownership, storage, settings, and input flow.
+          - upstream-interface-surfaces.md: the detailed interface from the Android shell into upstream-owned runtime behavior.
+          - native-core-and-jni.md: CMake, JNI registration, Android HAL seams, SAF bridge behavior, and native packaging.
+          - ui-rendering-and-gtk-mapping.md: logical canvas, LCD projection, keypad geometry, and renderer rules.
+          - runtime-hot-paths.md: the calculator thread and its rule, the main hot loops, and redraw paths.
+          - ci-and-release-workflow.md: GitHub Actions lane split, release gating, artifacts, and local reproduction.
+          - tests-and-contracts.md: the maintainer map of verification surfaces, contract owners, focused test suites, and first rerun lanes.
+          - official-references.md: official Android, NDK, Gradle, Kotlin, GitHub Actions, and upstream reference surfaces.
+          - writing.md: the rules for the doc pages, the code comments, and the commit messages, plus which pages run hot.
+          - reviewing-a-change.md: the four checks for a change or an audit that crosses a seam, and where each seam's state inventory lives.
+          - cutting-a-release.md: the ordered release procedure, what each refusal means and how to recover, and re-releasing a past build.

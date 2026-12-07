@@ -1,6 +1,7 @@
 #!/bin/bash
-# Contract: check_next_release.sh refuses each release page 12's refusal table
-# lists, with that message, and passes the rest.
+# Contract: check_next_release.sh refuses each release that the refusal table of
+# android/docs/dev/cutting-a-release.md lists, with that message, and passes the
+# rest.
 #
 # A scratch repository stands in for r47zen: the previous release, 0.1.14 with
 # code 3, was built from its first commit, and a fix to app code follows, so the
@@ -8,7 +9,7 @@
 # tags. On those fixtures:
 # 1. a release passes and prints its outputs; a re-cut of 0.1.14 passes too;
 # 2. each refusal, from a typed confirmation that is not the file to a tag that
-#    exists, prints page 12's message and exits 1;
+#    exists, prints the release page's message and exits 1;
 # 3. --warn checks the file alone, lists every problem it finds, and passes a
 #    file that follows the previous release;
 # 4. with no previous release, code 1 and any major.minor.patch pass;
@@ -93,7 +94,7 @@ release 3 0.1.14 --allow-overwrite true
 [ "$status" -eq 0 ] && grep -qx 'release_tag=r47zen-v0.1.14' "$work/out" ||
     contract_fail "a re-cut of the previous release was refused:" "$(cat "$work/err")"
 
-# --- 2. refusals, as page 12 words them --------------------------------------
+# --- 2. refusals, as the release page words them --------------------------------------
 run 4 0.1.15 --releases-json "$work/releases.json" --evidence-dir "$work/evidence" \
     --confirm-code 5 --confirm-version 0.1.15
 refused "a typed code that is not the file's" "says R47_DEFAULT_ANDROID_VERSION_CODE=4, confirm_version_code says 5."
@@ -192,4 +193,4 @@ GH_FAIL=1 PATH="$work/bin:$PATH" fetched
 [ "$status" -eq 2 ] && [ ! -s "$work/out" ] ||
     contract_fail "a failed fetch was not exit 2 with no problem listed (exit $status):" "$(cat "$work/out" "$work/err")"
 
-contract_pass "check_next_release.sh passes the next release and a re-cut, refuses each case of page 12's table with its message, --warn lists every problem, and a failed fetch checks nothing."
+contract_pass "check_next_release.sh passes the next release and a re-cut, refuses each case of the release page's table with its message, --warn lists every problem, and a failed fetch checks nothing."

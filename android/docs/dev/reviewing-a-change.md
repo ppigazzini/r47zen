@@ -19,7 +19,7 @@ not only on the diff, and run them before reading for smells.
    adds a copy adds a row to the inventory in the same commit.
 
    Example: one LCD frame lives in five copies between the core and the screen
-   ([06](06-runtime-hot-paths.md#lcd-frame-state-inventory)). A change to
+   ([runtime hot paths](runtime-hot-paths.md#lcd-frame-state-inventory)). A change to
    `packedLcdBuffer` is reviewed against the frame in `PackedLcdRaster`,
    `PackedLcdRaster.bitmap`, `packedDisplayBuffer`, and `lcd_buffer` too.
 
@@ -48,24 +48,24 @@ not only on the diff, and run them before reading for smells.
    write down the invariant the bug broke, then say whether the fix holds it by
    construction, by a named test or contract, or still by convention. "By
    convention" is a gap: the owner page says so and says what it costs
-   ([10-writing.md](10-writing.md#the-rules), "describe a gap as a gap").
+   ([writing.md](writing.md#the-rules), "describe a gap as a gap").
 
    Example: "the bitmap shows the decode of the cached frame in the current
    palette", kept by three call sites that each remember to repaint, holds by
    convention, and a fix that adds a fourth repaint has added a site. One class
    that owns the frame, the palette, and the bitmap and offers no other write
    path holds it by construction
-   ([06](06-runtime-hot-paths.md#lcd-frame-state-inventory)).
+   ([runtime hot paths](runtime-hot-paths.md#lcd-frame-state-inventory)).
 
 ## Where the inventories live
 
 | seam | inventory |
 |---|---|
-| the LCD frame from the core to the screen, and its palette | [06-runtime-hot-paths.md](06-runtime-hot-paths.md#lcd-frame-state-inventory) |
-| the keypad scene from the core to the views | [06-runtime-hot-paths.md](06-runtime-hot-paths.md#keypad-snapshot-state-inventory) |
-| the up-call bindings and the host reference across the calculator and main threads | [04-native-core-and-jni.md](04-native-core-and-jni.md#up-call-bindings) |
-| keys and service requests from any thread to the calculator thread | [04-native-core-and-jni.md](04-native-core-and-jni.md#key-and-service-state) |
-| a document between a provider and native file I/O | [04-native-core-and-jni.md](04-native-core-and-jni.md#document-transfer-state) |
+| the LCD frame from the core to the screen, and its palette | [runtime-hot-paths.md](runtime-hot-paths.md#lcd-frame-state-inventory) |
+| the keypad scene from the core to the views | [runtime-hot-paths.md](runtime-hot-paths.md#keypad-snapshot-state-inventory) |
+| the up-call bindings and the host reference across the calculator and main threads | [native-core-and-jni.md](native-core-and-jni.md#up-call-bindings) |
+| keys and service requests from any thread to the calculator thread | [native-core-and-jni.md](native-core-and-jni.md#key-and-service-state) |
+| a document between a provider and native file I/O | [native-core-and-jni.md](native-core-and-jni.md#document-transfer-state) |
 
 A seam with no inventory yet gets one in its owner page before the review, not
 in the review notes.
@@ -73,9 +73,9 @@ in the review notes.
 ## What this does not cover
 
 - No gate runs these checks; they are a reader's job.
-  [10-writing.md](10-writing.md#the-gates) lists what the gates settle.
+  [writing.md](writing.md#the-gates) lists what the gates settle.
 - They do not replace a test. Check 4 names the test or contract that holds an
-  invariant; [08-tests-and-contracts.md](08-tests-and-contracts.md) maps them.
+  invariant; [tests-and-contracts.md](tests-and-contracts.md) maps them.
 - They find disagreement between copies of state. They do not judge whether a
   design should keep that many copies; the owner page decides that, and a
   change to it is a design change reviewed as one.

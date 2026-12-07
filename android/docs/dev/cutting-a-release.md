@@ -3,9 +3,9 @@
 This page is the ordered procedure for publishing a signed production release
 of R47 Zen, what to do when the workflow refuses, and how to re-release a past
 build. It is a checklist, not a reference:
-[07-ci-and-release-workflow.md](07-ci-and-release-workflow.md#android-releaseyml)
+[ci-and-release-workflow.md](ci-and-release-workflow.md#android-releaseyml)
 owns what each job does and why,
-[10-writing.md](10-writing.md#version-numbers) owns the version rules, and
+[writing.md](writing.md#version-numbers) owns the version rules, and
 every step below links the rule it follows.
 
 A release is one dispatch of `.github/workflows/android-release.yml` on `main`.
@@ -39,7 +39,7 @@ resolve jobs runs only on `main`, except in a dry run, which publishes nothing.
    The commit after the previous release set them; the workflow refuses them
    unless the code is the previous production release's plus one and the
    version is the next SemVer step
-   ([rules](10-writing.md#version-numbers)). The `Check the next release
+   ([rules](writing.md#version-numbers)). The `Check the next release
    numbers` step of `android-ci`'s `upstream-release-gate` job runs the same
    checks on every run and warns when they fail. If a `feat` commit changed app
    code since the previous release and the file still names a PATCH step,
@@ -48,7 +48,7 @@ resolve jobs runs only on `main`, except in a dry run, which publishes nothing.
 3. **Choose the Play track.** `none`, the default, publishes the GitHub
    release alone; `internal` is the internal testing track, `alpha` the
    closed testing track, and `production` the production track
-   ([`upload-to-play`](07-ci-and-release-workflow.md#release-environments-and-google-play)).
+   ([`upload-to-play`](ci-and-release-workflow.md#release-environments-and-google-play)).
 
 ## Dry run
 
@@ -65,7 +65,7 @@ gh workflow run android-release.yml --ref <branch> \
 
 It refuses any `play_track` but `none`, so leave that input out. It does not touch
 the release key, either environment, the attestation, the GitHub release, or Play
-([dry run](07-ci-and-release-workflow.md#dry-run)), so those still first run at the
+([dry run](ci-and-release-workflow.md#dry-run)), so those still first run at the
 release.
 
 ## Dispatch
@@ -167,7 +167,7 @@ evidence, and the tag are `scripts/android/check_next_release.sh`'s, and
 | `R47_DEFAULT_ANDROID_VERSION_CODE <x> is above 100000; ...` | a date was written as the code | commit the counter |
 | `No -dev release <tag> with an APK: android-ci has not passed on ...` (in `require-green-ci`) | upstream moved since android-ci last passed on `main`, or android-ci failed on this pair | `gh workflow run android-ci.yml --ref main`, then dispatch once it publishes; or dispatch with `upstream_commit` set to a pair it passed |
 | `... the release takes the PATCH step, <v>, not <x>.` | no feature changed app code since the previous release: it is unchanged, or fixes and other types alone changed it; and the file names another version | commit `<v>` |
-| `A feature changed app code (<path>) since <prev> ... The release takes the MINOR step, PATCH reset: <v> ...` | a commit that touched app code is `feat`, carries a `!`, or has no type, as the message lists, and the file names a PATCH step | commit `<v>` ([rules](10-writing.md#version-numbers)) |
+| `A feature changed app code (<path>) since <prev> ... The release takes the MINOR step, PATCH reset: <v> ...` | a commit that touched app code is `feat`, carries a `!`, or has no type, as the message lists, and the file names a PATCH step | commit `<v>` ([rules](writing.md#version-numbers)) |
 | `Commit <sha> of the previous release <prev> is on no ref this checkout fetched, so a rerun repeats this: ...` | the previous release's `android_source_commit` is on no branch or tag, as a re-cut followed by a rewrite of `main` leaves it; the job already checks out with `fetch-depth: 0` | push a tag or branch at that commit, from a clone that still has it (`git push origin <sha>:refs/tags/<name>`), then dispatch again |
 | `Release tag <tag> already exists; refusing to overwrite a published release.` | that version was released | commit the next version; set `allow_overwrite=true` only to re-cut that release on purpose |
 | `allow_overwrite=true re-cuts version code <x>, which Play refuses to take twice; ...` | a re-cut keeps the code, and Play takes a code once | re-cut with `play_track=none`, or release the next code |
@@ -175,12 +175,12 @@ evidence, and the tag are `scripts/android/check_next_release.sh`'s, and
 | `Could not determine whether <tag> exists (git ls-remote exit <n>); ...` | the tag check failed on the network or auth | rerun the failed job |
 | `Expected one APK evidence archive on <tag>, found 0.`, `The APK evidence of <tag> records no signing certificate ...`, or `... records no android_source_commit ...` | the previous release lacks the evidence the reinstall notice and the version check read | restore the previous release's APK packaging-evidence asset; the workflow will not publish without it |
 | `Expected one APK evidence archive on <tag>, found 2.` | a re-cut whose overlay or core moved published beside the first cut, since every file is named after both commits; a re-cut removes the first cut's five files after its upload, so this comes from a re-cut that did not finish that removal | delete the five files of the cut that is not the release (`gh release delete-asset <tag> <name>`), then dispatch |
-| `Missing required production release signing secret for <name>.` | an `R47_RELEASE_*` secret is missing from the `production-release` environment | see [Repository settings](07-ci-and-release-workflow.md#repository-settings) |
+| `Missing required production release signing secret for <name>.` | an `R47_RELEASE_*` secret is missing from the `production-release` environment | see [Repository settings](ci-and-release-workflow.md#repository-settings) |
 | `publish-production-release` fails | `scripts/android/publish_github_release.sh` creates a new release as a draft and publishes it only after every upload, so a first publish that failed leaves a draft and no tag, and a rerun replaces the draft's files; a re-cut, which clobbers, has `gh` delete each asset before uploading its new one, so a failed re-cut can leave the published release short of an asset | `gh run rerun <run id> --failed`, which reuses the signed artifacts within their 30-day retention. Before any fresh dispatch instead, delete the leftover draft (`gh release delete r47zen-v<version>`), or the new run uploads beside its assets |
 | `upload-to-play` fails with "The service is currently unavailable" | a transient Play 5xx after the GitHub release is published | `gh run rerun <run id> --failed`, which reruns that job alone on the same signed AAB within its 30-day retention |
-| `upload-to-play` fails with "Precondition check failed" | an edit was open in Play Console | close it, then rerun the failed job alone; the GitHub release is already published ([limits](07-ci-and-release-workflow.md#release-environments-and-google-play)) |
-| `upload-to-play` fails on `production` with a permission error | the Play upload account lacks the production release permission | grant it in Play Console ([`upload-to-play`](07-ci-and-release-workflow.md#release-environments-and-google-play)), then rerun the failed job alone |
-| Play answers that the track does not exist | the track name | the first value to check is `internal` versus `qa` ([limits](07-ci-and-release-workflow.md#release-environments-and-google-play)) |
+| `upload-to-play` fails with "Precondition check failed" | an edit was open in Play Console | close it, then rerun the failed job alone; the GitHub release is already published ([limits](ci-and-release-workflow.md#release-environments-and-google-play)) |
+| `upload-to-play` fails on `production` with a permission error | the Play upload account lacks the production release permission | grant it in Play Console ([`upload-to-play`](ci-and-release-workflow.md#release-environments-and-google-play)), then rerun the failed job alone |
+| Play answers that the track does not exist | the track name | the first value to check is `internal` versus `qa` ([limits](ci-and-release-workflow.md#release-environments-and-google-play)) |
 
 A failure in a build, sign, or verify job is a regression, not a refusal:
 nothing was published, so fix it on `main`, wait for `android-ci` to pass, and
@@ -192,7 +192,7 @@ Every published build records the upstream core revision it was built from in
 `BUILD-METADATA.txt` (`upstream_commit=<sha>`), inside its packaging-evidence
 archive and linked from the release notes. The `upstream_commit` dispatch
 input feeds that commit back
-([`build-production-release-bundle`](07-ci-and-release-workflow.md#android-releaseyml)).
+([`build-production-release-bundle`](ci-and-release-workflow.md#android-releaseyml)).
 
 1. **Find the upstream commit.** Read the linked upstream commit in the
    release notes, or `upstream_commit=` from `BUILD-METADATA.txt` in the

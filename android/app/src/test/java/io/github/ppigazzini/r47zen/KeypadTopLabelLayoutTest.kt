@@ -244,7 +244,7 @@ class KeypadTopLabelLayoutTest {
     fun userMenuNamesReachTheSolverAndKeepTheLaneRulesOnPhoneScreens() {
         // The USER scene puts 7-glyph user menu names on whole rows, more than
         // the keys hold: the solver must shift and scale them, and the lane rules
-        // page 05 lists must still hold for every lane it solves, on the labels
+        // the UI rendering page lists must still hold for every lane it solves, on the labels
         // as the keys draw them, not on the solver's own model of their widths.
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         standardTypeface(activity)

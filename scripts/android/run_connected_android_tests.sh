@@ -196,7 +196,7 @@ cleanup_connected_test_processes() {
 # Keep the device log and a bug report of a selection the outer timeout stopped,
 # before the force-stop ends a hung test that still runs: the selection's own
 # results can hold no device log and never a thread's stack
-# (android/docs/dev/08-tests-and-contracts.md says what UTP keeps).
+# (android/docs/dev/tests-and-contracts.md says what UTP keeps).
 capture_hung_selection_state() {
     local selection_name="$1"
     local device_log="$2"

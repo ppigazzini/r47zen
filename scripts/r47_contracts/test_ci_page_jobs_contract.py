@@ -1,13 +1,14 @@
-"""Hold page 07's job tables and graphs to the jobs the workflows define.
+"""Hold the CI page's job tables and graphs to the jobs the workflows define.
 
-07 gives each workflow a section headed by its file name, ``### `name.yml` ``, and
-in it one table whose first column names a job. Each table names exactly the jobs
-of its workflow, both ways, and every workflow has a section. Each mermaid graph on
-the page draws one workflow's needs: every job of the workflow it draws is a node,
-every node whose label reads as a job name is one, and a path joins two jobs exactly
-when one needs the other, directly or through others. A node whose label is not a
-job name, such as the trigger or the release a job publishes, is drawn for the
-reader and checked for nothing. Seeded copies of the page prove each refusal first.
+The CI page gives each workflow a section headed by its file name,
+``### `name.yml` ``, and in it one table whose first column names a job. Each table
+names exactly the jobs of its workflow, both ways, and every workflow has a section.
+Each mermaid graph on the page draws one workflow's needs: every job of the workflow
+it draws is a node, every node whose label reads as a job name is one, and a path
+joins two jobs exactly when one needs the other, directly or through others. A node
+whose label is not a job name, such as the trigger or the release a job publishes,
+is drawn for the reader and checked for nothing. Seeded copies of the page prove
+each refusal first.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from r47_contracts._workflows import jobs_of, needs_of, read_workflow, workflow_
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-PAGE: Final = REPO_ROOT / "android" / "docs" / "dev" / "07-ci-and-release-workflow.md"
+PAGE: Final = REPO_ROOT / "android" / "docs" / "dev" / "ci-and-release-workflow.md"
 
 _SECTION: Final = re.compile(r"^#{2,4} `([A-Za-z0-9_.-]+\.yml)`$")
 _HEADING: Final = re.compile(r"^#{1,6} ")

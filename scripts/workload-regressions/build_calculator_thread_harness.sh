@@ -8,7 +8,7 @@
 #
 # Before it links, the script compiles the glue again with a section per definition
 # and runs jni_core_reach.py over it, for the reach and the direction checks
-# (android/docs/dev/04-native-core-and-jni.md#direction), and fails on a definition in
+# (android/docs/dev/native-core-and-jni.md#direction), and fails on a definition in
 # hal/ that no object refers to but those USED_OUTSIDE_THIS_HARNESS names; each check
 # is proven on a seed first. The link wraps the up-calls, the disk calls, and the
 # waits the cases control (the --wrap list below), so no JVM is involved.

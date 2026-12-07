@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Check commit messages against the commit rules that
-# android/docs/dev/10-writing.md states, so the mechanical half of those rules
+# android/docs/dev/writing.md states, so the mechanical half of those rules
 # no longer rests on a reader:
 #
 #   - subject: `type(scope): summary` or `type: summary`, a Conventional
@@ -201,7 +201,7 @@ main() {
                 while IFS= read -r line; do
                     echo "commit-msg: $line" >&2
                 done <<<"$problems"
-                echo "commit-msg: rules: android/docs/dev/10-writing.md#commit-messages" >&2
+                echo "commit-msg: rules: android/docs/dev/writing.md#commit-messages" >&2
                 exit 1
             fi
             ;;

@@ -3,7 +3,7 @@
 This page maps the maintainer verification surfaces, the contracts they lock,
 and the smallest rerun lane that should move with each kind of change.
 
-Read `01-build-and-source-layout.md` first. This page assumes the build,
+Read `build-and-source-layout.md` first. This page assumes the build,
 ownership, and CI lane split are already clear.
 
 Read this page when a task changes geometry, keypad snapshots, JNI seams,
@@ -73,7 +73,7 @@ flowchart TD
 | tones: a note's length, the queue, and the audio thread's start | `AudioEngine.kt` | `AudioEngineTest.kt`, `AudioEngineStartTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | no allocation on a key draw, an overlay redraw, or a refresh frame | `CalculatorKeyView.kt`, `ReplicaOverlay.kt`, `NativeDisplayRefreshLoop.kt` | `HotPathAllocationTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.HotPathAllocationTest` |
 | the device SVG the Pages site shows | the replica's own drawing, recorded by the test-side `SvgRecordingCanvas.kt`; `scripts/site-screens/compose_device_svg.sh` fills its LCD | `SiteDeviceSvgTest.kt`, `SvgRecordingCanvasTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.SiteDeviceSvgTest` |
-| the library and repo license notices the app shows | `NoticeAssetActivity.kt`, `RepoNoticeIndexActivity.kt`, the oss-licenses plugin's merged assets | `LibraryLicenseNoticesTest.kt` | `:app:testReleaseUnitTest` on the release path, as `android-tests` runs it ([07](07-ci-and-release-workflow.md#android-ciyml)) |
+| the library and repo license notices the app shows | `NoticeAssetActivity.kt`, `RepoNoticeIndexActivity.kt`, the oss-licenses plugin's merged assets | `LibraryLicenseNoticesTest.kt` | `:app:testReleaseUnitTest` on the release path, as `android-tests` runs it ([CI and release workflow](ci-and-release-workflow.md#android-ciyml)) |
 | upstream sync restore boundary | `scripts/upstream-sync/upstream.sh` | `scripts/upstream-sync/upstream.sh verify-restore-boundary` | `bash ./scripts/upstream-sync/upstream.sh verify-restore-boundary` |
 | which upstream bytes the derived goldens came from | `scripts/r47_contracts/data/upstream_provenance.json`, `scripts/r47_contracts/upstream_provenance.py`, the `UPSTREAM_R47_*_PATH` constants in `scripts/r47_contracts/_repo_paths.py` | `scripts/r47_contracts/test_upstream_provenance_contract.py` | grouped `scripts/r47_contracts` validation lane; coverage fails there, drift only reports |
 
@@ -112,7 +112,7 @@ without the hooks still fails unformatted, and `ty` with the rules
 `pyproject.toml`'s `[tool.ty.rules]` raises to errors beyond its defaults. The
 suite's `ruff` and `ty` read every Python file under `scripts/`, not only the
 contracts, so they also check the modules shell scripts run
-([01](01-build-and-source-layout.md#repository-ownership-map) says where such
+([build and source layout](build-and-source-layout.md#repository-ownership-map) says where such
 code goes).
 If a one-off maintainer check needs an untracked package, prefer
 `uv run --with <packages list> ...` instead of mutating `pyproject.toml`.
@@ -209,7 +209,7 @@ it holds, with its seeds and limits; by kind:
 | one owner for a value | `test_lcd_palette_owner_contract.py`, `test_settings_default_reads_contract.py`, `test_robolectric_sdk_owner_contract.py`, `test_defaults_file_contract.py`, `test_min_sdk_floor_contract.py`, `test_device_test_api_contract.py` |
 | the shape of the Kotlin sources | `test_kotlin_direction_contract.py`, `test_kotlin_sources_contract.py` |
 | what ships: the SPDX inventory, 16 KB pages, the launcher icon | `test_spdx_inventory_contract.py`, `test_page_alignment_16k_contract.py`, `test_launcher_icon_contract.py` |
-| workflows, the build script, and the release | `test_lane_coverage_contract.py`, `test_workflow_model_contract.py`, `test_ci_page_jobs_contract.py`, `test_release_refusal_table_contract.py`, `test_art_profile_contract.py`, `test_release_mode_contract.py`, `test_required_jobs_contract.py`, `test_build_android_modes_contract.py`, `test_build_doctor_contract.py`, `test_publish_github_release_contract.py`, `test_sparse_checkout_contract.py` |
+| workflows, the build script, and the release | `test_lane_coverage_contract.py`, `test_workflow_model_contract.py`, `test_ci_page_jobs_contract.py`, `test_release_refusal_table_contract.py`, `test_art_profile_contract.py`, `test_docs_site_contract.py`, `test_release_mode_contract.py`, `test_required_jobs_contract.py`, `test_build_android_modes_contract.py`, `test_build_doctor_contract.py`, `test_publish_github_release_contract.py`, `test_sparse_checkout_contract.py` |
 | the suite's own tools | `test_contract_schemas.py`, `test_deriver_laws_contract.py`, `test_upstream_provenance_contract.py` ([below](#upstream-provenance-ledger)) |
 
 `jni_core_reach.py` is a tool, not a test: `build_calculator_thread_harness.sh`
@@ -456,10 +456,10 @@ another lane.
 | `test_resolver_policy.sh`, `test_fetch_retry.sh` | the upstream resolver's pin policy, and a fetch that retries a transient error | `upstream-resolver-policy` |
 
 `upstream.sh verify-restore-boundary` holds the restore list from both sides
-([01](01-build-and-source-layout.md#canonical-versus-staged-native-inputs)); the
+([build and source layout](build-and-source-layout.md#canonical-versus-staged-native-inputs)); the
 `restore-boundary` pre-commit hook runs it on every commit, and `sync` before it
 writes anything. `collect_host_pgo_profile.sh` trains on a corpus of its own,
-not the workload fixtures; [07](07-ci-and-release-workflow.md) says which jobs
+not the workload fixtures; [CI and release workflow](ci-and-release-workflow.md) says which jobs
 collect and use its profile, and `test_required_jobs_contract.py` holds
 `ci-required` to every job of `android-ci.yml`.
 
@@ -524,7 +524,7 @@ paths in the project root: `res/testPgms/testPgms.bin`, `src/testSuite/tests`, a
 `R47_SUITE_RUN=<suite>` runs a suite so unpacked from the project root and checks
 it as above, building nothing. In `android-ci.yml` the build job builds the tar
 after its x86_64 run, and `upstream-suite-arm64` runs it on an arm64 runner
-([07](07-ci-and-release-workflow.md#android-ciyml)). A failure of the
+([CI and release workflow](ci-and-release-workflow.md#android-ciyml)). A failure of the
 x86_64 run fails the build job and stops the dev prerelease of that pair. The
 arm64 build step continues on error; `upstream-suite-arm64` then has no suite to
 run and fails, which turns `ci-required` red, but `publish-main-snapshot` waits
@@ -616,7 +616,7 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 | `run_host_tools_record_contract.sh` | every artifact's evidence records the host tools that generated its code | yes, fake tools |
 | `run_published_artifacts_verifier_contract.sh` | `verify_published_release_artifacts.sh` refuses each corruption, and the signer pins hold | yes, synthetic evidence |
 | `run_previous_release_contract.sh` | `resolve_previous_release.sh` names the release the release lane counts from | yes, a synthetic release list |
-| `run_next_release_contract.sh` | `check_next_release.sh` refuses each release [12](12-cutting-a-release.md)'s refusal table lists | yes, fixture repositories |
+| `run_next_release_contract.sh` | `check_next_release.sh` refuses each release [cutting a release](cutting-a-release.md)'s refusal table lists | yes, fixture repositories |
 | `run_dev_build_decision_contract.sh` | `decide_dev_build.sh` builds each run with something new and publishes exactly the runs on `main` that build | yes, a fixture defaults file |
 | `run_dev_release_prune_contract.sh` | `select_dev_releases_to_prune.sh` deletes only aged `-dev` pre-releases, never the newest few | yes, a fixture release list |
 | `run_version_naming_contract.sh` | the version and naming rules a release is held to | yes, seeded git repositories |
@@ -637,10 +637,10 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 | `run_toolchain_pin_coherence_contract.sh` | the documentary Gradle and AGP pins match the wrapper and the catalog | text |
 | `run_build_jdk_pin_coherence_contract.sh` | every consumer of the build JDK reads the same pin | yes, seeded copies |
 | `run_gradle_properties_contract.sh` | `knownR47Properties` is the one list of `r47.*` Gradle properties | yes, seeded copies |
-| `run_action_pin_consistency_contract.sh` | anything pinned in more than one file is pinned alike, and no runner label moves by itself ([07](07-ci-and-release-workflow.md#pins-that-live-in-more-than-one-file)) | yes, fixtures |
+| `run_action_pin_consistency_contract.sh` | anything pinned in more than one file is pinned alike, and no runner label moves by itself ([CI and release workflow](ci-and-release-workflow.md#pins-that-live-in-more-than-one-file)) | yes, fixtures |
 | `run_setup_android_packages_contract.sh` | every `setup-android` use names its packages, without the legacy `tools` | text |
 | `run_setup_android_composite_contract.sh` | SDK setup lives only in its composite action, which keys each cache on what its install reads and saves it itself | yes, cache-key and save fixtures |
-| `run_gradle_cache_contract.sh` | every Gradle job keys its own cache on every build input, and the release caches none ([07](07-ci-and-release-workflow.md#gradle-cache)) | yes, seeded workflows |
+| `run_gradle_cache_contract.sh` | every Gradle job keys its own cache on every build input, and the release caches none ([CI and release workflow](ci-and-release-workflow.md#gradle-cache)) | yes, seeded workflows |
 | `run_bridge_tsan_lane_contract.sh` | the bridge TSan lane fails on a race and suppresses no bridge path | yes, fixtures |
 | `run_lock_free_signal_atomicity_contract.sh` | every lock-free cross-thread signal is a C11 atomic, touched only through atomic calls | yes, fixtures |
 | `run_mini_gmp_accounting_contract.sh` | the shipped mini-gmp hands the GMP accounting hooks each block's real size | yes, a C test under sanitizers |
@@ -670,7 +670,7 @@ when one of them guards something that matters.
 ## Which Lane To Run First
 
 The smallest lane that covers a change, by what the change touches.
-[07](07-ci-and-release-workflow.md#jobs) names each CI job's local rerun.
+[CI and release workflow](ci-and-release-workflow.md#jobs) names each CI job's local rerun.
 
 - host or cache trouble before a build: run
   `./scripts/android/build_android.sh --doctor`
@@ -682,7 +682,8 @@ The smallest lane that covers a change, by what the change touches.
 - geometry or label-policy change rooted in `scripts/r47_contracts/`: run the
   grouped contract-script lane first
 - Robolectric, release-test-helper, or runtime-seam change: run
-  `:app:testReleaseUnitTest` on the release path, as 07's map gives it
+  `:app:testReleaseUnitTest` on the release path, as
+  [`android-tests`](ci-and-release-workflow.md#android-ciyml) runs it
 - instrumentation, SAF, `READP`, redraw-gate, PROGRAMS fixture, or Activity
   Result change: run `scripts/android/run_connected_android_tests.sh` on an
   emulator with the `R47_CONNECTED_ANDROID_TEST_*` variables it requires. It
@@ -704,12 +705,12 @@ The smallest lane that covers a change, by what the change touches.
   `bash ./scripts/android/run_16kb_runtime_smoke.sh`
 - root core or generator change: run `make test`, then
   `./scripts/android/build_android.sh`;
-  [01](01-build-and-source-layout.md#local-start-to-end-pipeline) says how to
+  [build and source layout](build-and-source-layout.md#local-start-to-end-pipeline) says how to
   put the pinned `xlsxio_xlsx2csv` on `PATH`
 - sync allowlist, restore-boundary, or upstream overlay contract change: run
   `bash ./scripts/upstream-sync/upstream.sh verify-restore-boundary`, then a
   full build, which re-stages the metadata and fails when an
-  [app-module path](01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+  [app-module path](build-and-source-layout.md#canonical-versus-staged-native-inputs)
   is present
 - pause, wait, or progress change: run
   `scripts/workload-regressions/run_workload_regressions.sh`
@@ -722,7 +723,8 @@ The smallest lane that covers a change, by what the change touches.
   (`R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh`), run
   `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`
 - workflow change: run `bash scripts/android/run_workflow_contracts.sh`, and
-  hold the change to [07's rules](07-ci-and-release-workflow.md#ci-change-rules)
+  hold the change to the CI page's
+  [rules](ci-and-release-workflow.md#ci-change-rules)
 - release identity, signing, or packaging change: run
   `bash scripts/android/run_workflow_contracts.sh`, lint,
   `:app:testDebugUnitTest`, `:app:assembleDebugAndroidTest`,

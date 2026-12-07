@@ -8,8 +8,9 @@ its compile_commands.json: the NDK's clang, -O3, ThinLTO, the PGO profile when t
 build used one, _FORTIFY_SOURCE, NDEBUG, stack protection, and the firmware's
 -fsigned-char -fno-strict-aliasing. Upstream's own build of its suite uses the
 full GMP, C47, and -O0, so a wrong GMP stand-in passes it, and so does a result
-that is right only under the app's flags. Page 08 of android/docs/dev, "Upstream
-Suite On The App's Configuration", lists what it catches and what it cannot.
+that is right only under the app's flags. "Upstream Suite On The App's
+Configuration" in android/docs/dev/tests-and-contracts.md lists what it catches
+and what it cannot.
 
 It runs after a release build of the app (build_android.sh in CI, which leaves
 build.sim configured). It reads the release's database (--app-db, or the newest

@@ -7,7 +7,7 @@
 # these two are documentary copies (the docs present the defaults file as the
 # pin inventory), so without this guard they can drift silently when the
 # wrapper or the catalog is bumped. The same holds for the AGP and Gradle
-# release-notes links in android/docs/dev/09-official-references.md, which name
+# release-notes links in android/docs/dev/official-references.md, which name
 # the pinned versions in their URLs. Pure host test, no SDK needed.
 
 set -Eeuo pipefail
@@ -54,11 +54,11 @@ if [ "$declared_agp" != "$catalog_agp" ]; then
         "Update ${defaults_file} to match ${catalog_file}."
 fi
 
-# 09-official-references.md links the release notes of the pinned AGP line and
+# official-references.md links the release notes of the pinned AGP line and
 # Gradle version, so each link URL carries a version. A bump that leaves the
 # link behind still resolves, to the notes of a toolchain the build no longer
 # uses; hold both links to the pins.
-references_file="$PROJECT_ROOT/android/docs/dev/09-official-references.md"
+references_file="$PROJECT_ROOT/android/docs/dev/official-references.md"
 [ -f "$references_file" ] || contract_fail "missing required file: $references_file"
 
 # Print one line per release-notes link in FILE that names a version other

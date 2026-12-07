@@ -40,7 +40,7 @@ deriver regenerates it.
 
 **A freshness guard is not an oracle.** A golden that re-derives from live
 inputs proves only that it is a faithful re-derivation;
-[08-tests-and-contracts.md](08-tests-and-contracts.md#python-contract-suite)
+[tests-and-contracts.md](tests-and-contracts.md#python-contract-suite)
 owns why that is circular and which tests are the correctness oracle. Say so on
 any page that describes a freshness guard, name the oracle, and never document a
 re-bless as a fix.
@@ -48,7 +48,7 @@ re-bless as a fix.
 **Separate canonical sources from staged sources.** This repo's sharpest
 documentation trap. Root `src/c47/`, `dep/`, and the Meson files are canonical;
 `android/.staged-native/cpp` is a build-only copy with different paths
-([01-build-and-source-layout.md](01-build-and-source-layout.md#canonical-versus-staged-native-inputs)).
+([build-and-source-layout.md](build-and-source-layout.md#canonical-versus-staged-native-inputs)).
 Never tell a reader to edit the staged tree when the real source is at the
 repo root, and never cite a staged path as though it were upstream.
 
@@ -98,13 +98,24 @@ thoroughness; it is where rot hides.
 
 ## Doc pages
 
-`README.md` is the index; GitHub renders it for the folder, so it is what a
-reader lands on. The numbered pages `00-` to `12-` go by **reading order**, not
-importance: a contributor works down from the project boundary into the
-build, out through the shell and the native core into the runtime, CI, and
-tests. The prefix is
-the only ordinal; nothing else numbers them. Renumbering a page means updating
-every inbound link in the same commit.
+`README.md` is the index; GitHub renders it for the folder and the site serves
+it as its home page, so it is what a reader lands on either way. Its "Read In
+Order" list goes by **reading order**, not importance: a contributor works down
+from the project boundary into the build, out through the shell and the native
+core into the runtime, CI, and tests. A page's file name is its subject, with no
+ordinal, so a page added between two others renames none. Prose names a page by
+its subject, "the CI page", or links it; renaming a page means updating every
+inbound link in the same commit.
+
+The pages are also a site, <https://ppigazzini.github.io/r47zen/docs/>, which
+zensical builds from `android/mkdocs.yml`: a flat nav in the README's order, and
+`llms.txt` and `llms-full.txt` for a language model. `test_docs_site_contract.py`
+holds the nav and the `llms.txt` lines to the README's list, so a page added
+edits all three in one commit. The Docs Lint lane builds the site with
+`--strict` on every push, which fails a link or an anchor that leads nowhere, a
+page the nav leaves out, and a link out of `android/docs/dev/`, which the site
+cannot follow: a page links a file elsewhere in the repository by its GitHub
+URL, or names its path in a code span.
 
 This repo has two documentation audiences and they do not mix on one page.
 `android/docs/dev/` is maintainer-facing. `README.md` and the in-app strings
@@ -113,7 +124,7 @@ docs free of issue shorthand and internal archaeology.
 
 Each page owns one subject and opens with its contract. Anything a reader could
 get from a vendor manual belongs in
-[09-official-references.md](09-official-references.md) as a link.
+[official-references.md](official-references.md) as a link.
 
 Two repositories are in scope and they are not the same thing. The upstream C47
 core, hosted at the repository configured in `upstream.source`, is the product;
@@ -159,24 +170,24 @@ says what dates the page.
 **Change hot code, re-read its page in the same commit.** Not "later": a doc is
 wrong from the moment the change lands, and nobody knows which claim broke
 better than the person who broke it. A source file's page is the one the
-[source zones table](00-project-and-upstream.md#source-zones) names.
+[source zones table](project-and-upstream.md#source-zones) names.
 
 | page | owns | temperature |
 |---|---|---|
 | [README.md](README.md) | the page index and the reading order | cold - only a page added, removed, or retitled edits it, and check 11 holds it to the pages |
-| [00-project-and-upstream.md](00-project-and-upstream.md) | what this repo owns, what upstream owns, where the overlay boundary sits, where new work goes | warm - tracks upstream; a file added outside a directory row, or moved, edits its zone table |
-| [01-build-and-source-layout.md](01-build-and-source-layout.md) | build entry points, ownership boundaries, staged inputs, compile flow | hot - each build, staging, and sync script it names |
-| [02-kotlin-shell-architecture.md](02-kotlin-shell-architecture.md) | lifecycle, helper ownership, storage, settings, and input flow | hot - each controller, screen, setting, and package rule it names |
-| [03-upstream-interface-surfaces.md](03-upstream-interface-surfaces.md) | the interface from the Android shell into upstream-owned runtime behavior | hot - tracks upstream; each core symbol the glue calls |
-| [04-native-core-and-jni.md](04-native-core-and-jni.md) | CMake, JNI registration, HAL seams, SAF bridge, native packaging | hot - each glue file, CMake flag, and JNI entry it names |
-| [05-ui-rendering-and-gtk-mapping.md](05-ui-rendering-and-gtk-mapping.md) | logical canvas, LCD projection, keypad geometry, renderer rules | warm - tracks upstream; its geometry and label rules derive from upstream's fonts, tables, and captions |
-| [06-runtime-hot-paths.md](06-runtime-hot-paths.md) | the calculator thread and its rule, the main hot loops, redraw paths | warm - a hot path seldom moves, and a moved one makes the page wrong |
-| [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md) | every workflow and composite action, a table of each one's jobs, the lane split, release gating, the release environments, the Pages site, artifacts, `dependabot.yml`, local reproduction | hot - every job of every workflow, which `test_ci_page_jobs_contract.py` holds to the tables |
-| [08-tests-and-contracts.md](08-tests-and-contracts.md) | verification surfaces, contract owners, focused suites, rerun lanes | hot - each contract, harness, and test file it names; check 7 fails a contract or test source it leaves out |
-| [09-official-references.md](09-official-references.md) | external links | warm - tracks pages outside this repo, which move with no commit here |
+| [project-and-upstream.md](project-and-upstream.md) | what this repo owns, what upstream owns, where the overlay boundary sits, where new work goes | warm - tracks upstream; a file added outside a directory row, or moved, edits its zone table |
+| [build-and-source-layout.md](build-and-source-layout.md) | build entry points, ownership boundaries, staged inputs, compile flow | hot - each build, staging, and sync script it names |
+| [kotlin-shell-architecture.md](kotlin-shell-architecture.md) | lifecycle, helper ownership, storage, settings, and input flow | hot - each controller, screen, setting, and package rule it names |
+| [upstream-interface-surfaces.md](upstream-interface-surfaces.md) | the interface from the Android shell into upstream-owned runtime behavior | hot - tracks upstream; each core symbol the glue calls |
+| [native-core-and-jni.md](native-core-and-jni.md) | CMake, JNI registration, HAL seams, SAF bridge, native packaging | hot - each glue file, CMake flag, and JNI entry it names |
+| [ui-rendering-and-gtk-mapping.md](ui-rendering-and-gtk-mapping.md) | logical canvas, LCD projection, keypad geometry, renderer rules | warm - tracks upstream; its geometry and label rules derive from upstream's fonts, tables, and captions |
+| [runtime-hot-paths.md](runtime-hot-paths.md) | the calculator thread and its rule, the main hot loops, redraw paths | warm - a hot path seldom moves, and a moved one makes the page wrong |
+| [ci-and-release-workflow.md](ci-and-release-workflow.md) | every workflow and composite action, a table of each one's jobs, the lane split, release gating, the release environments, the Pages site, artifacts, `dependabot.yml`, local reproduction | hot - every job of every workflow, which `test_ci_page_jobs_contract.py` holds to the tables |
+| [tests-and-contracts.md](tests-and-contracts.md) | verification surfaces, contract owners, focused suites, rerun lanes | hot - each contract, harness, and test file it names; check 7 fails a contract or test source it leaves out |
+| [official-references.md](official-references.md) | external links | warm - tracks pages outside this repo, which move with no commit here |
 | this page | the rules, the version rules, and the gates | cold for the rules; hot for [the gates](#the-gates), which track `scripts/docs/run_docs_lint.sh` and `.pre-commit-config.yaml` |
-| [11-reviewing-a-change.md](11-reviewing-a-change.md) | the four checks for a change that crosses a seam, and where each seam's inventory lives | cold |
-| [12-cutting-a-release.md](12-cutting-a-release.md) | the ordered release procedure, the refusals and their recovery, re-releasing a past build | warm - tracks `android-release.yml`, whose inputs and refusals it walks |
+| [reviewing-a-change.md](reviewing-a-change.md) | the four checks for a change that crosses a seam, and where each seam's inventory lives | cold |
+| [cutting-a-release.md](cutting-a-release.md) | the ordered release procedure, the refusals and their recovery, re-releasing a past build | warm - tracks `android-release.yml`, whose inputs and refusals it walks |
 
 The rows that track upstream describe a tree **this repo does not control**. No
 tracked file pins an upstream commit: CI resolves the newest commit on every
@@ -239,7 +250,7 @@ The commit is the durable record of *why*, and the only place history belongs.
 - A commit whose lockfile moves a locked action to another repository carries
   one line `Action-Identity-Moved: owner/repo` per move, after its author
   checked the new repository; without it `check_actions_lock_identity.sh`
-  fails the push ([07](07-ci-and-release-workflow.md#actions-lockfile)).
+  fails the push ([CI and release workflow](ci-and-release-workflow.md#actions-lockfile)).
 - **Never point a commit body at a maintainer-local file, or cite one of its
   IDs.** It is git-ignored, so the reference is dead for every reader but its
   author. Carry the evidence itself in the body instead.
@@ -254,7 +265,7 @@ A version is a claim a reader acts on: Android and Play order builds by the
 version code alone, and a person reads the version.
 `scripts/android/check_release_version.sh` holds the mechanical half of these
 rules ([the gates](#the-gates)); the release procedure is
-[12-cutting-a-release.md](12-cutting-a-release.md).
+[cutting-a-release.md](cutting-a-release.md).
 
 - **SemVer 2.0.0, and every release gets its own version.** A production
   version is a plain `major.minor.patch`, no suffix. A firmware-only release
@@ -294,7 +305,7 @@ rules ([the gates](#the-gates)); the release procedure is
   `r47zen_<version>_<upstream8>_<android8>.<ext>`. `_` separates the fields:
   SemVer identifiers allow only `[0-9A-Za-z-]`, so a reader takes the version
   field exactly, where `r47zen-0.1.13-d8f0c932` would read as a pre-release.
-  [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md#artifacts-and-logs)
+  [ci-and-release-workflow.md](ci-and-release-workflow.md#artifacts-and-logs)
   lists every name.
 
 ## The gates
@@ -318,6 +329,10 @@ The mechanical checks:
 - `bash ./scripts/r47_contracts/run_contract_suite.sh` runs `ruff`, `ty`, and
   the Python contract suite that locks the derived geometry, layout, and font
   goldens.
+- `uv run --locked --only-group docs zensical build --strict -f
+  android/mkdocs.yml` builds the pages as the site and fails a link or an
+  anchor that leads nowhere, a page the nav leaves out, and a link out of
+  `android/docs/dev/`; the Docs Lint lane runs it on every push.
 - `cd android && ./gradlew lint` is mandatory when Kotlin, manifest, resource,
   or Android Gradle surfaces change.
 - `bash scripts/android/check_native_format.sh` holds the native glue and the
@@ -377,7 +392,7 @@ runs in seconds on every pull request and on every push to `main` or
    it; a git-ignored path (the staged tree, build outputs) is skipped because a
    clean checkout lacks it by design; and an ellipsis (`scripts/...`), a glob,
    or a variable marks a shape, not a file. A path inside parentheses counts,
-   and so does a numbered page in a code span, `08-tests-and-contracts.md`,
+   and so does a lowercase page name in a code span, `tests-and-contracts.md`,
    resolved against this directory,
 3. a non-ASCII byte in a tracked doc, save the one documented placeholder
    codepoint U+00B7 that the keypad legend pages carry on purpose,
@@ -387,7 +402,7 @@ runs in seconds on every pull request and on every push to `main` or
 5. a missing `AGENTS.md` or `CLAUDE.md`, or a `CLAUDE.md` whose `@AGENTS.md`
    import is backticked, fenced, or gone - that one line carries the whole
    contract, for the reason
-   [09](09-official-references.md#agent-instructions) gives; and an item of an `AGENTS.md` rule list, its non-negotiables,
+   [official references](official-references.md#agent-instructions) gives; and an item of an `AGENTS.md` rule list, its non-negotiables,
    verification discipline, surprising facts, and definition of done, that
    links no page, or such a list it reads as empty,
 6. a `page.md#anchor` or `#anchor` link whose anchor matches no heading of the
@@ -396,12 +411,12 @@ runs in seconds on every pull request and on every push to `main` or
    link fails,
 7. a member of a set a page inventories that the page does not name: a file in
    `r47zen/glue_sources.txt` on
-   [04-native-core-and-jni.md](04-native-core-and-jni.md), a workflow or
+   [native-core-and-jni.md](native-core-and-jni.md), a workflow or
    composite action on
-   [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md), a host CI
+   [ci-and-release-workflow.md](ci-and-release-workflow.md), a host CI
    contract, a contract suite module, or a Kotlin test source on
-   [08-tests-and-contracts.md](08-tests-and-contracts.md), a `.kt` name 08
-   gives that no tracked file has, and a check of this lint the list below does
+   [tests-and-contracts.md](tests-and-contracts.md), a `.kt` name the
+   tests page gives that no tracked file has, and a check of this lint the list below does
    not number in order. It reads each set from the
    file that defines it, and it checks that the page names the member as a
    whole word, so a longer name that contains it does not count, not that the
@@ -421,14 +436,14 @@ runs in seconds on every pull request and on every push to `main` or
    self-test proves the matcher on seeded lines first, this repo's look-alikes
    (`c47`, `C17`, a fixture's `S1`, a version's `M2`) included,
 10. a source file the
-   [source zones table](00-project-and-upstream.md#source-zones) does not give
+   [source zones table](project-and-upstream.md#source-zones) does not give
    exactly one page: a tracked file under the Kotlin or native main tree,
    `scripts/`, or `.github/` that no row owns, one two rows own at the same
    rank, an entry that owns no file, a row it cannot read, and a table it reads
    as empty. It checks which page owns a file, not that the page describes it.
 11. a page under `android/docs/dev/` that the dev README's "Read In Order" list,
-   for a numbered page, or the [temperature table](#hot-and-cold), for every
-   page, names other than once; a row of either that names no page; a
+   for every page but the README, or the [temperature table](#hot-and-cold),
+   for every page, names other than once; a row of either that names no page; a
    temperature that is not hot, warm, or cold; and a list it reads as empty. It
    checks that a page has a temperature, not that the temperature is right.
 12. a word that states what this tree was, from the narrow list in
@@ -441,7 +456,7 @@ runs in seconds on every pull request and on every push to `main` or
    `${R47_X:-...}` or `${R47_X-}`, that the script's header, the comment block
    above its first command, does not name. A name under `R47_DEFAULT_` is read
    from `android/r47-defaults.properties`, which
-   [01](01-build-and-source-layout.md#checked-in-defaults) owns. A variable read
+   [build and source layout](build-and-source-layout.md#checked-in-defaults) owns. A variable read
    bare, with no default, is not seen.
 
 It exits 1 on any of these and 2 when it could not run, as in a directory that

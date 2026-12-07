@@ -4,7 +4,7 @@ This page maps the exact Android-owned calls that cross into the staged
 upstream core and the exact native up-calls that cross back into
 `CalculatorEngine`.
 
-Read `00-project-and-upstream.md` first. This page assumes the project and
+Read `project-and-upstream.md` first. This page assumes the project and
 ownership boundary is already clear.
 
 Read this page when a task touches `CalculatorEngine` external methods, JNI
@@ -12,7 +12,7 @@ registration, the key buffer, service requests, packed LCD export, lifecycle
 saves, instrumentation-only bridge seams, keypad-scene export, the softkey
 capture, SAF-backed file requests, or the DMCP HAL the staged `PC_BUILD` core
 calls. Read
-`08-tests-and-contracts.md` for the focused bridge, READP, and storage
+`tests-and-contracts.md` for the focused bridge, READP, and storage
 verification surfaces.
 
 ## Interface Inventory
@@ -56,7 +56,7 @@ flowchart LR
   thread, once per process. A later call returns at once and runs nothing native,
   so a recreated Activity never redraws and never touches the packed snapshot:
   the new `ReplicaOverlay` decodes the first frame it receives whole
-  ([06](06-runtime-hot-paths.md#lcd-frame-state-inventory)).
+  ([runtime hot paths](runtime-hot-paths.md#lcd-frame-state-inventory)).
 - `r47_native_preinit_path(...)` sets the Android base path used by
   `hal/io.c` and installs the GMP allocator hooks before the shared core starts.
 - `r47_init_runtime()` initializes the key buffer's
@@ -86,13 +86,13 @@ flowchart LR
 ## The Save Upstream Runs
 
 The lifecycle save calls upstream's shutdown save in a calculator that keeps
-running. [04](04-native-core-and-jni.md#lifecycle-save-and-explicit-refresh-contract)
+running. [native core and JNI](native-core-and-jni.md#lifecycle-save-and-explicit-refresh-contract)
 owns the wrapper, when it runs, and the explicit redraw.
 
 - `saveCalc()` resets the graph variable and dismisses a confirmation, which
   the wrapper restores, and ends the process on an error, so `hal/io.c` answers
   a save that cannot start with `FILE_CANCEL`
-  ([04](04-native-core-and-jni.md#file-io-boundary)).
+  ([native core and JNI](native-core-and-jni.md#file-io-boundary)).
 - Upstream's own saves stop a running stopwatch, and `timerStartTime` is not in
   the file, so the wrapper folds a running stopwatch into the saved copy.
 
@@ -124,9 +124,9 @@ owns the wrapper, when it runs, and the explicit redraw.
   dropped. The main loop pops through
   `keyPopForMainLoop()` and runs a host event whole in `keyDispatchHostEvent()`. A
   redraw pops through it too, so it returns nothing while a program runs
-  ([06](06-runtime-hot-paths.md#what-a-key-does-during-a-computation)).
+  ([runtime hot paths](runtime-hot-paths.md#what-a-key-does-during-a-computation)).
   What a computation does with the keys it pops is on
-  [06](06-runtime-hot-paths.md#what-a-key-does-during-a-computation).
+  [runtime hot paths](runtime-hot-paths.md#what-a-key-does-during-a-computation).
 - `sendPcKeyNative(keysym, state, press)` pushes a PC key's press or release as one
   host event, as upstream's `keyPushPcEvent` does: the X11 keysym and the modifiers
   before the event, which `PcKeys` writes. `pc_keyboard.c` handles it on the
@@ -239,7 +239,7 @@ owns the wrapper, when it runs, and the explicit redraw.
   `labelCaptionTam`, and the views `calcModeNormalGuiNow`, `calcModeAimGuiNow`,
   and `calcModeTamGuiNow` out of `src/c47-gtk/gtkGui.c`, so an upstream rename,
   or a view that stops captioning every main key, fails that lane, naming it
-  ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+  ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
 - Kotlin converts the copied buffers into `KeypadSnapshot`, and the renderer
   uses named fields from that model instead of indexing raw native arrays
   again. `ReplicaOverlayController` then applies any `virtuoso` keypad-label
@@ -283,7 +283,7 @@ on each key of the stopwatch's top row.
   and no lock covers it. `resolveSoftkeyScene` in `keypad_scene.c` reads it
   when the calculator thread fills the keypad snapshot, so each softkey shows
   what upstream last drew on it
-  ([05](05-ui-rendering-and-gtk-mapping.md#softkey-scene-states)). When a draw
+  ([UI rendering](ui-rendering-and-gtk-mapping.md#softkey-scene-states)). When a draw
   set `filledRows` but recorded no string, the scene shows the menu's entries
   instead, logs once, and counts the keys in `r47_keypad_softkey_fallbacks`.
 
@@ -298,7 +298,7 @@ calls upstream's draw from inside `softmenus.c` and so bypasses the capture.
 `run_softkey_capture_contract.sh` drives the capture with synthetic draw calls,
 and `run_softkey_parity_contract.sh` holds it to upstream's real draw in every
 state the lane walks, including the writes that went around it
-([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
 
 ## Instrumentation-Only Bridge Contract
 
@@ -331,7 +331,7 @@ state the lane walks, including the writes that went around it
 
 - `r47_upcalls_bind()` in `jni_upcalls.c` caches `CalculatorEngine`'s class and the
   method IDs once, in `JNI_OnLoad()`, on a thread whose class loader sees the app's
-  classes ([04](04-native-core-and-jni.md#up-call-bindings)). Nothing native holds
+  classes ([native core and JNI](native-core-and-jni.md#up-call-bindings)). Nothing native holds
   an Activity. A missing binding fails the library load.
 - Each up-call runs on the calculator thread. `playTone(...)` and `clearTones()` go
   straight to `AudioEngine`. `onFileWriteFailed()` posts a toast from the application
@@ -366,7 +366,7 @@ state the lane walks, including the writes that went around it
   (`NativeFileRequestGateTest`). The launch hands control
   to `StorageAccessCoordinator`, which owns the SAF launcher registration and hands
   the picked document to `DocumentTransfer` (see
-  [04](04-native-core-and-jni.md#file-io-boundary)). The work directory itself is
+  [native core and JNI](native-core-and-jni.md#file-io-boundary)). The work directory itself is
   chosen only in `SettingsActivity`; a request whose stored tree the app cannot
   reach opens its picker with no start folder.
 
@@ -382,7 +382,7 @@ that lost one to R8 fails `check_jni_surface.sh`.
   program load or register import, upstream's `READP` and `IMPORTr`, goes instead
   to the `openNamedFile` up-call for the document X names, as upstream's own HALs
   open `<X>.p47` and `<X>.d47` with no picker
-  ([04](04-native-core-and-jni.md#file-io-boundary)). A change upstream to which
+  ([native core and JNI](native-core-and-jni.md#file-io-boundary)). A change upstream to which
   paths or run states take X's name compiles clean here; the provenance ledger
   reports a move of upstream's GTK `hal/io.c`, and that move is the cue to re-read
   its `ioFileOpen`.
@@ -434,7 +434,7 @@ supplies only `g_get_monotonic_time()` and `g_get_real_time()`, in
   is down.
 - `sys_sleep()`, the one place the calculator thread waits for work, and the one
   place service requests run
-  ([06](06-runtime-hot-paths.md#calculator-thread)).
+  ([runtime hot paths](runtime-hot-paths.md#calculator-thread)).
 - `sys_delay()`, a `nanosleep`, which first runs a pending save when it is a program's
   pause. `_Buzz` uses it for a note's length, so a program's notes are spaced in
   program time.

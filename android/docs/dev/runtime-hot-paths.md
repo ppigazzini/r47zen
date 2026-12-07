@@ -4,9 +4,9 @@ This page names the calculator thread and its rule, the concrete runtime loops,
 redraw paths, cadence limits, and thread boundaries that are easiest to regress in
 the Android shell.
 
-Read `00-project-and-upstream.md` first and
-`03-upstream-interface-surfaces.md` second. This page assumes the ownership and
-interface boundary is already clear. Read `08-tests-and-contracts.md` for the
+Read `project-and-upstream.md` first and
+`upstream-interface-surfaces.md` second. This page assumes the ownership and
+interface boundary is already clear. Read `tests-and-contracts.md` for the
 contract-to-regression map that proves these loops.
 
 ## Hot Paths At A Glance
@@ -121,7 +121,7 @@ that calls each checked function off the thread hold that rule.
   up-call.
 - **Saves.** The state goes to disk at these points, and a kill costs what changed
   since the last one; the file itself is replaced whole
-  ([04](04-native-core-and-jni.md#file-io-boundary)):
+  ([native core and JNI](native-core-and-jni.md#file-io-boundary)):
   - at rest, for a save `onStop` asked for;
   - at rest as an idle checkpoint, when a key arrived since the last save or the
     disk refused that save, the keys have been quiet `R47_CHECKPOINT_QUIET_MS`, `R47_CHECKPOINT_INTERVAL_MS` has passed
@@ -366,7 +366,7 @@ if it were visible LCD state.
 
 One LCD frame lives in five copies between the core and the screen. This table
 is the state inventory that the first check in
-[11-reviewing-a-change.md](11-reviewing-a-change.md#the-four-checks) starts
+[reviewing-a-change.md](reviewing-a-change.md#the-four-checks) starts
 from: a change to any copy is reviewed against all five, and a change that adds
 a copy adds a row here in the same commit.
 
@@ -425,7 +425,7 @@ What each rule rests on:
 One keypad scene lives in five copies between the core and the views, and the softkey
 capture records the softkey rows upstream drew, which the softkeys of the first copy
 are read from. This table is the state inventory the first check in
-[11-reviewing-a-change.md](11-reviewing-a-change.md#the-four-checks) starts from.
+[reviewing-a-change.md](reviewing-a-change.md#the-four-checks) starts from.
 
 | copy | owner | written by (thread) | read by (thread) | change signal |
 |---|---|---|---|---|
@@ -477,7 +477,7 @@ What each rule rests on:
 - PiP mode changes stay UI-side as well. The PiP callback must route through
   `ReplicaOverlayController` so PiP exit reuses the pending geometry replay
   path for the current keypad snapshot instead of forcing a native redraw.
-- [04](04-native-core-and-jni.md#lifecycle-save-and-explicit-refresh-contract)
+- [native core and JNI](native-core-and-jni.md#lifecycle-save-and-explicit-refresh-contract)
   owns the save itself, which must not redraw the LCD, and `r47_force_refresh()`,
   the one explicit redraw.
 
@@ -533,13 +533,13 @@ moved into the per-frame LCD path.
   ends in exactly one answer or cancel, and a launch with no host attached cancels at
   once. It cannot
   release a provider call stuck behind the worker
-  ([04](04-native-core-and-jni.md#file-io-boundary)).
+  ([native core and JNI](native-core-and-jni.md#file-io-boundary)).
 - A running program's `READP` and `IMPORTr` do not park. `hal/io.c` asks the
   `openNamedFile` up-call for the document X names, and the calculator thread waits in
   it for the provider's listing and the transfer worker's copy, behind any transfer
   queued before it, with no save first. No file request is open, so the
   watchdog counts the wait as silence and offers its restart after 10 s; no gate and no
-  key ends it sooner ([04](04-native-core-and-jni.md#file-io-boundary)).
+  key ends it sooner ([native core and JNI](native-core-and-jni.md#file-io-boundary)).
 
 This is the place to inspect first when the app appears hung in a save or load
 operation.

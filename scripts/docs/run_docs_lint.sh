@@ -38,7 +38,7 @@
 #   * "Change hot code, re-read its page" needs the page: a file no page owns
 #     sends its author nowhere, and one many pages name sends them everywhere.
 #                                                                    -> check 10
-#   * A reader starts at the dev README's page index, and 10's temperature table
+#   * A reader starts at the dev README's page index, and the writing page's temperature table
 #     says which pages to re-read when. A page added with no row reads as absent
 #     there, and a row left for a page removed sends the reader nowhere.
 #                                                                    -> check 11
@@ -95,8 +95,8 @@ link_targets() {
 
 # --- 1. every internal link resolves ------------------------------------------
 # Resolve relative to the LINKING FILE's directory, not the cwd: README.md links
-# to "01-build-and-source-layout.md", which only exists as
-# android/docs/dev/01-build-and-source-layout.md. Checking these from the repo
+# to "build-and-source-layout.md", which only exists as
+# android/docs/dev/build-and-source-layout.md. Checking these from the repo
 # root reports every one of them as broken.
 n=0
 links=0
@@ -153,12 +153,14 @@ while IFS= read -r p; do
     n=$((n + 1))
 done < <(grep -ohP '(?:^|(?<=[\s`"\x27=(]))(?:\./)?(?:scripts|\.github|android)/[A-Za-z0-9_/.-]++(?![*{<$\[])' "${DOCS[@]}" |
     sed -E 's#^\./##; s#[./]+$##' | sort -u)
-# A numbered page named in a code span is a page of android/docs/dev.
+# A lowercase name.md in a code span is a page of android/docs/dev: every page is
+# named so, and the other Markdown files a doc names, README.md, AGENTS.md, and
+# upstream's, are not.
 while IFS= read -r name; do
     [[ -n "${TRACKED_PATH["android/docs/dev/$name"]+set}" ]] && continue
     note "DEAD PATH     $name (a page named in a tracked doc, not in android/docs/dev/)"
     n=$((n + 1))
-done < <(grep -ohE '`[0-9]{2}-[a-z0-9-]+\.md`' "${DOCS[@]}" | tr -d '`' | sort -u)
+done < <(grep -ohE '`[a-z0-9][a-z0-9-]*\.md`' "${DOCS[@]}" | tr -d '`' | sort -u)
 log "check 2: repo paths named in a doc are tracked ($n dead)"
 
 # --- 3. tracked docs are ASCII, bar the documented placeholder ----------------
@@ -291,10 +293,10 @@ fi
 log "check 6: intra-repo anchors name a heading ($n dead)"
 
 # --- 7. a page that inventories a set names every member ---------------------
-# Four pages list a set this repo defines elsewhere: 04 splits the native glue
-# by responsibility, 07 describes every workflow and composite action, 08
-# indexes every host CI contract, Python suite module, and Kotlin test source,
-# and 10 numbers this lint's checks. A list that reads as
+# Four pages list a set this repo defines elsewhere: the native page splits the
+# glue by responsibility, the CI page describes every workflow and composite
+# action, the tests page indexes every host CI contract, Python suite module,
+# and Kotlin test source, and the writing page numbers this lint's checks. A list that reads as
 # complete and is not sends a reader past the file that matters. Each set is
 # read from the file that defines it, never kept here, and a member counts as
 # named when its file name (a composite action: its .github/actions/ path)
@@ -343,33 +345,34 @@ inventory() {
         n=$((n + 1))
     done < <(inventory_gaps "$page" <<<"$members")
 }
-inventory "$DEV/04-native-core-and-jni.md" "glue source" \
+inventory "$DEV/native-core-and-jni.md" "glue source" \
     "$(sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' \
         android/app/src/main/cpp/r47zen/glue_sources.txt)"
-inventory "$DEV/07-ci-and-release-workflow.md" "workflow" \
+inventory "$DEV/ci-and-release-workflow.md" "workflow" \
     "$(git ls-files '.github/workflows/*.yml' | sed 's|.*/||')"
-inventory "$DEV/07-ci-and-release-workflow.md" "composite action" \
+inventory "$DEV/ci-and-release-workflow.md" "composite action" \
     "$(git ls-files '.github/actions/*/action.yml' | sed 's|/action\.yml$||')"
-inventory "$DEV/08-tests-and-contracts.md" "host CI contract" \
+inventory "$DEV/tests-and-contracts.md" "host CI contract" \
     "$(array_entries scripts/android/run_workflow_contracts.sh CONTRACTS)"
-inventory "$DEV/08-tests-and-contracts.md" "contract suite module" \
+inventory "$DEV/tests-and-contracts.md" "contract suite module" \
     "$({
         array_entries scripts/r47_contracts/run_contract_suite.sh DERIVE_MODULES
         git ls-files 'scripts/r47_contracts/test_*.py' | sed 's|.*/||; s|\.py$||'
     } | sed 's/^r47_contracts\.//')"
-inventory "$DEV/08-tests-and-contracts.md" "Kotlin test source" \
+inventory "$DEV/tests-and-contracts.md" "Kotlin test source" \
     "$(git ls-files 'android/app/src/test/*.kt' 'android/app/src/androidTest/*.kt' |
         sed 's|.*/||')"
-# 08 indexes the tests rather than describing them, so the index is held the
-# other way too: a `.kt` name in a code span on 08 must be a tracked file, or a
+# The tests page indexes the tests rather than describing them, so the index is
+# held the other way too: a `.kt` name in a code span on it must be a tracked
+# file, or a
 # test renamed or deleted leaves a row that sends the reader nowhere.
 while IFS= read -r kt; do
-    note "UNLISTED      $DEV/08-tests-and-contracts.md names $kt, which no tracked file is"
+    note "UNLISTED      $DEV/tests-and-contracts.md names $kt, which no tracked file is"
     n=$((n + 1))
 done < <(comm -23 \
-    <(grep -oE '`[A-Za-z0-9_]+\.kt`' "$DEV/08-tests-and-contracts.md" | tr -d '`' | LC_ALL=C sort -u) \
+    <(grep -oE '`[A-Za-z0-9_]+\.kt`' "$DEV/tests-and-contracts.md" | tr -d '`' | LC_ALL=C sort -u) \
     <(git ls-files '*.kt' | sed 's|.*/||' | LC_ALL=C sort -u))
-# 10 gives each check of this lint a numbered item, after the paragraph that
+# The writing page gives each check of this lint a numbered item, after the paragraph that
 # names the lint: the numbers must run as this file's do, so a check added or
 # removed edits the page in the same commit.
 lint_checks="$(sed -n 's/^# --- \([0-9]\+\)\. .*/\1/p' "$REPO_ROOT/scripts/docs/run_docs_lint.sh" |
@@ -378,9 +381,9 @@ page_checks="$(awk '
     /^`bash \.\/scripts\/docs\/run_docs_lint\.sh`/ { inside = 1; next }
     inside && /^## / { exit }
     inside && /^[0-9]+\. / { sub(/\..*/, ""); printf "%s ", $0 }
-' "$DEV/10-writing.md")"
+' "$DEV/writing.md")"
 if [[ -z "$lint_checks" || "$lint_checks" != "$page_checks" ]]; then
-    note "UNLISTED      $DEV/10-writing.md numbers the docs lint's checks '${page_checks% }', the lint '${lint_checks% }'"
+    note "UNLISTED      $DEV/writing.md numbers the docs lint's checks '${page_checks% }', the lint '${lint_checks% }'"
     n=$((n + 1))
 fi
 log "check 7: pages that inventory a set name every member ($n unlisted)"
@@ -447,7 +450,7 @@ done < <(git grep -nIP -- "$tag_re" -- . ':!scripts/lib/private_tags.sh')
 log "check 9: tracked text cites no private tracker ID ($n IDs)"
 
 # --- 10. every source file has one owning page --------------------------------
-# The "Source zones" table on 00 maps each tracked file under the Kotlin and
+# The "Source zones" table on the project page maps each tracked file under the Kotlin and
 # native main trees, scripts/, and .github/ to the one page a change to it must
 # re-read. A row names a directory and either "all" of it, at any depth, or a
 # list of file names and single-level globs in it. The most specific match owns
@@ -456,7 +459,7 @@ log "check 9: tracked text cites no private tracker ID ($n IDs)"
 # rank own, an entry that owns no file (a deleted name, or one every file has
 # moved past), a row it cannot read, and a table it reads as empty.
 n=0
-ZONE_PAGE=android/docs/dev/00-project-and-upstream.md
+ZONE_PAGE=android/docs/dev/project-and-upstream.md
 ZONE_ROOTS=(android/app/src/main/java android/app/src/main/cpp scripts .github)
 # Print one "kind<TAB>path<TAB>page" line per entry of the zone table in FILE;
 # kind is dir, glob, or file. A row it cannot read prints "bad<TAB>row".
@@ -468,10 +471,10 @@ zone_entries() {
             cells = split($0, cell, "|")
             dir = cell[2]; list = cell[3]; page = cell[4]
             gsub(/[ `]/, "", dir)
-            if (cells != 5 || dir !~ /\/$/ || !match(page, /\([0-9][0-9]-[a-z0-9-]+\.md\)/)) {
+            if (cells != 5 || dir !~ /\/$/ || !match(page, /\([a-z0-9-]+\.md\)/)) {
                 print "bad\t" $0; next
             }
-            page = substr(page, RSTART + 1, 2)
+            page = substr(page, RSTART + 1, RLENGTH - 5)
             gsub(/^ +| +$/, "", list)
             if (list == "all") { print "dir\t" dir "\t" page; next }
             count = split(list, item, ",")
@@ -522,7 +525,7 @@ if ! grep -qv '^bad' "$zone_table"; then
 else
     while IFS=$'\t' read -r verdict what detail; do
         case "$verdict" in
-            UNOWNED) note "UNOWNED       $what (no row of the Source zones table on 00 owns it)" ;;
+            UNOWNED) note "UNOWNED       $what (no row of the Source zones table on project-and-upstream.md owns it)" ;;
             TWO) note "TWO OWNERS    $what is owned by both $detail" ;;
             IDLE) note "ZONE IDLE     $what (page $detail) owns no tracked file" ;;
         esac
@@ -533,15 +536,15 @@ rm -f "$zone_table"
 log "check 10: every source file has one owning page ($n problems)"
 
 # --- 11. every dev page is indexed and has a temperature ----------------------
-# The "Read In Order" list of the dev README indexes the numbered pages, and the
-# table under "Hot and cold" on 10 gives every page under android/docs/dev/ a
-# temperature, "this page" standing for 10 itself. It fails a page either names
+# The "Read In Order" list of the dev README indexes every page but itself, and
+# the table under "Hot and cold" on the writing page gives every page under
+# android/docs/dev/ a temperature, "this page" standing for that page itself. It fails a page either names
 # other than once, a row naming a page that does not exist, a temperature that
 # is not hot, warm, or cold, a row it cannot read, and a list it reads as empty.
 n=0
 DEV_DIR=android/docs/dev
 INDEX_PAGE=$DEV_DIR/README.md
-HEAT_PAGE=$DEV_DIR/10-writing.md
+HEAT_PAGE=$DEV_DIR/writing.md
 # Print the page each item of the README's "Read In Order" list links first.
 index_rows() {
     awk '
@@ -559,7 +562,7 @@ heat_rows() {
         !inside || !/^\| / || /^\| page \|/ { next }
         {
             page = $2; heat = $4
-            if (page ~ /^ *this page *$/) page = "10-writing.md"
+            if (page ~ /^ *this page *$/) page = "writing.md"
             else if (match(page, /\]\([^)#]+\)/)) page = substr(page, RSTART + 2, RLENGTH - 3)
             else page = "?"
             sub(/^ +/, "", heat); split(heat, word, /[^a-z]/)
@@ -576,13 +579,13 @@ if [ -z "$index" ] || [ -z "$heat" ]; then
 else
     while IFS= read -r page; do
         listed="$(grep -cxF -- "$page" <<<"$index")"
-        if [[ "$page" =~ ^[0-9][0-9]- ]] && [ "$listed" -ne 1 ]; then
+        if [ "$page" != README.md ] && [ "$listed" -ne 1 ]; then
             note "UNINDEXED     $DEV_DIR/$page is in the README's Read In Order list $listed times, not once"
             n=$((n + 1))
         fi
         rated="$(cut -f1 <<<"$heat" | grep -cxF -- "$page")"
         if [ "$rated" -ne 1 ]; then
-            note "NO HEAT       $DEV_DIR/$page has $rated rows in the temperature table on 10, not one"
+            note "NO HEAT       $DEV_DIR/$page has $rated rows in the temperature table on writing.md, not one"
             n=$((n + 1))
         fi
     done <<<"$dev_pages"
@@ -594,10 +597,10 @@ else
     done <<<"$index"
     while IFS=$'\t' read -r page temperature; do
         if ! grep -qxF -- "$page" <<<"$dev_pages"; then
-            note "INDEX DEAD    the temperature table on 10 names $page, which is no page"
+            note "INDEX DEAD    the temperature table on writing.md names $page, which is no page"
             n=$((n + 1))
         elif [[ ! "$temperature" =~ ^(hot|warm|cold)$ ]]; then
-            note "NO HEAT       $DEV_DIR/$page is '$temperature' in the temperature table on 10, not hot, warm, or cold"
+            note "NO HEAT       $DEV_DIR/$page is '$temperature' in the temperature table on writing.md, not hot, warm, or cold"
             n=$((n + 1))
         fi
     done <<<"$heat"
@@ -644,7 +647,7 @@ log "check 12: no page or comment states what this tree was ($n history lines)"
 # ${R47_X:-...} or ${R47_X-}, so that form is how its environment, its settings
 # and its test seams, comes in. Its header, the comment block above its first
 # command, names each one. A name under R47_DEFAULT_ is read from
-# android/r47-defaults.properties, which 01 owns. A variable read bare, with no
+# android/r47-defaults.properties, which the build page owns. A variable read bare, with no
 # default, is not seen.
 n=0
 mapfile -t env_scripts < <(git ls-files 'scripts/*.sh')

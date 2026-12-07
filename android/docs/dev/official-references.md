@@ -120,7 +120,7 @@ flowchart TD
   fully supports. Read it before an AGP, Gradle, or `kotlin` bump. Above a
   maximum the page warns of deprecation warnings and features that may not
   work, so a pin there rests only on this repo's own proof, which
-  [the dependency cadence](01-build-and-source-layout.md#dependency-update-cadence)
+  [the dependency cadence](build-and-source-layout.md#dependency-update-cadence)
   lists.
 - [Gradle 9.9.3 release notes](https://docs.gradle.org/9.9.3/release-notes.html):
   official Gradle release notes for the wrapper version
@@ -182,7 +182,7 @@ flowchart TD
   main-thread budget, worker-thread ownership, and queue-based background-work
   guidance behind the calculator-thread design. The keypad refresh itself runs on
   the UI thread and only copies what the calculator thread published;
-  [06-runtime-hot-paths.md](06-runtime-hot-paths.md#hot-path-change-rules) owns
+  [runtime-hot-paths.md](runtime-hot-paths.md#hot-path-change-rules) owns
   the rule that it never blocks on the calculator thread.
 - [Choreographer.FrameCallback](https://developer.android.com/reference/android/view/Choreographer.FrameCallback):
   official frame-callback contract for `doFrame(...)`. The callback runs on the
@@ -381,7 +381,7 @@ Current repository icon surfaces:
   the Google Play rule for apps targeting API 35 and higher: "Starting February
   1, 2027, if your app updates don't support 16 KB memory page sizes, you won't
   be able to release these updates."
-  [04-native-core-and-jni.md](04-native-core-and-jni.md#16-kb-and-packaging-contract)
+  [native-core-and-jni.md](native-core-and-jni.md#16-kb-and-packaging-contract)
   owns what this repo checks and what it does not.
 
 ## CI and release plumbing
@@ -418,7 +418,7 @@ Current repository icon surfaces:
   workflow design. The page ranks a workflow dependency lockfile first and
   offers the full-length commit SHA to repositories without one. This repo
   does both: it pins by SHA and keeps `.github/workflows/actions.lock`
-  ([07](07-ci-and-release-workflow.md#actions-lockfile)).
+  ([CI and release workflow](ci-and-release-workflow.md#actions-lockfile)).
 - [Keeping the actions in your workflows secure and up to date](https://docs.github.com/en/actions/reference/security/secure-use#keeping-the-actions-in-your-workflows-secure-and-up-to-date):
   GitHub guidance for reviewing and refreshing SHA-pinned actions; same-line
   version comments are part of the supported Dependabot update surface when the
@@ -434,7 +434,7 @@ Current repository icon surfaces:
   included, reusable workflow calls excluded. Onboarding a workflow also
   satisfies the SHA-pinning policy. This repo's lockfile records each
   transitive action's commit, and `actions-lock.yml` verifies it; the `Require
-  lockfile` policy is off ([07](07-ci-and-release-workflow.md#actions-lockfile)).
+  lockfile` policy is off ([CI and release workflow](ci-and-release-workflow.md#actions-lockfile)).
 - [Using secrets in GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets):
   GitHub guidance for repository and environment secrets, shell-safe secret
   handling, and the Base64 binary-blob pattern used for small upload keystores.
@@ -483,11 +483,11 @@ Current repository icon surfaces:
   Play, and tops out at 2100000000; `versionName` is the only value shown to
   users.
 - [Semantic Versioning 2.0.0](https://semver.org/): the version form the
-  [version rules](10-writing.md#version-numbers) follow; item 3 (a modified
+  [version rules](writing.md#version-numbers) follow; item 3 (a modified
   release is a new version), item 7 (PATCH resets on a MINOR step), item 9
   (a `-` suffix makes a pre-release), and item 11 (precedence).
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
-  the subject form the [commit rules](10-writing.md#commit-messages) follow,
+  the subject form the [commit rules](writing.md#commit-messages) follow,
   and the release step a type implies: `fix` correlates with PATCH, `feat`
   with MINOR, and a `!` after the type or scope, or a `BREAKING CHANGE:`
   footer, with MAJOR. `check_release_version.sh` reads the type and the `!`
@@ -741,7 +741,7 @@ Current repository icon surfaces:
   `androidx.activity` or `androidx.core`, or when Play rewords the
   recommendation: map Play's obfuscated names through the `mapping.txt` in the
   release's APK packaging-evidence asset
-  ([where it is](07-ci-and-release-workflow.md#symbolizing-a-crash)), and grep
+  ([where it is](ci-and-release-workflow.md#symbolizing-a-crash)), and grep
   `dexdump -d` of the released APK's `classes.dex` for `setStatusBarColor`,
   `setNavigationBarColor`, and `layoutInDisplayCutoutMode`.
 - [Core app quality guidelines](https://developer.android.com/docs/quality-guidelines/core-app-quality):

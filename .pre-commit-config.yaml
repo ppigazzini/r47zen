@@ -127,7 +127,7 @@ repos:
         stages: [commit-msg]
         always_run: true
       - id: commit-message
-        # The commit rules in android/docs/dev/10-writing.md that a script can
+        # The commit rules in android/docs/dev/writing.md that a script can
         # check. Opt-in: this file sets no default_install_hook_types, so a
         # plain `pre-commit install` leaves it off, and it runs only after
         # `pre-commit install --hook-type commit-msg`.

@@ -10,7 +10,7 @@ Android build.
 
 The build reads the core from the staging root alone, so no copy of it belongs
 here:
-[01-build-and-source-layout.md](../../../../docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+[build-and-source-layout.md](../../../../docs/dev/build-and-source-layout.md#canonical-versus-staged-native-inputs)
 names the paths that must stay absent, and the build fails when one appears.
 
 Public checkouts keep one explicit staging-only mini-gmp fallback under

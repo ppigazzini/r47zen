@@ -6,10 +6,10 @@
 # check, and the lint must exit 1 with that check's report: a broken link, a dead
 # path, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a
 # CLAUDE.md that does not import AGENTS.md, an AGENTS.md rule that links no
-# page, a dead anchor, a workflow no page lists, a test 08 names that the tree
+# page, a dead anchor, a workflow no page lists, a test the tests page names that the tree
 # lacks, a lint check 10 does not number, a British spelling, a private tracker
 # ID, a source file the zone table does not give exactly one page, a dev page
-# the README's index or 10's temperature table leaves out, a word that states
+# the README's index or the writing page's temperature table leaves out, a word that states
 # what the tree was, and a variable a script reads that its header does not
 # name, even when a comment below the header does. The clean copy must pass,
 # and a copy that is not a git checkout must exit 2: a lint that read no
@@ -84,7 +84,7 @@ expect_caught "check 2, a dead path" "DEAD PATH" \
 expect_caught "check 2, a dead path in parentheses" "DEAD PATH" \
     "printf '\nThe script (scripts/android/no_such_script.sh) runs.\n' >>$page"
 expect_caught "check 2, a dead page in a code span" "DEAD PATH" \
-    "printf '\nSee \`13-no-such-page.md\`.\n' >>$page"
+    "printf '\nSee \`no-such-page.md\`.\n' >>$page"
 expect_caught "check 3, a non-ASCII byte" "NON-ASCII" \
     "printf '\ncaf\303\251\n' >>$page"
 expect_caught "check 4, a pointer into the maintainer directory" "CITES __DEV/" \
@@ -96,11 +96,11 @@ expect_caught "check 5, an AGENTS.md rule that links no page" "RULE UNLINKED" \
 expect_caught "check 5, an AGENTS.md rule list it reads as empty" "EMPTY SET" \
     "sed -i 's/^## Facts that surprise people\$/## Facts/' AGENTS.md"
 expect_caught "check 6, a dead anchor" "DEAD ANCHOR" \
-    "printf '\n[gone](00-project-and-upstream.md#no-such-heading)\n' >>$page"
+    "printf '\n[gone](project-and-upstream.md#no-such-heading)\n' >>$page"
 expect_caught "check 7, a workflow no page lists" "UNLISTED" \
     "printf 'name: Seeded\non: push\njobs: {}\n' >.github/workflows/zz-seeded.yml"
 expect_caught "check 7, a member named only inside a longer name" "UNLISTED" \
-    "sed -i 's/\`WorkDirectoryTest\\.kt\`/\`Gone.kt\`/g' android/docs/dev/08-tests-and-contracts.md"
+    "sed -i 's/\`WorkDirectoryTest\\.kt\`/\`Gone.kt\`/g' android/docs/dev/tests-and-contracts.md"
 expect_caught "check 8, a British spelling" "BRITISH" \
     "printf '\nThe %s of the key.\n' colo''ur >>$page"
 expect_caught "check 9, a private tracker ID" "PRIVATE-ID" \
@@ -108,29 +108,29 @@ expect_caught "check 9, a private tracker ID" "PRIVATE-ID" \
 expect_caught "check 10, a file in a directory no zone row owns" "UNOWNED" \
     "mkdir -p scripts/zz-new && printf 'true\n' >scripts/zz-new/tool.sh"
 expect_caught "check 10, a zone row naming a deleted file" "ZONE IDLE" \
-    "sed -i 's/| \`pc_keyboard.c\` |/| \`pc_keyboard.c\`, \`no_such_glue.c\` |/' android/docs/dev/00-project-and-upstream.md"
+    "sed -i 's/| \`pc_keyboard.c\` |/| \`pc_keyboard.c\`, \`no_such_glue.c\` |/' android/docs/dev/project-and-upstream.md"
 expect_caught "check 10, a path two zone rows own" "TWO OWNERS" \
-    "sed -i '/| \`android\/app\/src\/main\/cpp\/r47zen\/\` | \`pc_keyboard.c\` |/p' android/docs/dev/00-project-and-upstream.md"
+    "sed -i '/| \`android\/app\/src\/main\/cpp\/r47zen\/\` | \`pc_keyboard.c\` |/p' android/docs/dev/project-and-upstream.md"
 expect_caught "check 10, an empty zone table" "EMPTY SET" \
-    "sed -i '/^| \`/d' android/docs/dev/00-project-and-upstream.md"
+    "sed -i '/^| \`/d' android/docs/dev/project-and-upstream.md"
 expect_caught "check 9, an audit row ID" "PRIVATE-ID" \
     "printf '\nAs %s found.\n' K-''01 >>$page"
-heat=android/docs/dev/10-writing.md
+heat=android/docs/dev/writing.md
 expect_caught "check 11, a page the index leaves out" "UNINDEXED" \
-    "sed -i '/^- \\[05-ui-rendering/d' $page"
+    "sed -i '/^- \\[ui-rendering/d' $page"
 expect_caught "check 11, a new page with no temperature" "NO HEAT" \
-    "printf '# New\n' >android/docs/dev/13-new-page.md"
+    "printf '# New\n' >android/docs/dev/new-page.md"
 expect_caught "check 11, a row for a page that does not exist" "INDEX DEAD" \
-    "sed -i 's/(11-reviewing-a-change.md) | the four/(13-gone.md) | the four/' $heat"
+    "sed -i 's/(reviewing-a-change.md) | the four/(gone.md) | the four/' $heat"
 expect_caught "check 11, a temperature none of the three" "NO HEAT" \
     "sed -i 's/| cold - only a page added/| tepid - only a page added/' $heat"
 expect_caught "check 11, an index it reads as empty" "EMPTY SET" \
     "sed -i 's/^## Read In Order\$/## Read First/' $page"
-expect_caught "check 7, a test 08 names that is not in the tree" \
-    "UNLISTED      android/docs/dev/08-tests-and-contracts.md names GoneTest.kt" \
-    "printf '\nSee \`GoneTest.kt\`.\n' >>android/docs/dev/08-tests-and-contracts.md"
-expect_caught "check 7, a lint check 10 does not number" "UNLISTED      android/docs/dev/10-writing.md numbers" \
-    "sed -i 's/^12\\. a word that states/13. a word that states/' android/docs/dev/10-writing.md"
+expect_caught "check 7, a test the tests page names that is not in the tree" \
+    "UNLISTED      android/docs/dev/tests-and-contracts.md names GoneTest.kt" \
+    "printf '\nSee \`GoneTest.kt\`.\n' >>android/docs/dev/tests-and-contracts.md"
+expect_caught "check 7, a lint check 10 does not number" "UNLISTED      android/docs/dev/writing.md numbers" \
+    "sed -i 's/^12\\. a word that states/13. a word that states/' android/docs/dev/writing.md"
 expect_caught "check 12, history on a page" "HISTORY" \
     "printf '\nThe lane %s fail here.\n' us''ed' to' >>$page"
 expect_caught "check 12, history in a comment" "HISTORY" \

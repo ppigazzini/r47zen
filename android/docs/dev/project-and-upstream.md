@@ -133,45 +133,45 @@ directory over a shallower one, so a page that owns a directory needs no row
 for each file in it, and a move or a rename edits one row. Check 10 of
 `scripts/docs/run_docs_lint.sh` fails a file no row owns, a file two rows own
 at the same rank, and an entry that owns no file. The table does not cover
-resources, Gradle files, or the test trees; the Kotlin tests are page 08's, and
-check 7 holds that page to them.
+resources, Gradle files, or the test trees; the tests page indexes the Kotlin
+tests, and check 7 holds that page to them.
 
 | directory | files | page |
 |---|---|---|
-| `.github/` | all | [07](07-ci-and-release-workflow.md) |
-| `android/app/src/main/cpp/` | all | [04](04-native-core-and-jni.md) |
-| `android/app/src/main/cpp/r47zen/` | `pc_keyboard.c` | [03](03-upstream-interface-surfaces.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | all | [02](02-kotlin-shell-architecture.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeFileRequestGate.kt` | [06](06-runtime-hot-paths.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/core/geometry/` | all | [05](05-ui-rendering-and-gtk-mapping.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/core/model/` | `DeveloperPerformanceSnapshot.kt`, `NativeKeypadSnapshotStore.kt` | [06](06-runtime-hot-paths.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/render/` | all | [05](05-ui-rendering-and-gtk-mapping.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/render/` | `PackedLcdRaster.kt` | [06](06-runtime-hot-paths.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/ui/` | all | [05](05-ui-rendering-and-gtk-mapping.md) |
-| `android/app/src/main/java/io/github/ppigazzini/r47zen/ui/` | `ReplicaOverlayController.kt` | [02](02-kotlin-shell-architecture.md) |
-| `scripts/android/` | all | [08](08-tests-and-contracts.md) |
-| `scripts/android/` | `build_android.sh`, `build_doctor.py`, `build_sim_assets.sh`, `build_xlsxio.sh`, `compute_staged_native_inputs.sh`, `generate_staged_native_metadata.sh`, `install_linux_build_deps.sh`, `prepare_native_build_inputs.sh`, `resolve_android_ndk_version.sh`, `run_library_min_sdk_seed.sh`, `stage_native_sources.sh`, `stage_program_fixture_assets.sh` | [01](01-build-and-source-layout.md) |
-| `scripts/android/` | `check_jni_surface.sh`, `check_native_exports.sh`, `check_native_format.sh`, `glue_compile_db.py`, `run_native_clang_tidy.sh` | [04](04-native-core-and-jni.md) |
-| `scripts/android/` | `actions_lock.py`, `archive_core_source.sh`, `check_actions_lock_identity.sh`, `check_kover_coverage.py`, `check_native_test_seams.sh`, `check_next_release.sh`, `check_shipped_symbols.sh`, `collect_packaging_evidence.sh`, `collect_release_evidence.sh`, `coverage_gate.sh`, `decide_dev_build.sh`, `describe_host_tools.sh`, `install_host_llvm_toolchain.sh`, `read_build_metadata.sh`, `read_upstream_version.sh`, `release_assets.py`, `require_green_ci_pair.sh`, `resolve_android_artifact_metadata.sh`, `resolve_previous_release.sh`, `run_connected_android_tests.sh`, `run_shipped_build_smoke.sh`, `select_dev_releases_to_prune.sh`, `setup_play_upload_identity.sh`, `sign_android_artifacts.sh`, `smoke_host_toolchain.sh`, `stale_release_assets.sh`, `update_dependency_verification.sh`, `verify_published_release_artifacts.sh` | [07](07-ci-and-release-workflow.md) |
-| `scripts/android/` | `check_release_version.sh` | [10](10-writing.md) |
-| `scripts/docs/` | all | [10](10-writing.md) |
-| `scripts/docs/` | `check_external_links.sh`, `check_manual_artifact.sh`, `prepare_manual_site.sh`, `stage_pages_home.sh` | [07](07-ci-and-release-workflow.md) |
-| `scripts/keypad-fixtures/` | all | [01](01-build-and-source-layout.md) |
-| `scripts/keypad-fixtures/` | `extract_gtk_captions.py`, `gtk_caption_standin.h`, `main_key_parity.c`, `softkey_parity.c` | [08](08-tests-and-contracts.md) |
-| `scripts/lib/` | all | [01](01-build-and-source-layout.md) |
-| `scripts/lib/` | `ci_contract.sh` | [08](08-tests-and-contracts.md) |
-| `scripts/lib/` | `american_spelling.sh`, `history_words.sh`, `private_tags.sh` | [10](10-writing.md) |
-| `scripts/package-notices/` | all | [01](01-build-and-source-layout.md) |
-| `scripts/r47_contracts/` | all | [08](08-tests-and-contracts.md) |
-| `scripts/r47_contracts/` | `derive_touch_grid.py` | [05](05-ui-rendering-and-gtk-mapping.md) |
-| `scripts/r47_contracts/` | `spdx_inventory.py` | [07](07-ci-and-release-workflow.md) |
-| `scripts/r47_contracts/data/` | `r47_physical_geometry.json`, `r47zen_ui_contract.json` | [05](05-ui-rendering-and-gtk-mapping.md) |
-| `scripts/security/` | all | [07](07-ci-and-release-workflow.md) |
-| `scripts/site-screens/` | all | [07](07-ci-and-release-workflow.md) |
-| `scripts/upstream-sync/` | all | [01](01-build-and-source-layout.md) |
-| `scripts/upstream-sync/` | `test_*.sh` | [08](08-tests-and-contracts.md) |
-| `scripts/windows/` | all | [07](07-ci-and-release-workflow.md) |
-| `scripts/workload-regressions/` | all | [08](08-tests-and-contracts.md) |
+| `.github/` | all | [CI and release workflow](ci-and-release-workflow.md) |
+| `android/app/src/main/cpp/` | all | [native core and JNI](native-core-and-jni.md) |
+| `android/app/src/main/cpp/r47zen/` | `pc_keyboard.c` | [upstream interface surfaces](upstream-interface-surfaces.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | all | [Kotlin shell architecture](kotlin-shell-architecture.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/` | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeFileRequestGate.kt` | [runtime hot paths](runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/core/geometry/` | all | [UI rendering](ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/core/model/` | `DeveloperPerformanceSnapshot.kt`, `NativeKeypadSnapshotStore.kt` | [runtime hot paths](runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/render/` | all | [UI rendering](ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/render/` | `PackedLcdRaster.kt` | [runtime hot paths](runtime-hot-paths.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/ui/` | all | [UI rendering](ui-rendering-and-gtk-mapping.md) |
+| `android/app/src/main/java/io/github/ppigazzini/r47zen/ui/` | `ReplicaOverlayController.kt` | [Kotlin shell architecture](kotlin-shell-architecture.md) |
+| `scripts/android/` | all | [tests and contracts](tests-and-contracts.md) |
+| `scripts/android/` | `build_android.sh`, `build_doctor.py`, `build_sim_assets.sh`, `build_xlsxio.sh`, `compute_staged_native_inputs.sh`, `generate_staged_native_metadata.sh`, `install_linux_build_deps.sh`, `prepare_native_build_inputs.sh`, `resolve_android_ndk_version.sh`, `run_library_min_sdk_seed.sh`, `stage_native_sources.sh`, `stage_program_fixture_assets.sh` | [build and source layout](build-and-source-layout.md) |
+| `scripts/android/` | `check_jni_surface.sh`, `check_native_exports.sh`, `check_native_format.sh`, `glue_compile_db.py`, `run_native_clang_tidy.sh` | [native core and JNI](native-core-and-jni.md) |
+| `scripts/android/` | `actions_lock.py`, `archive_core_source.sh`, `check_actions_lock_identity.sh`, `check_kover_coverage.py`, `check_native_test_seams.sh`, `check_next_release.sh`, `check_shipped_symbols.sh`, `collect_packaging_evidence.sh`, `collect_release_evidence.sh`, `coverage_gate.sh`, `decide_dev_build.sh`, `describe_host_tools.sh`, `install_host_llvm_toolchain.sh`, `read_build_metadata.sh`, `read_upstream_version.sh`, `release_assets.py`, `require_green_ci_pair.sh`, `resolve_android_artifact_metadata.sh`, `resolve_previous_release.sh`, `run_connected_android_tests.sh`, `run_shipped_build_smoke.sh`, `select_dev_releases_to_prune.sh`, `setup_play_upload_identity.sh`, `sign_android_artifacts.sh`, `smoke_host_toolchain.sh`, `stale_release_assets.sh`, `update_dependency_verification.sh`, `verify_published_release_artifacts.sh` | [CI and release workflow](ci-and-release-workflow.md) |
+| `scripts/android/` | `check_release_version.sh` | [writing](writing.md) |
+| `scripts/docs/` | all | [writing](writing.md) |
+| `scripts/docs/` | `check_external_links.sh`, `check_manual_artifact.sh`, `prepare_manual_site.sh`, `stage_pages_home.sh` | [CI and release workflow](ci-and-release-workflow.md) |
+| `scripts/keypad-fixtures/` | all | [build and source layout](build-and-source-layout.md) |
+| `scripts/keypad-fixtures/` | `extract_gtk_captions.py`, `gtk_caption_standin.h`, `main_key_parity.c`, `softkey_parity.c` | [tests and contracts](tests-and-contracts.md) |
+| `scripts/lib/` | all | [build and source layout](build-and-source-layout.md) |
+| `scripts/lib/` | `ci_contract.sh` | [tests and contracts](tests-and-contracts.md) |
+| `scripts/lib/` | `american_spelling.sh`, `history_words.sh`, `private_tags.sh` | [writing](writing.md) |
+| `scripts/package-notices/` | all | [build and source layout](build-and-source-layout.md) |
+| `scripts/r47_contracts/` | all | [tests and contracts](tests-and-contracts.md) |
+| `scripts/r47_contracts/` | `derive_touch_grid.py` | [UI rendering](ui-rendering-and-gtk-mapping.md) |
+| `scripts/r47_contracts/` | `spdx_inventory.py` | [CI and release workflow](ci-and-release-workflow.md) |
+| `scripts/r47_contracts/data/` | `r47_physical_geometry.json`, `r47zen_ui_contract.json` | [UI rendering](ui-rendering-and-gtk-mapping.md) |
+| `scripts/security/` | all | [CI and release workflow](ci-and-release-workflow.md) |
+| `scripts/site-screens/` | all | [CI and release workflow](ci-and-release-workflow.md) |
+| `scripts/upstream-sync/` | all | [build and source layout](build-and-source-layout.md) |
+| `scripts/upstream-sync/` | `test_*.sh` | [tests and contracts](tests-and-contracts.md) |
+| `scripts/windows/` | all | [CI and release workflow](ci-and-release-workflow.md) |
+| `scripts/workload-regressions/` | all | [tests and contracts](tests-and-contracts.md) |
 
 ## Where New Work Goes
 
@@ -182,11 +182,11 @@ thing.
 | what it is | where it goes | what it costs |
 |---|---|---|
 | what the core computes, or what a key does | upstream, as an issue or a merge request; this repo never owns `src/` | an upstream round trip |
-| a fact upstream already states: a key table, a label, a glyph, a font metric | read from upstream, not restated: exported in the keypad scene, derived under `scripts/r47_contracts/`, whose goldens record their upstream inputs in the [provenance ledger](08-tests-and-contracts.md#upstream-provenance-ledger), or copied out of upstream's source by the lane that uses it. A copy kept here, such as `pc_keyboard.c`'s key tables, is held to upstream's text by a contract | a scene field, a deriver and its ledger entry, or a copy and its contract |
-| a departure from what upstream's simulator shows | the keypad scene or the renderer, named on [05](05-ui-rendering-and-gtk-mapping.md#label-mode-policy) and counted as a class of the parity lane that sees it | a class with its rule, and a line on 05 |
-| a pure function of values the app already holds: geometry, layout, label policy, parsing | `core.model` or `core.geometry`, with no Android ([02](02-kotlin-shell-architecture.md)), or a Python deriver | a function and its table or property test |
-| platform state: lifecycle, storage, audio, haptics, a View | the Android shell, in a package the [direction table](02-kotlin-shell-architecture.md) allows | a class and its Robolectric test |
-| a value crossing JNI | a `CalculatorEngine` native or up-call, held by `test_jni_registration_contract.py` and `check_jni_surface.sh`; for the keypad, a lane of the snapshot wire layout, decoded once in `KeypadSnapshot.fromNative` and held by `test_keypad_snapshot_wire_contract.py` | both sides of JNI, and a row of the [interface inventory](03-upstream-interface-surfaces.md#interface-inventory) |
+| a fact upstream already states: a key table, a label, a glyph, a font metric | read from upstream, not restated: exported in the keypad scene, derived under `scripts/r47_contracts/`, whose goldens record their upstream inputs in the [provenance ledger](tests-and-contracts.md#upstream-provenance-ledger), or copied out of upstream's source by the lane that uses it. A copy kept here, such as `pc_keyboard.c`'s key tables, is held to upstream's text by a contract | a scene field, a deriver and its ledger entry, or a copy and its contract |
+| a departure from what upstream's simulator shows | the keypad scene or the renderer, named on [UI rendering](ui-rendering-and-gtk-mapping.md#label-mode-policy) and counted as a class of the parity lane that sees it | a class with its rule, and a line on the UI rendering page |
+| a pure function of values the app already holds: geometry, layout, label policy, parsing | `core.model` or `core.geometry`, with no Android ([Kotlin shell architecture](kotlin-shell-architecture.md)), or a Python deriver | a function and its table or property test |
+| platform state: lifecycle, storage, audio, haptics, a View | the Android shell, in a package the [direction table](kotlin-shell-architecture.md) allows | a class and its Robolectric test |
+| a value crossing JNI | a `CalculatorEngine` native or up-call, held by `test_jni_registration_contract.py` and `check_jni_surface.sh`; for the keypad, a lane of the snapshot wire layout, decoded once in `KeypadSnapshot.fromNative` and held by `test_keypad_snapshot_wire_contract.py` | both sides of JNI, and a row of the [interface inventory](upstream-interface-surfaces.md#interface-inventory) |
 | a new check | a row in a table-driven contract that already exists; a new script only where no table reaches it; a new lane only where no lane can run it | a row, a script, or a lane, each first seen to fail on a seeded case |
 
 ## Interface With The Upstream Project
@@ -235,11 +235,11 @@ menu logic, and most shared keypad or display semantics.
 
 ## What To Read Next
 
-- Read `01-build-and-source-layout.md` next for how the overlay builds and
+- Read `build-and-source-layout.md` next for how the overlay builds and
   compiles.
-- Read `03-upstream-interface-surfaces.md` when you need the detailed
+- Read `upstream-interface-surfaces.md` when you need the detailed
   Android-to-upstream interface map.
-- Read `06-runtime-hot-paths.md` when you need the calculator thread, the redraw, and
+- Read `runtime-hot-paths.md` when you need the calculator thread, the redraw, and
   the loop-sensitive runtime paths.
 
 ## Maintenance Rules

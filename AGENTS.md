@@ -10,13 +10,16 @@ lives.
 is a live claim about the thing it describes - and several of them describe
 **upstream**, a tree that moves without a commit here. Change something a page
 claims, fix the page in the SAME commit; sync upstream, re-read the pages that
-track it. [android/docs/dev/10-writing.md](android/docs/dev/10-writing.md)
+track it. [android/docs/dev/writing.md](android/docs/dev/writing.md)
 carries the rules for everything this repo writes for a reader - pages,
-comments, and commit messages alike - and maps every numbered page to what it
+comments, and commit messages alike - and maps every page to what it
 owns and which run hot. `bash ./scripts/docs/run_docs_lint.sh` (pre-commit hook
 `docs-lint`, CI lane `Docs Lint`) catches the mechanical rot that page's
-[gates](android/docs/dev/10-writing.md#the-gates) list; it cannot tell you a
-sentence has become false. That part is yours.
+[gates](android/docs/dev/writing.md#the-gates) list; it cannot tell you a
+sentence has become false. That part is yours. The pages are published as
+<https://ppigazzini.github.io/r47zen/docs/>, with `llms.txt` and
+`llms-full.txt` there, and a page links a file outside `android/docs/dev/` by
+its GitHub URL, since the site cannot follow a relative link out of it.
 
 ## What this repository is
 
@@ -52,43 +55,43 @@ and limits.
    `upstream.lock`. `scripts/upstream-sync/upstream.sh verify-source-policy`
    enforces this and pre-commit runs it. Two builds of the same repo commit on
    different days can therefore compile different cores.
-   [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md)
+   [project-and-upstream.md](android/docs/dev/project-and-upstream.md)
 2. **`__DEV/` is git-ignored and maintainer-only.** Never commit it, and never
    rest a tracked claim on content only its author can see - a fresh clone does
    not have it. Never cite an ID from a note in it, in a page, a comment, or a
    commit message: say what the ID stands for. Naming the path to mark it
    ignored is fine. Tracked documentation lives in `android/docs/dev/`.
-   [10-writing.md](android/docs/dev/10-writing.md#the-rules)
+   [writing.md](android/docs/dev/writing.md#the-rules)
 3. **ASCII by default** in tracked docs. No ASCII-art boxes; use mermaid.
    **American spelling** everywhere this repo writes: pages, comments,
    identifiers, and commit messages.
-   [10-writing.md](android/docs/dev/10-writing.md#the-rules)
+   [writing.md](android/docs/dev/writing.md#the-rules)
 4. **Conventional commits**, carrying the evidence rather than "should work".
-   [10-writing.md](android/docs/dev/10-writing.md#commit-messages)
+   [writing.md](android/docs/dev/writing.md#commit-messages)
 5. **Never add a `Co-Authored-By` trailer** or any agent attribution to a
-   commit. [10-writing.md](android/docs/dev/10-writing.md#commit-messages)
+   commit. [writing.md](android/docs/dev/writing.md#commit-messages)
 6. **Do not run destructive commands** unless asked. In particular `git stash
    drop`, `git reflog expire`, `git gc --prune`, and force-pushes.
-   [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md#maintenance-rules)
+   [project-and-upstream.md](android/docs/dev/project-and-upstream.md#maintenance-rules)
 
 ## Read this first
 
 | you want to | read |
 |---|---|
-| understand what this repo owns and where the upstream boundary sits | [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md) |
-| decide where new work goes: upstream, a deriver, Kotlin, or JNI | [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md#where-new-work-goes) |
-| fix a build break, stale staged inputs, or checkout drift | [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md) |
-| change lifecycle, storage, settings, or input flow | [02-kotlin-shell-architecture.md](android/docs/dev/02-kotlin-shell-architecture.md) |
-| call into upstream-owned runtime behavior | [03-upstream-interface-surfaces.md](android/docs/dev/03-upstream-interface-surfaces.md) |
-| change JNI, SAF, the HAL, or native packaging | [04-native-core-and-jni.md](android/docs/dev/04-native-core-and-jni.md) |
-| chase renderer, geometry, or keypad-scene drift | [05-ui-rendering-and-gtk-mapping.md](android/docs/dev/05-ui-rendering-and-gtk-mapping.md) |
-| touch the calculator thread, a hot loop, or a redraw path | [06-runtime-hot-paths.md](android/docs/dev/06-runtime-hot-paths.md) |
-| understand or add a CI lane | [07-ci-and-release-workflow.md](android/docs/dev/07-ci-and-release-workflow.md) |
-| find what locks a contract, or which lane to rerun | [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md) |
-| find an authoritative external reference | [09-official-references.md](android/docs/dev/09-official-references.md) |
-| write a doc, a code comment, or a commit message | [10-writing.md](android/docs/dev/10-writing.md) |
-| review a change or audit a seam | [11-reviewing-a-change.md](android/docs/dev/11-reviewing-a-change.md) |
-| cut a release, or re-release a past build | [12-cutting-a-release.md](android/docs/dev/12-cutting-a-release.md) |
+| understand what this repo owns and where the upstream boundary sits | [project-and-upstream.md](android/docs/dev/project-and-upstream.md) |
+| decide where new work goes: upstream, a deriver, Kotlin, or JNI | [project-and-upstream.md](android/docs/dev/project-and-upstream.md#where-new-work-goes) |
+| fix a build break, stale staged inputs, or checkout drift | [build-and-source-layout.md](android/docs/dev/build-and-source-layout.md) |
+| change lifecycle, storage, settings, or input flow | [kotlin-shell-architecture.md](android/docs/dev/kotlin-shell-architecture.md) |
+| call into upstream-owned runtime behavior | [upstream-interface-surfaces.md](android/docs/dev/upstream-interface-surfaces.md) |
+| change JNI, SAF, the HAL, or native packaging | [native-core-and-jni.md](android/docs/dev/native-core-and-jni.md) |
+| chase renderer, geometry, or keypad-scene drift | [ui-rendering-and-gtk-mapping.md](android/docs/dev/ui-rendering-and-gtk-mapping.md) |
+| touch the calculator thread, a hot loop, or a redraw path | [runtime-hot-paths.md](android/docs/dev/runtime-hot-paths.md) |
+| understand or add a CI lane | [ci-and-release-workflow.md](android/docs/dev/ci-and-release-workflow.md) |
+| find what locks a contract, or which lane to rerun | [tests-and-contracts.md](android/docs/dev/tests-and-contracts.md) |
+| find an authoritative external reference | [official-references.md](android/docs/dev/official-references.md) |
+| write a doc, a code comment, or a commit message | [writing.md](android/docs/dev/writing.md) |
+| review a change or audit a seam | [reviewing-a-change.md](android/docs/dev/reviewing-a-change.md) |
+| cut a release, or re-release a past build | [cutting-a-release.md](android/docs/dev/cutting-a-release.md) |
 
 ## This file, and CLAUDE.md
 
@@ -96,7 +99,7 @@ and limits.
 one line, an `@AGENTS.md` import, so Claude Code loads this file whether or not
 it reads `AGENTS.md` on its own. Edit this file, never that one; check 5 of the
 docs lint holds the import, and
-[09-official-references.md](android/docs/dev/09-official-references.md#agent-instructions)
+[official-references.md](android/docs/dev/official-references.md#agent-instructions)
 says which file each tool loads.
 
 ## The short version of the workflow
@@ -125,7 +128,7 @@ cd android && ./gradlew assembleDebug
 Gradle needs the SDK on the path via `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or
 `android/local.properties`. The SDK location is machine-specific; re-derive it
 rather than trusting a remembered path
-([01](android/docs/dev/01-build-and-source-layout.md#practical-maintenance-rules)).
+([build and source layout](android/docs/dev/build-and-source-layout.md#practical-maintenance-rules)).
 
 ## The verification discipline
 
@@ -135,23 +138,23 @@ cannot run, say why and record what was checked instead.
 1. **Lint is not implied.** `cd android && ./gradlew lint` is mandatory when
    Kotlin, manifest, resource, or Android Gradle surfaces change.
    `assembleDebug` and `:app:compileDebugKotlin` do not run it.
-   [10-writing.md](android/docs/dev/10-writing.md#the-gates)
+   [writing.md](android/docs/dev/writing.md#the-gates)
 2. **A freshness guard is not an oracle.** The goldens under
    `scripts/r47_contracts/` re-derive from live inputs, so re-running a deriver
    re-blesses any change, including a wrong one. Before re-blessing, the
    independent correctness tests must pass and the drift must be root-caused.
-   [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#python-contract-suite)
+   [tests-and-contracts.md](android/docs/dev/tests-and-contracts.md#python-contract-suite)
 3. **Upstream drift is not a regression, and not a license either.** When a
    golden moves because upstream moved, name the upstream commit and show what
    changed, and re-record the provenance ledger in the same commit; the
    ledger's commands, including the one for a move no golden felt, are on
-   [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#upstream-provenance-ledger).
+   [tests-and-contracts.md](android/docs/dev/tests-and-contracts.md#upstream-provenance-ledger).
 4. **Verify against a live tree, not memory.** When a local note and upstream
    disagree, upstream wins.
-   [10-writing.md](android/docs/dev/10-writing.md#the-rules)
+   [writing.md](android/docs/dev/writing.md#the-rules)
 5. **Retract what you cannot prove.** Say which claims are measured, which are
    read from the source, and which are inferred.
-   [10-writing.md](android/docs/dev/10-writing.md#the-rules)
+   [writing.md](android/docs/dev/writing.md#the-rules)
 
 The maintained entry points:
 
@@ -161,9 +164,9 @@ make test                                            # upstream's suite; cleans 
 make repeattest                                      # the same, keeping build.sim
 ```
 
-[08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#which-lane-to-run-first)
+[tests-and-contracts.md](android/docs/dev/tests-and-contracts.md#which-lane-to-run-first)
 says which to run first, and
-[01](android/docs/dev/01-build-and-source-layout.md#local-start-to-end-pipeline)
+[build and source layout](android/docs/dev/build-and-source-layout.md#local-start-to-end-pipeline)
 what `make test` writes.
 
 ## Facts that surprise people
@@ -171,11 +174,11 @@ what `make test` writes.
 - **Only the calculator thread runs core code.** Kotlin pushes a key, queues a service
   request, or copies what that thread published, and no lock covers core state, so a
   new native that reads it from another thread is a race.
-  [06-runtime-hot-paths.md](android/docs/dev/06-runtime-hot-paths.md#calculator-thread)
+  [runtime-hot-paths.md](android/docs/dev/runtime-hot-paths.md#calculator-thread)
 - **A lane failing does not mean this repo changed.** Every lane that builds or
   tests the core resolves upstream HEAD at runtime, so an upstream commit breaks
   CI here with no commit here. Pin `upstream.lock` locally to tell the two apart.
-  [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md#what-the-upstream-project-is)
+  [project-and-upstream.md](android/docs/dev/project-and-upstream.md#what-the-upstream-project-is)
 - **Switching upstream commits locally can leave a stale staged tree**, which
   surfaces as unrelated clang/NDK errors. A sync removes the files the last sync
   wrote that the new commit no longer holds, and gives each changed file the
@@ -187,30 +190,30 @@ what `make test` writes.
 - **The staged tree strips the `src/` and `dep/` prefixes**:
   `src/c47/assign.c` stages as `android/.staged-native/cpp/c47/assign.c`. A
   staged path is therefore not an upstream path. Do not cite it as one.
-  [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+  [build-and-source-layout.md](android/docs/dev/build-and-source-layout.md#canonical-versus-staged-native-inputs)
 - **`res/fonts` is git-ignored and hydrated from upstream**, so a font asset can
   change with no commit here and move a derived golden.
-  [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#upstream-provenance-ledger)
+  [tests-and-contracts.md](android/docs/dev/tests-and-contracts.md#upstream-provenance-ledger)
 - **No copy of the core lives in the app module**: the paths
   `r47_app_module_core_paths` lists must stay absent, and Android-owned native
   glue lives in `android/app/src/main/cpp/r47zen`.
-  [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+  [build-and-source-layout.md](android/docs/dev/build-and-source-layout.md#canonical-versus-staged-native-inputs)
 
 ## Definition of done
 
 - The relevant target builds and the relevant tests pass, or the inability to
   run them is stated.
-  [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#which-lane-to-run-first)
+  [tests-and-contracts.md](android/docs/dev/tests-and-contracts.md#which-lane-to-run-first)
 - Cross-surface implications were checked for any touched canonical or staged
   source, and Kotlin, JNI, and native signatures still agree.
-  [11-reviewing-a-change.md](android/docs/dev/11-reviewing-a-change.md#the-four-checks)
+  [reviewing-a-change.md](android/docs/dev/reviewing-a-change.md#the-four-checks)
 - The sync contract was checked if the task adds or moves local-only files
   (`scripts/upstream-sync/upstream.sh verify-restore-boundary`; the
   `restore-boundary` pre-commit hook runs it on every commit).
-  [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+  [build-and-source-layout.md](android/docs/dev/build-and-source-layout.md#canonical-versus-staged-native-inputs)
 - Every page whose claims the change touched was updated in the same commit.
-  [10-writing.md](android/docs/dev/10-writing.md#hot-and-cold)
+  [writing.md](android/docs/dev/writing.md#hot-and-cold)
 - Tracked docs are ASCII and do not reference `__DEV/`.
-  [10-writing.md](android/docs/dev/10-writing.md#the-rules)
+  [writing.md](android/docs/dev/writing.md#the-rules)
 - Residual risks are explicit.
-  [10-writing.md](android/docs/dev/10-writing.md#the-rules)
+  [writing.md](android/docs/dev/writing.md#the-rules)

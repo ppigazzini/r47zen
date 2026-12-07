@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Hold a production release version to the rules in
-# android/docs/dev/10-writing.md#version-numbers, which owns them and their
+# android/docs/dev/writing.md#version-numbers, which owns them and their
 # reasons: the MINOR or the PATCH step from the previous release, by whether a
 # feature changed app code since it, and from a pre-release the step npm
 # semver's inc() takes.

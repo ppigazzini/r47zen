@@ -1,10 +1,10 @@
 # UI Rendering And GTK Mapping
 
 This page covers geometry ownership and rendering rules. Read
-`02-kotlin-shell-architecture.md` for lifecycle ownership and
-`03-upstream-interface-surfaces.md` for the scene-export contract and
-`06-runtime-hot-paths.md` for the refresh hot paths. Read
-`08-tests-and-contracts.md` for the geometry, fixture, and visual-regression
+`kotlin-shell-architecture.md` for lifecycle ownership and
+`upstream-interface-surfaces.md` for the scene-export contract and
+`runtime-hot-paths.md` for the refresh hot paths. Read
+`tests-and-contracts.md` for the geometry, fixture, and visual-regression
 surfaces.
 
 ## Rendering Flow
@@ -92,7 +92,7 @@ keypad all look correct locally but are globally misplaced together.
 - `KeypadSnapshot.fromNative(...)` decodes those arrays into named Kotlin
   fields; downstream Android code should not re-index raw metadata offsets
 - `NativeDisplayRefreshLoop` is the only UI-side poller for LCD and keypad
-  state; this page covers ownership while `06-runtime-hot-paths.md` covers the
+  state; this page covers ownership while `runtime-hot-paths.md` covers the
   cadence and skip gates
 - `ReplicaOverlayController` owns geometry-triggered same-snapshot replay for
   the keypad path. The overlay bind and PiP exit mark a geometry
@@ -338,7 +338,7 @@ tables, where the softkeys come from what upstream drew. `run_main_key_parity_co
 holds the port to the original. It compiles upstream's caption code, copied out
 of `gtkGui.c` unchanged, and in each state of its `STATES` table compares every
 main key's four labels in label mode ON with what GTK's view for that mode shows
-in the same place ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+in the same place ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
 A difference no class of `main_key_parity.c` explains fails it. GTK sets the long-press hint
 of the `f` and `g` keys in its `g` label, and the scene carries it in the `f`
 label, which the app draws alone, so the lane compares those two crosswise. The
@@ -421,7 +421,7 @@ Regression surfaces:
   names fill whole rows, is shifted and scaled at those sizes with the
   spacing, screen-edge, and one-step scale rules above holding in every lane,
   on the labels as the keys draw them
-- `08-tests-and-contracts.md` for the full contract-to-lane map
+- `tests-and-contracts.md` for the full contract-to-lane map
 
 Any future faceplate-offset change must stay on those fixed formulas and layout
 boundaries. Running label placement from a pre-layout `post { ... }`, a refresh
@@ -545,7 +545,7 @@ and under `prefers-color-scheme: dark` a dark set drawn from
 `Theme.R47.Settings`'s surface, text, and accent colors. A WebView sets that
 query from the theme's `isLightTheme`, false for a dark Material 3 theme, so on
 the settings stack the policy renders dark
-([Darken web content in WebView](09-official-references.md#view-based-ui-and-rendering)).
+([Darken web content in WebView](official-references.md#view-based-ui-and-rendering)).
 The Pages site serves the same file, where the browser's setting picks the set,
 and the home page, `android/site/index.html`, carries the same two. No test
 renders a WebView, so only a device shows the policy dark in the app.
@@ -554,7 +554,7 @@ The calculator shell keeps the same dark presentation on the main activity even
 when the device theme is light. With fullscreen off the bars are transparent
 over the black main-screen root, which `WindowModeController` pads by the bar
 and cutout insets so the projection never reaches under them (see
-[02-kotlin-shell-architecture.md](02-kotlin-shell-architecture.md)), and
+[kotlin-shell-architecture.md](kotlin-shell-architecture.md)), and
 `ReplicaOverlay` draws the
 settings-discovery hint card on fixed dark shell fills with light text rather
 than on light-theme Material surfaces.
@@ -570,7 +570,7 @@ diverges from the measured key body rather than from the full cell bounds.
 
 A softkey shows what upstream last drew on the LCD's softkey row that shift
 selects. `resolveSoftkeyScene` in `keypad_scene.c` reads it from the softkey
-capture ([03](03-upstream-interface-surfaces.md#softkey-capture)):
+capture ([upstream interface surfaces](upstream-interface-surfaces.md#softkey-capture)):
 
 - the key's strings, left to right and one space apart, as upstream composed
   them: a setting's value or a flag's state in the label, a catalog's symbol, a

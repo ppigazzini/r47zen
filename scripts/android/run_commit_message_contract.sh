@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Contract: scripts/docs/check_commit_message.sh holds the commit rules in
-# android/docs/dev/10-writing.md. It runs the checker on seeded messages, each
+# android/docs/dev/writing.md. It runs the checker on seeded messages, each
 # rule's boundary case on both sides, and on a scratch repository through
 # --range and --push: a push over a known commit, a new branch, and a force
 # push, and a commit Dependabot wrote, skipped, beside the same message from

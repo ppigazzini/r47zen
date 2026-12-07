@@ -81,13 +81,13 @@ Build the debug APK:
 The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 The root `Makefile` and `BUILD.md` are upstream-owned and describe the upstream
 simulator build, not the Android lane; see `android/docs/dev/` for this repo's
-build. Full local pipeline: `android/docs/dev/01-build-and-source-layout.md`.
+build. Full local pipeline: `android/docs/dev/build-and-source-layout.md`.
 
 Signed prerelease and production release publication run from the CI and
 release workflows. The `-dev` snapshot pre-releases, which each push to `main`
 and each nightly build publish, are pruned on a
 schedule (short TTL, newest few retained) while signed releases are kept. See
-`android/docs/dev/07-ci-and-release-workflow.md` for the lane split,
+`android/docs/dev/ci-and-release-workflow.md` for the lane split,
 signing-key policy, retention, and published artifacts.
 
 ## Verify a downloaded APK
@@ -183,5 +183,12 @@ from the entry's.
   the cropped PDF of the upstream manual, which Settings also opens.
 - [`AGENTS.md`](AGENTS.md): the one-page short form for contributors and
   coding agents: the commands, the traps, and the rules.
-- [`android/docs/dev/README.md`](android/docs/dev/README.md): the maintainer
-  index, with the pages in reading order, by task, and by symptom.
+- [Developer docs](https://ppigazzini.github.io/r47zen/docs/): the maintainer
+  reference, `android/docs/dev/` as a site, with
+  [`android/docs/dev/README.md`](android/docs/dev/README.md) as its index: the
+  pages in reading order, by task, and by symptom.
+- [`llms.txt`](https://ppigazzini.github.io/r47zen/docs/llms.txt), a manifest
+  of those pages, and
+  [`llms-full.txt`](https://ppigazzini.github.io/r47zen/docs/llms-full.txt),
+  their whole text, per [llmstxt.org](https://llmstxt.org), for a coding agent
+  or a language model reading the repository.
