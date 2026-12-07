@@ -26,6 +26,9 @@ EXPECTED_RELEASE_OPT_FLAG="-O3"
 PROGRAM_FIXTURE_OUTPUT_NAME="r47-workload-regression-pgo"
 PROGRAM_FIXTURE_STAGING_SCRIPT="$PROJECT_ROOT/scripts/android/stage_program_fixture_assets.sh"
 PROGRAM_FIXTURE_UPSTREAM_ROOT="$PROJECT_ROOT/res/PROGRAMS"
+# The steps that read or time something: the matrix slice, the flag check, and
+# the timed training runs.
+PGO_STEPS="$SCRIPT_DIR/host_pgo_steps.py"
 
 OUTPUT_DIR="$DEFAULT_OUTPUT_DIR"
 TRAINING_WORKLOAD_RAW="${R47_HOST_PGO_TRAINING_WORKLOAD:-$DEFAULT_TRAINING_WORKLOAD}"
@@ -320,31 +323,7 @@ stage_matrix_prefix_input() {
 
     [ -f "$MATRIX_WORKLOAD_SOURCE" ] || fail "Missing matrix workload source at $MATRIX_WORKLOAD_SOURCE"
 
-    python3 - "$MATRIX_WORKLOAD_SOURCE" "$staged_path" "$out_limit" <<'PY'
-from pathlib import Path
-import sys
-
-src_path = Path(sys.argv[1])
-dst_path = Path(sys.argv[2])
-limit = int(sys.argv[3])
-
-out_count = 0
-kept = []
-for raw in src_path.read_text(encoding="utf-8", errors="replace").splitlines(True):
-    kept.append(raw)
-    if raw.lstrip().startswith("Out:"):
-        out_count += 1
-        if out_count == limit:
-            break
-
-if out_count < limit:
-    sys.stderr.write(
-        f"matrix slice requested {limit} Out: cases but found only {out_count}\n"
-    )
-    sys.exit(1)
-
-dst_path.write_text("".join(kept), encoding="utf-8")
-PY
+    python3 -I "$PGO_STEPS" slice-matrix "$MATRIX_WORKLOAD_SOURCE" "$staged_path" "$out_limit"
 
     GENERATED_TRAINING_INPUTS+=("$output_name")
 }
@@ -524,35 +503,9 @@ run_program_fixture_profile_overlay() {
     # would change with the runner's speed.
     HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE=true \
         HOST_WORKLOAD_RUN_TO_COMPLETION=true \
-        python3 - "$PROGRAM_FIXTURE_LOG_PATH" "$runtime_cwd" "$SCRIPT_DIR/run_workload_regressions.sh" <<'PY'
-import os
-import subprocess
-import sys
-import time
-
-log_path, runtime_cwd, script_path = sys.argv[1:4]
-command = ["bash", script_path]
-start = time.perf_counter()
-with open(log_path, "wb") as log_file:
-    proc = subprocess.run(
-        command,
-        cwd=runtime_cwd,
-        stdout=log_file,
-        stderr=subprocess.STDOUT,
-        env=os.environ.copy(),
-    )
-elapsed = time.perf_counter() - start
-if proc.returncode != 0:
-    sys.stderr.write(f"program-fixture overlay exited with {proc.returncode}; see {log_path}\n")
-    sys.exit(proc.returncode)
-# A fixture that failed or hit its timeout trained less than it should, and on
-# a timeout as much as the runner's speed allowed: say so in the build log.
-with open(log_path, encoding="utf-8", errors="replace") as log_file:
-    for line in log_file:
-        if "degraded" in line:
-            sys.stderr.write(f"WARN: {line.strip()}\n")
-print(f"{elapsed:.6f}")
-PY
+        python3 -I "$PGO_STEPS" timed-run --name "program-fixture overlay" \
+        --log "$PROGRAM_FIXTURE_LOG_PATH" --cwd "$runtime_cwd" --warn-degraded \
+        -- bash "$SCRIPT_DIR/run_workload_regressions.sh"
 }
 
 validate_effective_cflags() {
@@ -562,45 +515,8 @@ validate_effective_cflags() {
 
     [ -f "$compile_commands_path" ] || fail "Missing compile_commands.json in $build_dir"
 
-    python3 - "$compile_commands_path" "$EXPECTED_RELEASE_OPT_FLAG" "$required_cflags" <<'PY'
-import json
-import shlex
-import sys
-from pathlib import Path
-
-compile_commands_path = Path(sys.argv[1])
-required_opt_flag = sys.argv[2]
-required_cflags = [flag for flag in shlex.split(sys.argv[3]) if flag]
-commands = json.loads(compile_commands_path.read_text(encoding="utf-8"))
-
-if not commands:
-    raise SystemExit(f"No compile commands found in {compile_commands_path}")
-
-for entry in commands:
-    argv = entry.get("arguments")
-    if argv is None:
-        command = entry.get("command")
-        if not command:
-            raise SystemExit(
-                f"Compile command entry missing both 'arguments' and 'command' in {compile_commands_path}"
-            )
-        argv = shlex.split(command)
-
-    missing = []
-    if required_opt_flag not in argv:
-        missing.append(required_opt_flag)
-
-    for flag in required_cflags:
-        if flag not in argv:
-            missing.append(flag)
-
-    if missing:
-        file_path = entry.get("file", "<unknown>")
-        missing_flags = ", ".join(missing)
-        raise SystemExit(
-            f"Effective clang flags missing {missing_flags} for {file_path} in {compile_commands_path}"
-        )
-PY
+    python3 -I "$PGO_STEPS" check-cflags -- \
+        "$compile_commands_path" "$EXPECTED_RELEASE_OPT_FLAG" "$required_cflags"
 }
 
 configure_instrumented_build() {
@@ -649,26 +565,8 @@ measure_training_run() {
 
     mkdir -p "$(dirname "$log_path")"
 
-    python3 - "$binary_path" "$list_path" "$log_path" "$runtime_cwd" <<'PY'
-import subprocess
-import sys
-import time
-
-binary_path, list_path, log_path, runtime_cwd = sys.argv[1:5]
-start = time.perf_counter()
-with open(log_path, "wb") as log_file:
-    proc = subprocess.run(
-        [binary_path, list_path],
-        cwd=runtime_cwd,
-        stdout=log_file,
-        stderr=subprocess.STDOUT,
-    )
-elapsed = time.perf_counter() - start
-if proc.returncode != 0:
-    sys.stderr.write(f"binary exited with {proc.returncode}; see {log_path}\n")
-    sys.exit(proc.returncode)
-print(f"{elapsed:.6f}")
-PY
+    python3 -I "$PGO_STEPS" timed-run --name binary --log "$log_path" --cwd "$runtime_cwd" \
+        -- "$binary_path" "$list_path"
 }
 
 while [[ "$#" -gt 0 ]]; do

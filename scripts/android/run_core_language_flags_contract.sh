@@ -5,7 +5,8 @@
 # arm64 makes a plain char unsigned, and clang's -O3 relies on strict aliasing, so
 # without -fsigned-char and -fno-strict-aliasing the app would run code the firmware
 # never ran. The PGO collector builds the profile the
-# release uses, so it takes them too.
+# release uses, so it takes them too, and its check-cflags step refuses a build
+# that lost one: a seeded compile database without a flag fails it.
 #
 # Every -f flag in those lists is either one of LANGUAGE_FLAGS or one that shapes
 # code and data layout, not the meaning of the source, listed in CODEGEN_FLAGS. A new
@@ -54,6 +55,27 @@ for flag in "${LANGUAGE_FLAGS[@]}"; do
 done
 for flag in "${OPPOSITES[@]}"; do
     [[ "$cmake_text" != *"$flag"* ]] || contract_fail "CMakeLists.txt undoes a language flag with $flag."
+done
+
+# The collector's own check of its build, on seeded compile databases: one that
+# carries -O3 and every language flag passes, and one without any one flag fails.
+PGO_STEPS="$PROJECT_ROOT/scripts/workload-regressions/host_pgo_steps.py"
+seeded_db() {
+    local argv="cc"
+    for flag in -O3 "${LANGUAGE_FLAGS[@]}"; do
+        [ "$flag" = "${1:-}" ] || argv+=" $flag"
+    done
+    printf '[{"file": "a.c", "command": "%s -c a.c"}]\n' "$argv" >"$fixture/compile_commands.json"
+}
+check_cflags() {
+    python3 -I "$PGO_STEPS" check-cflags -- \
+        "$fixture/compile_commands.json" -O3 "${LANGUAGE_FLAGS[*]}" >/dev/null 2>&1
+}
+seeded_db
+check_cflags || contract_fail "the PGO collector's flag check refused a build with every language flag."
+for flag in -O3 "${LANGUAGE_FLAGS[@]}"; do
+    seeded_db "$flag"
+    ! check_cflags || contract_fail "the PGO collector's flag check passed a build without $flag."
 done
 
 SRC_DIR="${1:-$PROJECT_ROOT/src}"
