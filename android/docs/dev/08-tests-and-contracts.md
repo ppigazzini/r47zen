@@ -43,21 +43,21 @@ flowchart TD
 | top-label lane solve and alpha-case label export | `TopLabelLaneLayout.kt`, staged `assign.c` and `items.c`, `keypad_scene.c`, `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `MainKeySpecBuilder.kt` | `TopLabelLaneLayoutTest.kt`, `TopLabelLaneLayoutPropertyTest.kt`, `KeypadTopLabelLayoutTest.kt`, `scripts/r47_contracts/test_alpha_case_export_contract.py` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutTest --tests io.github.ppigazzini.r47zen.TopLabelLaneLayoutPropertyTest --tests io.github.ppigazzini.r47zen.KeypadTopLabelLayoutTest`, then the grouped contract scripts for the alpha-case export |
 | `assign.c` layout tables, `items.c` display vocabulary, shared keyboard-layout JSON, and Android local override boundary | `scripts/r47_contracts/derive_keyboard_layout_contract.py`, `scripts/r47_contracts/data/r47_keyboard_layout_contract.json`, root `src/c47/assign.c`, root `src/c47/items.c`, and `keypad_scene.c` | `scripts/r47_contracts/test_keyboard_layout_contract.py`, `KeyboardLayoutContractRenderTest.kt` | grouped `scripts/r47_contracts` validation lane, then `:app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.KeyboardLayoutContractRenderTest` when Android-local label export, render parity, or the shared contract payload moved |
 | overlay geometry replay for unchanged keypad scenes | `MainActivity.kt`, `ReplicaOverlayController.kt`, `ReplicaOverlay.kt`, `ReplicaKeypadLayout.kt` | `MainKeySnapshotRenderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
-| keypad scene export manifest and decoder | `KeypadSnapshot`, exported keypad fixtures, `keypad_scene.c` | `KeypadFixtureContractTest.kt`, `KeypadSnapshotDecoderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| keypad scene export manifest and decoder | `KeypadSnapshot`, exported keypad fixtures, `keypad_scene.c` | `KeypadFixtureContractTest.kt`, `KeypadSnapshotDecoderTest.kt`, `KeypadSnapshotDecoderPropertyTest.kt`, `KeypadSnapshotRefreshGateTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | softkeys against what upstream's softkey code draws | the staged `softmenus.c`, `keypad_scene.c`, `softkey_capture.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
 | main-key labels against what upstream's GTK caption code shows | `keypad_scene.c`, upstream's `src/c47-gtk/gtkGui.c` | `scripts/android/run_main_key_parity_contract.sh`, which fails on a difference no class explains and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
 | the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`, which compares through `report_keypad_fixture_drift.py`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
-| rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `KeypadFonts.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyLabelCorpusTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `KeypadFonts.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyLabelCorpusTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt`, `CalculatorKeyViewCanvasTest.kt`, `KeyRenderSpecSlotTest.kt`, `SoftkeyOverlayPainterTest.kt`, `ReplicaOverlayLayoutDirectionTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | the main screen against Google's accessibility checks, in every label mode | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `ReplicaOverlay.kt`, `KeySpeech.kt`, `MainActivity.kt`, `KeypadLabelModes.kt` | `AccessibilityChecksInstrumentedTest.kt` | the `android-tests` job of `android-ci.yml`, or `scripts/android/run_connected_android_tests.sh` on an emulator |
-| physical keyboard: Android events to X11 keysyms, GTK's handler on the calculator thread, and first-key shell focus routing | `PhysicalKeyboardInput.kt`, `PhysicalKeyboardInputController.kt`, `pc_keyboard.c`, `hal/keys.c`, `ReplicaOverlay.kt` | `PcKeysTest.kt`, `test_physical_keyboard_contract.py`, the PC cases of `calculator_thread_harness.c`, `ReplicaOverlayVisualPolicyTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PcKeysTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayVisualPolicyTest`; `bash ./scripts/r47_contracts/run_contract_suite.sh`; `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh` |
-| calculator thread, key buffer, service queue, and display loop | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_lifecycle.c`, `jni_display.c`, `hal/keys.c`, `host_services.c`, `keypad_scene.c` | `build_calculator_thread_harness.sh`, `scripts/workload-regressions/build_bridge_tsan_harness.sh`, `NativeDisplayRefreshLoopTest.kt`, `NativeKeypadSnapshotStoreTest.kt`, `GraphRedrawInstrumentedTest.kt`, `KeypadTouchInstrumentedTest.kt`, `run_workload_regressions.sh` | the two harnesses first, then the focused JVM tests, then the host workload lane when long runs moved |
+| physical keyboard: Android events to X11 keysyms, GTK's handler on the calculator thread, and first-key shell focus routing, and a mouse on the replica | `PhysicalKeyboardInput.kt`, `PhysicalKeyboardInputController.kt`, `pc_keyboard.c`, `hal/keys.c`, `ReplicaOverlay.kt` | `PcKeysTest.kt`, `test_physical_keyboard_contract.py`, the PC cases of `calculator_thread_harness.c`, `ReplicaOverlayVisualPolicyTest.kt`, `PhysicalKeyboardInputControllerTest.kt`, `ReplicaOverlayPointerInputTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PcKeysTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayVisualPolicyTest`; `bash ./scripts/r47_contracts/run_contract_suite.sh`; `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh` |
+| calculator thread, key buffer, service queue, and display loop | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_lifecycle.c`, `jni_display.c`, `hal/keys.c`, `host_services.c`, `keypad_scene.c` | `build_calculator_thread_harness.sh`, `scripts/workload-regressions/build_bridge_tsan_harness.sh`, `NativeDisplayRefreshLoopTest.kt`, `KeyInputTest.kt`, `NativeKeypadSnapshotStoreTest.kt`, `GraphRedrawInstrumentedTest.kt`, `KeypadTouchInstrumentedTest.kt`, `run_workload_regressions.sh` | the two harnesses first, then the focused JVM tests, then the host workload lane when long runs moved |
 | what `hal/keys.c` assumes about who sleeps (upstream's `sys_sleep` callers against `calculatorAtRest`) | `hal/keys.c`, upstream `src/c47/c47.c` and `src/c47/programming/input.c` | `run_upstream_hal_contract.sh` | `bash ./scripts/android/run_upstream_hal_contract.sh "$PWD/src"` after an upstream sync |
 | developer performance HUD preference, configurable sample-window slider, snapshot transport, and shell visibility | `DeveloperPerformanceSnapshot.kt`, `NativeDisplayRefreshLoop.kt`, `MainActivityPreferenceController.kt`, `MainActivity.kt`, `ReplicaOverlay.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml` | `NativeDisplayRefreshLoopTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `ReplicaOverlayGoldenTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.NativeDisplayRefreshLoopTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest` |
-| graph LCD touch gate (proven `CM_GRAPH` path with `-MNU_PLOT_FUNC` and `-MNU_GRAPHS`), multi-touch pointer continuity, post-start continuation deadband for stationary-finger jitter, bounded queued-pan backlog capping (`<= 4.0f` normalized backlog per axis), bounded per-apply pan splitting (`<= 1.0f` normalized per native apply), widened pinch queue clamp (`0.4f..2.5f`), native oversized-input rejection, transactional finite graph-bounds commit checks (`+/-1.0e38f`), restore-time graph-bounds sanitization after `restoreCalc()`, and LCD graph-touch settings copy | `ReplicaOverlay.kt`, `MainActivityPreferenceController.kt`, `MainActivity.kt`, `GraphGestureAccumulator.kt`, `android/app/src/main/cpp/r47zen/jni_input.c`, `android/app/src/main/cpp/r47zen/jni_lifecycle.c`, `android/app/src/main/cpp/r47zen/jni_program_load_test.c`, `android/app/src/main/res/values/strings.xml` | `GraphGestureAccumulatorTest.kt`, `ReplicaOverlayGoldenTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `GraphTouchStressInstrumentedTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.GraphGestureAccumulatorTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest && ./gradlew :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --tests io.github.ppigazzini.r47zen.GraphTouchStressInstrumentedTest` |
+| graph LCD touch gate (proven `CM_GRAPH` path with `-MNU_PLOT_FUNC` and `-MNU_GRAPHS`), multi-touch pointer continuity, post-start continuation deadband for stationary-finger jitter, bounded queued-pan backlog capping (`<= 4.0f` normalized backlog per axis), bounded per-apply pan splitting (`<= 1.0f` normalized per native apply), widened pinch queue clamp (`0.4f..2.5f`), native oversized-input rejection, transactional finite graph-bounds commit checks (`+/-1.0e38f`), restore-time graph-bounds sanitization after `restoreCalc()`, and LCD graph-touch settings copy | `ReplicaOverlay.kt`, `MainActivityPreferenceController.kt`, `MainActivity.kt`, `GraphGestureAccumulator.kt`, `android/app/src/main/cpp/r47zen/jni_input.c`, `android/app/src/main/cpp/r47zen/jni_lifecycle.c`, `android/app/src/main/cpp/r47zen/jni_program_load_test.c`, `android/app/src/main/res/values/strings.xml` | `GraphGestureAccumulatorTest.kt`, `GraphGestureAccumulatorPropertyTest.kt`, `GraphGestureFlusherTest.kt`, `GraphTouchVisualPolicyTest.kt`, `LcdGestureRecognizerTest.kt`, `ReplicaOverlayGoldenTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `GraphTouchStressInstrumentedTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.GraphGestureAccumulatorTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest && ./gradlew :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --tests io.github.ppigazzini.r47zen.GraphTouchStressInstrumentedTest` |
 | stop delivery during long-running execution: `R/S` and `EXIT` on the FIFO, and what upstream's polls do with them | `hal/keys.c`, upstream `exitKeyWaiting` in `src/c47/c47Extensions/addons.c`, `runProgram` in `src/c47/programming/lblGtoXeq.c`, `fnPause` in `src/c47/programming/input.c`, `ProgramLoadTestBridge.kt`, `jni_program_load_test.c` | `calculator_thread_harness.c`, `scripts/workload-regressions/run_workload_regressions.sh`, `ProgramFixtureInstrumentedTest.kt`, `DisplayLifecycleInstrumentedTest.kt` | the calculator thread harness first, then the host workload lane, then `:app:assembleDebugAndroidTest` plus `:app:connectedDebugAndroidTest` |
 | settings lifecycle and activity recreation LCD preservation | `MainActivity.kt`, `CalculatorEngine.kt`, `jni_upcalls.c`, `jni_lifecycle.c`, `ProgramLoadTestBridge.kt` | `DisplayLifecycleInstrumentedTest.kt`, `scripts/android/run_16kb_runtime_smoke.sh`; on the host, the save, OFF, parking, and stop cases of `calculator_thread_harness.c`; on the JVM, `NativeFileRequestGateTest.kt` and `FactoryResetControllerTest.kt` | the calculator thread harness and `:app:testDebugUnitTest` first, then `:app:assembleDebugAndroidTest` plus `:app:connectedDebugAndroidTest`, or `bash ./scripts/android/run_16kb_runtime_smoke.sh` when 16 KB runtime proof matters |
-| settings behavior copy, main-shell menu copy, follow-up copy-popup parity, developer performance HUD copy, fixed dark shell and popup theme invariants, the explicit checked settings-switch orange-track and blue-thumb tint mapping, adaptive settings host layout, and dependent keypress haptic default-toggle plus custom-duration copy | `SettingsActivity.kt`, `SettingsSwitchPreference.kt`, `MainActivity.kt`, `DisplayActionController.kt`, `android/app/src/main/cpp/r47zen/jni_clipboard.c`, `android/app/src/main/cpp/r47zen/hal/gui.c`, `android/app/src/main/res/layout/settings_activity.xml`, `android/app/src/main/res/layout-w600dp/settings_activity.xml`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml`, `AndroidManifest.xml`, `android/app/src/main/res/values/themes.xml` | `DisplayActionControllerTest.kt`, `SettingsActivityThemeTest.kt`, `SettingsPreferenceSummaryTest.kt`, `SettingsLinkTest.kt`, `MainShellThemeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.DisplayActionControllerTest --tests io.github.ppigazzini.r47zen.SettingsActivityThemeTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest --tests io.github.ppigazzini.r47zen.SettingsLinkTest --tests io.github.ppigazzini.r47zen.MainShellThemeTest` |
+| settings behavior copy, main-shell menu copy, follow-up copy-popup parity, developer performance HUD copy, fixed dark shell and popup theme invariants, the explicit checked settings-switch orange-track and blue-thumb tint mapping, adaptive settings host layout, and dependent keypress haptic default-toggle plus custom-duration copy | `SettingsActivity.kt`, `SettingsSwitchPreference.kt`, `MainActivity.kt`, `DisplayActionController.kt`, `android/app/src/main/cpp/r47zen/jni_clipboard.c`, `android/app/src/main/cpp/r47zen/hal/gui.c`, `android/app/src/main/res/layout/settings_activity.xml`, `android/app/src/main/res/layout-w600dp/settings_activity.xml`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml`, `AndroidManifest.xml`, `android/app/src/main/res/values/themes.xml` | `DisplayActionControllerTest.kt`, `SettingsActivityThemeTest.kt`, `SettingsPreferenceSummaryTest.kt`, `ShellSettingsTest.kt`, `SettingsLinkTest.kt`, `MainShellThemeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.DisplayActionControllerTest --tests io.github.ppigazzini.r47zen.SettingsActivityThemeTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest --tests io.github.ppigazzini.r47zen.SettingsLinkTest --tests io.github.ppigazzini.r47zen.MainShellThemeTest` |
 | Paste Number: clip text to tokens, the one service request, every refusal, tokens to stack values against the live core, and a paste across a computation | `PasteNumber.kt`, `DisplayActionController.kt`, `android/app/src/main/cpp/r47zen/jni_input.c`, `host_services.c` | `PasteNumberTest.kt`, `DisplayActionControllerTest.kt`, `CalculatorAnswersTest.kt`, `scripts/workload-regressions/clipboard_overflow_harness.c`, `calculator_thread_harness.c`, `ClipboardRoundTripInstrumentedTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PasteNumberTest --tests io.github.ppigazzini.r47zen.DisplayActionControllerTest`; `bash ./scripts/workload-regressions/build_clipboard_overflow_harness.sh` |
 | keypad haptic gate, Android-default toggle versus custom `0..100 ms` override, and press-only keypad cadence | `HapticFeedbackController.kt`, `ReplicaKeypadLayout.kt`, `MainActivity.kt`, `SettingsActivity.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml`, `AndroidManifest.xml` | `HapticFeedbackControllerTest.kt`, `ReplicaKeypadLayoutHapticsTest.kt`, `SettingsPreferenceSummaryTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.HapticFeedbackControllerTest --tests io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest` |
 | beeper volume normalization and audio settings dispatch | `MainActivityPreferenceController.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `MainActivity.kt` | `MainActivityPreferenceControllerTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest` |
@@ -68,8 +68,21 @@ flowchart TD
 | pause, wait, and progress under the DMCP HAL in `PC_BUILD` mode, plus per-fixture numeric program results | `hal/keys.c`, staged core, workload harness, imported `.p47` fixtures | `scripts/workload-regressions/run_workload_regressions.sh`, `host_workload_regression.c` (liveness for every fixture plus an X-register oracle: `NQueens.p47` seeded with `N = 8` must return the independently verified valid 8-queens solution) | the `host-workload-regressions` lane in `linux-ci.yml` (no emulator), then `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh --run-sim-tests --collect-host-pgo` when the collector-driven CI contract moved |
 | Android HAL compatibility with upstream `PC_BUILD` helper exports | `android/app/src/main/cpp/r47zen/hal/io.c`, `android/app/src/main/cpp/r47zen/hal/lcd.c`, staged core headers under `src/c47/hal/` | `:app:buildCMakeRelWithDebInfo`, `:app:externalNativeBuildRelease`, and latest-upstream scratch reproduction after `upstream.sh sync --latest` plus `hydrate_submodules.sh` when the staged core moved. A signature change fails the build, but a changed *meaning* behind an unchanged signature does not: `scripts/android/run_keypad_generation_contract.sh` is the behavioral half for `hal/lcd.c`, and locks the `bitblt24` blit semantics documented in `src/c47/hal/lcd.h`; `scripts/android/run_hal_io_contract.sh` locks the write-failure report and the `SNAP` offer of `hal/io.c`, and `clipboard_overflow_harness.c` holds `fnSNAP` to what the offer reads | rerun the narrow native Gradle build first, then `run_keypad_generation_contract.sh` and `run_hal_io_contract.sh`, then the latest-upstream Android build lane when new upstream HAL symbols appear |
 | upstream's own cases as the app builds the core: mini-gmp, the GMP names, R47, and the release's compiler and flags | `r47zen/gmp_names.h`, the staged mini-gmp, the release's `compile_commands.json`, upstream's `src/testSuite` | `scripts/workload-regressions/run_upstream_suite_android_config.sh` ([below](#upstream-suite-on-the-apps-configuration)) | an `R47_RELEASE_CHANNEL=dev` build, then that script; the `android-ci.yml` build job runs it, and builds it for arm64 for `upstream-suite-arm64` to run |
+| what a screen reader hears: the key names, the LCD's node and its text, and the first-run hint | `KeySpeech.kt`, `ReplicaOverlay.kt`, `MainActivity.kt`, `describeDisplayNative` in `jni_clipboard.c` | `KeySpeechTest.kt`, `LcdAccessibilityNodeTest.kt`, `SettingsDiscoveryHintAccessibilityTest.kt`, `DisplayDescriptionInstrumentedTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest`, then the instrumentation lane for the device test |
+| the Activity that speaks for the calculator, the watchdog's restart offer, and warnings held for the next host | `CalculatorHostSlot.kt`, `CalculatorWatchdog.kt`, `HeldWarnings.kt`, `MainActivity.kt` | `CalculatorHostSlotTest.kt`, `CalculatorWatchdogTest.kt`, `HeldWarningsTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| tones: a note's length, the queue, and the audio thread's start | `AudioEngine.kt` | `AudioEngineTest.kt`, `AudioEngineStartTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
+| no allocation on a key draw, an overlay redraw, or a refresh frame | `CalculatorKeyView.kt`, `ReplicaOverlay.kt`, `NativeDisplayRefreshLoop.kt` | `HotPathAllocationTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.HotPathAllocationTest` |
+| the device SVG the Pages site shows | the replica's own drawing, recorded by the test-side `SvgRecordingCanvas.kt`; `scripts/site-screens/compose_device_svg.sh` fills its LCD | `SiteDeviceSvgTest.kt`, `SvgRecordingCanvasTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.SiteDeviceSvgTest` |
+| the library and repo license notices the app shows | `NoticeAssetActivity.kt`, `RepoNoticeIndexActivity.kt`, the oss-licenses plugin's merged assets | `LibraryLicenseNoticesTest.kt` | `:app:testReleaseUnitTest` on the release path, as [07's map](07-ci-and-release-workflow.md#local-reproduction-map) gives it |
 | upstream sync restore boundary | `scripts/upstream-sync/upstream.sh` | `scripts/upstream-sync/upstream.sh verify-restore-boundary` | `bash ./scripts/upstream-sync/upstream.sh verify-restore-boundary` |
 | which upstream bytes the derived goldens came from | `scripts/r47_contracts/data/upstream_provenance.json`, `scripts/r47_contracts/upstream_provenance.py`, the `UPSTREAM_R47_*_PATH` constants in `scripts/r47_contracts/_repo_paths.py` | `scripts/r47_contracts/test_upstream_provenance_contract.py` | grouped `scripts/r47_contracts` validation lane; coverage fails there, drift only reports |
+
+The tests share support files, each opening with what it provides:
+`ViewTestSupport.kt`, `TestJsonResources.kt`, `KeypadFixtureResources.kt`,
+`KeyboardLayoutContractResources.kt`, `KeypadTestSnapshots.kt`,
+`SoftkeyLabelCorpus.kt`, `WcagContrast.kt`, `FakeDocumentProvider.kt`,
+`LcdTestFrames.kt`, and `SvgRecordingCanvas.kt` for the JVM suite, and
+`KeypadTouches.kt` and `TestAssets.kt` for the instrumentation suite.
 
 `Theme.R47` and `Theme.R47.PopupMenu` are intentional fixed-dark contracts.
 If a future change makes the shell or popup menus follow the device light or
@@ -610,561 +623,11 @@ types, so Gradle runs the two typed tasks in its place. It is a static check, no
 a test: it bounds function and class size, complexity, and magic numbers in new
 code, finds unused code, and proves nothing about behavior.
 
-Each JVM test file and what it locks; `run_docs_lint.sh` fails when a test
-source is missing from this page:
+Each test file opens with what it locks, and the
+[contract inventory](#contract-inventory) names it with the surface it holds;
+`run_docs_lint.sh` fails when a test source is missing from this page, and when
+a `.kt` name this page gives names no tracked file.
 
-- `DisplayActionControllerTest.kt`: the main and Copy menus carry upstream's copy
-  items and the dark popup theme; each copy kind asks the calculator for its text;
-  a refused copy says so in a toast and a queued one says nothing;
-  a menu item the controller does not know is left to Android; Settings and
-  Picture in Picture route; Paste Number tolerates an empty clip, sends the whole
-  number as one request, refuses a clip that is not one number without touching
-  the core, and says so when the request is refused
-- `PasteNumberTest.kt`: clip text to tokens: signs after the digits they negate,
-  both imaginary forms, what Copy X writes, a comma as a radix mark only where it
-  cannot be grouping, space around the number but not between digits, only ASCII
-  digits, and a refusal of anything that is not one number or is past the scan
-  limit
-- `KeypadFixtureContractTest.kt`: asserts that the exported keypad-fixture
-  manifest still matches `KeypadSnapshot` contract values such as scene version,
-  metadata length, key count, and labels-per-key, that it lists exactly the
-  scene files beside it, so a scene no test reads cannot hide there, that
-  every label mode the core resolves reaches a scene, and that the USER
-  scene's assigned labels carry the f and g menu roles and reach the
-  7-glyph name the core's `validateName` allows
-- `KeypadSnapshotDecoderTest.kt`: asserts the fixed metadata-lane decode and
-  label fallback behavior of `KeypadSnapshot.fromNative(...)`
-- `KeypadSnapshotDecoderPropertyTest.kt`: a Kotest `checkAll` property test
-  from a fixed seed that proves `KeypadSnapshot.fromNative(...)` stays total for
-  an arbitrary, possibly malformed, `meta`/`labels` pair -- never throws, falls
-  back to `EMPTY` on short `meta`, and never indexes out of bounds for any key
-  code; and that every overlay code decodes once to one mark: `NO_VALUE` to
-  none, each code `SoftkeyMark` numbers to that mark, any other to `UNKNOWN`. A
-  failure is shrunk to the smallest failing input before it is reported
-- `MainKeySnapshotRenderTest.kt`: locks that an unchanged snapshot does not
-  reset a rendered key, alpha-layout behavior, layout-class-sensitive keypad
-  rendering, render-spec stability for rejected snapshots, and
-  controller-owned same-snapshot replay after a scaling change and after PiP
-  exit
-- `KeypadSnapshotRefreshGateTest.kt`: the refresh gate skips an unchanged
-  snapshot until it is reset, and lets every snapshot through when disabled
-- `KeypadTopLabelLayoutTest.kt`: the keypad applies the placements the lane
-  solver returns, keeps outer labels inside the overlay and a scaled label's
-  glyph bottom on its siblings', and, with the shipped fonts, lays out every
-  exported scene of printed legends unscaled at three phone sizes under every
-  menu marker, and centered under every marker that takes no width; the
-  exported USER scene, `user-menus-scene`, must reach the solver's
-  scaling there with the inter-group gap, the screen edges, and the one-step
-  f and g scale rule holding in every lane, measured on the label bounds the
-  keys draw rather than on the solver's model of their widths
-- `TopLabelLaneLayoutPropertyTest.kt`: the lane solver's invariants as kotest
-  properties over random rows of one to seven keys, solvable ones and ones
-  cramped between screen edges with marker outlines no scale can shrink:
-  one placement per key, every scale in `[0, 1]` on the solver's ladder, a
-  fitting row untouched, and the `2 * gap` rule on a row it can lay out.
-  `mutation_spot_check.sh` holds a mutant to the first two
-- `TopLabelLaneLayoutTest.kt`: the top-label lane solver's spacing,
-  corridor, screen-edge, and scale rules, on the plain JVM, including which
-  escalation step resolves a row and two Kotest sweeps over dense rows; two
-  more sweeps hold the width a label's marker adds without scaling: it places
-  a group exactly as the same width of text does while nothing scales, and a
-  dense row keeps every rule on bounds that count it whole; and a sweep of
-  labels whose glyph advances round to whole units at each scale, as hinted
-  text does, keeps every rule on the widths the labels draw
-- `CalculatorKeyViewFontSelectionTest.kt`: locks the Android-local
-  standard-first policy so primary, top-label, and fourth-label text stay on
-  the standard calculator font and only fall back to the tiny font when the
-  standard face is unavailable; the Python font-policy contract keeps the
-  shipped font data, lane fallback chains, and keypad corpus in sync with that
-  JVM proof surface. It also holds a font-set swap on a key already set: the
-  next label update gives every label the new standard typeface
-- `ScaledPixelTextTest.kt`: the key labels drawn from the font's pixels. The
-  in-memory raster of every printable ASCII character and of the key labels
-  with thin strokes (the imaginary units' tails, the roots, the arrows) is
-  whole pixels only and equals the font drawn as antialiased vector text at
-  eight times the native size and sampled at each cell's center, out to ten
-  cells past the raster on every side, so no pixel is lost, none to the
-  raster's frame, and none is added; every printable ASCII character, and each
-  of those labels, has its baseline on the same raster row; scaled to 1.9x,
-  2.4x, and 3.4x, every source pixel peaks at half coverage or more and the
-  label's ink stays within 3% of the source's; the scaled label's ink lands
-  within one source pixel of the vector label's for each alignment and a
-  narrowed label; a label is rasterized once and scaled once; and only a font
-  set with Smooth Labels on and a standard face draws a label as a bitmap. It
-  runs on the host's renderer, not a device's
-- `SmoothLabelsKeypadTest.kt`: both Smooth Labels options on the assembled
-  keypad: every scene the fixtures export, laid out on FHD+, HD+, and QHD+
-  phones in the default marker style, and the default scene in every other style
-  on FHD+. Each key is drawn as laid out, and every label it draws is recorded,
-  as a text call with the option off and, with it on, as what the same label
-  becomes, in the same order. On, every label in the standard face is a bitmap
-  and any other label the same text call. Each text call and each bitmap is
-  matched to the label of the key's render spec, softkeys' included, that draws
-  it. Every text call's paint is linear, and its outline, laid out from its pen,
-  spans the label's measured ink span to 0.001 px. Every label's ink, drawn, is
-  centered on that span, a primary label's on its key, and a boxed f or g
-  label's in its box, the same room either side: as text, within 0.4 px,
-  measured where the coverage crosses half; as a bitmap, within the half pixel
-  its snap costs, plus half the difference between its design width and its
-  measured span, itself under 0.1 px. Text is measured only where a design pixel
-  is two device pixels or more. Without the pen offset, or with a smoothed label
-  aligned by its advance, the test fails. A stroke is a run of design pixels
-  whose two ends are the same on the two lines either side, and its center is
-  measured where coverage crosses half on each edge, so weight does not move it.
-  On, every stroke of every smoothed label lies within 0.1 px of the design
-  scaled by the label's size, and the bitmap within half a pixel of where the
-  design's ink, aligned on the label's anchor, puts it. Off, every stroke lies
-  within half a pixel of where the platform's own advances put it, and of where
-  the design puts it: every key paint is linear, so the advances are the font's
-  own. It runs on the host's renderer, whose advances can differ from a device's
-- `PixelLabelLawsTest.kt`: the laws `TriangulationMagnifier` and `AreaReducer`
-  state, as kotest properties over random glyphs up to 7 by 7 and device
-  scales. The magnifier makes the image four times each side, gives every
-  pixel a sixteenth between paper and ink and no other level, keeps a blank
-  glyph paper and a full one ink inside a three-pixel border, and commutes
-  with transposition, a half turn, and a mirror; the reducer makes the image
-  its scaled size, keeps its total ink within byte rounding, is the image
-  rounded at scale 1, and reads past the edge as paper. `mutation_spot_check.sh`
-  holds a mutant to the mirror law and one to byte rounding
-- `PixelLabelScalerTest.kt`: the label scaler's four steps together on the
-  plain JVM, at scale 4, where the result is the 4x image itself, unless a test
-  says otherwise. A lone pixel becomes an octagon, its 4x block less the
-  corners; a one-pixel diagonal stays one edge-connected stroke; a 1:1
-  staircase is the same one pixel along the diagonal, so straight; a
-  two-rows-per-step staircase, as in the 7, is beveled while the inner four
-  pixels of every ink pixel stay ink; a solid block keeps its weight within 3%
-  at 1.9x, 2.4x, and 3.4x; a one-pixel stroke at every phase of the device grid
-  keeps its darkest pixel at 0.9 or more at those scales; no ink appears more
-  than one source pixel from the glyph; and a lone pixel and a diagonal keep
-  half coverage for every source pixel at those scales. Without the octagon the
-  lone-pixel tests fail, and with bilinear doublings the diagonal and staircase
-  tests fail
-- `ScaledPixelFontTest.kt`: every code point the standard font maps, read from
-  the font's own cmap, so a glyph upstream adds is held the day it lands. At
-  1.9x, 2.4x, and 3.4x, a scaled glyph keeps every design pixel at half
-  coverage or more, puts no ink more than one font pixel from its pixels, and
-  leaves every paper pixel between two ink pixels in its row or column a device
-  pixel under half ink; the font's ink stays within 3% of the design's. Without
-  the pinned pixel centers or the paper gaps of `DesignPixelGuards.kt` its gap
-  check fails
-- `C47TextRendererTest.kt`: locks the shared text-paint flags, fitted-text
-  minimum scale, and the equivalence between the fitted-label path and a direct
-  label-spec build at the resolved final size
-- `MenuLabelMarkerTest.kt`: holds the menu-label marker to the platform's own
-  underline. `BAR_TOP_EM` and `BAR_THICKNESS_EM` equal the standard font's
-  underline metrics as `Paint` reads them at the target SDK; every unscaled
-  marked label of every exported scene, laid out at FHD+, draws pixel for pixel
-  what one `drawText` with the paint's underline draws across the label's ink
-  span, the platform's underline running on under the trailing letter gap; a
-  Kotest sweep over label scales 0.3 to 1.0 holds the bar to the unscaled weight
-  and distance under the line-box bottom, and on the USER scene at three phone
-  sizes every bar of a lane has one top and one weight, within the third-decimal
-  rounding of whole-pixel key views; a marker exists exactly where the scene's f
-  or g role says the label opens a menu, read from the roles and not through the
-  code under test; a key draws its marker as a rect at the spec's bounds and
-  draws no bitmap; and with Smooth Labels on, a key draws its labels as bitmaps
-  and every style's marker as a vector shape. For the two boxes: `CAP_HEIGHT_EM`
-  equals the ink height of "H" as `Paint.getTextBounds` measures it; on the
-  default and USER scenes every box holds its label's ink above the baseline and
-  its ink span, centers on the caps as the ink of "H" at the label's size places
-  them, stays above its key body, and carries the same stroke at every label
-  scale; at FHD+, HD+, and QHD+ the boxes keep the intragap between f and g and
-  twice it between keys, measured on the drawn boxes; the outline and the filled
-  box reach 3:1 on the shell's black and reverse video's black text 4.5:1 on its
-  box, by `WcagContrast`; reverse video draws its box before its label; and a
-  change to a box lays the keypad out again, moving labels, while a change back
-  restores every placement. For the tab: a Kotest sweep over scales, sizes, and
-  label widths, shrinking off so a failure reports the in-range case, keeps it
-  on the bar's center line, centered under the label, and `TAB_WIDTH_EM` of the
-  unscaled size; on every exported scene at FHD+, HD+, and QHD+ every tab fits
-  inside its label and all tabs share one length, within what one pixel of key
-  width carries, solver-shrunk USER labels included; it moves no label and asks
-  for no layout on the USER scene; and every style's marker reaches 3:1 on the
-  shell's black
-- `KeyInputTest.kt`: every keypad slot's code is a valid `KeyCode` and no two
-  slots share one; `KeyCode` refuses 0, -1, and `Int.MIN_VALUE`; and no press
-  equals a release or a cancel, which are not keys
-- `KeyRenderSpecSlotTest.kt`: locks the typed Kotlin label-slot and adornment-
-  slot accessors while preserving the stable serialized `id` strings consumed
-  by the Python and JSON-backed contract surfaces
-- `ExportedKeypadFixtureRenderTest.kt`: proves exported keypad fixtures apply to
-  both main keys and softkeys in the live renderer path, over every scene the
-  exporter writes: besides the keypad layouts, CONST, mass conversion pairs,
-  system flags as check boxes, FLAGS with CPXj, the matrix editor, KEYG's key
-  numbers, the register browser, alpha entry with the blocked-double-press
-  tick and in PEM, ASSIGN's rivets over MyAlpha, and TVM
-- `SiteDeviceSvgTest.kt`: draws the replica, the default keypad fixture and
-  `MainMenuGlyphView` on the shell at the fit size, through
-  `SvgRecordingCanvas.kt`, and writes `android/app/build/site/device.svg`, the
-  Android calculator the Pages site shows; it holds the LCD window it records to
-  the place `ReplicaChromeLayout` projects it, at scale 1. `SvgRecordingCanvas.kt`
-  writes each rect, rounded rect, line, circle, path, and glyph the canvas draws
-  as a filled SVG path in the canvas's matrix, a text underline or
-  strike-through as the rect `Canvas.drawText` draws, and records where a bitmap
-  lands; it records no shadow, shader, or clip, so the SVG shows only what those
-  calls draw
-- `SvgRecordingCanvasTest.kt`: holds the underline and the strike-through
-  `SvgRecordingCanvas.kt` records, at each text alignment, in the default
-  typeface and in the C47 standard font the keypad labels use, to the pixels the
-  platform's `Canvas.drawText` changes on the same bitmap, within the one pixel
-  antialiasing blurs an edge into; it covers the decorations only, not the
-  glyph outlines or the other shapes
-- `KeyboardLayoutContractRenderTest.kt`: loads the shared
-  `r47_keyboard_layout_contract.json` classpath resource, keeps representative
-  exported keypad scenes aligned with that shared payload, and proves
-  `CalculatorKeyView` still renders the contract-owned primary, shifted, and
-  static single-label states for keys `11`, `12`, `35`, `36`, and `37`
-- `CalculatorKeyViewRenderSpecTest.kt`: locks the spec-layer main-key body
-  bounds, including the left-anchored percent-width body layout, primary
-  anchor, top-label group bounds, fourth-label anchor, detached mirror-sync
-  bounds, and accessibility text before pixels are drawn
-- `CalculatorSoftkeyPainterContractTest.kt` and
-  `CalculatorSoftkeyPainterCanvasTest.kt`: lock softkey content-description,
-  overlay, preview, strike rendering rules, the gray-32 empty-slot versus
-  gray-64 populated-slot fill split, including dotted-row and preview-target
-  decorations on native empty slots, an empty slot that shows its press and
-  keeps its fill under ASSIGN's rivets, a blank softkey spoken as "blank",
-  upstream's tick, hatch, rivets, and pair divider at their LCD places in em of
-  the label, scaling with the key and absent without their flag, a mark in the
-  key's background ink drawn in its fill, the lower-left to upper-right barred
-  strike-out slash, the shared softkey text-paint antialias bit, and the
-  spec-layer overlay geometry seam
-- `SoftkeyLabelCorpusTest.kt`: draws every label in `upstream-labels.txt`
-  through the softkey painter at the reference key size with the standard
-  font, and requires that the font holds every glyph and that every label
-  stays inside the key's side insets, give or take the pixel a condensed label
-  can still measure over: 291 labels ran over the key at the smallest scale
-  before the painter condensed them
-- `SoftkeyTextContrastTest.kt`: locks each softkey text color to 4.5:1 on every
-  fill it is drawn on, normal, pressed, and reverse, by WCAG 2's contrast ratio,
-  through `WcagContrast`
-- `SoftkeyOverlayPainterTest.kt`: locks the extracted overlay-painter stage for
-  the menu-badge label and underline path without routing through the larger
-  softkey renderer owner
-- `PackedLcdRasterTest.kt`: locks the LCD raster pixel-for-pixel against
-  expected pixels built from the coordinates each test lit, never from a second
-  row decoder: a new raster paints every pixel the background for each theme and
-  polarity at the minimum, default, and maximum luminance; a host's first frame
-  decodes every row, flagged or not; a later frame decodes only its flagged
-  rows; and a palette change, even to the same palette, repaints the held frame
-- `ReplicaOverlayLcdOrderTest.kt`: the same oracle through the overlay, with the
-  frames and expected pixels of `LcdTestFrames.kt`, for each theme and polarity
-  at the minimum, default, and maximum luminance, in each order the app reaches
-  once laid out: before any frame, the palette before the first frame of an
-  activity recreated onto a running calculator (no row flagged, one, or all),
-  and palette changes after a first frame, then a later frame that flags one
-  row; and a frame before the palette, which a reordered start would reach.
-  After each step it checks, the raster must show the frame in the palette, and
-  a step that repaints it whole must request a redraw, which the test sees by
-  swapping `ReplicaOverlay.requestLcdRedraw`.
-  `mutation_spot_check.sh` holds it to two raster mutants `PackedLcdRasterTest`
-  passes: a first frame decoded whole only when it flags no row, and a palette
-  change that marks a frame received
-- `SettingsDiscoveryHintAccessibilityTest.kt`: the first-run hint's text is
-  at least half again as large at font scale 2 as at 1; with animations off
-  two draws a quarter pulse apart are the same and request no frame, and with
-  them on they differ and request one each; the overlay reports the hint shown
-  and then dismissed by a touch; and the menu button's description carries
-  the welcome only while the hint shows, naming no color
-- `ReplicaOverlayLayoutDirectionTest.kt`: lays the keypad of an exported scene
-  out in an LTR and an RTL window and requires every main key's body at the
-  same place in both, so an RTL system language cannot mirror the bodies
-  inside their cells
-- `ReplicaOverlayGoldenTest.kt`: keeps the native shell rendering stable. The
-  LCD raster's composition into the frame is locked by a structural color
-  oracle (`nativeChrome_compositesLcdRasterColors`), and the overlay requests
-  one redraw for each frame that changes a row, a first frame that flags none
-  included, and none for a frame that changes nothing
-  (`packedLcd_requestsOneRedrawPerChangedFrame_andNoneForAnUnchangedOne`). Native-only
-  chrome draws no shell, so outside the LCD window every pixel is the overlay's
-  black background, which
-  `nativeChrome_isTheBlackBackgroundOutsideTheLcdWindow` holds exactly. Where
-  the LCD window sits and the coarse shape of the frame in it are locked by
-  `lcdWindow_matchesTextGolden`, a **code-only** ASCII-luminance downsample of
-  the render of a packed sample frame, held in `LCD_WINDOW_TEXT_GOLDEN`. Its
-  ramp maps every luminance up to 28 to one blank, so it cannot tell black
-  from a dark gray; the exact test can. A text golden is deliberate here: its
-  `assertEquals` diff shows the visual change as a grid a reviewer can confirm,
-  where a SHA hash only says "differs" and invites a blind re-bless, and it adds
-  no binary reference image to the repository. It also
-  locks the absence of full-width top-bezel interception, covers
-  developer-performance HUD visibility when the setting is enabled, and verifies
-  LCD graph-touch setting gating, accumulated-slop pan start, post-start jitter
-  deadband, plus multi-touch pointer replacement continuity after
-  primary-pointer release
-- `MainShellThemeTest.kt`: locks the `WindowModeController` PiP request to the
-  native LCD `400 x 240` aspect ratio, the fixed shell-menu copy, and the
-  retained dark settings-discovery hint surfaces in light system mode
-- `SystemBarInsetsTest.kt`: dispatches synthetic bar and cutout insets and
-  locks the safe-area padding: added to the declared padding, replaced rather
-  than accumulated on a second pass, dropped while disabled but for a caption
-  bar, which a desktop window keeps in fullscreen, consumed so no
-  descendant pads again, and applied to the content root of `SettingsActivity`,
-  `RepoNoticeIndexActivity`, and `NoticeAssetActivity`
-- `WindowModeControllerTest.kt`: locks the PiP entry flag, and that the main
-  screen pads by the safe area with fullscreen off, under light bar icons, and
-  keeps the whole window with fullscreen on, given a phone's bars, which have no
-  caption bar
-- `ReplicaOverlayControllerLabelModeTest.kt`: locks main-key mode routing into
-  the app-facing whole-snapshot export, the single-snapshot USER-mode
-  contract that keeps printed main-key legends, the Virtuoso blank-keycap
-  composition and the main-key names it keeps through a layout pass and a
-  press, and the Kotlin-side softkey `graphic` and `off` scene masks,
-  `off` dropping upstream's tick, hatch, rivets, pair, and strike-ink flags and
-  `graphic` keeping them,
-  including the requirement that those masks keep enabled blank capsules
-  distinct from native empty-slot scenes, plus runtime non-null snapshot
-  refresh normalization so selected softkey mode does not regress back to
-  dynamic full labels; and a keypad rebuild gives the new keys Smooth Labels
-- `PcKeysTest.kt`: locks the Android key event to X11 translation: a letter and
-  its shift, Ctrl's and the left Alt's bits with the keysym kept, the right Alt's
-  AltGr character, and the plain key on a layout with none, the special and
-  function keys, the keypad with and without NumLock, Shift turning either way, a
-  modifier's own bit on its release only, the Unicode and dead keysyms, keys left to
-  Android, and that the controller sends each press and release. Robolectric's key
-  character map reads only Shift, so the modifier cases pass `translate` a lookup
-  shaped like AOSP's `Generic.kcm`, where a letter has no character under Ctrl,
-  Alt, or Meta: with the platform's, deleting the Ctrl strip passes
-- `KeySpeechTest.kt`: every label of every exported keypad scene is spoken in
-  printable ASCII words, the R47 glyphs by function (`x\u2162` is "x squared"),
-  and so is every softkey label in `upstream-labels.txt`, a glyph with no word
-  of its own by its `fonts.h` define (`\u0378` is "x BAR"): without those
-  names, 1,031 of the labels kept a character no word names; every rendered key a scene enables with labels has a name in words and the
-  Button class, Zen keeps every main key's name, and a rendered f or g label is
-  named a menu ("f DISP menu") exactly when its scene role says it opens one
-- `LcdGestureRecognizerTest.kt`: on plain touches, two clean taps reset the
-  graph and a second finger or a pan disqualifies the tap; a move past the slop
-  pans by fractions of the LCD and jitter below the continuation slop does
-  not; a pinch is the LCD's only while a gesture is active; a primary finger's
-  lift rebinds the pan to the survivor; a non-last finger's lift during a
-  pinch keeps the pinch; and a cancel forgets the last tap
-- `LcdAccessibilityNodeTest.kt`: the LCD's node lies over the LCD as a polite
-  live region; the text replaces its label and an error is the node's error; a
-  burst of frames asks once after `DISPLAY_DESCRIPTION_SETTLE_MS` and nothing
-  without an accessibility service; a keypad rebuild keeps the node
-- `PhysicalKeyboardInputControllerTest.kt`: Ctrl+V pastes once per press, not
-  on a repeat or with Shift or Alt, and its press and release still reach the
-  calculator; the Menu key opens the main menu on its release and sends nothing;
-  a Shift or Ctrl whose up Android cancels goes as a cancel, and any other
-  canceled up as a release
-- `ReplicaOverlayPointerInputTest.kt`: a right click on a key presses nothing
-  and asks for the menu on release; the overlay leaves a left click to the key,
-  which presses for it; one wheel notch over the LCD scales by
-  `WHEEL_NOTCH_SCALE`, up in and down out, and does nothing off the LCD or with
-  the graph switch off; every replica view shows the hand pointer. Robolectric
-  routes a synthetic mouse event to no child of a ViewGroup, so the left click
-  reaches the key's touch zone directly
-- `ReplicaOverlayVisualPolicyTest.kt`: locks shell-owned keyboard focus,
-  including `FOCUS_BLOCK_DESCENDANTS`, so the first DPAD event is routed to the
-  calculator instead of Android focus search
-- `NativeDisplayRefreshLoopTest.kt`: locks packed-display generation gating,
-  unchanged-frame skip behavior, keypad-generation retry-after-busy-copy,
-  cached-snapshot reuse, no-synthetic-empty refresh behavior, that a copy which
-  changed no row is consumed without counting an LCD update, and the default
-  `500 ms` plus configurable `100..1000 ms` developer-performance HUD window
-  semantics on the UI observer loop
-- `HotPathAllocationTest.kt`: on a JVM without escape analysis, after a
-  warm-up, every key of every exported keypad fixture draws, and the overlay
-  redraws, with Smooth Labels off and on, without allocating, and a refresh
-  frame whose LCD changed allocates nothing; the cleanest of three batches
-  counts, so the host's rare stray allocation does not fail it. One overlay
-  first draws until three batches in a row allocate nothing: the run's first
-  draws pay the JVM's one-time costs, class loading and Robolectric's
-  method-handle linking, for as long as the JIT takes, and on one core the
-  test failed inside them without that step. Against the
-  code before the allocations were removed it fails: 168 to 416 bytes a key
-  draw, 8,400 to 17,048 an overlay redraw, and 104 a frame
-- `StorageAccessCoordinatorTest.kt` and `WorkDirectoryTest.kt`: lock a load
-  failure and a dismissed picker canceling the native request, an intent that
-  starts in the folder it is given and one with none left where the picker was,
-  a launcher that throws canceling the request, the work directory's
-  accessibility check and stored tree, and its subfolder rules
-- `PickerStartTest.kt`: locks where a picker starts: a save in its file type's
-  folder, made if missing, a load in it with none made, the work directory itself
-  with no such folder, and no folder asked of a work directory the app cannot use or
-  of none
-- `SettingsWorkDirectoryTest.kt`: locks that Settings shows the stored Work Directory
-  before any provider answers, the check waiting on `ProviderLookup`'s worker, and
-  the summary turning to the folder being gone only with that answer; with none
-  stored it says so and asks nothing
-- `WorkDirectoryProviderTest.kt`: runs `WorkDirectory` through the document
-  calls the app makes on a device against a provider that answers as a tree
-  provider does: a tree is accessible only with a write grant and children it can
-  list, a file type's folder is found by its name, and a missing one is created,
-  unless the caller makes none, as a load does; a
-  print reaches the DATA folder as a new `application/octet-stream` document written
-  whole, replaces one already there, and with no writable work directory has no
-  folder at all; the file a running program names is found by its whole name
-  whatever its case, the one of exactly that case first, a name two documents match
-  finds neither, and no PROGRAMS folder is made to look for it
-- `DataFolderMirrorTest.kt`: locks that a print is copied whole and an unchanged one
-  not again, that one which grew is copied again whole, that a failed copy is made at
-  the next stop, that a print goes to DATA and an unnamed capture to SCREENS, that with
-  no work directory the user is told once for each new print and the files wait for
-  one, that a work directory that cannot be reached is tried again with no notice,
-  and that with nothing printed no provider is asked
-- `DocumentTransferTest.kt`: locks that a load hands native a private copy and
-  the name the provider shows, loads under no name when the provider gives none or
-  its query throws, reports and cancels when the provider fails or the document is
-  past the limit,
-  and that a save opens the provider only once all the data exists, closes the
-  provider's stream after the last byte, saves to a document that cannot sync, leaves
-  the document alone when native wrote nothing, and leaves no temp file behind. A
-  load by name, `loadNow`, copies on the worker after the transfers queued before
-  it, answers nothing and shows nothing when the provider fails, and waits for its
-  copy through an interrupt, which it restores. A
-  real pipe needs a device: `StorageAccessCoordinatorInstrumentedTest.kt` covers it,
-  and `DocumentLoopInstrumentedTest.kt` the whole loop through the core
-- `NamedDocumentOpenerTest.kt`: locks that the file a running program names answers
-  its copy's descriptor, and -1 when the folder lacks the name, when the work
-  directory cannot be read, and when the copy fails, copying nothing in the first two
-- `NativeFileRequestGateTest.kt`: locks that a native file request ends in
-  exactly one result or cancel: the start folder is found before the launch is
-  posted, a lookup that throws still launches with none, a
-  launched picker with no answer is canceled once when the app stops, an
-  answered one is not, a picker the user cancels and a transfer that fails each
-  cancel native once, a transferred document reaches native with its name, an
-  answer to a picker this gate never launched, or one that comes while a request is
-  only posted, never reaches native, an answer no calculator thread takes closes its
-  descriptor and tells the user only through the main-thread post, and the late copy
-  of an abandoned request, or its late failure, answers not the request after it,
-  nor that request's own copy in flight
-- `SettingsLinkTest.kt`: locks that the external links in Settings show a
-  toast instead of crashing when no app can open them
-- `SavedManualTest.kt`: locks the saved manual against a fake provider: a read-only
-  grant, the name kept at the pick, a new pick releasing only the old one, a dismissed
-  picker changing nothing, one tap with no picker once saved, that tap asking the
-  provider only on the lookup worker, no provider query on opening Settings, a missing file saying so and staying remembered until replaced, a
-  refused grant opening once, and a dialog when no PDF app exists that names the file
-  and opens the hosted manual only if asked. `FactoryResetControllerTest.kt` locks that a reset wipes the files,
-  ends the process, and releases every grant, that a destroy with no wipe keeps
-  them, that a reset request schedules the relaunch, finishes the activity, and runs
-  once however often it is asked, and that an intent from another app does not reset. Handing a persisted grant to a real PDF
-  app needs a device
-- `SettingsActivityThemeTest.kt`: locks the settings-owned dark surface theme
-  contract, the explicit checked switch tint mapping of orange track plus blue
-  thumb, and the wide-window `layout-w600dp` host layout that centers the
-  preferences inside a bounded Material panel
-- `SettingsPreferenceSummaryTest.kt`: locks fixed settings copy, including the
-  developer performance HUD summary and sample-window slider range, without
-  depending on runtime on/off state, and holds the `lcd_luminance` range and
-  the `lcd_luminance`, `lcd_theme`, and `lcd_negative` defaults in
-  `root_preferences.xml` to the `MainActivityPreferenceController` constants
-  (`lcdPreferences_declareTheControllerLimitsAndDefaults`). It also walks every
-  preference that holds a value and holds the value Settings shows with nothing
-  stored to the default the shell reads, from `ShellSettings.ALL` and
-  `HapticFeedbackController.SETTING_DEFAULTS`, both ways: a preference with no
-  descriptor and a descriptor with no preference each fail
-  (`everySetting_showsTheDefaultTheShellReads`); the read contract above holds
-  the descriptors to named constants. Menu Labels offers every
-  `MenuLabelMarkerStyle` by its storage value, the default first and the rest
-  by name, starts on the default, and is disabled under Zen, which blanks the
-  labels it would mark
-- `ShellSettingsTest.kt`: `ShellSettings.read` over a map standing in for
-  the stored settings: nothing stored reads every default and stores only the
-  LCD theme; values in range read as stored with no fix; a number out of range
-  reads as its bound and an unknown choice as its default, each with the fix
-  that stores it; a theme stored only under the legacy `lcd_mode` key moves to
-  `lcd_theme`, and a legacy key beside it is removed; each key has one
-  descriptor
-- `HapticFeedbackControllerTest.kt` and `ReplicaKeypadLayoutHapticsTest.kt`:
-  lock the `haptic_enabled` gate, the `haptic_use_android_default` toggle, the
-  `haptic_keypress_duration_ms` `0..100` clamp, the Android-default versus
-  custom override split, the press-only view-based
-  `HapticFeedbackConstants.VIRTUAL_KEY` keypad cadence, the
-  release-without-haptic path, the cancel-without-haptic path, no vibration when
-  the default path's view declines, the short one-shot override when the user
-  opts into a custom keypress-duration override, and none when custom mode is set
-  to `0 ms`; the haptics test also sends a real two-pointer
-  sequence through the overlay and requires one key per touch, in either lift
-  order, and requires that a blank softkey sends its press in normal mode,
-  program entry, and `ASSIGN`, and that a softkey turning blank while held still
-  sends its release
-- `MainActivityPreferenceControllerTest.kt`: locks persisted `beeper_volume`
-  normalization against the XML-declared `0..100` range, plus `lcd_theme`
-  fallback to the supported display-theme set, legacy `lcd_mode` migration,
-  `lcd_luminance` clamp to `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`,
-  `lcd_negative` dispatch, `show_developer_performance_hud` dispatch,
-  `menu_label_marker` normalization of an unknown value to the default and its
-  dispatch, `smooth_labels` dispatch, and deferred overlay apply and
-  preference-change dispatch
-- `GraphGestureAccumulatorTest.kt`: locks the Android-owned graph-touch queue
-  accumulator so non-finite pan input is dropped, queued pinch scale stays
-  clamped to `0.4f..2.5f`, and oversized queued pan is split into bounded
-  per-apply chunks before JNI apply
-- `CalculatorHostSlotTest.kt`: locks that the Activity last started speaks for the
-  calculator: a second instance finishing leaves the first as host, does not own the
-  first one's picker; a window closed beside another parks nothing and leaves the
-  other as host, and only the last window to stop leaves none in front; a destroyed
-  host falls back to the last started, else the last live; a recreated Activity,
-  which keeps its predecessor's id, keeps the picker even when another window started
-  first; and a finished or destroyed Activity owns no picker and is never current
-  again, so the calculator, which outlives it, keeps no reference to it.
-- `AudioEngineTest.kt`: locks that a note plays for exactly the time the calculator thread
-  waits, that clearing the queue drops every note not started, that the queue stops at
-  its cap, and that a disabled beeper queues nothing; `AudioEngineStartTest.kt`, under
-  Robolectric for its `AudioTrack`, that a new audio thread plays no tone queued before
-  it.
-- `CalculatorWatchdogTest.kt`: locks that a calculator that answers is left alone,
-  one silent past the threshold is offered a restart once, and one that answers
-  again is watched afresh
-- `HeldWarningsTest.kt`: locks that a warning that came with no host waits for the
-  next one, is shown once, and that only the latest few wait
-- `CalculatorAnswersTest.kt`: locks that a core warning shows every line in a dialog, and
-  that the text of a copy reaches the clipboard with
-  its confirmation before Android 13 and none from 13, where the system confirms it,
-  that text the core copies reaches it with none, that a copy the
-  clipboard refuses, or an empty one the calculator could not build, says so and
-  leaves the clipboard and the app as they were, and that only a refused paste shows
-  a toast
-- `GraphGestureFlusherTest.kt`: with a fake clock and main looper, locks that a
-  first delta flushes at once, that deltas inside the interval coalesce into one
-  batch, that flushes keep the minimum interval, and that no motion is lost across
-  flushes
-- `GraphGestureAccumulatorPropertyTest.kt`: a Kotest `checkAll` property test
-  from a fixed seed that proves the same clamp, split, drop, and bounded-drain
-  invariants hold across a randomized finite and non-finite input space, not
-  just the example endpoints, and shrinks a failure before reporting it
-- `LcdThemePolicyTest.kt`: locks unknown theme fallback to the default display
-  theme and keeps every shipped normal and inverse LCD palette above its
-  declared contrast floor and WCAG's 4.5:1 at every value of the luminance
-  slider, measured with `WcagContrast`'s own formula, not the `ColorUtils` call
-  the policy uses; and holds the luminance the slider sets, the background's
-  in the normal palette and the text's in the inverse one, on the line between
-  its two ends at every value, so a slider stuck at one end in between fails
-- `CalculatorKeyViewCanvasTest.kt`: draws a measured main key and asserts each
-  of the primary, f, g, and fourth label lanes paints its text in its own
-  color from the label state
-- `GraphTouchVisualPolicyTest.kt`: locks `GraphTouchVisualPolicy.isSignificantPinch`,
-  so a pinch drives the LCD zoom only when its scale factor is finite and
-  differs from 1 by at least `PINCH_EPSILON`
-- `NativeKeypadSnapshotStoreTest.kt`: locks the keypad snapshot cache: a copy
-  on first sight, reuse while the generation holds, a recopy when it
-  advances, the prior snapshot kept when a copy fails, and one cache per
-  label mode
-- `LibraryLicenseNoticesTest.kt`: reads the library-license assets the build
-  merged for the variant under test, so a variant whose
-  `library-licenses/NOTICE-INDEX.json` is missing or empty fails on the JVM, and
-  so does an entry whose text is only a link; the release variant, which CI's
-  JVM lane runs, lists every Maven library. It also requires a repo notice under
-  the declared license of every component the shipped SPDX inventory names
-  outside Maven, every copyright that inventory states in a notice, and the
-  Apache 2.0 terms with an Apache component
-- `KeyboardLayoutContractResources.kt`, `KeypadFixtureResources.kt`,
-  `SoftkeyLabelCorpus.kt`, `TestJsonResources.kt`, `KeypadTestSnapshots.kt`,
-  `FakeDocumentProvider.kt`, and `WcagContrast.kt` are helpers, not tests: the
-  first four load the keyboard-layout contract, the exported keypad fixtures,
-  the softkey label corpus, and the JSON test resources, the fifth builds a
-  keypad snapshot from a few key states, the sixth answers a document
-  transfer's provider calls as a test tells it to, and the last computes WCAG
-  2's contrast ratio and holds its 4.5:1 and 3:1 bars
-- `ViewTestSupport.kt` is a helper as well, and the one home of what the view
-  and pixel tests share: `layOut`, which measures a view at an exact size and
-  lays it out at the origin; the FHD+, HD+, and QHD+ phone screens the keypad
-  tests lay out on; the font set in which no face loaded; a key view for one
-  key code; the standard face, loaded from the asset path `KeypadFonts` owns;
-  and the device pixels a scaled source pixel covers. A test that needs one of
-  these calls it there instead of keeping a copy
 
 `CalculatorEngine` itself has no JVM test, because its `init` loads the native
 library. Its behavior is on the host harnesses below and in the instrumentation
@@ -1180,27 +643,9 @@ The instrumentation suite under
 surface for Android-only runtime seams. CI's `x86_64` emulator runs it against the
 calculator thread; no phone runs it.
 
-Each instrumentation source and what it covers:
+Each instrumentation source opens with what it covers, and the
+[contract inventory](#contract-inventory) names it. The scripts that run them:
 
-- `ProgramLoadTestBridge.kt`: exposes the instrumentation-only native bridge for
-  runtime readiness, function and key sequences that return at once, redraw flags,
-  seeding helpers, `pressRunStopKey()`, and state snapshots, including a visible-LCD
-  snapshot hash that ignores transport dirty flags, plus an extreme graph-touch
-  stress hook that proves oversized pan and pinch inputs are rejected without
-  mutating graph bounds under repeated extremes, plus a restore-sanitization
-  hook that injects invalid graph bounds and verifies the restore path repairs
-  them before refresh. Its native half runs everything that touches core state on the
-  calculator thread at rest, through `r47_run_at_rest`
-- `ProgramFixtureInstrumentedTest.kt`: stages canonical `PROGRAMS` fixtures and
-  exposes one Android test method per required fixture so the hosted emulator
-  lane can batch the host workload set, the fixtures
-  `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists, inside the grouped `ProgramFixtureInstrumentation`
-  selection while still reporting fixture-local progress through the
-  instrumentation stream. It seeds `NQueens` with `host_workload_regression.c`'s
-  `N = 8` and holds the integers in X to that harness's answer, `8 4 1 3 6 2 7 5`,
-  a valid 8-queens solution. The other four show only that they ran: `BinetV4` and
-  `GudrmPL` end on a plot, which only the host harness pins, `MANSLV2` is stopped
-  mid-solve, and `SPIRALk` leaves in X its own loop limit, not a result
 - `scripts/android/run_connected_android_tests.sh`: owns the hosted emulator
   wrapper that runs each non-fixture instrumentation class in a selection of
   its own, each bounded by `R47_CONNECTED_ANDROID_SELECTION_TIMEOUT` (10 minutes;
@@ -1225,47 +670,6 @@ Each instrumentation source and what it covers:
   none, though the error still names both. If Gradle's cancellation has
   already ended the instrumentation, the report holds the log and the system's
   state, not the hung threads
-- `GraphTouchStressInstrumentedTest.kt`: launches `MainActivity`, waits for
-  runtime readiness, runs extreme native graph-touch stress iterations through
-  `ProgramLoadTestBridge.runExtremeGraphTouchStress(...)` to prove
-  graph-bounds stability under repeated very large pan and pinch deltas, and
-  separately verifies the restore path sanitizes injected invalid graph bounds
-  before refresh
-- `DisplayDescriptionInstrumentedTest.kt`: on the real `MainActivity`, the LCD's
-  node says the number being typed (1 2), then X (15 after ENTER 3 +), then
-  upstream's error text for x! of -1, a long integer factLonI refuses whatever
-  the flags, with the node marked as an error (1/x of 0 answers Infinity, since
-  the R47 profile sets special results), each
-  through `describeDisplayNative`, the calculator thread, and `onDisplayText`
-- `AccessibilityChecksInstrumentedTest.kt`: Google's Accessibility Test
-  Framework 4.1.1, through its `AccessibilityValidator` from the root view, over
-  the real `MainActivity` in each of the 15 pairings of the main-key and softkey
-  label modes, written to the preferences as Settings writes them, and again
-  after a key press; any result of type ERROR fails, as in Espresso's
-  `AccessibilityChecks`. It calls the validator itself because Espresso's hook
-  runs only on Espresso view actions, which these tests do not use. One finding
-  is excused, with its reason: the touch-target size of a key view, since the
-  replica draws the R47's keys to scale and a finger's touch goes by the larger
-  zone around each key. A second test seeds a 10 dp button with no label and
-  requires both a touch-target and a speakable-text error on it, so the checks
-  are shown to run on the device and the excuse to stop at key views
-- `KeypadTouchInstrumentedTest.kt`: the real `MainActivity` from a touch to the
-  core. It injects a press and a release at the center of the key views for 1, 2,
-  ENTER, 3, and +, which run each key's touch listener,
-  `ReplicaOverlayController.dispatchKey`, the `CalculatorEngine.dispatchKey`
-  MainActivity wires to it, JNI, and the key buffer, and requires X = 15.
-  `KeypadTouches.kt` holds the touch helper
-- `ClipboardRoundTripInstrumentedTest.kt`: runs the handlers the Copy X and Paste
-  Number menu items call on the real `MainActivity`. X's text must reach the system
-  clipboard; after X is overwritten, Paste Number opens number entry with it, and
-  a touched ENTER must leave it in X. It reads the activity's private
-  `displayActionController` by name, which holds while the connected lane builds
-  release unminified. It reads, and lets the app read, the clipboard with the
-  shell's `READ_CLIPBOARD_IN_BACKGROUND`: from API 33 a clipboard overlay can hold
-  the focus, and the platform refuses an unfocused app's reads. The class carries
-  `@SdkSuppress(minSdkVersion = 29)`, so the minSdk row skips it. The popup menu's
-  own drawing, the graph gestures, and
-  state loads stay without a device test
 - The connected-device lane includes a required `MANSLV2.p47`
   bounded-stop regression inside that shared per-fixture wrapper: after
   observed post-load activity it presses `R/S` through
@@ -1279,44 +683,6 @@ Each instrumentation source and what it covers:
   `PGM_PAUSED` fixture has not returned, and the forceful `resetRuntime()`
   (`doFnReset`) clears any program parked in the interactive `PGM_WAITING` state, so
   one hung fixture does not leak runtime state into the next CI case.
-- `DisplayLifecycleInstrumentedTest.kt`: locks the lifecycle LCD contract so a
-  background save, a Settings-style pause or resume, and full
-  `ActivityScenario.recreate()` preserve the visible packed LCD snapshot. The
-  background save is **display-passive** (`saveCalc()` never touches
-  `packedDisplayBuffer`), so `backgroundSavePreservesInjectedDisplaySnapshot`
-  injects a non-trivial framebuffer via
-  `ProgramLoadTestBridge.backgroundSaveKeepsInjectedDisplayBuffer` and asserts the
-  save leaves it unchanged, all on the calculator thread at rest, with no program run.
-  The main loop keeps repainting from calculator state, so an injected framebuffer
-  cannot be asserted across a lifecycle event. Instead
-  `pauseResumePreservesSpiralkGraphSnapshot` and
-  `activityRecreationPreservesSpiralkGraphSnapshot` both drive a real `SPIRALk`
-  graph -- a cursor-free, byte-stable display.
-- `FactorsInstrumentedTest.kt`: factors three inputs on the device's core and
-  holds each answer to the input's factorization: distinct primes, each with a
-  multiplicity of at least 1, that multiply back to the input, so a composite left
-  as a factor fails. 4294971521 and 41622656721349609 have cofactors between 2^32
-  and 2^64, where a wrong mini-gmp `mpz_fits_uint_p` would factor the first wrongly
-- `GraphRedrawInstrumentedTest.kt`: locks the redraw-gate contract behind
-  `ProgramLoadTestBridge.forceRefresh()`, which runs `r47_force_refresh()`
-- `StorageAccessCoordinatorInstrumentedTest.kt`: locks a save through a real pipe
-  with no name, a load through a private copy with the provider's name, and
-  cancellation, on the Android file-descriptor seam
-- `DocumentLoopInstrumentedTest.kt`: the real file loop on the real `MainActivity`,
-  with no descriptor handed in through the bridge. SAVEST and LOADST ask
-  `requestAndroidFile` for a file, the activity launches the picker, an
-  `Instrumentation.ActivityMonitor` answers it with a document of
-  `RecordingDocumentProvider` (from `src/instrumentationHost`), and
-  `DocumentTransfer` moves the bytes. A save must open the provider with `"wt"` only
-  and replace a longer stale document whole, the provider truncating only when the
-  mode asks; LOADST of that document must give X back, and STATE# then the name
-  `RecordingDocumentProvider` shows for it; and a document the provider
-  refuses must cancel the request, so LOADST returns to rest. The failure Toast is
-  not observed
-- `SystemBarInsetsInstrumentedTest.kt`: with fullscreen off, requires the main
-  calculator view and the Settings toolbar and list to lie inside the real
-  system-bar and cutout insets, and requires a non-zero status-bar inset so the
-  check cannot pass on a window without bars
 - `scripts/android/run_16kb_runtime_smoke.sh`: asserts that a connected device
   or emulator reports `16384`-byte pages before it runs the focused activity
   recreation lifecycle probe on the live Android runtime, with the test bridge
@@ -1330,13 +696,9 @@ Each instrumentation source and what it covers:
   each lane, `verify-production-release` and `android-tests`, runs it on an
   `x86_64` build in the shipped shape, R8 and that lane's PGO profile, after the
   device tests
-- `TestAssets.kt` is a helper: it reads the `PROGRAMS` fixtures through the
-  instrumentation context, the test APK, which holds them; the app under test
-  carries none
 
-Use `cd android && ./gradlew :app:assembleDebugAndroidTest` first, then
-`cd android && ./gradlew :app:connectedDebugAndroidTest` when the task touches
-the Android-only runtime seam.
+[Which lane to run first](#which-lane-to-run-first) says how to run them on an
+emulator.
 
 ## Host Regression And Build Contracts
 
@@ -2137,7 +1499,7 @@ guards or proves itself on seeded fixtures (it can fail), or only reads text
 | `run_dev_release_prune_contract.sh` | `select_dev_releases_to_prune.sh`, fed a release list out of order with a production release, a full release whose tag ends in `-dev`, a pre-release that is not `-dev`, and seven `-dev` pre-releases from 1 to 30 days old, keeps the newest 3 by `publishedAt` whatever their age and the rest within 7 days, deletes the others, and lists no other release; a longer TTL or a larger keep deletes nothing more, and `keep_min` 0, a word for a number, and a date `jq` cannot read are refused | yes, a fixture release list |
 | `run_version_naming_contract.sh` | `check_release_version.sh` takes the MINOR step with PATCH 0 when a `feat` commit, one with a `!`, or one with no type changed `android/app/src/main/` since the previous release, and the PATCH step when fixes and other types alone changed it, a feature outside it or one reverted before the release did, or it is unchanged, drops a pre-release suffix as npm semver's `inc()` does, and refuses a malformed, skipped, or repeated version; `read_upstream_version.sh` prints `VERSION1` only when upstream's tag of that name, annotated or lightweight, points at the core commit, and nothing for a commit past the release, a remote it cannot read, no commit, a missing file, or a malformed define; `resolve_android_artifact_metadata.sh` names files `r47zen_<version>_<upstream8>_<android8>`, titles a dev release with the same stem, and keeps the commit-only dev tag; each of the README's two Obtainium link filters selects only its own app's APK name, and its version regexes cut the version out of the dev title and out of the production tag `r47zen-v<version>` that `android-release.yml` cuts | yes, seeded git repositories |
 | `run_production_signing_scope_contract.sh` | each signing key is named only by its signing job, and the Play upload identity only by `upload-to-play`, with no stored service-account key | yes, fixtures |
-| `run_docs_lint_contract.sh` | `scripts/docs/run_docs_lint.sh` fails with its own report on seeded failures of every check: a broken link, with a title or by reference too, and a tree whose links all broke, a dead path, in parentheses too, a dead page in a code span, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a `CLAUDE.md` that imports nothing, an `AGENTS.md` rule that links no page and a rule list it reads as empty, a dead anchor, a workflow no page lists, a test named only inside a longer name, and a lint check 10 does not number, a British spelling, and a private tracker ID of each shape, for the zone table a file in a directory no row owns, a row naming a deleted file, a path two rows own, and an empty table, and for the page index and the temperature table a page the index leaves out, a new page with no temperature, a row for a page that does not exist, a temperature none of hot, warm, and cold, and an index it reads as empty, and a word that states what the tree was, on a page and in a comment; passes the clean tree; and exits 2 in a copy that is not a git checkout | yes, a copy of the tracked tree as a git repository |
+| `run_docs_lint_contract.sh` | `scripts/docs/run_docs_lint.sh` fails with its own report on seeded failures of every check: a broken link, with a title or by reference too, and a tree whose links all broke, a dead path, in parentheses too, a dead page in a code span, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a `CLAUDE.md` that imports nothing, an `AGENTS.md` rule that links no page and a rule list it reads as empty, a dead anchor, a workflow no page lists, a test named only inside a longer name, a test this page names that the tree lacks, and a lint check 10 does not number, a British spelling, and a private tracker ID of each shape, for the zone table a file in a directory no row owns, a row naming a deleted file, a path two rows own, and an empty table, and for the page index and the temperature table a page the index leaves out, a new page with no temperature, a row for a page that does not exist, a temperature none of hot, warm, and cold, and an index it reads as empty, and a word that states what the tree was, on a page and in a comment; passes the clean tree; and exits 2 in a copy that is not a git checkout | yes, a copy of the tracked tree as a git repository |
 | `run_packaging_abis_contract.sh` | `resolve_packaging_expected_abis` in `scripts/lib/android_abis.sh`, which `build_android.sh`'s packaging and PGO checks read, expects the ABIs Gradle builds: `R47_VERIFY_PACKAGING_ABIS`, else a non-empty `r47.abiFilters` override, else `R47_DEFAULT_ANDROID_ABI_FILTERS`, with an empty override falling to that key; it refuses a defaults file whose key is missing or empty | yes, fixture defaults files |
 | `run_green_ci_pair_contract.sh` | `require_green_ci_pair.sh` passes a `-dev` release with an APK and fails one without, an empty answer, a missing tag, and a short commit, and passes with a warning under `--warn-only`; `android-release.yml`'s build needs `require-green-ci`, which reads the release and warns only in a dry run | yes, fixtures |
 | `run_stale_release_assets_contract.sh` | `stale_release_assets.sh` lists the first cut's four files on a tag holding both cuts, nothing on one holding only the new, and nothing (and fails) when an uploaded file is missing; `publish-production-release` deletes what it lists after the upload, only on `allow_overwrite` | yes, fixtures |

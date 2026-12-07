@@ -398,8 +398,9 @@ runs in seconds on every pull request and on every push to `main` or
    composite action on
    [07-ci-and-release-workflow.md](07-ci-and-release-workflow.md), a host CI
    contract, a contract suite module, or a Kotlin test source on
-   [08-tests-and-contracts.md](08-tests-and-contracts.md), and a check of this
-   lint the list below does not number in order. It reads each set from the
+   [08-tests-and-contracts.md](08-tests-and-contracts.md), a `.kt` name 08
+   gives that no tracked file has, and a check of this lint the list below does
+   not number in order. It reads each set from the
    file that defines it, and it checks that the page names the member as a
    whole word, so a longer name that contains it does not count, not that the
    page says anything true about it,
