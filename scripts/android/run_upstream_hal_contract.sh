@@ -28,120 +28,19 @@ source "$SCRIPT_DIR/../lib/ci_contract.sh"
 # Print "file function" for each function outside a DMCP-only block that sleeps: one that
 # calls sys_sleep, or a function of its own file that does, to a fixed point.
 list_sleepers() {
-    python3 -I - "$1" <<'PY'
-import pathlib, re, sys
-
-root = pathlib.Path(sys.argv[1])
-callers = set()
-for path in sorted(root.rglob("*.c")):
-    depth_dmcp = []
-    function = "?"
-    calls = {}
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("#if"):
-            depth_dmcp.append("defined(DMCP_BUILD)" in stripped and "!" not in stripped)
-        elif stripped.startswith("#else") and depth_dmcp:
-            depth_dmcp[-1] = False
-        elif stripped.startswith("#endif") and depth_dmcp:
-            depth_dmcp.pop()
-        match = re.match(r"\s*(?:static\s+)?[\w*]+\s+[*]*(\w+)\s*\(.*\)\s*\{", line)
-        if match and not line.startswith(" " * 4):
-            function = match.group(1)
-            calls.setdefault(function, set())
-            continue
-        if stripped.startswith("//") or any(depth_dmcp):
-            continue
-        calls.setdefault(function, set()).update(re.findall(r"\b(\w+)\s*\(", stripped))
-    sleepers = {name for name, called in calls.items() if "sys_sleep" in called}
-    grown = True
-    while grown:
-        grown = False
-        for name, called in calls.items():
-            if name not in sleepers and called & sleepers:
-                sleepers.add(name)
-                grown = True
-    callers.update(f"{path.name} {name}" for name in sleepers)
-for caller in sorted(callers):
-    print(caller)
-PY
+    python3 -I "$SCRIPT_DIR/upstream_hal_scan.py" sleepers "$1"
 }
 
 # Print "path name hash" for each "path name" line on stdin, under the directory $1.
 # The name * stands for the whole file; a function that upstream defines more than once
 # hashes all its definitions. A name that is no longer there hashes as "missing".
 hash_upstream_text() {
-    python3 -I -c '
-import hashlib, pathlib, re, sys
-
-LITERAL = r"\"(?:\\.|[^\"\\\n])*\"|\x27(?:\\.|[^\x27\\\n])*\x27"
-COMMENT_OR_LITERAL = re.compile(LITERAL + r"|/\*.*?\*/|//[^\n]*", re.S)
-BRACE_OR_LITERAL = re.compile(LITERAL + r"|[{}]")
-
-
-def without_comments(text):
-    return COMMENT_OR_LITERAL.sub(lambda m: " " if m.group(0)[0] == "/" else m.group(0), text)
-
-
-def body_from(text, start, at):
-    # Braces in a literal do not count. A branch of #if can leave them unbalanced, and
-    # then the text runs to the end of the file, which still changes when the code does.
-    depth = 1
-    for token in BRACE_OR_LITERAL.finditer(text, at):
-        depth += {"{": 1, "}": -1}.get(token.group(0), 0)
-        if depth == 0:
-            return text[start : token.end()]
-    return text[start:]
-
-
-def definitions(text, name):
-    head = re.compile(r"^[ \t]*[\w \t*]*\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*\{", re.M)
-    found = [body_from(text, match.start(), match.end()) for match in head.finditer(text)]
-    if found:
-        return found
-    # Heads that #if branches choose between, over one body: from the first head through
-    # the body after them.
-    bare = re.compile(r"^[ \t]*[\w \t*]*\b" + re.escape(name) + r"\s*\([^;{}]*\)[ \t]*$", re.M)
-    first = bare.search(text)
-    if first is None:
-        return []
-    brace = text.find("{", first.end())
-    return [] if brace < 0 else [body_from(text, first.start(), brace + 1)]
-
-
-root = pathlib.Path(sys.argv[1])
-for line in sys.stdin.read().splitlines():
-    relative, name = line.split()
-    path = root / relative
-    digest = "missing"
-    if path.is_file():
-        text = without_comments(path.read_text(encoding="utf-8", errors="replace"))
-        parts = [text] if name == "*" else definitions(text, name)
-        if parts:
-            normalized = "".join(" ".join(parts).split())
-            digest = hashlib.sha256(normalized.encode()).hexdigest()[:16]
-    print(relative, name, digest)
-' "$1"
+    python3 -I "$SCRIPT_DIR/upstream_hal_scan.py" hash "$1"
 }
 
 # Print each function of the core under $2 that the glue file $1 calls.
 list_core_calls() {
-    python3 -I - "$1" "$2" <<'PY'
-import pathlib, re, sys
-
-STRIP = re.compile(r"/\*.*?\*/|//[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'", re.S)
-KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "defined", "__typeof__"}
-glue = STRIP.sub(" ", pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-own = set(re.findall(r"^[\w \t*]*\b(\w+)\s*\([^;{}]*\)\s*\{", glue, re.M))
-called = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", glue)) - own - KEYWORDS
-core = ""
-for path in sorted(pathlib.Path(sys.argv[2]).rglob("*.c")):
-    core += STRIP.sub(" ", path.read_text(encoding="utf-8", errors="replace")) + "\n"
-for name in sorted(called):
-    head = r"^[ \t]*[\w \t*]*\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*(\{|$)"
-    if re.search(head, core, re.M):
-        print(name)
-PY
+    python3 -I "$SCRIPT_DIR/upstream_hal_scan.py" core-calls "$1" "$2"
 }
 
 # What the copy follows, as upstream holds it.
