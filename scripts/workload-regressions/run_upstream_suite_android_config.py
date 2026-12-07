@@ -1,0 +1,631 @@
+# A script run_upstream_suite_android_config.sh runs, not a package module.
+# ruff: noqa: INP001
+"""Run upstream's own test suite as the app builds the core.
+
+The suite is built with mini-gmp under the GMP names of r47zen/gmp_names.h,
+CALCMODEL=USER_R47, and the compiler and flags of the release library, read from
+its compile_commands.json: the NDK's clang, -O3, ThinLTO, the PGO profile when the
+build used one, _FORTIFY_SOURCE, NDEBUG, stack protection, and the firmware's
+-fsigned-char -fno-strict-aliasing. Upstream's own build of its suite uses the
+full GMP, C47, and -O0, so a wrong GMP stand-in passes it, and so does a result
+that is right only under the app's flags. Page 08 of android/docs/dev, "Upstream
+Suite On The App's Configuration", lists what it catches and what it cannot.
+
+It runs after a release build of the app (build_android.sh in CI, which leaves
+build.sim configured). It reads the release's database (--app-db, or the newest
+arm64 RelWithDebInfo one under android/app/.cxx), has ninja build only the
+generated inputs of the suite's units and the test programs, compiles those units,
+and links an x86_64 executable: the NDK's clang builds for the host, so the
+release's target, sysroot, -m flags, include paths, and defines other than
+_FORTIFY_SOURCE and NDEBUG are left out, -fno-math-errno is added when the
+release's target implies it, and the run first checks that the effective
+_FORTIFY_SOURCE, NDEBUG, math errno, char signedness, and whether it optimizes
+match the release's. The run fails unless the suite ends normally, with its
+summary, after every case its test files hold, with no GMP memory held, and with
+every failed case in KNOWN_FAILURES, mismatch for mismatch.
+
+--target app builds the suite for the release's own target instead, so that the
+code under test is the arm64 code the app ships, which no other CI step runs: the
+release's target, sysroot, and -m flags are kept, the glue's GTK stand-ins
+(stubs/, android_mocks.h with HOST_TOOL_BUILD) and its clocks (glib_clock.c) take
+GTK's place, and the suite links static against bionic. It runs nothing: it packs
+the suite and the files it reads, paths relative to the project root, into
+android/build/upstream-suite-app-target/upstream-suite-app-target.tar.
+--run <suite> runs a suite built elsewhere from the project root, where that tar
+unpacks, and checks it as above. android-ci builds the tar on x86-64 and runs it
+on an arm64 runner.
+
+--log <log> --status <exit status> checks a saved log and builds nothing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+from typing import Final
+
+# What the suite reads from the project root, besides its test files' directory:
+# res/testPgms/testPgms.bin through its HAL's ioPathTestPgms, and src/c47/items.h,
+# which it reads to resolve ITM_ names.
+READ_AT_RUN: Final = (
+    "res/testPgms/testPgms.bin",
+    "src/testSuite/tests",
+    "src/c47/items.h",
+)
+
+# Cases that fail on the app's configuration for a reason upstream owns: the file,
+# the case's IN and OUT lines, which stay put when upstream inserts lines above
+# them, and every mismatch it prints, so that any other wrong value in the same case
+# still fails.
+KNOWN_FAILURES: Final = {
+    # mini-gmp's exact mpz_sizeinbase changes the confidence ALGDEP reports.
+    (
+        "algdep_cov.txt",
+        'IN: SD=6 FARG=0 RX=REAL:"9876543.000000101250002151561507749"',
+        'OUT: EC=0 SD=6 RX=REMA:"M1,3[1,-9876543,-1]" RY=REAL:"10"',
+        ("Register Y value should be 10", "but it is real34 13 none"),
+    ),
+}
+
+_SUITE_TIMEOUT_SECONDS: Final = 1800
+_COMPARED_MACROS: Final = (
+    "_FORTIFY_SOURCE",
+    "NDEBUG",
+    "__NO_MATH_ERRNO__",
+    "__CHAR_UNSIGNED__",
+    "__OPTIMIZE__",
+)
+_TARGET_FLAG: Final = r"--target=.*|--sysroot=.*|-m.*|-no-canonical-prefixes"
+_NOT_BUILT: Final = (
+    r"-fuse-ld=.*|-fsanitize.*|-fprofile-(generate|instr-generate|update).*|-W(?!p,).*"
+)
+_KEPT_MACRO: Final = re.compile(r"(-D|-U|-Wp,-D|-Wp,-U)(_FORTIFY_SOURCE|NDEBUG)\b")
+
+type Case = tuple[str, str, str, tuple[str, ...]]
+type Job = tuple[str, list[str]]
+
+
+class SuiteError(Exception):
+    """A failure the run reports as FAIL, with exit status 1."""
+
+
+def _say(text: str) -> None:
+    """Print a line and flush, so it lands in order with the tools' output."""
+    sys.stdout.write(f"{text}\n")
+    sys.stdout.flush()
+
+
+def _run(
+    command: list[str],
+    cwd: Path | str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run a command the script assembled, capturing its output as text."""
+    # The commands are the build's own compilers and tools, from its databases.
+    return subprocess.run(  # noqa: S603
+        command,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def expected_cases(root: Path) -> int:
+    """Return the cases the listed test files hold: one for each OUT line."""
+    tests = root / "src/testSuite/tests"
+    listed = (tests / "testSuiteList.txt").read_text().splitlines()
+    names = [line.split(";")[0].strip() for line in listed]
+    return sum(
+        line.split(";")[0].strip().lower().startswith("out:")
+        for name in names
+        if name
+        for line in (tests / f"{name}.txt").read_text(errors="replace").splitlines()
+    )
+
+
+def failed_cases(text: str) -> dict[tuple[str, int], Case]:
+    """Return each failed case of a suite log, by file and line.
+
+    abortTest prints a record for each wrong value of a case, each ending in the
+    case's input and current lines, its file and line, and a dashed line. A
+    record's mismatch lines are what it printed since the dashed line or file
+    header before it.
+    """
+    cases: dict[tuple[str, int], Case] = {}
+    for raw in re.split(r"\n-{20,}\n", text):
+        block = raw.split("Performing tests from file")[-1]
+        record = re.search(
+            r"(?:^|\n)([^\n]*)\n([^\n]*)\nin file (\S+) line (\d+)\s*$",
+            block,
+        )
+        if record:
+            mismatches = {
+                line.strip()
+                for line in block.splitlines()
+                if " should be " in line or line.startswith("but it is ")
+            }
+            where = (record[3], int(record[4]))
+            name, _, _, old = cases.get(where, (record[3], "", "", ()))
+            cases[where] = (
+                name,
+                record[1],
+                record[2],
+                tuple(sorted(mismatches | set(old))),
+            )
+    return cases
+
+
+def check(root: Path, text: str, status: int, log: Path | str) -> None:
+    """Check a suite log and its exit status, or raise SuiteError."""
+    # testSuite returns 1 for a failed case or GMP memory left over, and 0
+    # otherwise; an early exit(-1) or a signal is neither, and leaves no summary.
+    summary = re.search(
+        r"NUMBER OF TESTS +(\d+).*?(\d+) TESTS? +PASSED.*?(\d+) TESTS? +FAILED",
+        text,
+        re.DOTALL,
+    )
+    if status not in {0, 1} or not summary:
+        found = "found" if summary else "missing"
+        message = (
+            f"the suite stopped early (status {status}, summary {found}); see {log}"
+        )
+        raise SuiteError(message)
+    total, passed, failed = map(int, summary.groups())
+    _say(f"{total} cases, {passed} passed, {failed} failed")
+    expected = expected_cases(root)
+    if total != expected or passed + failed != total:
+        message = (
+            f"the suite ran {total} cases, and its test files hold {expected}; "
+            f"see {log}"
+        )
+        raise SuiteError(message)
+
+    cases = failed_cases(text)
+    known = {case for case in cases.values() if case in KNOWN_FAILURES}
+    for case in sorted(known):
+        _say(f"known failure: {case[0]}: {case[1]}")
+    for case in sorted(KNOWN_FAILURES - known):
+        _say(
+            "NOTE: a known failure no longer fails as listed; update "
+            f"KNOWN_FAILURES: {case[0]}: {case[1]}",
+        )
+    unexpected = sorted(
+        where for where, case in cases.items() if case not in KNOWN_FAILURES
+    )
+    for name, line in unexpected:
+        _, case_in, case_out, mismatches = cases[name, line]
+        _say(
+            f"unexpected failure: {name} line {line}: {case_in} {case_out} "
+            f"{' / '.join(mismatches)}",
+        )
+    if len(cases) != failed:
+        message = (
+            f"the suite counted {failed} failed cases and printed {len(cases)}; "
+            f"see {log}"
+        )
+        raise SuiteError(message)
+    if not re.search(
+        r"End of testsuite\nC47 owns +\d+ bytes and GMP owns +0 bytes",
+        text,
+    ):
+        message = f"GMP memory was left over at the end of the suite; see {log}"
+        raise SuiteError(message)
+    if unexpected:
+        message = (
+            f"{len(unexpected)} upstream cases fail on the app's configuration; "
+            f"see {log}"
+        )
+        raise SuiteError(message)
+    _say(
+        "OK: upstream's suite on the app's configuration: "
+        "every failure is a known one.",
+    )
+
+
+def run_and_check(root: Path, suite: Path) -> None:
+    """Run a built suite from the project root and check its log."""
+    # Upstream's suite runs from the project root, where res/testPgms and the test
+    # files are. Its stderr apart, so that nothing it prints there lands inside a
+    # record.
+    log, errors = suite.parent / "testSuite.log", suite.parent / "testSuite.stderr.log"
+    with log.open("w") as out, errors.open("w") as err:
+        try:
+            # The suite this run built, or the one --run names.
+            status = subprocess.run(  # noqa: S603
+                [str(suite), "src/testSuite/tests/testSuiteList.txt"],
+                cwd=root,
+                stdout=out,
+                stderr=err,
+                timeout=_SUITE_TIMEOUT_SECONDS,
+                check=False,
+            ).returncode
+        except subprocess.TimeoutExpired as error:
+            message = f"the suite ran for 30 minutes; see {log}"
+            raise SuiteError(message) from error
+        except OSError as error:
+            message = f"{suite} does not run here: {error}"
+            raise SuiteError(message) from error
+    if errors.stat().st_size:
+        _say(f"NOTE: the suite wrote to stderr; see {errors}")
+    check(root, log.read_text(errors="replace"), status, log)
+
+
+def macros(directory: Path | str, command: list[str]) -> dict[str, str | None]:
+    """Return the macros that decide what the code means, as a compile sees them."""
+    probe = [
+        t for t in command if t not in {"-c", "-w"} and not t.endswith((".c", ".o"))
+    ]
+    probe = [
+        t for i, t in enumerate(probe) if t != "-o" and (i == 0 or probe[i - 1] != "-o")
+    ]
+    result = _run([*probe, "-dM", "-E", "-x", "c", "/dev/null"], cwd=directory)
+    if result.returncode != 0:
+        sys.stderr.write(f"{result.stderr}\n")
+        message = f"the compiler could not print its macros: {shlex.join(probe)}"
+        raise SuiteError(message)
+    found = dict(re.findall(r"#define (\S+) ?(.*)", result.stdout))
+    return {name: found.get(name) for name in _COMPARED_MACROS}
+
+
+def release_flags(
+    release: dict[str, str],
+    release_argv: list[str],
+    *,
+    for_app: bool,
+) -> tuple[list[str], list[str]]:
+    """Return the app's flags the suite takes, and the release's macro probe.
+
+    The release's compile of decNumber.c, every flag kept in order but those that
+    name the app's tree: its include paths, forced include, defines, and output;
+    for the host, the flags that name the target go too.
+    """
+    left_out = re.compile(_NOT_BUILT if for_app else f"{_TARGET_FLAG}|{_NOT_BUILT}")
+    app_flags: list[str] = []
+    release_probe = [release_argv[0]]
+    tokens = iter(release_argv[1:])
+    for token in tokens:
+        if token in {"-o", "-include", "-isystem", "-I", "-MF", "-MT", "-MQ"}:
+            value = next(tokens)
+            if token in {"-include", "-isystem", "-I"}:
+                release_probe += [token, value]
+        elif token in {"-c", release["file"]}:
+            pass
+        elif token.startswith(("-I", "-D", "-U", "-Wp,-D", "-Wp,-U")):
+            release_probe.append(token)
+            if _KEPT_MACRO.match(token):
+                app_flags.append(token)
+        else:
+            release_probe.append(token)
+            if not left_out.fullmatch(token):
+                app_flags.append(token)
+    return app_flags, release_probe
+
+
+def suite_jobs(  # noqa: PLR0913 - the build's whole plan, passed once
+    root: Path,
+    units: list[dict[str, str]],
+    cc: str,
+    app_flags: list[str],
+    launcher: list[str],
+    *,
+    for_app: bool,
+) -> list[Job]:
+    """Return each compile of the suite, rewritten for the app.
+
+    The staged mini-gmp ahead of the system's GMP, the GMP names, R47, and the
+    release's flags last, so they win over the suite's. For the app's target, the
+    host's include paths, machine flags, PulseAudio, and -pthread go too, and the
+    glue's GTK stand-ins come first.
+    """
+    glue = root / "android/app/src/main/cpp/r47zen"
+    gmp_dir = root / "android/.staged-native/cpp/gmp"
+    objects = _build_dir(root, for_app=for_app) / "objects"
+    dropped = re.compile(
+        r"-(MD|c|O.*|g.*|W.*|fdiagnostics-color.*|fsanitize.*|DCALCMODEL=.*)"
+        + (r"|-(I/usr/.*|m.*|DWITH_PULSEAUDIO|pthread)" if for_app else ""),
+    )
+    stand_ins = [f"-I{glue}/stubs", f"-I{glue}", "-DHOST_TOOL_BUILD"] if for_app else []
+    jobs: list[Job] = []
+    for index, unit in enumerate(units):
+        # Every word before the first flag is the compiler, after a launcher meson
+        # may put first: "ccache cc" on a runner, "cc" here.
+        argv = shlex.split(unit["command"])
+        while argv and not argv[0].startswith("-"):
+            argv.pop(0)
+        kept: list[str] = []
+        tokens = iter(argv)
+        for token in tokens:
+            if token in {"-MQ", "-MF", "-o"}:
+                next(tokens)
+            elif token != unit["file"] and not dropped.fullmatch(token):
+                kept.append(token)
+        jobs.append(
+            (
+                unit["directory"],
+                [
+                    *launcher,
+                    cc,
+                    *stand_ins,
+                    f"-I{gmp_dir}",
+                    "-include",
+                    str(glue / "gmp_names.h"),
+                    *kept,
+                    *app_flags,
+                    "-DCALCMODEL=USER_R47",
+                    "-w",
+                    "-c",
+                    unit["file"],
+                    "-o",
+                    str(objects / f"{index:03d}.o"),
+                ],
+            ),
+        )
+    jobs.append(
+        (
+            str(root),
+            [
+                *launcher,
+                cc,
+                *app_flags,
+                "-w",
+                f"-I{gmp_dir}",
+                "-c",
+                str(gmp_dir / "mini-gmp.c"),
+                "-o",
+                str(objects / "mini-gmp.o"),
+            ],
+        ),
+    )
+    if for_app:  # every glue unit gets android_mocks.h through -include, as in the app
+        jobs.append(
+            (
+                str(root),
+                [
+                    *launcher,
+                    cc,
+                    *app_flags,
+                    *stand_ins,
+                    f"-I{gmp_dir}",
+                    "-include",
+                    str(glue / "android_mocks.h"),
+                    "-w",
+                    "-c",
+                    str(glue / "glib_clock.c"),
+                    "-o",
+                    str(objects / "glib_clock.o"),
+                ],
+            ),
+        )
+    return jobs
+
+
+def build_generated_inputs(
+    root: Path,
+    sim_dir: Path,
+    units: list[dict[str, str]],
+) -> None:
+    """Build the generated files the units read and the test programs, in build.sim.
+
+    They are staged where the suite reads them, as build_sim_assets.sh --run-tests
+    does.
+    """
+    query = subprocess.run(  # noqa: S603
+        ["ninja", "-C", str(sim_dir), "-t", "query", *(u["output"] for u in units)],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    generated: set[str] = set()
+    inputs = False
+    for line in query.splitlines():
+        entry = line.strip()
+        if entry == "outputs:" or not line.startswith(" "):
+            inputs = False
+        elif entry.startswith("input:"):
+            inputs = True
+        elif inputs:
+            path = entry.removeprefix("|| ").removeprefix("| ")
+            if not path.startswith(("../", "/")):
+                generated.add(path)
+    subprocess.run(  # noqa: S603
+        ["ninja", "-C", str(sim_dir), "testPgms", *sorted(generated)],  # noqa: S607
+        check=True,
+    )
+    (root / "res/testPgms").mkdir(parents=True, exist_ok=True)
+    shutil.copy(sim_dir / "src/generateTestPgms/testPgms.bin", root / "res/testPgms/")
+
+
+def compile_all(build_dir: Path, jobs: list[Job]) -> list[str]:
+    """Compile every job in parallel into a fresh directory; return the objects."""
+    shutil.rmtree(build_dir, ignore_errors=True)
+    (build_dir / "objects").mkdir(parents=True)
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        for result in pool.map(lambda job: _run(job[1], cwd=job[0]), jobs):
+            if result.returncode != 0:
+                sys.stderr.write(f"{result.stderr}\n")
+                message = f"a compile failed: {shlex.join(result.args)}"
+                raise SuiteError(message)
+    return sorted(map(str, (build_dir / "objects").glob("*.o")))
+
+
+def _build_dir(root: Path, *, for_app: bool) -> Path:
+    """Return where the build of the suite goes."""
+    name = "upstream-suite-app-target" if for_app else "upstream-suite-android-config"
+    return root / "android/build" / name
+
+
+def _release_command(app_db: str) -> tuple[dict[str, str], list[str]]:
+    """Return the release's compile of decNumber.c and its argv, launcher dropped."""
+    release = next(
+        c
+        for c in json.loads(Path(app_db).read_text())
+        if c["file"].endswith("/decNumberICU/decNumber.c")
+    )
+    argv = (
+        shlex.split(release["command"])
+        if "command" in release
+        else release["arguments"]
+    )
+    if Path(argv[0]).name in {"ccache", "sccache"}:
+        argv = argv[1:]
+    return release, argv
+
+
+def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
+    """Build the suite with the release's flags, then run it or pack it."""
+    sim_dir = root / "build.sim"
+    gmp_dir = root / "android/.staged-native/cpp/gmp"
+    build_dir = _build_dir(root, for_app=for_app)
+    if not app_db:
+        found = (root / "android/app/.cxx/RelWithDebInfo").glob(
+            "*/arm64-v8a/compile_commands.json",
+        )
+        app_db = str(max(found, key=os.path.getmtime, default=""))
+    for needed, hint in (
+        (app_db, "build the release first"),
+        (str(sim_dir / "compile_commands.json"), "build the simulator first"),
+        (str(gmp_dir / "mini-gmp.c"), "stage the native inputs first"),
+    ):
+        if not needed or not Path(needed).is_file():
+            message = f"no {needed or 'release compile_commands.json'}: {hint}."
+            raise SuiteError(message)
+
+    release, release_argv = _release_command(app_db)
+    cc = release_argv[0]
+    app_flags, release_probe = release_flags(release, release_argv, for_app=for_app)
+    release_macros = macros(release["directory"], release_probe)
+    if release_macros["__NO_MATH_ERRNO__"] and not for_app:
+        app_flags.append(
+            "-fno-math-errno",
+        )  # Android's target default; the host's is math errno
+    link_flags = [
+        t
+        for t in app_flags
+        if t.startswith(("-flto", "-fprofile-use", "--target=", "--sysroot="))
+    ]
+    if any(t.startswith("-flto") for t in link_flags):
+        link_flags.append("-fuse-ld=lld")
+    launcher = ["ccache"] if shutil.which("ccache") else []
+    _say(
+        f"database: {app_db}\ncompiler: {cc}\napp flags: {shlex.join(app_flags)}\n"
+        f"link flags: {shlex.join(link_flags)}",
+    )
+
+    units = [
+        c
+        for c in json.loads((sim_dir / "compile_commands.json").read_text())
+        if "src/testSuite/testSuite.p/" in c["output"]
+    ]
+    if not units:
+        message = "no suite units in build.sim/compile_commands.json."
+        raise SuiteError(message)
+    jobs = suite_jobs(root, units, cc, app_flags, launcher, for_app=for_app)
+    # The lane must not test a configuration the release does not build.
+    lane_macros = macros(jobs[0][0], [t for t in jobs[0][1] if t not in launcher])
+    if release_macros != lane_macros:
+        message = (
+            f"the lane would build {lane_macros}, the release builds {release_macros}."
+        )
+        raise SuiteError(message)
+    _say(f"macros as the release: {release_macros}")
+
+    build_generated_inputs(root, sim_dir, units)
+    objects = compile_all(build_dir, jobs)
+    suite = build_dir / "testSuite"
+    if for_app:
+        # Static, so the suite runs on an arm64 Linux with no Android userland. Its
+        # libc and libm are the NDK's static bionic, then, not a device's libc.so
+        # and libm.so.
+        subprocess.run(  # noqa: S603
+            [cc, *objects, *link_flags, "-static", "-lm", "-o", str(suite)],
+            check=True,
+        )
+        bundle = build_dir / "upstream-suite-app-target.tar"
+        with tarfile.open(bundle, "w") as tar:
+            for path in (suite, *(root / path for path in READ_AT_RUN)):
+                tar.add(path, arcname=str(path.relative_to(root)))
+        _say(f"OK: packed upstream's suite for the app's target: {bundle}")
+        return
+    gtk = shlex.split(
+        subprocess.run(
+            ["pkg-config", "--libs", "gtk+-3.0"],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout,
+    )
+    subprocess.run(  # noqa: S603
+        [cc, *objects, *link_flags, *gtk, "-lm", "-pthread", "-o", str(suite)],
+        check=True,
+    )
+    run_and_check(root, suite)
+
+
+def dispatch(args: argparse.Namespace) -> None:
+    """Check a saved log, run a built suite, or build one; raise SuiteError."""
+    root = Path(args.root)
+    if args.target not in {"host", "app"}:
+        message = f"R47_SUITE_TARGET is host or app, not {args.target}"
+        raise SuiteError(message)
+    if args.log:
+        text = Path(args.log).read_text(errors="replace")
+        check(root, text, args.status, args.log)
+    elif args.run:
+        suite = Path(args.run).resolve()
+        for needed in (suite, *(root / path for path in READ_AT_RUN)):
+            if not needed.exists():
+                message = (
+                    f"no {needed}: unpack the suite's tar in the project root first."
+                )
+                raise SuiteError(message)
+        run_and_check(root, suite)
+    else:
+        build_and_run(root, args.app_db, for_app=args.target == "app")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse the arguments, then check a log, run a built suite, or build one."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", required=True, help="the project root")
+    parser.add_argument(
+        "--app-db",
+        default="",
+        help="the release's compile_commands.json",
+    )
+    parser.add_argument("--log", default="", help="a saved suite log to check")
+    parser.add_argument(
+        "--status",
+        type=int,
+        default=1,
+        help="the saved log's exit status",
+    )
+    parser.add_argument(
+        "--target",
+        default="host",
+        help="host, or app to pack an arm64 suite",
+    )
+    parser.add_argument(
+        "--run",
+        default="",
+        help="a suite built elsewhere, to run and check",
+    )
+    args = parser.parse_args(argv)
+    try:
+        dispatch(args)
+    except SuiteError as error:
+        _say(f"FAIL: {error}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

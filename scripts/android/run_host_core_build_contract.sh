@@ -16,9 +16,9 @@
 #    and mini-gmp, in that order; a listed file that is missing fails.
 # On the tree:
 # 3. the app's CMakeLists.txt reads, with its language flags and definitions;
-# 4. no tracked build script outside scripts/lib keeps a copy: none spells
-#    -DCALCMODEL= or names three decNumber sources, but
-#    run_upstream_suite_android_config.sh, which rewrites upstream's own suite
+# 4. no tracked build script outside scripts/lib, shell or Python, keeps a copy:
+#    none spells -DCALCMODEL= or names three decNumber sources, but
+#    run_upstream_suite_android_config.py, which rewrites upstream's own suite
 #    commands for the app. A seeded copy is refused first.
 #
 # Pure host test: no compiler, no staged tree.
@@ -149,8 +149,8 @@ printf 'cc -DANDROID_BUILD -DCALCMODEL=USER_R47 -c x.c\n' >"$work/seeded.sh"
 [ -n "$(copies "$work/seeded.sh")" ] || contract_fail "the copy checker missed a seeded copy."
 mapfile -t scripts < <(
     cd "$PROJECT_ROOT" &&
-        git ls-files -- 'scripts/*.sh' '.github/workflows/*.yml' |
-        grep -vxE 'scripts/lib/common\.sh|scripts/android/run_host_core_build_contract\.sh|scripts/workload-regressions/run_upstream_suite_android_config\.sh' |
+        git ls-files -- 'scripts/*.sh' 'scripts/*.py' '.github/workflows/*.yml' |
+        grep -vxE 'scripts/lib/common\.sh|scripts/android/run_host_core_build_contract\.sh|scripts/workload-regressions/run_upstream_suite_android_config\.py' |
         sed "s|^|$PROJECT_ROOT/|"
 )
 [ "${#scripts[@]}" -gt 0 ] || contract_fail "no tracked build script found."

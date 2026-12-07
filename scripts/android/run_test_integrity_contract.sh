@@ -45,6 +45,13 @@
 #    report with no LINE counter, and a LINE counter without its missed count
 #    each fail; and a missing report exits 2, could not run, instead of
 #    building one of its own.
+# 7. The upstream suite's verdict is run, not read:
+#    run_upstream_suite_android_config.py checks seeded suite logs against a
+#    fixture tree whose test file holds three cases. A log whose one failure is
+#    the known one passes, and so does a log with none; a signal's status, a
+#    missing summary, fewer cases than the files hold, a known case that fails
+#    with another value, GMP memory left over, and a failed count no record
+#    backs each fail.
 #
 # Pure-host check: no SDK, no staged native tree, no build.
 
@@ -544,4 +551,50 @@ expect_gate 1 "a report with no LINE counter" "$tmp/no-total.xml"
 expect_gate 1 "a LINE counter without its missed count" "$tmp/no-count.xml"
 expect_gate 2 "a missing report" "$tmp/no-such-report.xml"
 
-echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, every androidTest class selected, and the coverage gate's verdicts on seeded reports."
+# 7. The upstream suite's verdict on seeded logs.
+SUITE_CHECK="$PROJECT_ROOT/scripts/workload-regressions/run_upstream_suite_android_config.py"
+suite_root="$tmp/suite-root"
+mkdir -p "$suite_root/src/testSuite/tests"
+printf 'algdep_cov\n' >"$suite_root/src/testSuite/tests/testSuiteList.txt"
+printf 'IN: SD=6\nOUT: EC=0\nIN: SD=6\nOUT: EC=0\nIN: SD=6\nOUT: EC=0\n' \
+    >"$suite_root/src/testSuite/tests/algdep_cov.txt"
+# suite_log TOTAL PASSED FAILED [CURRENT] [GMP]: a log shaped as testSuite
+# prints it, with one failure record for the known ALGDEP case when CURRENT, the
+# value it printed, is given.
+suite_log() {
+    local total="$1" passed="$2" failed="$3" current="${4:-}" gmp="${5:-0}"
+    printf 'Performing tests from file src/testSuite/tests/algdep_cov.txt ...\n'
+    if [ -n "$current" ]; then
+        printf 'Register Y value should be 10\nbut it is %s  \n\n' "$current"
+        printf 'IN: SD=6 FARG=0 RX=REAL:"9876543.000000101250002151561507749"\n'
+        printf 'OUT: EC=0 SD=6 RX=REMA:"M1,3[1,-9876543,-1]" RY=REAL:"10"\n'
+        printf 'in file algdep_cov.txt line 270\n%s\n' "$(printf -- '-%.0s' {1..40})"
+    fi
+    printf '* NUMBER OF TESTS %6d *\n* %6d TESTS PASSED SUCCESSFULLY *\n* %6d TESTS FAILED *\n' \
+        "$total" "$passed" "$failed"
+    printf '.\nEnd of testsuite\nC47 owns  85300 bytes and GMP owns %6d bytes\n' "$gmp"
+}
+expect_suite() {
+    local want="$1" name="$2" log="$3" exit_status="$4" status=0
+    python3 -I "$SUITE_CHECK" --root "$suite_root" --log "$log" --status "$exit_status" \
+        >"$tmp/suite.out" 2>&1 || status=$?
+    [ "$status" -eq "$want" ] ||
+        fail "the upstream suite's check on $name exited $status, not $want: $(tail -2 "$tmp/suite.out")"
+}
+suite_log 3 2 1 'real34 13 none' >"$tmp/known.log"
+suite_log 3 3 0 >"$tmp/clean.log"
+sed '/NUMBER OF TESTS/d' "$tmp/known.log" >"$tmp/no-summary.log"
+suite_log 2 1 1 'real34 13 none' >"$tmp/short.log"
+suite_log 3 2 1 'real34 14 none' >"$tmp/other-value.log"
+suite_log 3 2 1 'real34 13 none' 64 >"$tmp/gmp-left.log"
+suite_log 3 1 2 'real34 13 none' >"$tmp/unbacked.log"
+expect_suite 0 "a log whose one failure is the known one" "$tmp/known.log" 1
+expect_suite 0 "a log with no failure" "$tmp/clean.log" 0
+expect_suite 1 "a signal's exit status" "$tmp/known.log" 139
+expect_suite 1 "a log with no summary" "$tmp/no-summary.log" 1
+expect_suite 1 "fewer cases than the test files hold" "$tmp/short.log" 1
+expect_suite 1 "the known case failing with another value" "$tmp/other-value.log" 1
+expect_suite 1 "GMP memory left over" "$tmp/gmp-left.log" 1
+expect_suite 1 "a failed count no record backs" "$tmp/unbacked.log" 1
+
+echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, every androidTest class selected, the coverage gate's verdicts on seeded reports, and the upstream suite's verdicts on seeded logs."
