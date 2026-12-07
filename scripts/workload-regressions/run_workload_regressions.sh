@@ -45,15 +45,23 @@ REQUIRED_PROGRAM_FIXTURE_SPECS=(
     "SPIRALk.p47|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
 )
 
-# Print each fixture that only one of REQUIRED_PROGRAM_FIXTURE_SPECS and the
-# harness's kProgramFixtureScenarios table names; nothing when they agree. A
-# fixture in the table alone never runs; one in the specs alone has no oracle.
+# Print each fixture that REQUIRED_PROGRAM_FIXTURE_SPECS, the harness's
+# kProgramFixtureScenarios table, and ProgramFixtureInstrumentedTest's test
+# methods do not all name, with the lists that do; nothing when they agree. A
+# fixture in the table alone never runs; one in the specs alone has no oracle;
+# one the Android class leaves out is never run on Android.
 program_fixture_list_gaps() {
     local harness="$SCRIPT_DIR/host_workload_regression.c"
-    diff <(printf '%s\n' "${REQUIRED_PROGRAM_FIXTURE_SPECS[@]%%|*}" | LC_ALL=C sort) \
-        <(sed -n 's/^[[:space:]]*{\.program_name = "\([^"]*\)".*/\1/p' "$harness" | LC_ALL=C sort) |
-        sed -n -e 's/^< \(.*\)/\1: in REQUIRED_PROGRAM_FIXTURE_SPECS only/p' \
-            -e 's/^> \(.*\)/\1: in kProgramFixtureScenarios only/p' || true
+    local android_test="$PROJECT_ROOT/android/app/src/androidTest/java/io/github/ppigazzini/r47zen/ProgramFixtureInstrumentedTest.kt"
+    {
+        printf '%s\tREQUIRED_PROGRAM_FIXTURE_SPECS\n' "${REQUIRED_PROGRAM_FIXTURE_SPECS[@]%%|*}"
+        sed -n 's/^[[:space:]]*{\.program_name = "\([^"]*\)".*/\1\tkProgramFixtureScenarios/p' "$harness"
+        sed -n 's/^[[:space:]]*runRequestedProgramFixture("\([^"]*\)").*/\1\tProgramFixtureInstrumentedTest/p' \
+            "$android_test"
+    } | LC_ALL=C sort -u | awk -F'\t' '
+        { lists[$1] = lists[$1] (lists[$1] == "" ? "" : ", ") $2; count[$1]++ }
+        END { for (name in count) if (count[name] != 3) print name ": in " lists[name] " only" }
+    ' | LC_ALL=C sort
 }
 
 fail() {
@@ -212,7 +220,7 @@ resolve_program_root() {
 main() {
     local fixture_gaps
     fixture_gaps="$(program_fixture_list_gaps)"
-    [[ -z "$fixture_gaps" ]] || fail "the runner and the harness name different fixtures: $fixture_gaps"
+    [[ -z "$fixture_gaps" ]] || fail "the runner, the harness, and the Android test name different fixtures: $fixture_gaps"
 
     PROGRAM_ROOT="$(resolve_program_root)"
 

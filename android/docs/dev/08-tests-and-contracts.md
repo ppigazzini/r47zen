@@ -1529,8 +1529,11 @@ Android compatibility layer.
   the lane with no regression. The harness comment on that scenario records
   the measured run times, and `ProgramFixtureInstrumentedTest.kt` holds the
   same window on the emulator.
-  The runner's fixture list and the harness's `kProgramFixtureScenarios` table
-  must name the same fixtures, or the runner fails before it builds
+  The runner's `REQUIRED_PROGRAM_FIXTURE_SPECS`, the harness's
+  `kProgramFixtureScenarios` table, and `ProgramFixtureInstrumentedTest`'s test
+  methods must name the same fixtures, or the runner fails before it builds;
+  `run_test_integrity_contract.sh` runs that check, and again with a fixture
+  dropped, which it must report.
 - The two plotting fixtures (`BinetV4.p47`, `GudrmPL.p47`) leave an image
   rather than a scalar in X, so `expected_display_hash` pins each: an FNV-1a
   digest of the final LCD bitmap with the status bar's clock columns masked.

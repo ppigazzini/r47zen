@@ -172,7 +172,20 @@ fixture_gaps="$(
     source "$WORKLOAD_RUNNER"
     program_fixture_list_gaps
 )"
-[ -z "$fixture_gaps" ] || fail "workload runner and harness name different fixtures: $fixture_gaps"
+[ -z "$fixture_gaps" ] || fail "workload runner, harness, and Android test name different fixtures: $fixture_gaps"
+# The same check with one fixture dropped from the runner's list must name it,
+# and the two lists that still hold it, or its silence above proves nothing.
+seeded_gaps="$(
+    # shellcheck source=scripts/workload-regressions/run_workload_regressions.sh
+    source "$WORKLOAD_RUNNER"
+    dropped="${REQUIRED_PROGRAM_FIXTURE_SPECS[0]%%|*}"
+    REQUIRED_PROGRAM_FIXTURE_SPECS=("${REQUIRED_PROGRAM_FIXTURE_SPECS[@]:1}")
+    printf '%s\n' "$dropped"
+    program_fixture_list_gaps
+)"
+dropped="${seeded_gaps%%$'\n'*}"
+[ "${seeded_gaps#*$'\n'}" = "$dropped: in ProgramFixtureInstrumentedTest, kProgramFixtureScenarios only" ] ||
+    fail "a fixture dropped from the runner's list went unreported: $seeded_gaps"
 
 expect_fixture_status "a clean fixture" pass NQueens.p47 0
 expect_fixture_status "an outer-timeout kill (124)" fail NQueens.p47 124
