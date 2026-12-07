@@ -11,7 +11,6 @@ import io.github.ppigazzini.r47zen.core.model.SoftkeyMark
 import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
 import io.github.ppigazzini.r47zen.core.geometry.DotsAdornmentSpec
 import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
 import io.github.ppigazzini.r47zen.core.geometry.LinesAdornmentSpec
 import io.github.ppigazzini.r47zen.core.geometry.PointSpec
@@ -43,7 +42,7 @@ class CalculatorSoftkeyPainterCanvasTest {
             primaryLabel = "FILE",
             sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
         )
-        val fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null)
+        val fontSet = NO_FONTS
 
         val first = painter.buildRenderSpec(
             keyState = keyState,
@@ -79,7 +78,7 @@ class CalculatorSoftkeyPainterCanvasTest {
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SHOW_CB,
                 mark = SoftkeyMark.CHECK_TRUE,
             ),
-            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            fontSet = NO_FONTS,
             width = WIDTH,
             height = HEIGHT,
             isPressed = false,
@@ -97,7 +96,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         val keyState = KeypadKeySnapshot.EMPTY.copy(
             sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
         )
-        val fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null)
+        val fontSet = NO_FONTS
         val released = softkeyPainter().buildRenderSpec(keyState, fontSet, WIDTH, HEIGHT, isPressed = false)
         val pressed = softkeyPainter().buildRenderSpec(keyState, fontSet, WIDTH, HEIGHT, isPressed = true)
 
@@ -115,7 +114,7 @@ class CalculatorSoftkeyPainterCanvasTest {
                     KeypadSceneContract.SCENE_FLAG_PREVIEW_TARGET or
                     KeypadSceneContract.SCENE_FLAG_DOTTED_ROW,
             ),
-            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            fontSet = NO_FONTS,
             width = WIDTH,
             height = HEIGHT,
             isPressed = false,
@@ -132,7 +131,7 @@ class CalculatorSoftkeyPainterCanvasTest {
                 isEnabled = true,
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY,
             ),
-            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            fontSet = NO_FONTS,
             width = WIDTH,
             height = HEIGHT,
             isPressed = false,
@@ -341,7 +340,7 @@ class CalculatorSoftkeyPainterCanvasTest {
             keyState = KeypadKeySnapshot.EMPTY.copy(
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY or KeypadSceneContract.SCENE_FLAG_RIVETS,
             ),
-            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            fontSet = NO_FONTS,
             width = WIDTH,
             height = HEIGHT,
             isPressed = false,
@@ -362,7 +361,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         )
         val spec = softkeyPainter().buildRenderSpec(
             keyState,
-            KeypadFontSet(standard = null, numeric = null, tiny = null),
+            NO_FONTS,
             WIDTH,
             HEIGHT,
             isPressed = false,
@@ -383,7 +382,7 @@ class CalculatorSoftkeyPainterCanvasTest {
                 primaryLabel = "KEY",
                 sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY or flags,
             ),
-            fontSet = KeypadFontSet(standard = null, numeric = null, tiny = null),
+            fontSet = NO_FONTS,
             width = width,
             height = height,
             isPressed = false,
@@ -399,7 +398,7 @@ class CalculatorSoftkeyPainterCanvasTest {
         softkeyPainter().draw(
             Canvas(bitmap),
             keyState,
-            KeypadFontSet(standard = null, numeric = null, tiny = null),
+            NO_FONTS,
             WIDTH,
             HEIGHT,
             isPressed = false,

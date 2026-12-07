@@ -4,15 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.view.View
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
-import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
-import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
-import io.github.ppigazzini.r47zen.core.model.KeypadTopology
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import java.util.Locale
 import org.junit.Assert.assertFalse
@@ -117,51 +112,11 @@ class CalculatorKeyViewCanvasTest {
         keyState: KeypadKeySnapshot,
         configureView: (CalculatorKeyView) -> Unit = {},
     ): CalculatorKeyView {
-        return CalculatorKeyView(context).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-            updateLabels(snapshotFor(code, keyState))
+        return keyViewFor(context, code).apply {
+            updateLabels(keypadSnapshotWith(code to keyState))
             configureView(this)
-            measureAndLayout(this)
+            layOut(MEASURED_WIDTH, MEASURED_HEIGHT)
         }
-    }
-
-    private fun measureAndLayout(view: CalculatorKeyView) {
-        view.measure(exactly(MEASURED_WIDTH), exactly(MEASURED_HEIGHT))
-        view.layout(0, 0, MEASURED_WIDTH, MEASURED_HEIGHT)
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-    }
-
-    private fun snapshotFor(code: Int, keyState: KeypadKeySnapshot): KeypadSnapshot {
-        val keyStates = MutableList(KeypadSnapshot.KEY_COUNT) { KeypadKeySnapshot.EMPTY }
-        keyStates[code - 1] = keyState
-
-        return KeypadSnapshot(
-            keyboardState = KeyboardStateSnapshot.EMPTY,
-            hasScene = true,
-            softmenuId = 0,
-            softmenuFirstItem = 0,
-            softmenuItemCount = 0,
-            softmenuVisibleRowOffset = 0,
-            softmenuPage = 0,
-            softmenuPageCount = 0,
-            softmenuHasPreviousPage = false,
-            softmenuHasNextPage = false,
-            softmenuDottedRow = 0,
-            functionPreviewActive = false,
-            functionPreviewKeyCode = 0,
-            functionPreviewRow = 0,
-            functionPreviewState = 0,
-            functionPreviewTimeoutActive = false,
-            functionPreviewReleaseExec = false,
-            functionPreviewNopOrExecuted = false,
-            keyStates = keyStates,
-        )
     }
 
     private fun Bitmap.containsColor(color: Int): Boolean {

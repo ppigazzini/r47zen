@@ -1,6 +1,5 @@
 package io.github.ppigazzini.r47zen
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -26,10 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 class SvgRecordingCanvasTest {
     private val typefaces = mapOf(
         "default" to Typeface.DEFAULT,
-        "standard" to Typeface.createFromAsset(
-            ApplicationProvider.getApplicationContext<Context>().assets,
-            STANDARD_FONT,
-        ),
+        "standard" to standardTypeface(ApplicationProvider.getApplicationContext()),
     )
 
     @Test
@@ -120,7 +116,6 @@ class SvgRecordingCanvasTest {
         // decoration spans several pixels.
         const val TEXT = "TRG"
         const val TEXT_SIZE = 48f
-        const val STANDARD_FONT = "fonts/C47__StandardFont.ttf"
         const val WIDTH = 400
         const val HEIGHT = 120
         const val ANCHOR_X = 200f

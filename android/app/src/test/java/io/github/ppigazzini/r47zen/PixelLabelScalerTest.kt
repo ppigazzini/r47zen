@@ -5,7 +5,6 @@ import io.github.ppigazzini.r47zen.core.geometry.DeviceCoverage
 import io.github.ppigazzini.r47zen.core.geometry.MagnifiedImage
 import io.github.ppigazzini.r47zen.core.geometry.PixelLabelScaler
 import kotlin.math.abs
-import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -162,14 +161,6 @@ class PixelLabelScalerTest {
         val width = rows.first().length
         val ink = BooleanArray(width * rows.size) { index -> rows[index / width][index % width] == '#' }
         return PixelLabelScaler.scale(DesignPixels(ink, width, rows.size), scale, scale)
-    }
-
-    // The device pixels, along one axis, whose centers fall inside source
-    // pixel `index`.
-    private fun footprint(index: Int, scale: Float, size: Int): IntRange {
-        val first = ceil(index * scale - 0.5f).toInt().coerceAtLeast(0)
-        val last = (ceil((index + 1) * scale - 0.5f).toInt() - 1).coerceAtMost(size - 1)
-        return first..last
     }
 
     private companion object {

@@ -44,16 +44,13 @@ class ReplicaOverlayLayoutDirectionTest {
             layoutDirection = direction
             addView(overlay, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
-        window.measure(exactly(WIDTH), exactly(HEIGHT))
-        window.layout(0, 0, WIDTH, HEIGHT)
+        window.layOut(WIDTH, HEIGHT)
         return (0 until overlay.childCount)
             .map(overlay::getChildAt)
             .filterIsInstance<CalculatorKeyView>()
             .mapNotNull { key -> key.currentMainKeyBodyHorizontalBounds()?.let { key.keyCode to it } }
             .toMap()
     }
-
-    private fun exactly(size: Int): Int = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private companion object {
         const val WIDTH = 1080

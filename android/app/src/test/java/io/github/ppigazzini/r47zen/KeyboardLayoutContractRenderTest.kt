@@ -4,10 +4,7 @@ import android.app.Activity
 import android.view.View
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
-import io.github.ppigazzini.r47zen.core.model.KeypadTopology
 import io.github.ppigazzini.r47zen.core.model.labelRole
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,9 +34,9 @@ class KeyboardLayoutContractRenderTest {
         renderedScenarios.forEach { scenarioName ->
             val snapshot = KeypadFixtureResources.load(scenarioName).snapshot()
             contract.fixtureExpectations.getValue(scenarioName).forEach { (keyCode, expected) ->
-                val view = createMainKeyView(activity, keyCode)
+                val view = keyViewFor(activity, keyCode)
                 view.updateLabels(snapshot)
-                measureAndLayout(view)
+                view.layOut(331, 260)
 
                 assertEquals(expected.primaryLabel, view.primaryLabel.text.toString())
                 assertEquals(expected.fLabel, view.fLabel.text.toString())
@@ -58,9 +55,9 @@ class KeyboardLayoutContractRenderTest {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val snapshot = KeypadFixtureResources.load("static-single-scene").snapshot()
         val contract = KeyboardLayoutContractResources.contract()
-        val view = createMainKeyView(activity, 37)
+        val view = keyViewFor(activity, 37)
         view.updateLabels(snapshot)
-        measureAndLayout(view)
+        view.layOut(331, 260)
 
         val expected = contract.fixtureExpectations.getValue("static-single-scene").getValue(37)
         assertEquals(expected.letterLabel, view.letterLabel.text.toString())
@@ -98,21 +95,4 @@ class KeyboardLayoutContractRenderTest {
         }
     }
 
-    private fun createMainKeyView(activity: Activity, code: Int): CalculatorKeyView {
-        return CalculatorKeyView(activity).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-        }
-    }
-
-    private fun measureAndLayout(view: CalculatorKeyView) {
-        view.measure(exactly(331), exactly(260))
-        view.layout(0, 0, 331, 260)
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-    }
 }

@@ -2,9 +2,7 @@ package io.github.ppigazzini.r47zen
 
 import android.app.Activity
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.os.Looper
-import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -17,7 +15,6 @@ import io.github.ppigazzini.r47zen.core.model.KeypadLane
 import io.github.ppigazzini.r47zen.core.model.KeypadTopology
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
@@ -63,8 +60,8 @@ class KeypadTopLabelLayoutTest {
             ),
         )
 
-        val leftView = createAttachedMainKeyView(activity, leftCode)
-        val rightView = createAttachedMainKeyView(activity, rightCode)
+        val leftView = keyViewFor(activity, leftCode)
+        val rightView = keyViewFor(activity, rightCode)
         overlay.addReplicaView(leftView, 0f, 0f, 272f, 260f)
         overlay.addReplicaView(rightView, 120f, 0f, 272f, 260f)
 
@@ -75,8 +72,7 @@ class KeypadTopLabelLayoutTest {
         assertEquals(TopLabelLanePlacement.DEFAULT, rightView.currentTopLabelPlacementForTest())
 
         activity.setContentView(overlay)
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(leftView.hasMeasuredTopLabelAnchors())
@@ -121,8 +117,8 @@ class KeypadTopLabelLayoutTest {
             ),
         )
 
-        val leftView = createAttachedMainKeyView(activity, leftCode)
-        val rightView = createAttachedMainKeyView(activity, rightCode)
+        val leftView = keyViewFor(activity, leftCode)
+        val rightView = keyViewFor(activity, rightCode)
         overlay.addReplicaView(leftView, -40f, 0f, 272f, 260f)
         overlay.addReplicaView(rightView, 520f, 0f, 272f, 260f)
 
@@ -130,8 +126,7 @@ class KeypadTopLabelLayoutTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         activity.setContentView(overlay)
-        overlay.measure(exactly(792), exactly(2400))
-        overlay.layout(0, 0, 792, 2400)
+        overlay.layOut(792, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         val leftInput = requireNotNull(leftView.buildTopLabelLaneInput(minLeftEdge = 0f))
@@ -150,10 +145,9 @@ class KeypadTopLabelLayoutTest {
         val container = FrameLayout(activity)
         activity.setContentView(container)
 
-        val keyView = createAttachedMainKeyView(activity, 12)
+        val keyView = keyViewFor(activity, 12)
         container.addView(keyView, FrameLayout.LayoutParams(272, 260))
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
 
         val snapshot = keypadSnapshotWith(
             12 to KeypadKeySnapshot.EMPTY.copy(
@@ -166,8 +160,7 @@ class KeypadTopLabelLayoutTest {
 
         keyView.updateLabels(snapshot)
         shadowOf(Looper.getMainLooper()).idle()
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
 
         keyView.applyTopLabelPlacement(
             TopLabelLanePlacement(
@@ -176,8 +169,7 @@ class KeypadTopLabelLayoutTest {
             ),
         )
         shadowOf(Looper.getMainLooper()).idle()
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
 
         val fBottom = glyphBottomY(keyView.fLabel)
         val gBottom = glyphBottomY(keyView.gLabel)
@@ -198,7 +190,7 @@ class KeypadTopLabelLayoutTest {
         // out without a window, so no window traversal can lay it out again at
         // another size.
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        Typeface.createFromAsset(activity.assets, "fonts/C47__StandardFont.ttf")
+        standardTypeface(activity)
 
         var solvedKeys = 0
         val printed = KeypadFixtureResources.loadAll().filterNot { it.snapshot().userModeEnabled }
@@ -235,8 +227,7 @@ class KeypadTopLabelLayoutTest {
         overlay.onGeometryLaidOut = { ReplicaKeypadLayout.applyTopLabelPlacementsAfterLayout(overlay) }
         ReplicaKeypadLayout.rebuild(activity, overlay, {}, {}, fixture::snapshot)
         ReplicaKeypadLayout.applyMenuLabelMarkerStyle(overlay, style, MenuLabelMarkerStyle.DEFAULT)
-        overlay.measure(exactly(screen.first), exactly(screen.second))
-        overlay.layout(0, 0, screen.first, screen.second)
+        overlay.layOut(screen.first, screen.second)
         return (0 until overlay.childCount).map(overlay::getChildAt).filterIsInstance<CalculatorKeyView>()
     }
 
@@ -248,15 +239,14 @@ class KeypadTopLabelLayoutTest {
         // page 05 lists must still hold for every lane it solves, on the labels
         // as the keys draw them, not on the solver's own model of their widths.
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        Typeface.createFromAsset(activity.assets, "fonts/C47__StandardFont.ttf")
+        standardTypeface(activity)
         val fixture = KeypadFixtureResources.load("user-menus-scene")
 
         for ((width, height) in PHONE_SCREENS) {
             val overlay = ReplicaOverlay(activity)
             overlay.onGeometryLaidOut = { ReplicaKeypadLayout.applyTopLabelPlacementsAfterLayout(overlay) }
             ReplicaKeypadLayout.rebuild(activity, overlay, {}, {}, fixture::snapshot)
-            overlay.measure(exactly(width), exactly(height))
-            overlay.layout(0, 0, width, height)
+            overlay.layOut(width, height)
             val keysByCode = (0 until overlay.childCount).map(overlay::getChildAt)
                 .filterIsInstance<CalculatorKeyView>()
                 .associateBy { it.keyCode }
@@ -309,19 +299,6 @@ class KeypadTopLabelLayoutTest {
         return (key.left + f.left) to (key.left + right)
     }
 
-    private fun createAttachedMainKeyView(activity: Activity, code: Int): CalculatorKeyView {
-        return CalculatorKeyView(activity).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-        }
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-    }
-
     private fun solvedGroupBounds(
         input: TopLabelLaneGroupInput,
         placement: TopLabelLanePlacement,
@@ -354,9 +331,6 @@ class KeypadTopLabelLayoutTest {
     }
 
     private companion object {
-        // FHD+, HD+, and QHD+ portrait phones.
-        val PHONE_SCREENS = listOf(1080 to 2400, 720 to 1600, 1440 to 3120)
-
         // Float slack on positions and scales the solver computes.
         const val POSITION_TOLERANCE = 0.01f
         const val SCALE_TOLERANCE = 0.0001f

@@ -18,7 +18,6 @@ import io.github.ppigazzini.r47zen.core.geometry.PointSpec
 import io.github.ppigazzini.r47zen.render.ScaledPixelText
 import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import kotlin.math.abs
-import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
@@ -36,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScaledPixelTextTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val standard: Typeface = Typeface.createFromAsset(context.assets, "fonts/C47__StandardFont.ttf")
+    private val standard: Typeface = standardTypeface(context)
 
     @Test
     fun nativeRaster_isTheFontsDesignPixels_noneLostNoneAdded() {
@@ -230,14 +229,6 @@ class ScaledPixelTextTest {
         }
         assertTrue("nothing drawn", bounds.right >= 0)
         return RectF(bounds)
-    }
-
-    // The device pixels, along one axis, whose centers fall inside source pixel
-    // `index`; the scaled bitmap's pixel 0 starts at the raster's pixel 0.
-    private fun footprint(index: Int, scale: Float, size: Int): IntRange {
-        val first = ceil(index * scale - 0.5f).toInt().coerceAtLeast(0)
-        val last = (ceil((index + 1) * scale - 0.5f).toInt() - 1).coerceAtMost(size - 1)
-        return first..last
     }
 
     private fun isInk(bitmap: Bitmap, x: Int, y: Int): Boolean = bitmap.getPixel(x, y) ushr ALPHA_SHIFT >= HALF

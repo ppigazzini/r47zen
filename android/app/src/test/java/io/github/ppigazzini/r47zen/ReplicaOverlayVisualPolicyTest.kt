@@ -224,8 +224,7 @@ class ReplicaOverlayVisualPolicyTest {
 
     private fun configuredOverlay(activity: AppCompatActivity): ReplicaOverlay {
         return ReplicaOverlay(activity).apply {
-            measure(exactly(1080), exactly(2160))
-            layout(0, 0, 1080, 2160)
+            layOut(1080, 2160)
         }
     }
 
@@ -240,10 +239,6 @@ class ReplicaOverlayVisualPolicyTest {
             value,
             activity.resources.displayMetrics,
         )
-    }
-
-    private fun exactly(size: Int): Int {
-        return android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY)
     }
 
     @Suppress("UNCHECKED_CAST")

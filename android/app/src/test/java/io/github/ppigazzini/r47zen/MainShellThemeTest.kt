@@ -40,7 +40,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "notnight")
 class MainShellThemeTest {
-
     companion object {
         private const val INFO_CARD_SAMPLE_INSET_DP = 14f
     }
@@ -156,8 +155,7 @@ class MainShellThemeTest {
     private fun renderOverlay(activity: ThemedShellActivity, showHint: Boolean): Pair<ReplicaOverlay, Bitmap> {
         val overlay = ReplicaOverlay(activity).apply {
             setShowSettingsDiscoveryHint(showHint)
-            measure(exactly(1080), exactly(2160))
-            layout(0, 0, 1080, 2160)
+            layOut(1080, 2160)
         }
         val bitmap = Bitmap.createBitmap(1080, 2160, Bitmap.Config.ARGB_8888)
         overlay.draw(Canvas(bitmap))
@@ -262,10 +260,6 @@ class MainShellThemeTest {
             value,
             activity.resources.displayMetrics,
         )
-    }
-
-    private fun exactly(size: Int): Int {
-        return android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY)
     }
 
     private data class HintSamplePoints(

@@ -1,6 +1,5 @@
 package io.github.ppigazzini.r47zen
 
-import android.view.View.MeasureSpec
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.LcdTestFrames.EDGE_PIXELS
 import io.github.ppigazzini.r47zen.LcdTestFrames.expectedPixels
@@ -94,11 +93,7 @@ class ReplicaOverlayLcdOrderTest {
 
     private fun overlay(): ReplicaOverlay {
         return ReplicaOverlay(ApplicationProvider.getApplicationContext()).apply {
-            measure(
-                MeasureSpec.makeMeasureSpec(OVERLAY_WIDTH, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(OVERLAY_HEIGHT, MeasureSpec.EXACTLY),
-            )
-            layout(0, 0, OVERLAY_WIDTH, OVERLAY_HEIGHT)
+            layOut(OVERLAY_WIDTH, OVERLAY_HEIGHT)
         }
     }
 

@@ -1,7 +1,6 @@
 package io.github.ppigazzini.r47zen
 
 import android.content.Context
-import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.model.KeySpeech
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
@@ -166,14 +165,11 @@ class KeySpeechTest {
             dispatchKey = {},
             initialSnapshotProvider = { snapshot },
         )
-        overlay.measure(exactly(WIDTH), exactly(HEIGHT))
-        overlay.layout(0, 0, WIDTH, HEIGHT)
+        overlay.layOut(WIDTH, HEIGHT)
         return (0 until overlay.childCount).mapNotNull { overlay.getChildAt(it) as? CalculatorKeyView }
     }
 
     private fun String.isPrintableAscii() = all { it.code in 0x20..0x7E }
-
-    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private companion object {
         const val MAIN_KEY_COUNT = 37

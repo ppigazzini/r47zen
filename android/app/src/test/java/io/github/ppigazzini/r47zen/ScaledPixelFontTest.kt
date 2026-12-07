@@ -31,11 +31,12 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScaledPixelFontTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val standard: Typeface = Typeface.createFromAsset(context.assets, FONT)
+    private val standard: Typeface = standardTypeface(context)
 
     @Test
     fun everyMappedGlyph_keepsItsPixelsItsGapsAndItsWeight() {
-        val codePoints = context.assets.open(FONT).use { FontCmap.codePoints(it.readBytes()) }
+        val codePoints = context.assets.open(KeypadFonts.STANDARD_FONT_ASSET)
+            .use { FontCmap.codePoints(it.readBytes()) }
             .filter { it > LAST_CONTROL }
         assertTrue("the cmap maps only ${codePoints.size} code points", codePoints.size >= MIN_MAPPED)
         val failures = mutableListOf<String>()
@@ -106,14 +107,6 @@ class ScaledPixelFontTest {
         textScaleX = 1f,
     )
 
-    // The device pixels, along one axis, whose centers fall inside design pixel
-    // `index`; the scaled bitmap's pixel 0 starts at the raster's pixel 0.
-    private fun footprint(index: Int, scale: Float, size: Int): IntRange {
-        val first = ceil(index * scale - CENTER).toInt().coerceAtLeast(0)
-        val last = (ceil((index + 1) * scale - CENTER).toInt() - 1).coerceAtMost(size - 1)
-        return first..last
-    }
-
     // The design pixels, along one axis, that device pixel `index` overlaps.
     private fun overlapped(index: Int, scale: Float): IntRange =
         floor(index / scale).toInt()..(ceil((index + 1) / scale).toInt() - 1)
@@ -161,7 +154,6 @@ class ScaledPixelFontTest {
     }
 
     private companion object {
-        const val FONT = "fonts/C47__StandardFont.ttf"
         const val EM = KeypadFonts.STANDARD_NATIVE_EM_PX
         val SCALES = listOf(1.9f, 2.4f, 3.4f)
         const val LAST_CONTROL = 0x20
@@ -169,7 +161,6 @@ class ScaledPixelFontTest {
         const val WEIGHT_TOLERANCE = 0.03
         const val REPORTED = 30
         val KINDS = listOf("fades", "far from the glyph", "closes")
-        const val CENTER = 0.5f
         const val ALPHA_SHIFT = 24
         const val FULL = 255
         const val HALF = 128

@@ -346,8 +346,12 @@ def _validate_owner_contracts() -> None:
         _FONT_LOADER_PATH,
         (
             *(
-                f'loadTypeface(context, "fonts/{font_name}")'
-                for font_name in _FONT_ASSETS.values()
+                snippet
+                for alias, font_name in _FONT_ASSETS.items()
+                for snippet in (
+                    f'const val {alias.upper()}_FONT_ASSET = "fonts/{font_name}"',
+                    f"{alias} = loadTypeface(context, {alias.upper()}_FONT_ASSET)",
+                )
             ),
             f"const val STANDARD_NATIVE_EM_PX = {standard_em}f",
             "val labelFace: Typeface?",

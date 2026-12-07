@@ -222,8 +222,9 @@ runs. What each one locks:
   vocabulary for the audited slice, Android static and formatter assists, and
   representative exported keypad scenes, all derived from the live tree into the shared
   `scripts/r47_contracts/data/r47_keyboard_layout_contract.json` payload
-- `derive_key_font_policy.py`: runtime font asset paths, Unicode cmaps,
-  fallback-owner snippets, and lane-by-lane keypad label coverage against the
+- `derive_key_font_policy.py`: runtime font asset paths, each held to the
+  `KeypadFonts` constant its face loads from, Unicode cmaps, fallback-owner
+  snippets, and lane-by-lane keypad label coverage against the
   exported keypad fixtures; it also holds `KeypadFonts.STANDARD_NATIVE_EM_PX` to
   the hydrated standard font's em over its design-grid pitch, the size at which
   `ScaledPixelText` draws one grid cell per pixel
@@ -1150,6 +1151,13 @@ source is missing from this page:
   keypad snapshot from a few key states, the sixth answers a document
   transfer's provider calls as a test tells it to, and the last computes WCAG
   2's contrast ratio and holds its 4.5:1 and 3:1 bars
+- `ViewTestSupport.kt` is a helper as well, and the one home of what the view
+  and pixel tests share: `layOut`, which measures a view at an exact size and
+  lays it out at the origin; the FHD+, HD+, and QHD+ phone screens the keypad
+  tests lay out on; the font set in which no face loaded; a key view for one
+  key code; the standard face, loaded from the asset path `KeypadFonts` owns;
+  and the device pixels a scaled source pixel covers. A test that needs one of
+  these calls it there instead of keeping a copy
 
 `CalculatorEngine` itself has no JVM test, because its `init` loads the native
 library. Its behavior is on the host harnesses below and in the instrumentation

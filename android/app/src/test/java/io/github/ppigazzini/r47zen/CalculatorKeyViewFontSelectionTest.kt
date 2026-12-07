@@ -2,13 +2,9 @@ package io.github.ppigazzini.r47zen
 
 import android.content.Context
 import android.graphics.Typeface
-import android.view.View
 import androidx.test.core.app.ApplicationProvider
-import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
-import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
-import io.github.ppigazzini.r47zen.core.model.KeypadTopology
 import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import org.junit.Assert.assertSame
@@ -31,10 +27,10 @@ class CalculatorKeyViewFontSelectionTest {
         val view = createMainKeyView(19)
         val smooth = fontSet.copy(standard = Typeface.DEFAULT_BOLD)
         val state = numericMatrixKeyState(primaryLabel = "7", fLabel = "LASTx", gLabel = "STK", letterLabel = "A")
-        view.updateLabels(snapshotFor(19, state))
+        view.updateLabels(keypadSnapshotWith(19 to state))
 
         view.setFontSet(smooth)
-        view.updateLabels(snapshotFor(19, state))
+        view.updateLabels(keypadSnapshotWith(19 to state))
 
         assertSame(smooth.standard, view.primaryLabel.typeface)
         assertSame(smooth.standard, view.fLabel.typeface)
@@ -46,7 +42,7 @@ class CalculatorKeyViewFontSelectionTest {
     fun numericStyleUsesStandardTypefaceWhenLabelIsCovered() {
         val view = createMainKeyView(19)
 
-        view.updateLabels(snapshotFor(19, numericMatrixKeyState(primaryLabel = "7")))
+        view.updateLabels(keypadSnapshotWith(19 to numericMatrixKeyState(primaryLabel = "7")))
 
         assertSame(fontSet.standard, view.primaryLabel.typeface)
     }
@@ -55,7 +51,7 @@ class CalculatorKeyViewFontSelectionTest {
     fun numericStyleKeepsStandardTypefaceWhenNumericFontMissesGlyph() {
         val view = createMainKeyView(19)
 
-        view.updateLabels(snapshotFor(19, numericMatrixKeyState(primaryLabel = "⎌")))
+        view.updateLabels(keypadSnapshotWith(19 to numericMatrixKeyState(primaryLabel = "⎌")))
 
         assertSame(fontSet.standard, view.primaryLabel.typeface)
     }
@@ -65,9 +61,8 @@ class CalculatorKeyViewFontSelectionTest {
         val view = createMainKeyView(19)
 
         view.updateLabels(
-            snapshotFor(
-                19,
-                numericMatrixKeyState(
+            keypadSnapshotWith(
+                19 to numericMatrixKeyState(
                     primaryLabel = "7",
                     styleRole = KeypadSceneContract.STYLE_DEFAULT,
                 ),
@@ -82,9 +77,8 @@ class CalculatorKeyViewFontSelectionTest {
         val view = createMainKeyView(19)
 
         view.updateLabels(
-            snapshotFor(
-                19,
-                numericMatrixKeyState(
+            keypadSnapshotWith(
+                19 to numericMatrixKeyState(
                     primaryLabel = "7",
                     fLabel = "LASTx",
                     gLabel = "STK",
@@ -103,9 +97,8 @@ class CalculatorKeyViewFontSelectionTest {
         val view = createMainKeyView(19)
 
         view.updateLabels(
-            snapshotFor(
-                19,
-                numericMatrixKeyState(
+            keypadSnapshotWith(
+                19 to numericMatrixKeyState(
                     primaryLabel = "7",
                     fLabel = "⎌",
                     gLabel = "↵",
@@ -128,9 +121,8 @@ class CalculatorKeyViewFontSelectionTest {
             ),
         )
         standardOnlyView.updateLabels(
-            snapshotFor(
-                19,
-                numericMatrixKeyState(
+            keypadSnapshotWith(
+                19 to numericMatrixKeyState(
                     primaryLabel = "7",
                     fLabel = "LASTx",
                     gLabel = "STK",
@@ -138,13 +130,12 @@ class CalculatorKeyViewFontSelectionTest {
                 ),
             ),
         )
-        measureAndLayout(standardOnlyView)
+        standardOnlyView.layOut(MEASURED_WIDTH, MEASURED_HEIGHT)
 
         val numericView = createMainKeyView(19)
         numericView.updateLabels(
-            snapshotFor(
-                19,
-                numericMatrixKeyState(
+            keypadSnapshotWith(
+                19 to numericMatrixKeyState(
                     primaryLabel = "7",
                     fLabel = "LASTx",
                     gLabel = "STK",
@@ -152,7 +143,7 @@ class CalculatorKeyViewFontSelectionTest {
                 ),
             ),
         )
-        measureAndLayout(numericView)
+        numericView.layOut(MEASURED_WIDTH, MEASURED_HEIGHT)
 
         assertTrue(numericView.primaryLabel.textSize <= standardOnlyView.primaryLabel.textSize + 0.01f)
         assertTrue(numericView.fLabel.textSize <= standardOnlyView.fLabel.textSize + 0.01f)
@@ -170,9 +161,8 @@ class CalculatorKeyViewFontSelectionTest {
         val view = createMainKeyView(code = 19, fonts = tinyFallbackFontSet)
 
         view.updateLabels(
-            snapshotFor(
-                19,
-                numericMatrixKeyState(
+            keypadSnapshotWith(
+                19 to numericMatrixKeyState(
                     primaryLabel = "7",
                     fLabel = "LASTx",
                     gLabel = "STK",
@@ -190,48 +180,7 @@ class CalculatorKeyViewFontSelectionTest {
     private fun createMainKeyView(
         code: Int,
         fonts: KeypadFontSet = fontSet,
-    ): CalculatorKeyView {
-        return CalculatorKeyView(context).apply {
-            setKey(KeypadTopology.slotFor(code), fonts)
-            measureAndLayout(this)
-        }
-    }
-
-    private fun measureAndLayout(view: CalculatorKeyView) {
-        view.measure(exactly(MEASURED_WIDTH), exactly(MEASURED_HEIGHT))
-        view.layout(0, 0, MEASURED_WIDTH, MEASURED_HEIGHT)
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-    }
-
-    private fun snapshotFor(code: Int, keyState: KeypadKeySnapshot): KeypadSnapshot {
-        val keyStates = MutableList(KeypadSnapshot.KEY_COUNT) { KeypadKeySnapshot.EMPTY }
-        keyStates[code - 1] = keyState
-
-        return KeypadSnapshot(
-            keyboardState = KeyboardStateSnapshot.EMPTY,
-            hasScene = true,
-            softmenuId = 0,
-            softmenuFirstItem = 0,
-            softmenuItemCount = 0,
-            softmenuVisibleRowOffset = 0,
-            softmenuPage = 0,
-            softmenuPageCount = 0,
-            softmenuHasPreviousPage = false,
-            softmenuHasNextPage = false,
-            softmenuDottedRow = 0,
-            functionPreviewActive = false,
-            functionPreviewKeyCode = 0,
-            functionPreviewRow = 0,
-            functionPreviewState = 0,
-            functionPreviewTimeoutActive = false,
-            functionPreviewReleaseExec = false,
-            functionPreviewNopOrExecuted = false,
-            keyStates = keyStates,
-        )
-    }
+    ): CalculatorKeyView = keyViewFor(context, code, fonts).apply { layOut(MEASURED_WIDTH, MEASURED_HEIGHT) }
 
     private fun numericMatrixKeyState(
         primaryLabel: String,

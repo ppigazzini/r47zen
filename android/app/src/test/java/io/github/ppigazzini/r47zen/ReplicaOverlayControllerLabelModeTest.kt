@@ -1,6 +1,5 @@
 package io.github.ppigazzini.r47zen
 
-import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
 import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
@@ -244,10 +243,7 @@ class ReplicaOverlayControllerLabelModeTest {
 
         // A layout pass and a press rebuild the main key's render spec from the blanked
         // labels; the name must outlive both.
-        val phoneWidth = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
-        val phoneHeight = View.MeasureSpec.makeMeasureSpec(2160, View.MeasureSpec.EXACTLY)
-        overlay.measure(phoneWidth, phoneHeight)
-        overlay.layout(0, 0, 1080, 2160)
+        overlay.layOut(1080, 2160)
         assertEquals("7, f LASTx, g STK", mainKeyView.contentDescription.toString())
         mainKeyView.isPressed = true
         assertEquals("7, f LASTx, g STK", mainKeyView.contentDescription.toString())

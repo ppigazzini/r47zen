@@ -5,7 +5,6 @@ import android.graphics.Rect
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.PointerIcon
-import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
 import io.github.ppigazzini.r47zen.core.model.KeyCode
@@ -43,8 +42,7 @@ class ReplicaOverlayPointerInputTest {
         )
         onLcdPinchListener = pinches::add
         onSecondaryClick = { secondaryClicks++ }
-        measure(exactly(WIDTH), exactly(HEIGHT))
-        layout(0, 0, WIDTH, HEIGHT)
+        layOut(WIDTH, HEIGHT)
     }
 
     @Test
@@ -171,8 +169,6 @@ class ReplicaOverlayPointerInputTest {
         val y = projection.offsetY + (spec.lcdWindowTop + spec.lcdWindowHeight * 0.5f) * projection.scale
         return x to y
     }
-
-    private fun exactly(size: Int): Int = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private companion object {
         const val WIDTH = 1080

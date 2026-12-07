@@ -16,7 +16,6 @@ import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayKind
 import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.render.SoftkeyOverlayPainter
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
@@ -70,7 +69,7 @@ class SoftkeyOverlayPainterTest {
                 style = Paint.Style.FILL
             },
             auxPaint = C47TextRenderer.newTextPaint(Paint.Align.CENTER),
-        ).draw(Canvas(bitmap), overlay, KeypadFontSet(standard = null, numeric = null, tiny = null))
+        ).draw(Canvas(bitmap), overlay, NO_FONTS)
 
         assertRegionContainsColor(bitmap, 24, 24, Color.WHITE, tolerance = 32)
         assertRegionContainsColor(bitmap, 28, 28, Color.WHITE, tolerance = 20)

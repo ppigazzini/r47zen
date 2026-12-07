@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.text.TextPaint
 import android.view.MotionEvent
-import android.view.View.MeasureSpec
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.shell.MainMenuButtonDescription
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
@@ -104,8 +103,7 @@ class SettingsDiscoveryHintAccessibilityTest {
 
     private fun laidOutOverlay(): ReplicaOverlay {
         return ReplicaOverlay(ApplicationProvider.getApplicationContext()).apply {
-            measure(exactly(WIDTH), exactly(HEIGHT))
-            layout(0, 0, WIDTH, HEIGHT)
+            layOut(WIDTH, HEIGHT)
         }
     }
 
@@ -118,8 +116,6 @@ class SettingsDiscoveryHintAccessibilityTest {
         overlay.draw(Canvas(bitmap))
         return bitmap
     }
-
-    private fun exactly(size: Int): Int = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
 
     private companion object {
         const val WIDTH = 1080

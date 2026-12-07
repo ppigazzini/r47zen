@@ -8,7 +8,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.view.View
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
@@ -281,9 +280,6 @@ private class KeypadLayouts(private val activity: Activity) {
     private companion object {
         val DEFAULT = MenuLabelMarkerStyle.DEFAULT
         const val STYLE_SCENE = "default-keypad"
-
-        // FHD+, HD+, and QHD+ portrait phones, as KeypadTopLabelLayoutTest lays out.
-        val PHONE_SCREENS = listOf(1080 to 2400, 720 to 1600, 1440 to 3120)
     }
 }
 
@@ -310,11 +306,8 @@ private object KeyRecorder {
     }
 
     fun layOut(overlay: ReplicaOverlay, screen: Pair<Int, Int>) {
-        overlay.measure(exactly(screen.first), exactly(screen.second))
-        overlay.layout(0, 0, screen.first, screen.second)
+        overlay.layOut(screen.first, screen.second)
     }
-
-    private fun exactly(size: Int): Int = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     // C47TextRenderer.drawText and ScaledPixelText.draw are the only text and
     // bitmap calls a key's painters make.

@@ -3,7 +3,6 @@ package io.github.ppigazzini.r47zen
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.view.View
 import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.core.model.NativeKeypadSnapshotRefreshResult
@@ -119,15 +118,12 @@ class HotPathAllocationTest {
             MenuLabelMarkerStyle.DEFAULT,
         )
         ReplicaKeypadLayout.applyFonts(activity, overlay, smoothLabels)
-        overlay.measure(exactly(SCREEN_WIDTH), exactly(SCREEN_HEIGHT))
-        overlay.layout(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT)
+        overlay.layOut(SCREEN_WIDTH, SCREEN_HEIGHT)
         return overlay
     }
 
     private fun keysOf(overlay: ReplicaOverlay): List<CalculatorKeyView> =
         (0 until overlay.childCount).map(overlay::getChildAt).filterIsInstance<CalculatorKeyView>()
-
-    private fun exactly(size: Int): Int = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private companion object {
         const val SCREEN_WIDTH = 1080

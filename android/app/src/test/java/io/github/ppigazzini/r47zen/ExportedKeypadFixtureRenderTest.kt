@@ -7,9 +7,6 @@ import android.view.View
 import io.github.ppigazzini.r47zen.core.model.KeySpeech
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
-import io.github.ppigazzini.r47zen.core.model.KeypadTopology
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
-import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertEquals
@@ -28,12 +25,11 @@ class ExportedKeypadFixtureRenderTest {
         val overlay = ReplicaOverlay(activity)
         activity.setContentView(overlay)
 
-        val mainKeyView = createMainKeyView(activity, 12)
-        val softkeyView = createMainKeyView(activity, 38)
+        val mainKeyView = keyViewFor(activity, 12)
+        val softkeyView = keyViewFor(activity, 38)
         overlay.addReplicaView(mainKeyView, 0f, 0f, 272f, 260f)
         overlay.addReplicaView(softkeyView, 300f, 0f, 272f, 140f)
-        overlay.measure(exactly(1200), exactly(800))
-        overlay.layout(0, 0, 1200, 800)
+        overlay.layOut(1200, 800)
 
         KeypadFixtureResources.loadAll().forEach { fixture ->
             val snapshot = fixture.snapshot()
@@ -59,7 +55,7 @@ class ExportedKeypadFixtureRenderTest {
         val staticKeyCode = (1..37).first {
             staticSnapshot.keyStateFor(it).layoutClass == KeypadSceneContract.LAYOUT_CLASS_STATIC_SINGLE
         }
-        val staticView = createMainKeyView(activity, staticKeyCode)
+        val staticView = keyViewFor(activity, staticKeyCode)
         staticView.updateLabels(staticSnapshot)
         assertEquals(View.GONE, staticView.gLabel.visibility)
         assertTrue(staticView.fLabel.text.isNotBlank())
@@ -68,7 +64,7 @@ class ExportedKeypadFixtureRenderTest {
         val alphaKeyCode = (1..37).first {
             alphaSnapshot.keyStateFor(it).layoutClass == KeypadSceneContract.LAYOUT_CLASS_ALPHA
         }
-        val alphaView = createMainKeyView(activity, alphaKeyCode)
+        val alphaView = keyViewFor(activity, alphaKeyCode)
         alphaView.updateLabels(alphaSnapshot)
         assertEquals(View.INVISIBLE, alphaView.letterLabel.visibility)
     }
@@ -78,8 +74,8 @@ class ExportedKeypadFixtureRenderTest {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val snapshot = KeypadFixtureResources.load("static-single-scene").snapshot()
 
-        val homeView = createMainKeyView(activity, 11)
-        val myMenuView = createMainKeyView(activity, 12)
+        val homeView = keyViewFor(activity, 11)
+        val myMenuView = keyViewFor(activity, 12)
         homeView.updateLabels(snapshot)
         myMenuView.updateLabels(snapshot)
 
@@ -92,21 +88,8 @@ class ExportedKeypadFixtureRenderTest {
         assertEquals(View.GONE, myMenuView.gLabel.visibility)
     }
 
-    private fun createMainKeyView(activity: Activity, code: Int): CalculatorKeyView {
-        return CalculatorKeyView(activity).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-        }
-    }
-
     private fun expectedSoftkeyContentDescription(keyState: KeypadKeySnapshot): String {
         // The label as a screen reader says it; KeySpeechTest holds the words.
         return KeySpeech.softkey(keyState.primaryLabel)
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
     }
 }

@@ -34,8 +34,7 @@ class LcdAccessibilityNodeTest {
     // Attached, as in the app: a View runs what it posts only once it has a window.
     private val overlay = ReplicaOverlay(context).also { overlay ->
         Robolectric.buildActivity(Activity::class.java).setup().get().setContentView(overlay)
-        overlay.measure(exactly(WIDTH), exactly(HEIGHT))
-        overlay.layout(0, 0, WIDTH, HEIGHT)
+        overlay.layOut(WIDTH, HEIGHT)
     }
     private val node = overlay.lcdAccessibilityNode
 
@@ -104,8 +103,6 @@ class LcdAccessibilityNodeTest {
     private fun dirtyFrame() = ByteArray(R47LcdContract.PACKED_BUFFER_SIZE).apply { this[0] = 1 }
 
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
-
-    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private companion object {
         const val WIDTH = 1080

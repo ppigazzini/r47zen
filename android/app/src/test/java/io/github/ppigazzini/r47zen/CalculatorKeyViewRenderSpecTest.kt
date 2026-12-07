@@ -1,17 +1,13 @@
 package io.github.ppigazzini.r47zen
 
 import android.content.Context
-import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.geometry.R47ReferenceGeometry
-import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadKeyFamily
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
-import io.github.ppigazzini.r47zen.core.model.KeypadSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadTopology
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.core.geometry.MainKeyGeometrySpec
 import io.github.ppigazzini.r47zen.core.geometry.label
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
@@ -105,46 +101,10 @@ class CalculatorKeyViewRenderSpecTest {
         code: Int,
         keyState: KeypadKeySnapshot,
     ): CalculatorKeyView {
-        return CalculatorKeyView(context).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-            updateLabels(snapshotFor(code, keyState))
-            measure(exactly(MEASURED_WIDTH), exactly(MEASURED_HEIGHT))
-            layout(0, 0, MEASURED_WIDTH, MEASURED_HEIGHT)
+        return keyViewFor(context, code).apply {
+            updateLabels(keypadSnapshotWith(code to keyState))
+            layOut(MEASURED_WIDTH, MEASURED_HEIGHT)
         }
-    }
-
-    private fun snapshotFor(code: Int, keyState: KeypadKeySnapshot): KeypadSnapshot {
-        val keyStates = MutableList(KeypadSnapshot.KEY_COUNT) { KeypadKeySnapshot.EMPTY }
-        keyStates[code - 1] = keyState
-
-        return KeypadSnapshot(
-            keyboardState = KeyboardStateSnapshot.EMPTY,
-            hasScene = true,
-            softmenuId = 0,
-            softmenuFirstItem = 0,
-            softmenuItemCount = 0,
-            softmenuVisibleRowOffset = 0,
-            softmenuPage = 0,
-            softmenuPageCount = 0,
-            softmenuHasPreviousPage = false,
-            softmenuHasNextPage = false,
-            softmenuDottedRow = 0,
-            functionPreviewActive = false,
-            functionPreviewKeyCode = 0,
-            functionPreviewRow = 0,
-            functionPreviewState = 0,
-            functionPreviewTimeoutActive = false,
-            functionPreviewReleaseExec = false,
-            functionPreviewNopOrExecuted = false,
-            keyStates = keyStates,
-        )
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
     }
 
     private companion object {

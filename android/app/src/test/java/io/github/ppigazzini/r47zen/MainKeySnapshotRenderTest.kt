@@ -8,16 +8,13 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.model.KeyboardStateSnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadKeySnapshot
 import io.github.ppigazzini.r47zen.core.model.KeypadSceneContract
-import io.github.ppigazzini.r47zen.core.model.KeypadTopology
 import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.labelRole
-import io.github.ppigazzini.r47zen.render.KeypadFontSet
 import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
 import io.github.ppigazzini.r47zen.core.geometry.MenuLabelMarkerSpec
 import io.github.ppigazzini.r47zen.core.geometry.adornment
 import io.github.ppigazzini.r47zen.core.geometry.label
-import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlayController
@@ -36,8 +33,8 @@ class MainKeySnapshotRenderTest {
     fun faceplateGlyphFixturesPassThroughUnchanged() {
         val bstGlyphFixture = "BST_GLYPH_FIXTURE"
         val sstGlyphFixture = "SST_GLYPH_FIXTURE"
-        val bstView = createMainKeyView(2)
-        val sstView = createMainKeyView(3)
+        val bstView = keyViewFor(ApplicationProvider.getApplicationContext(), 2)
+        val sstView = keyViewFor(ApplicationProvider.getApplicationContext(), 3)
         val snapshot = keypadSnapshotWith(
             2 to KeypadKeySnapshot.EMPTY.copy(
                 fLabel = bstGlyphFixture,
@@ -66,7 +63,7 @@ class MainKeySnapshotRenderTest {
     @Test
     fun assignedBlankCarrierStaysVisible() {
         val assignedBlankFixture = "NORM_KEY_00_CAPTION"
-        val carrierView = createMainKeyView(10)
+        val carrierView = keyViewFor(ApplicationProvider.getApplicationContext(), 10)
         val snapshot = keypadSnapshotWith(
             10 to KeypadKeySnapshot.EMPTY.copy(
                 primaryLabel = assignedBlankFixture,
@@ -88,10 +85,9 @@ class MainKeySnapshotRenderTest {
         val container = FrameLayout(activity)
         activity.setContentView(container)
 
-        val keyView = createAttachedMainKeyView(activity, 12)
+        val keyView = keyViewFor(activity, 12)
         container.addView(keyView, FrameLayout.LayoutParams(272, 260))
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
 
         val snapshot = keypadSnapshotWith(
             12 to KeypadKeySnapshot.EMPTY.copy(
@@ -128,7 +124,7 @@ class MainKeySnapshotRenderTest {
         val container = FrameLayout(activity)
         activity.setContentView(container)
 
-        val keyView = createAttachedMainKeyView(activity, 12)
+        val keyView = keyViewFor(activity, 12)
         container.addView(keyView, FrameLayout.LayoutParams(272, 260))
 
         val defaultSnapshot = keypadSnapshotWith(
@@ -151,18 +147,15 @@ class MainKeySnapshotRenderTest {
             ),
         )
 
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
 
         keyView.updateLabels(defaultSnapshot)
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
         shadowOf(Looper.getMainLooper()).idle()
         val defaultBodyWidth = keyView.currentMainKeyBodyWidthForTest()
 
         keyView.updateLabels(alphaSnapshot)
-        container.measure(exactly(400), exactly(300))
-        container.layout(0, 0, 400, 300)
+        container.layOut(400, 300)
         shadowOf(Looper.getMainLooper()).idle()
         val alphaBodyWidth = keyView.currentMainKeyBodyWidthForTest()
 
@@ -175,12 +168,11 @@ class MainKeySnapshotRenderTest {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val overlay = ReplicaOverlay(activity)
         val keyCode = 12
-        val keyView = createAttachedMainKeyView(activity, keyCode)
+        val keyView = keyViewFor(activity, keyCode)
         overlay.addReplicaView(keyView, 0f, 0f, 272f, 260f)
 
         activity.setContentView(overlay)
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         val validSnapshot = keypadSnapshotWith(
@@ -204,11 +196,9 @@ class MainKeySnapshotRenderTest {
         )
 
         ReplicaKeypadLayout.updateDynamicKeys(overlay, validSnapshot)
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         val baselinePrimary = keyView.primaryLabel.text.toString()
@@ -218,11 +208,9 @@ class MainKeySnapshotRenderTest {
         val baselineRenderSpec = requireNotNull(keyView.currentMainKeyRenderSpecForTest())
 
         ReplicaKeypadLayout.updateDynamicKeys(overlay, invalidSnapshot)
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(baselinePrimary, keyView.primaryLabel.text.toString())
@@ -238,7 +226,7 @@ class MainKeySnapshotRenderTest {
         val container = FrameLayout(activity)
         activity.setContentView(container)
 
-        val keyView = createAttachedMainKeyView(activity, 12)
+        val keyView = keyViewFor(activity, 12)
         container.addView(keyView, FrameLayout.LayoutParams(331, 260))
 
         val labeledSnapshot = keypadSnapshotWith(
@@ -264,18 +252,15 @@ class MainKeySnapshotRenderTest {
             ),
         )
 
-        container.measure(exactly(500), exactly(320))
-        container.layout(0, 0, 500, 320)
+        container.layOut(500, 320)
         shadowOf(Looper.getMainLooper()).idle()
 
         keyView.updateLabels(labeledSnapshot)
-        container.measure(exactly(500), exactly(320))
-        container.layout(0, 0, 500, 320)
+        container.layOut(500, 320)
         shadowOf(Looper.getMainLooper()).idle()
 
         keyView.updateLabels(blankSnapshot)
-        container.measure(exactly(500), exactly(320))
-        container.layout(0, 0, 500, 320)
+        container.layOut(500, 320)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals("", keyView.primaryLabel.text.toString())
@@ -296,7 +281,7 @@ class MainKeySnapshotRenderTest {
             state.fLabel.length >= 3 &&
                 state.labelRole(KeypadSceneContract.LABEL_F) == KeypadSceneContract.TEXT_ROLE_F_UNDERLINE
         }
-        val keyView = createAttachedMainKeyView(activity, keyCode)
+        val keyView = keyViewFor(activity, keyCode)
         val controller = ReplicaOverlayController(
             context = activity,
             overlay = overlay,
@@ -309,12 +294,10 @@ class MainKeySnapshotRenderTest {
 
         overlay.addReplicaView(keyView, 0f, 0f, 272f, 260f)
         activity.setContentView(overlay)
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
 
         controller.refreshDynamicKeys(snapshot)
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         val expectedText = snapshot.keyStateFor(keyCode).fLabel
@@ -324,18 +307,15 @@ class MainKeySnapshotRenderTest {
         keyView.fLabel.text = expectedText.take(2)
 
         controller.handlePictureInPictureModeChanged(true)
-        overlay.measure(exactly(486), exactly(267))
-        overlay.layout(0, 0, 486, 267)
+        overlay.layOut(486, 267)
         shadowOf(Looper.getMainLooper()).idle()
 
         controller.handlePictureInPictureModeChanged(false)
         controller.onHostResumed()
 
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
-        overlay.measure(exactly(1200), exactly(2400))
-        overlay.layout(0, 0, 1200, 2400)
+        overlay.layOut(1200, 2400)
         shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(expectedText, keyView.fLabel.text.toString())
@@ -357,10 +337,9 @@ class MainKeySnapshotRenderTest {
         activity.setContentView(container)
 
         val keyCode = 20
-        val keyView = createAttachedMainKeyView(activity, keyCode)
+        val keyView = keyViewFor(activity, keyCode)
         container.addView(keyView, FrameLayout.LayoutParams(331, 260))
-        container.measure(exactly(500), exactly(320))
-        container.layout(0, 0, 500, 320)
+        container.layOut(500, 320)
         shadowOf(Looper.getMainLooper()).idle()
 
         val baselineSnapshot = keypadSnapshotWith(
@@ -416,24 +395,6 @@ class MainKeySnapshotRenderTest {
         }
     }
 
-    private fun createMainKeyView(code: Int): CalculatorKeyView {
-        return CalculatorKeyView(ApplicationProvider.getApplicationContext()).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-        }
-    }
-
-    private fun createAttachedMainKeyView(activity: Activity, code: Int): CalculatorKeyView {
-        return CalculatorKeyView(activity).apply {
-            setKey(
-                KeypadTopology.slotFor(code),
-                KeypadFontSet(standard = null, numeric = null, tiny = null),
-            )
-        }
-    }
-
     private fun numericMatrixKeyState(
         primaryLabel: String = "7",
         styleRole: Int = KeypadSceneContract.STYLE_NUMERIC,
@@ -459,12 +420,7 @@ class MainKeySnapshotRenderTest {
     // Runs the work the label update posted, then lays the view out again.
     private fun relayoutAfterIdle(view: View, width: Int, height: Int) {
         shadowOf(Looper.getMainLooper()).idle()
-        view.measure(exactly(width), exactly(height))
-        view.layout(0, 0, width, height)
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+        view.layOut(width, height)
     }
 
     private enum class ShiftPreviewState(

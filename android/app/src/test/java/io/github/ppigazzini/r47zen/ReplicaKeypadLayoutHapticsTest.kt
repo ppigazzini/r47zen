@@ -30,7 +30,6 @@ class ReplicaKeypadLayoutHapticsTest {
         const val CM_ASSIGN = 4
     }
 
-
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
@@ -218,8 +217,7 @@ class ReplicaKeypadLayoutHapticsTest {
                 dispatchKey = onKeyEvent,
                 initialSnapshotProvider = { KeypadSnapshot.EMPTY },
             )
-            measure(exactly(1080), exactly(2160))
-            layout(0, 0, 1080, 2160)
+            layOut(1080, 2160)
         }
     }
 
@@ -227,10 +225,6 @@ class ReplicaKeypadLayoutHapticsTest {
         return (0 until overlay.childCount)
             .mapNotNull { overlay.getChildAt(it) as? CalculatorKeyView }
             .first { it.keyCode == code }
-    }
-
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
     }
 }
 

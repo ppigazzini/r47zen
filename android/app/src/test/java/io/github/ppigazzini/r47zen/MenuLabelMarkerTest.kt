@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.view.View
 import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
 import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
@@ -66,7 +65,7 @@ class MenuLabelMarkerTest {
         // runs this class at the target SDK. The app reads the constants, so it
         // marks labels the same way on API 24 to 28.
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val paint = Paint().apply { typeface = Typeface.createFromAsset(activity.assets, STANDARD_FONT) }
+        val paint = Paint().apply { typeface = standardTypeface(activity) }
 
         for (size in listOf(20f, 48f, 64f)) {
             paint.textSize = size
@@ -320,7 +319,7 @@ class MenuLabelMarkerTest {
     fun capHeightEmIsTheStandardFontsCapitalHeight() {
         // The ink of "H" runs from the baseline to the capital height.
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
-        val paint = Paint().apply { typeface = Typeface.createFromAsset(activity.assets, STANDARD_FONT) }
+        val paint = Paint().apply { typeface = standardTypeface(activity) }
         val ink = Rect()
 
         for (size in listOf(20f, 50f, 100f)) {
@@ -597,8 +596,7 @@ class MenuLabelMarkerTest {
     }
 
     private fun layOut(overlay: ReplicaOverlay, screen: Pair<Int, Int> = SCREEN_WIDTH to SCREEN_HEIGHT) {
-        overlay.measure(exactly(screen.first), exactly(screen.second))
-        overlay.layout(0, 0, screen.first, screen.second)
+        overlay.layOut(screen.first, screen.second)
     }
 
     private fun placements(overlay: ReplicaOverlay): Map<Int, TopLabelLanePlacement> {
@@ -665,8 +663,6 @@ class MenuLabelMarkerTest {
         return pixels.toList()
     }
 
-    private fun exactly(size: Int): Int = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-
     // Record the shapes a key draws, and count any bitmap it draws.
     private class RecordingCanvas(bitmap: Bitmap) : Canvas(bitmap) {
         val rects = mutableListOf<Pair<RectSpec, Int>>()
@@ -723,8 +719,6 @@ class MenuLabelMarkerTest {
     }
 
     private companion object {
-        const val STANDARD_FONT = "fonts/C47__StandardFont.ttf"
-
         // Font units are thousandths of an em.
         const val EM_TOLERANCE = 0.001f
 
@@ -752,8 +746,6 @@ class MenuLabelMarkerTest {
         val TAB = MenuLabelMarkerStyle.TAB
         val BOX = MenuLabelMarkerStyle.ROUNDRECT
 
-        // FHD+, HD+, and QHD+ portrait phones, as KeypadTopLabelLayoutTest lays out.
-        val PHONE_SCREENS = listOf(1080 to 2400, 720 to 1600, 1440 to 3120)
         val BOX_SCENES = listOf("default-keypad", "user-menus-scene")
 
         // An FHD+ portrait phone, where the USER scene's names are scaled.

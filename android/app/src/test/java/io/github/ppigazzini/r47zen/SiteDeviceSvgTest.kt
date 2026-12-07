@@ -3,7 +3,6 @@ package io.github.ppigazzini.r47zen
 import android.app.Activity
 import android.graphics.Bitmap
 import android.os.Looper
-import android.view.View
 import io.github.ppigazzini.r47zen.core.geometry.R47AndroidChromeGeometry
 import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
 import io.github.ppigazzini.r47zen.core.geometry.ReplicaChromeLayout
@@ -60,8 +59,7 @@ class SiteDeviceSvgTest {
             R47AndroidChromeGeometry.MAIN_MENU_BUTTON_HEIGHT,
         )
         repeat(2) {
-            overlay.measure(exactly(width), exactly(height))
-            overlay.layout(0, 0, width, height)
+            overlay.layOut(width, height)
             shadowOf(Looper.getMainLooper()).idle()
         }
         assertEquals(width, overlay.width)
@@ -98,8 +96,6 @@ class SiteDeviceSvgTest {
         File("build/site").mkdirs()
         File("build/site/device.svg").writeText(device)
     }
-
-    private fun exactly(size: Int): Int = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     private companion object {
         const val SCALE_TOLERANCE = 0.001f

@@ -13,8 +13,6 @@ import io.github.ppigazzini.r47zen.core.model.LcdGestureRecognizer
 import io.github.ppigazzini.r47zen.core.model.LcdPalette
 import io.github.ppigazzini.r47zen.ui.GraphTouchVisualPolicy
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
-import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
 import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -144,7 +142,7 @@ class ReplicaOverlayGoldenTest {
             )
         }
 
-        assertFalse(renderHash(baseOverlay) == renderHash(performanceOverlay))
+        assertFalse(renderToBitmap(baseOverlay).sameAs(renderToBitmap(performanceOverlay)))
     }
 
     @Test
@@ -273,7 +271,7 @@ class ReplicaOverlayGoldenTest {
     @Test
     fun slowContinuousPanStartsAfterAccumulatedSlopAndKeepsReporting() {
         val overlay = configuredOverlay()
-        renderHash(overlay)
+        renderToBitmap(overlay)
         val lcdCenter = lcdWindowCenter(overlay)
         val panSlop = overlay.panTouchSlopPx
         val capturedDeltas = mutableListOf<Float>()
@@ -314,7 +312,7 @@ class ReplicaOverlayGoldenTest {
     @Test
     fun postStartMicroPanNoiseIsIgnoredUntilMovementReaccumulates() {
         val overlay = configuredOverlay()
-        renderHash(overlay)
+        renderToBitmap(overlay)
 
         val lcdCenter = lcdWindowCenter(overlay)
         val panSlop = overlay.panTouchSlopPx
@@ -385,7 +383,7 @@ class ReplicaOverlayGoldenTest {
     @Test
     fun pinchPointerLiftResetsPanAnchorAndAvoidsSpuriousTranslation() {
         val overlay = configuredOverlay()
-        renderHash(overlay)
+        renderToBitmap(overlay)
 
         val lcdCenter = lcdWindowCenter(overlay)
         val y = lcdCenter.second
@@ -449,8 +447,7 @@ class ReplicaOverlayGoldenTest {
 
     private fun configuredOverlay(): ReplicaOverlay {
         return ReplicaOverlay(ApplicationProvider.getApplicationContext()).apply {
-            measure(exactly(1080), exactly(2160))
-            layout(0, 0, 1080, 2160)
+            layOut(1080, 2160)
         }
     }
 
@@ -531,8 +528,6 @@ class ReplicaOverlayGoldenTest {
         overlay.draw(Canvas(bitmap))
         return bitmap
     }
-
-    private fun renderHash(overlay: ReplicaOverlay): String = pngSha256(renderToBitmap(overlay))
 
     // Code-only golden: downsample the render to a
     // small ASCII-luminance grid. Unlike a SHA hash it is a *reviewable* fingerprint
@@ -625,20 +620,6 @@ class ReplicaOverlayGoldenTest {
             }
         }
         return buffer
-    }
-
-    private fun pngSha256(bitmap: Bitmap): String {
-        val pngBytes = ByteArrayOutputStream().use { output ->
-            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
-            output.toByteArray()
-        }
-        return MessageDigest.getInstance("SHA-256")
-            .digest(pngBytes)
-            .joinToString(separator = "") { byte -> "%02x".format(Locale.ROOT, byte) }
-    }
-
-    private fun exactly(size: Int): Int {
-        return android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY)
     }
 
     private companion object {

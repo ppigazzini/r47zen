@@ -26,7 +26,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class SettingsActivityThemeTest {
-
     @Test
     fun settingsActivity_keepsDarkSurfacesInLightSystemMode() {
         val activity = Robolectric.buildActivity(SettingsActivity::class.java)
@@ -145,8 +144,7 @@ class SettingsActivityThemeTest {
             .get()
 
         val root = activity.findViewById<View>(android.R.id.content).rootView
-        root.measure(exactly(1440), exactly(2200))
-        root.layout(0, 0, 1440, 2200)
+        root.layOut(1440, 2200)
 
         val settingsPanel = activity.findViewById<View>(R.id.settings).parent as View
 
@@ -154,14 +152,9 @@ class SettingsActivityThemeTest {
         assertTrue(settingsPanel.width < root.width)
     }
 
-    private fun exactly(size: Int): Int {
-        return View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
-    }
-
     private fun findBoundSwitchForTitle(activity: SettingsActivity, title: String): SwitchCompat {
         val root = activity.findViewById<View>(android.R.id.content).rootView
-        root.measure(exactly(1080), exactly(2200))
-        root.layout(0, 0, 1080, 2200)
+        root.layOut(1080, 2200)
         shadowOf(Looper.getMainLooper()).idle()
 
         val recyclerView = activity.findViewById<RecyclerView>(androidx.preference.R.id.recycler_view)

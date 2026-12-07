@@ -1,6 +1,5 @@
 package io.github.ppigazzini.r47zen
 
-import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -31,10 +30,7 @@ class SoftkeyLabelCorpusTest {
     private val labels = SoftkeyLabelCorpus.labels
 
     private val standard: Typeface by lazy {
-        Typeface.createFromAsset(
-            ApplicationProvider.getApplicationContext<Context>().assets,
-            "fonts/C47__StandardFont.ttf",
-        )
+        standardTypeface(ApplicationProvider.getApplicationContext())
     }
 
     @Test

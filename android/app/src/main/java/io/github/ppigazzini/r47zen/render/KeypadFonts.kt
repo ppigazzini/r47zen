@@ -12,11 +12,18 @@ internal object KeypadFonts {
     // hydrated font, which upstream owns.
     const val STANDARD_NATIVE_EM_PX = 20f
 
+    // Each face's asset path. derive_key_font_policy.py holds each to the face
+    // it loads and to the hydrated font it derives from; the tests that set
+    // labels in the standard face load it from its path as well.
+    const val STANDARD_FONT_ASSET = "fonts/C47__StandardFont.ttf"
+    const val NUMERIC_FONT_ASSET = "fonts/C47__NumericFont.ttf"
+    const val TINY_FONT_ASSET = "fonts/C47__TinyFont.ttf"
+
     fun load(context: Context, smoothLabels: Boolean): KeypadFontSet {
         return KeypadFontSet(
-            standard = loadTypeface(context, "fonts/C47__StandardFont.ttf"),
-            numeric = loadTypeface(context, "fonts/C47__NumericFont.ttf"),
-            tiny = loadTypeface(context, "fonts/C47__TinyFont.ttf"),
+            standard = loadTypeface(context, STANDARD_FONT_ASSET),
+            numeric = loadTypeface(context, NUMERIC_FONT_ASSET),
+            tiny = loadTypeface(context, TINY_FONT_ASSET),
             smoothLabels = smoothLabels,
         )
     }
