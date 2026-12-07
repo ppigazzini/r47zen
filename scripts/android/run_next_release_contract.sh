@@ -48,11 +48,11 @@ EOF
 printf '[]\n' >"$work/none.json"
 evidence() { # DIR METADATA: DIR holds one evidence archive with METADATA
     rm -rf "$1" && mkdir -p "$1"
-    python3 - "$1/r47zen_0.1.14_aaaaaaaa_bbbbbbbb_apk-packaging-evidence.zip" "$2" <<'PY'
-import sys, zipfile
-with zipfile.ZipFile(sys.argv[1], "w") as archive:
-    archive.writestr("BUILD-METADATA.txt", sys.argv[2])
-PY
+    printf '%s' "$2" >"$1/BUILD-METADATA.txt"
+    # zipfile's command line stores the file under its own name.
+    python3 -I -m zipfile -c "$1/r47zen_0.1.14_aaaaaaaa_bbbbbbbb_apk-packaging-evidence.zip" \
+        "$1/BUILD-METADATA.txt"
+    rm "$1/BUILD-METADATA.txt"
 }
 evidence "$work/evidence" "artifact_signing_cert_sha256=$cert
 android_source_commit=$previous_commit"

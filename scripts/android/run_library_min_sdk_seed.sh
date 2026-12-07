@@ -31,17 +31,11 @@ printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
     '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.example.seeded">' \
     '    <uses-sdk android:minSdkVersion="26" />' '</manifest>' >"$work/aar/AndroidManifest.xml"
 : >"$work/aar/R.txt"
-python3 - "$work/aar" "$work/seeded-minsdk26.aar" <<'PY'
-import pathlib
-import sys
-import zipfile
-
-source, target = pathlib.Path(sys.argv[1]), sys.argv[2]
-with zipfile.ZipFile(target, "w") as aar:
-    aar.write(source / "AndroidManifest.xml", "AndroidManifest.xml")
-    aar.write(source / "R.txt", "R.txt")
-    aar.writestr("classes.jar", b"PK\x05\x06" + bytes(18))  # an empty jar
-PY
+# An empty jar: the end-of-central-directory record alone.
+{ printf 'PK\005\006' && head -c 18 /dev/zero; } >"$work/aar/classes.jar"
+# zipfile's command line stores each file under its own name.
+python3 -I -m zipfile -c "$work/seeded-minsdk26.aar" \
+    "$work/aar/AndroidManifest.xml" "$work/aar/R.txt" "$work/aar/classes.jar"
 
 cd "$ANDROID_DIR"
 for configuration in implementation androidTestImplementation; do
