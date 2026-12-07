@@ -12,6 +12,12 @@
 # comments and spacing left out. A hash proves only that the text has not moved, not that
 # the copy is right: the calculator thread harness is what tests the behavior.
 #
+# upstream_hal_scan.py finds the sleepers, and they must be exactly mainLoop, fnPause, and
+# goToSleepForMs. The hashes cover upstream's src/c47-gtk/hal/keys.c and src/c47/hal/keys.h
+# and the functions listed below, a definition whose heads #if branches choose between
+# included; every core function hal/keys.c calls is hashed or named in CALLED_UNREAD with
+# why.
+#
 # Either count fails until someone reads the change against hal/keys.c. Then update the
 # list below, or run this with --print for the new hashes.
 #

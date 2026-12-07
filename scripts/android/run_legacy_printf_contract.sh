@@ -1,12 +1,13 @@
 #!/bin/bash
-# Contract: on Android 7.0 to 8.1 the library formats the core's text (the
-# minSdk row aborted in showStep on API 24 without it).
+# Contract: on Android 7.0 to 8.1 the library formats the core's text, which the
+# platform's sprintf refuses (legacy_printf.c says why).
 #
 # legacy_printf_contract_test.c builds r47zen/legacy_printf.c with the host C
 # compiler, under AddressSanitizer and UBSan, and holds r47_bytes_vsnprintf to
 # glibc's vsnprintf, which scans bytes as Android 9 does, on formats carrying the
 # core's glyph bytes, at every buffer size from none to ample, and checks that only
-# a format with a byte over 0x7f is formatted here. Then the wiring: the app's
+# a format with a byte over 0x7f is formatted here, and that %n and a positional
+# argument are refused. Then the wiring: the app's
 # CMakeLists wraps each sprintf and snprintf form, the glue lists the file, and each
 # v-form wrapper leaves an ASCII format, and every call from API 28, to the
 # platform. Pure host test; needs cc.

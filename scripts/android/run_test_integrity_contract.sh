@@ -16,7 +16,10 @@
 #    nothing) and drives run_host_workload_fixture with a stub timeout that
 #    exits 124, 137, 3, 1, or 0. With every tolerate variable unset, as the
 #    correctness lane runs it, a hang, a wrong result, and a bounded-stop
-#    failure each fail; each tolerate variable widens only what it names.
+#    failure each fail; each tolerate variable widens only what it names. The
+#    runner's fixture list, the harness's scenario table, and the fixtures
+#    ProgramFixtureInstrumentedTest runs are one set, and a fixture dropped
+#    from the runner's list is named.
 # 3. The mutation spot-check is run, not read: the contract runs
 #    mutation_spot_check.sh against a sandbox that holds copies of the seam
 #    sources and a fake gradlew. It must kill every mutant when the tests fail,
@@ -35,7 +38,9 @@
 #    artifact upload; a selection the outer timeout stops, with 124 or 137, fails
 #    the run, it ran under its bound and a kill-after, and the runner kept the
 #    device log and a bug report, each under a bound, before any force-stop,
-#    and named both in its error.
+#    and named both in its error. A class below its @SdkSuppress floor runs
+#    nothing by design and is skipped with the reason; at its floor, and for a
+#    class with none, a selection that runs nothing still fails.
 # 5. The connected runner's class list is the androidTest classes on disk:
 #    every androidTest file whose live code declares a @Test is a selection,
 #    and every selection is such a file. Both directions first prove they fail

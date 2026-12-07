@@ -9,8 +9,10 @@
 # handful of steps the upstream installer performs (or pin + verify a vendored
 # copy), never to execute whatever the remote host serves at run time.
 #
-# This guard fails if any workflow reintroduces the fetch-into-shell anti
-# pattern. Pure host test, no SDK needed.
+# This guard fails if any workflow, composite action, or script feeds a network
+# fetch to a shell or an interpreter, through a pipe, `-c "$(...)"`, or
+# `<(...)`; the pattern proves each form on seeds first. Pure host test, no SDK
+# needed.
 
 set -Eeuo pipefail
 

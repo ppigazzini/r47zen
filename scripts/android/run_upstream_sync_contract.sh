@@ -6,13 +6,29 @@
 # - it never writes a path this repo owns: tracked edits, staged and not,
 #   survive a sync, with no --force, and upstream's own AGENTS.md never lands
 # - a forward sync writes the files that changed, with the current time, keeps
-#   an unchanged file's mtime, and removes the files the commit no longer holds
+#   an unchanged file's mtime, and removes the files the commit no longer holds;
+#   a backward sync brings them back
 # - it refuses to overwrite a hydrated file edited since the last sync, or a
 #   file of yours where the commit adds one, unless --force, and writes nothing
 #   when it refuses; a path in UPSTREAM_BUILD_REWRITTEN_PATHS is not an edit
 # - a sync that stops halfway leaves the tracked tree clean and the lock as it
 #   was, and the next sync completes it without --force
 # - export-ignore'd files never reach the tree, and an executable keeps its bit
+# - --if-missing, the build's sync, skips a hydrated tree only when the last
+#   complete sync wrote the resolved commit, and syncs one at another commit or
+#   with no record
+#
+# and, beside it:
+#
+# - hydrate_submodules.sh checks a submodule out at its commit, leaves one
+#   already there alone offline, with its edits, and keeps the old checkout
+#   when a fetch fails
+# - prepare_native_build_inputs.sh, a direct Gradle build missing an upstream
+#   path, hydrates the resolved commit through the sync, so the record names
+#   that commit, and refuses to label the staged core with another
+# - upstream.sh verify-restore-boundary passes on a root the restore set
+#   covers, and fails on a tracked root file the set misses and when git
+#   cannot list the tracked files
 #
 # Pure host test, offline: the upstream URL is a file:// repository.
 

@@ -2,7 +2,7 @@
 
 # Contract: every android-actions/setup-android use in the workflows and in the
 # composite actions must pass an explicit `packages:` input, and that input must
-# not request the legacy `tools` package. The use now lives in the
+# not request the legacy `tools` package. The use lives in the
 # setup-android-sdk composite action, so the scan covers both surfaces.
 #
 # The action's default is `packages: tools platform-tools`. The legacy `tools`

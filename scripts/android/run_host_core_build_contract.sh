@@ -2,12 +2,12 @@
 # Contract: a host build compiles the core as the app does, from one reading of
 # the app's CMakeLists.txt.
 #
-# The harnesses, the fuzzer, the keypad exporter, the site renderer, and three
-# native contract tests each kept a copy of the app's definitions and include
-# directories, and seven a copy of its decNumber list; 6 of the 8 that compile
-# the whole core left out -fsigned-char -fno-strict-aliasing, the language
-# CMake compiles the core in. r47_host_core_flags and r47_host_core_sources in
-# scripts/lib/common.sh now read them from CMakeLists.txt. On a fixture:
+# The harnesses, the fuzzer, the keypad exporter, the site renderer, and the
+# native contract tests take the app's definitions, include directories,
+# language flags, and decNumber list from r47_host_core_flags and
+# r47_host_core_sources in scripts/lib/common.sh, which read CMakeLists.txt; a
+# copy of its own would drift from the language CMake compiles the core in.
+# On a fixture:
 # 1. the flags are its standard, definitions, -f flags, forced include, and
 #    include directories, in order, without a call inside an if(), a generator
 #    expression, or R47_SOFTKEY_CAPTURE_REQUIRED; an option the reader does not

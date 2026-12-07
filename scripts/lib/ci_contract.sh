@@ -12,9 +12,9 @@
 # which contract sources it). Functions are self-contained.
 #
 # A scan of a tree that is not there finds nothing, and a contract that looks for
-# a forbidden pattern then passes on nothing (two did, with
-# .github/workflows moved away). So sourcing stops the contract when a tree the
-# scans read is missing or holds none of its files.
+# a forbidden pattern then passes on nothing. So sourcing stops the contract when
+# a tree the scans read is missing or holds none of its files;
+# run_ci_contract_lib_meta_test.sh seeds each.
 
 CI_CONTRACT_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$CI_CONTRACT_LIB_DIR/../.." && pwd)"

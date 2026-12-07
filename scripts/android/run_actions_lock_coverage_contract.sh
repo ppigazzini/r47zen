@@ -1,12 +1,16 @@
 #!/bin/bash
 # Contract: .github/workflows/actions.lock covers every remote action each workflow
 # runs, offline, as gh-actions-lock's --verify-local does without the
-# extension; actions_lock.py coverage says what that means. The tool does not
+# extension; actions_lock.py coverage says what that means: every remote action
+# a workflow runs, those of the local composites it calls included, is locked,
+# every workflow is in the lockfile, and it names no other. The tool does not
 # follow ./ actions, so a remote action a composite gains needs a never-run step in
 # each workflow that calls it; this contract is what notices. The Actions Lock
 # workflow runs the extension's --verify, which also checks each pin upstream.
-# The checker proves it fails on seeded copies first, and on a fixture tree whose
-# only remote action sits two local composites deep. Pure host test.
+# The checker proves it fails on seeded copies first, with the never-run
+# setup-android entries, the checkout entries, or a workflow left out, and on a
+# fixture tree whose only remote action sits two local composites deep. Pure
+# host test.
 
 set -Eeuo pipefail
 

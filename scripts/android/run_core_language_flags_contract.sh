@@ -5,8 +5,9 @@
 # arm64 makes a plain char unsigned, and clang's -O3 relies on strict aliasing, so
 # without -fsigned-char and -fno-strict-aliasing the app would run code the firmware
 # never ran. The PGO collector builds the profile the
-# release uses, so it takes them too, and its check-cflags step refuses a build
-# that lost one: a seeded compile database without a flag fails it.
+# release uses, so it takes them too, and its check-cflags step, in
+# host_pgo_steps.py, refuses a build that lost one: a seeded compile database
+# with -O3 and both flags passes it, and one without any of the three fails.
 #
 # Every -f flag in those lists is either one of LANGUAGE_FLAGS or one that shapes
 # code and data layout, not the meaning of the source, listed in CODEGEN_FLAGS. A new

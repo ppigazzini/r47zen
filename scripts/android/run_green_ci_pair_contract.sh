@@ -2,10 +2,11 @@
 # Contract: a release refuses a commit pair android-ci has not passed.
 #
 # require_green_ci_pair.sh is fed `gh release view` JSON from fixtures: a -dev
-# release with an APK passes; one with only other assets, an empty answer, and a
-# missing tag fail; --warn-only passes each of those with a warning. Then the
-# release workflow: the job that runs it is needed by the build job, passes
-# --warn-only only in a dry run, and reads the release through gh into the file.
+# release with an APK passes; one with only other assets, an empty answer, a
+# missing tag, and a short commit fail; --warn-only passes each of those with a
+# warning. Then the release workflow: the job that runs it is needed by the
+# build job, passes --warn-only only in a dry run, and reads the release through
+# gh into the file.
 # Pure host test, no network.
 
 set -Eeuo pipefail

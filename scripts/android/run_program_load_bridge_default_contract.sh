@@ -5,10 +5,10 @@
 # fd-override native entry points; it must never ship to users. Only the
 # instrumentation lanes opt in with
 # -Pr47.includeProgramLoadTestBridge=true, so a plain assembleRelease or
-# assembleDebug can never compile it. This guards against a future edit flipping
-# the Gradle default back to true (which is how the entry points would silently
-# re-enter a shipping artifact) and against the published release workflow
-# enabling the bridge.
+# assembleDebug can never compile it. The default is off in build.gradle, and in
+# CMakeLists.txt when Gradle passes nothing, so a default turned on would carry
+# the entry points into a shipping artifact unseen; and the release workflow
+# never turns the bridge on. Live code only: a comment satisfies nothing.
 #
 # The same holds for the storage tests' host activity: build.gradle defaults
 # includeInstrumentationHost to false, and build-production-release-bundle,

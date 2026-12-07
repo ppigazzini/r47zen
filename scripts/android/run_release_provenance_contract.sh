@@ -7,7 +7,9 @@
 # over the published APK and AAB and both packaging-evidence archives, and
 # verify each with `gh attestation verify`. It must also attest the SPDX
 # inventory the APK ships for the APK and the AAB with actions/attest's
-# sbom-path, and verify that with the SPDX 2.3 predicate type.
+# sbom-path, and verify that with the SPDX 2.3 predicate type. Live lines only,
+# so a commented-out permission or step fails it, and no attest or verify step
+# takes an `if:` or `continue-on-error`, a check seeded on two steps first.
 # Pure host test, no SDK needed.
 
 set -Eeuo pipefail

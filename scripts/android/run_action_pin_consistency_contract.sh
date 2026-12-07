@@ -23,6 +23,8 @@
 # - Every runner label names a versioned image. A -latest label moves to a new
 #   OS on GitHub's schedule with no commit here; that move belongs in a commit
 #   with a CI run as its evidence.
+# - Dependabot's github-actions entry scans /.github/actions/*, so the
+#   composite actions' pins get bumps too.
 #
 # Each check first proves it fails on seeded fixtures, then reads the real
 # files. Pure host, no network.

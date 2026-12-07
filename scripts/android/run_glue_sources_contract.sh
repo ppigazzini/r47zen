@@ -2,8 +2,8 @@
 
 # Contract: android/app/src/main/cpp/r47zen/glue_sources.txt is the one list of
 # the native glue every build compiles. The app's CMakeLists, the fixture
-# exporter, and the host harnesses read it; before it, seven builds carried
-# their own copy, so a file added to the glue had to be added seven times.
+# exporter, and the host harnesses read it, so a file added to the glue is added
+# once, for every build.
 #
 # - Every .c file in the glue directory is listed, except the program-load
 #   test bridge, which only an instrumentation build compiles; every listed file

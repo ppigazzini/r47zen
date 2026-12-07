@@ -2,10 +2,10 @@
 # Contract: packaging evidence holds an artifact to the ABIs it must carry, the
 # bundle included, and refuses to run without them.
 #
-# collect_packaging_evidence.sh skipped its ABI check when --expected-abis was
-# left out, and checked the APK's lib/ alone, never the bundle Play receives.
-# It now requires the flag for both and checks base/lib/ too.
-# This runs the real script on a fixture bundle, which needs no SDK: the right
+# collect_packaging_evidence.sh requires --expected-abis for the APK and the
+# bundle, and checks the bundle's base/lib/ as it checks the APK's lib/, so the
+# bundle Play receives is held too. This runs the real script on a fixture
+# bundle, which needs no SDK: the right
 # ABI passes, a wrong or extra one fails, and a run without the flag fails.
 # run_release_abi_single_source_contract.sh holds every caller to a variable.
 # Pure host test.

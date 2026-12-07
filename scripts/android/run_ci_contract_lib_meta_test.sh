@@ -2,9 +2,14 @@
 
 # Meta-test for scripts/lib/ci_contract.sh: the comment-safe helpers must treat a
 # directive that appears only in a YAML, shell, C, Kotlin, or Groovy comment as
-# absent, and a real (non-comment) occurrence as present. This guards the class
-# of bug where a "# ... gh attestation verify ..." comment matches as if it were
-# a real step. Pure host test, no SDK needed.
+# absent, and a real (non-comment) occurrence as present, so a commented
+# "gh attestation verify" never reads as a step. strip_c_comments keeps the live
+# code beside a comment and one output line per input line; workflow_grep reads
+# the composite actions beside the workflows; sourcing the library stops a
+# contract when .github/workflows, .github/actions, or scripts/ holds none of
+# its files, so no scan passes on nothing; and contract_pass_count fails on a
+# zero or a non-count, so a contract fails when what it scans for is gone.
+# Pure host test, no SDK needed.
 
 set -Eeuo pipefail
 
@@ -89,4 +94,35 @@ if [ "$passed" != "OK: 3 thing checked: each holds." ]; then
     exit 1
 fi
 
-echo "OK: ci_contract.sh helpers treat comment-only directives as absent, keep live code beside a comment, isolate job blocks, and refuse a contract that counted nothing."
+# Sourcing: the library takes PROJECT_ROOT from its own location, so a copy in a
+# seeded tree reads that tree. Each scanned directory with none of its files
+# stops the contract; workflow_grep reads the composites beside the workflows.
+root="$fixture_dir/root"
+mkdir -p "$root/scripts/lib" "$root/.github/workflows" "$root/.github/actions/setup"
+cp "$SCRIPT_DIR/../lib/ci_contract.sh" "$root/scripts/lib/"
+printf 'jobs: {}\n' >"$root/.github/workflows/ci.yml"
+printf 'runs:\n  # composite-marker in a comment\n  using: composite-marker\n' \
+    >"$root/.github/actions/setup/action.yml"
+lib="$root/scripts/lib/ci_contract.sh"
+found="$(bash -c 'source "$1" && { workflow_grep composite-marker || true; }' _ "$lib")" || {
+    echo "FAIL: sourcing ci_contract.sh stopped on a complete seeded tree." >&2
+    exit 1
+}
+if [ "$(wc -l <<<"$found")" -ne 1 ] || ! grep -q 'using: composite-marker' <<<"$found"; then
+    echo "FAIL: workflow_grep did not read the composite's live line alone:" >&2
+    printf '%s\n' "$found" >&2
+    exit 1
+fi
+for gone in .github/workflows/ci.yml .github/actions/setup/action.yml scripts/lib/ci_contract.sh; do
+    mv "$root/$gone" "$root/$gone.away"
+    probe="$lib"
+    [ -e "$probe" ] || probe="$lib.away"
+    if bash -c 'source "$1"' _ "$probe" >"$fixture_dir/out" 2>&1 ||
+        ! grep -q "holds no .*, so a scan of it would pass on nothing" "$fixture_dir/out"; then
+        echo "FAIL: sourcing ci_contract.sh did not stop with no file where $gone was." >&2
+        exit 1
+    fi
+    mv "$root/$gone.away" "$root/$gone"
+done
+
+echo "OK: ci_contract.sh helpers treat comment-only directives as absent, keep live code beside a comment, isolate job blocks, read the composites, stop on a scanned directory with none of its files, and refuse a contract that counted nothing."

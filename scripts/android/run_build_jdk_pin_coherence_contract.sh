@@ -20,6 +20,10 @@
 # with the catalog's `kotlin` version, and the compiler already rejects an
 # out-of-range value with its own explicit error.
 #
+# In the Gradle file the pin is read into buildJdkVersion once and never
+# reassigned, every JavaLanguageVersion.of takes buildJdkVersion, and no
+# jvmToolchain sets a second toolchain.
+#
 # Every check reads live code: a comment that names the pin satisfies nothing.
 # The Gradle and doctor checks first prove they reject seeded copies of the
 # live files, among them the copy with both live lines commented out and a

@@ -2,8 +2,11 @@
 
 # Contract test for resolve_android_ndk_version.sh. Runs on the host, no SDK or
 # device needed: it builds fake ndk/<version> directory trees and asserts the
-# resolver's behavior. The load-bearing case is "pinned NDK missing -> fatal",
-# which guards against a release silently built against an unpinned toolchain.
+# resolver's behavior: a pinned NDK resolves to itself, and one missing is
+# fatal, never a fallback, so no release builds against an unpinned toolchain;
+# with no pin, the default resolves, or else the newest installed; no NDK at
+# all is fatal, and so is an SDK with no ndk/ directory, with the resolver's own
+# message rather than a silent exit under pipefail.
 
 set -Eeuo pipefail
 
