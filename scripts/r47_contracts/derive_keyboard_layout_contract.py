@@ -171,8 +171,9 @@ _ANDROID_FORMATTER_ASSIST_PATTERNS: Final[dict[str, re.Pattern[str]]] = {
         r"isMyMenuCaption\(name\) \? \"CUST\" : name",
         re.DOTALL,
     ),
-    "linpol_to_lin": re.compile(
-        r"strcmp\(utf8, \"LINPOL\"\) == 0",
+    "linpol_to_lnp_in_primary_f_and_g": re.compile(
+        r"labelType != KEYPAD_LABEL_LETTER && strcmp\(utf8, \"LINPOL\"\) == 0\) \{\s*"
+        r"setUtf8Label\(utf8, utf8Size, \"LNP\"\);",
     ),
     "slash_to_divide_glyph_in_tam": re.compile(
         r"presentation->showTamLabels.*?strcmp\(utf8, \"/\"\) == 0",

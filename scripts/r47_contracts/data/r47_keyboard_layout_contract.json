@@ -130,7 +130,7 @@
     }
   },
   "android_formatter_assists": {
-    "linpol_to_lin": true,
+    "linpol_to_lnp_in_primary_f_and_g": true,
     "mode_hash_to_hash": true,
     "my_menu_to_cust_in_g_and_hint": true,
     "slash_to_divide_glyph_in_tam": true,

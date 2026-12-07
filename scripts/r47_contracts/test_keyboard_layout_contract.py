@@ -170,7 +170,7 @@ class KeyboardLayoutContractTest(unittest.TestCase):
         """Android label compaction and glyph assists remain explicit code policy."""
         assert self.android_formatter_assists["space_placeholder"]
         assert self.android_formatter_assists["mode_hash_to_hash"]
-        assert self.android_formatter_assists["linpol_to_lin"]
+        assert self.android_formatter_assists["linpol_to_lnp_in_primary_f_and_g"]
         assert self.android_formatter_assists["my_menu_to_cust_in_g_and_hint"]
         assert self.android_formatter_assists["slash_to_divide_glyph_in_tam"]
         assert self.android_formatter_assists["sup_up_sub_dn_to_sup_sub_in_aim"]

@@ -161,6 +161,20 @@ static bool state_user(void) {
   return true;
 }
 
+// User assignments GTK's normal caption renames, which no default layout
+// carries: LINPOL in each lane of key 7, which GTK shows as LNP in all three,
+// and MyMenu in the f and g lanes of key 8, which it shows as CUST in g only.
+static bool state_user_renamed(void) {
+  kbd_usr[6].primary = ITM_LINPOL;
+  kbd_usr[6].fShifted = ITM_LINPOL;
+  kbd_usr[6].gShifted = ITM_LINPOL;
+  kbd_usr[7].fShifted = -MNU_MyMenu;
+  kbd_usr[7].gShifted = -MNU_MyMenu;
+  setSystemFlag(FLAG_USER);
+  r47_force_refresh();
+  return true;
+}
+
 static bool state_shift_f(void) { return press_keys("10"); }
 
 static bool state_shift_g(void) { return press_keys("11"); }
@@ -214,6 +228,7 @@ typedef struct {
 static const state_t STATES[] = {
     {"default", state_default},
     {"user", state_user},
+    {"user-renamed", state_user_renamed},
     {"shift-f", state_shift_f},
     {"shift-g", state_shift_g},
     {"alpha", state_alpha},

@@ -321,23 +321,24 @@ primary and `f` faces through upstream's `numlockReplacements`, as GTK's
 off the faces are the key table's.
 
 `projectUtf8MainKeyLabel` in `keypad_scene.c` rewrites a few main-key labels as
-it exports them, and `test_keyboard_layout_contract.py` records each rule. Four
+it exports them, and `test_keyboard_layout_contract.py` records each rule. Five
 follow GTK's simulator: the space placeholder `·_·`, `/` to the division sign in
 TAM, GTK's AIM caption cut (`labelCaptionAim` in `gtkGui.c`) of `SUP UP` and
-`SUB DN` to `SUP` and `SUB` in the `g` lane, and `CUST` for the menu the core
-calls `MyM` or `MyMenu`, which GTK's normal caption (`labelCaptionNormal`) gives
-in a `g` label. `CUST` is the legend the R47 prints above its `g` key, and names
-no core item. GTK sets a shift key's long-press hint in its `g` label, and the
-scene carries it in the `f` label, so `resolveR47StaticSingleHintLabel` renames
-the hint itself; elsewhere an `f` label keeps the core's name, as in GTK. GTK
-also cuts `CASE UP` and `CASE DN` to `CASE` in the `f` lane
-(`labelCaptionAimFa`); the app keeps them whole, a choice
+`SUB DN` to `SUP` and `SUB` in the `g` lane, and two names GTK's normal caption
+(`labelCaptionNormal`) gives: `LNP` for `LINPOL` in the primary, `f`, and `g`
+lanes, and `CUST` for the menu the core calls `MyM` or `MyMenu` in a `g` label.
+No key of the default layouts in `assign.c` carries either item, so apart from
+the `g` key's hint, only a user assignment reaches them; the main-key parity
+lane's `user-renamed` state makes one of each. `CUST` is the legend the R47
+prints above its `g` key, and names no core item. GTK sets a shift key's
+long-press hint in its `g` label, and the scene carries it in the `f` label, so
+`resolveR47StaticSingleHintLabel` renames the hint itself; elsewhere an `f`
+label keeps the core's name, as in GTK. GTK also cuts `CASE UP` and `CASE DN` to
+`CASE` in the `f` lane (`labelCaptionAimFa`); the app keeps them whole, a choice
 made with the commit `fix(android-keypad): restore alpha legend parity`, and
-`test_alpha_case_export_contract.py` holds the exported alpha scenes to it. Two
-rules do not follow GTK. `MODE#` to `#` names a label no upstream item has, so it
-never fires. `LINPOL` to `LIN`, `g` lane only, differs from GTK, which shows `LNP`
-in the primary, `f`, and `g` lanes of its normal caption; no key of the default
-layouts in `assign.c` carries `LINPOL`, so only a user assignment reaches it.
+`test_alpha_case_export_contract.py` holds the exported alpha scenes to it. One
+rule does not follow GTK: `MODE#` to `#` names a label no upstream item has, so
+it never fires.
 
 The main-key faces are a port: `keypad_scene.c` decides each from the core's key
 tables, where the softkeys come from what upstream drew. `run_main_key_parity_contract.sh`

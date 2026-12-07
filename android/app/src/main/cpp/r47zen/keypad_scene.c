@@ -414,8 +414,10 @@ projectUtf8MainKeyLabel(const calcKey_t *key, jint labelType,
     return;
   }
 
-  if (labelType == KEYPAD_LABEL_G && strcmp(utf8, "LINPOL") == 0) {
-    setUtf8Label(utf8, utf8Size, "LIN");
+  // GTK's normal caption shows LINPOL as LNP in its primary, f, and g lanes.
+  if (!presentation->showAlphaLabels && !presentation->showTamLabels &&
+      labelType != KEYPAD_LABEL_LETTER && strcmp(utf8, "LINPOL") == 0) {
+    setUtf8Label(utf8, utf8Size, "LNP");
     return;
   }
 
