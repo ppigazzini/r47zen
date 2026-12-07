@@ -55,14 +55,7 @@ DEFAULTS_FILE="$ANDROID_PROJECT_DIR/r47-defaults.properties"
 STAGED_INPUTS_FILE="$STAGED_CPP_DIR/STAGED-INPUTS.properties"
 MINI_GMP_FALLBACK_DIR="$ANDROID_PROJECT_DIR/compat/mini-gmp-fallback"
 mapfile -t FONT_ASSET_FILES < <(r47_font_asset_files)
-RETIRED_LEGACY_CPP_PATHS=(
-    "$ANDROID_PROJECT_DIR/app/src/main/cpp/c47"
-    "$ANDROID_PROJECT_DIR/app/src/main/cpp/decNumberICU"
-    "$ANDROID_PROJECT_DIR/app/src/main/cpp/generated"
-    "$ANDROID_PROJECT_DIR/app/src/main/cpp/gmp"
-    "$ANDROID_PROJECT_DIR/app/src/main/cpp/STAGED-SOURCE-MANIFEST.txt"
-    "$ANDROID_PROJECT_DIR/app/src/main/cpp/staged_native_sources.cmake"
-)
+mapfile -t APP_MODULE_CORE_PATHS < <(r47_app_module_core_paths | sed "s|^|$PROJECT_ROOT/|")
 
 # full, android-only, doctor, or pgo-profile-only; parse_args sets it.
 MODE=full
@@ -116,24 +109,24 @@ load_android_defaults() {
     . "$DEFAULTS_FILE"
 }
 
-find_present_retired_legacy_cpp_paths() {
+find_present_app_module_core_paths() {
     local path=""
 
-    for path in "${RETIRED_LEGACY_CPP_PATHS[@]}"; do
+    for path in "${APP_MODULE_CORE_PATHS[@]}"; do
         if [ -e "$path" ]; then
             printf '%s\n' "$path"
         fi
     done
 }
 
-ensure_retired_legacy_cpp_paths_absent() {
+ensure_app_module_core_paths_absent() {
     local present_paths=""
 
-    present_paths=$(find_present_retired_legacy_cpp_paths)
+    present_paths=$(find_present_app_module_core_paths)
     if [ -n "$present_paths" ]; then
-        echo "ERROR: Retired Android native snapshot paths are present:" >&2
+        echo "ERROR: app-module copies of the core or its staging metadata are present:" >&2
         printf '%s\n' "$present_paths" >&2
-        fail "Retired app-module native snapshot paths must stay absent. Use $STAGED_CPP_DIR for staged Android inputs, $ANDROID_PROJECT_DIR/app/src/main/cpp/r47zen for Android-owned glue, and $MINI_GMP_FALLBACK_DIR for the tracked Android mini-gmp staging source."
+        fail "These app-module paths must stay absent. Use $STAGED_CPP_DIR for staged Android inputs, $ANDROID_PROJECT_DIR/app/src/main/cpp/r47zen for Android-owned glue, and $MINI_GMP_FALLBACK_DIR for the tracked Android mini-gmp staging source."
     fi
 }
 
@@ -556,7 +549,7 @@ resolve_toolchain() {
 run_doctor() {
     command -v python3 >/dev/null 2>&1 ||
         fail "python3 is missing, and the doctor runs on it; on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs it."
-    local font_file="" retired_path="" doctor_args=()
+    local font_file="" core_path="" doctor_args=()
     doctor_args=(
         --root "$PROJECT_ROOT"
         --defaults "$DEFAULTS_FILE"
@@ -574,7 +567,7 @@ run_doctor() {
         --staged-inputs "$STAGED_INPUTS_FILE"
     )
     for font_file in "${FONT_ASSET_FILES[@]}"; do doctor_args+=(--font "$font_file"); done
-    for retired_path in "${RETIRED_LEGACY_CPP_PATHS[@]}"; do doctor_args+=(--retired "$retired_path"); done
+    for core_path in "${APP_MODULE_CORE_PATHS[@]}"; do doctor_args+=(--absent "$core_path"); done
     exec python3 -I "$ANDROID_SCRIPTS_DIR/build_doctor.py" "${doctor_args[@]}"
 }
 
@@ -582,7 +575,7 @@ run_doctor() {
 # in android-only mode, refuse a stale staged tree.
 prepare_native_inputs() {
     [ -n "$R47_CMAKE_BIN" ] || fail "No usable cmake executable found. Install cmake or Android SDK CMake $R47_CMAKE_VERSION."
-    ensure_retired_legacy_cpp_paths_absent
+    ensure_app_module_core_paths_absent
 
     if [ "$MODE" != android-only ]; then
         resolve_upstream_state
@@ -801,7 +794,7 @@ run_gradle_build() {
     fi
 
     run_gradle --max-workers "$R47_BUILD_JOBS" "${BUILD_TASKS[@]}" "${GRADLE_EXTRA_ARGS[@]}" "${GRADLE_PROPS[@]}"
-    ensure_retired_legacy_cpp_paths_absent
+    ensure_app_module_core_paths_absent
 
     if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then
         # Read the file this build wrote rather than guessing its name: a stale

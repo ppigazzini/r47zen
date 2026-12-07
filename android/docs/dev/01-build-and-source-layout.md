@@ -718,8 +718,12 @@ Build-safety rule:
 - Android-only native fixes belong under
   `android/app/src/main/cpp/r47zen` or in staging logic, not in tracked
   root `src/**` overrides.
-- The paths `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` hold
-  no tracked file and must stay absent during normal builds.
+- The app-module paths `r47_app_module_core_paths` in `scripts/lib/common.sh`
+  lists, the places under `android/app/src/main/cpp` a copy of the core or of
+  its staging metadata would take, hold no tracked file and must stay absent:
+  `build_android.sh` fails when one is present before it stages and after its
+  Gradle run, `--doctor` fails its row, and android-ci.yml's
+  `Verify Android staging stays build-only` step checks again.
 
 ## Android build flow
 

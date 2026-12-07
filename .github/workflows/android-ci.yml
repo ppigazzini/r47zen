@@ -713,31 +713,26 @@ jobs:
         run: |
           set -euo pipefail
 
-          legacy_paths=(
-            android/app/src/main/cpp/c47
-            android/app/src/main/cpp/decNumberICU
-            android/app/src/main/cpp/generated
-            android/app/src/main/cpp/gmp
-            android/app/src/main/cpp/STAGED-SOURCE-MANIFEST.txt
-            android/app/src/main/cpp/staged_native_sources.cmake
-          )
-          present_legacy_paths=()
+          # shellcheck source=scripts/lib/common.sh
+          source scripts/lib/common.sh
+          mapfile -t core_paths < <(r47_app_module_core_paths)
+          present_core_paths=()
 
           if [[ ! -f android/.staged-native/cpp/staged_native_sources.cmake || ! -f android/.staged-native/cpp/STAGED-SOURCE-MANIFEST.txt ]]; then
             echo "Android build did not generate the build-only native staging metadata under android/.staged-native/cpp/." >&2
             exit 1
           fi
 
-          for path in "${legacy_paths[@]}"; do
+          for path in "${core_paths[@]}"; do
             if [[ -e "$path" ]]; then
-              present_legacy_paths+=("$path")
+              present_core_paths+=("$path")
             fi
           done
 
-          if [[ ${#present_legacy_paths[@]} -gt 0 ]]; then
-            echo "Retired Android native snapshot paths are present after build:" >&2
-            printf '  %s\n' "${present_legacy_paths[@]}" >&2
-            echo "Build-only staged outputs must stay under android/.staged-native/cpp/, while the retired app-module snapshot paths remain absent." >&2
+          if [[ ${#present_core_paths[@]} -gt 0 ]]; then
+            echo "App-module copies of the core or its staging metadata are present after build:" >&2
+            printf '  %s\n' "${present_core_paths[@]}" >&2
+            echo "Build-only staged outputs must stay under android/.staged-native/cpp/, and r47_app_module_core_paths in scripts/lib/common.sh must stay absent." >&2
             exit 1
           fi
 

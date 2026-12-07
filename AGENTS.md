@@ -191,10 +191,10 @@ what `make test` writes.
 - **`res/fonts` is git-ignored and hydrated from upstream**, so a font asset can
   change with no commit here and move a derived golden.
   [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#upstream-provenance-ledger)
-- **The paths `android/app/src/main/cpp/{c47,generated,decNumberICU,gmp}`
-  hold no tracked file and must stay absent** during normal builds.
-  Android-owned native glue lives in `android/app/src/main/cpp/r47zen`.
-  [04-native-core-and-jni.md](android/docs/dev/04-native-core-and-jni.md#native-library-shape)
+- **No copy of the core lives in the app module**: the paths
+  `r47_app_module_core_paths` lists must stay absent, and Android-owned native
+  glue lives in `android/app/src/main/cpp/r47zen`.
+  [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
 
 ## Definition of done
 

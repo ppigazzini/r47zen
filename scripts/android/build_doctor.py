@@ -7,8 +7,8 @@ build does, then runs this with what it resolved; the rows read the host and
 the tree against those facts. A row fails when the host lacks what the build
 cannot provide: the build JDK, the SDK platform and build tools, the NDK,
 CMake at the pinned version, the host tools and libraries upstream's Meson
-needs, minizip when xlsxio is still to be built, or a retired native path that
-is back. Another installed NDK than the
+needs, minizip when xlsxio is still to be built, or an app-module copy of the
+core. Another installed NDK than the
 pin warns. xlsxio, the fonts, the upstream lock, and the staged inputs, which
 a full build provides, report without failing.
 
@@ -328,11 +328,12 @@ def rows(args: argparse.Namespace, host: Host, homes: Sequence[Path]) -> Iterato
     yield from provided_rows(args, host)
     yield from upstream_rows(root, host)
     yield staged_row(root, args.staged_inputs, host)
-    present = [path for path in args.retired if Path(path).exists()]
+    present = [path for path in args.absent if Path(path).exists()]
+    label = "app-module core copies"
     if present:
-        yield Row("legacy cpp paths", f"present ({', '.join(present)})", failed=True)
+        yield Row(label, f"present ({', '.join(present)})", failed=True)
     else:
-        yield Row("legacy cpp paths", "absent")
+        yield Row(label, "absent")
 
 
 def parse(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -358,10 +359,10 @@ def parse(argv: Sequence[str] | None) -> argparse.Namespace:
         parser.add_argument(option, required=True, help=text)
     parser.add_argument("--font", action="append", default=[], help="a font input")
     parser.add_argument(
-        "--retired",
+        "--absent",
         action="append",
         default=[],
-        help="a retired native path that must stay absent",
+        help="an app-module path that must stay absent",
     )
     return parser.parse_args(argv)
 

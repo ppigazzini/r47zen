@@ -204,10 +204,9 @@ the packed snapshot Kotlin reads keeps a 1 bit as a dark pixel.
 
 `android/app/src/main/cpp/CMakeLists.txt` passes and consumes
 `R47_STAGED_CPP_DIR` so the live Android native build reads shared-native inputs
-from the build-only staging root, never from the app module.
-
-The paths `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` hold no
-tracked file and must stay absent during normal builds.
+from the build-only staging root, never from the app module;
+[01](01-build-and-source-layout.md#canonical-versus-staged-native-inputs) names
+the app-module paths that must stay absent.
 
 The glue is split by responsibility. Every file `glue_sources.txt` lists
 appears below; `run_docs_lint.sh` fails when one does not:

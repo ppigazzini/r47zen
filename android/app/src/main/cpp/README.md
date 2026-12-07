@@ -8,9 +8,10 @@ Only two tracked native surfaces are live under this directory:
 Shared native inputs are staged into `android/.staged-native/cpp` during the
 Android build.
 
-The paths `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` hold no
-tracked file: the build reads the core from the staging root alone. If they
-appear, treat that as a staging bug.
+The build reads the core from the staging root alone, so no copy of it belongs
+here:
+[01-build-and-source-layout.md](../../../../docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+names the paths that must stay absent, and the build fails when one appears.
 
 Public checkouts keep one explicit staging-only mini-gmp fallback under
 `android/compat/mini-gmp-fallback`.

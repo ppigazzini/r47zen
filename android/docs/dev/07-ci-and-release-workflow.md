@@ -548,8 +548,10 @@ It:
   main, unit-test, and instrumented-test Kotlin sources
   against the `android/app/detekt-baseline-<variant>.xml` files, failing on a new
   finding and on a baseline entry the code no longer matches
-- verifies that retired app-module native snapshot paths stay absent and that
-  staging remains build-only under `android/.staged-native/cpp`
+- verifies that the
+  [app-module paths](01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
+  stay absent and that staging remains build-only under
+  `android/.staged-native/cpp`
 - builds the dev-prerelease APK and bundle unsigned: the job holds no
   prerelease signing input, so AGP writes `app-release-unsigned.apk` and an
   unsigned `app-release.aab`, and the job fails if the APK is reported signed

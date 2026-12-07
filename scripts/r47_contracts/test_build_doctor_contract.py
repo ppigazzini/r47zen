@@ -78,7 +78,7 @@ class Stub:
             "--staged-inputs": str(self.base / "staged" / "STAGED-INPUTS.properties"),
         }
         self.fonts = ["A.ttf", "B.xlsx"]
-        self.retired = [str(self.root / "cpp" / "c47"), str(self.root / "cpp" / "gmp")]
+        self.absent = [str(self.root / "cpp" / "c47"), str(self.root / "cpp" / "gmp")]
 
     @staticmethod
     def java(version: str) -> str:
@@ -124,8 +124,8 @@ class Stub:
             argv += [option, value]
         for font in self.fonts:
             argv += ["--font", font]
-        for path in self.retired:
-            argv += ["--retired", path]
+        for path in self.absent:
+            argv += ["--absent", path]
         env = {"PATH": str(self.bin), "HOME": str(self.base / "home")}
         env["JAVA_HOME"] = str(self.base / "jdk")
         done = subprocess.run(  # noqa: S603 - the doctor under test, on a stub
@@ -158,8 +158,8 @@ def _cmake_on_path(stub: Stub, version: str) -> None:
     _stub(stub.bin / "cmake", f"echo 'cmake version {version}'")
 
 
-def _retire(stub: Stub) -> None:
-    for path in stub.retired:
+def _copy_back(stub: Stub) -> None:
+    for path in stub.absent:
         Path(path).mkdir(parents=True)
 
 
@@ -279,9 +279,9 @@ SEEDS: Final[dict[str, Seed]] = {
         },
         0,
     ),
-    "two retired paths back": Seed(
-        _retire,
-        {"legacy cpp paths": "present ({root}/cpp/c47, {root}/cpp/gmp)"},
+    "two app-module copies back": Seed(
+        _copy_back,
+        {"app-module core copies": "present ({root}/cpp/c47, {root}/cpp/gmp)"},
         1,
     ),
 }
@@ -314,7 +314,7 @@ class BuildDoctorContractTest(unittest.TestCase):
                 "upstream lock": f"absent; will follow latest from {CORE}",
                 "staged inputs": "not staged yet; a full build stages"
                 f" {stub.base}/staged/STAGED-INPUTS.properties",
-                "legacy cpp paths": "absent",
+                "app-module core copies": "absent",
             }
         if (status, rows) != (0, expected):
             message = f"the full stub read wrong: exit {status}, {rows}"

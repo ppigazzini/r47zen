@@ -205,6 +205,15 @@ r47_font_asset_files() {
     printf '%s\n' C47__NumericFont.ttf C47__StandardFont.ttf C47__TinyFont.ttf sortingOrder.xlsx
 }
 
+# Print the app-module paths, from the repository root, one a line, that must
+# stay absent. The build reads the core and its staging metadata from the
+# staged tree, r47_staged_cpp_dir, alone; a copy under android/app/src/main/cpp
+# is a staging bug, and a reader would take it for the source the build uses.
+r47_app_module_core_paths() {
+    printf 'android/app/src/main/cpp/%s\n' c47 decNumberICU generated gmp \
+        STAGED-SOURCE-MANIFEST.txt staged_native_sources.cmake
+}
+
 # Move TEMP over FINAL unless FINAL already holds the same bytes, in which case
 # drop TEMP and leave FINAL, and its mtime, alone: a generator that rewrites an
 # unchanged file would make every build that depends on it rerun.
