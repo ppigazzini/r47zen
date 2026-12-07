@@ -16,6 +16,7 @@ DERIVE_MODULES=(
 
 TEST_MODULES=(
     r47_contracts.test_shell_geometry_contract
+    r47_contracts.test_build_doctor_contract
     r47_contracts.test_sparse_checkout_contract
     r47_contracts.test_key_label_geometry_contract
     r47_contracts.test_key_visual_policy_contract

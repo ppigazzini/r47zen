@@ -398,7 +398,10 @@ Public maintainer entry points:
   the repo `./gradlew` launcher backed by the tracked wrapper runtime under
   `android/gradle/wrapper/`. Missing wrapper files are a repo-integrity
   failure, not a signal to fall back to host Gradle. It
-  also exposes `--doctor`, which reports every row and exits 1 when the host
+  also exposes `--doctor`: the script resolves the SDK, the NDK, CMake, and the
+  pins as a build does, then hands them to `scripts/android/build_doctor.py`,
+  which runs on `python3` (a host without one is told so first), reports every
+  row, and exits 1 when the host
   lacks what the build cannot provide: the build JDK, the SDK platform and
   build tools, the NDK (a missing one on its row, not a stop before the report;
   another installed one warns that it is not the pin), CMake at the pinned
@@ -406,8 +409,10 @@ Public maintainer entry points:
   row), `meson`, `ninja`, `python3`, `pkg-config`, and the GTK 3, FreeType, and
   GMP packages upstream's Meson requires, which
   `scripts/android/install_linux_build_deps.sh` installs on Debian or Ubuntu.
-  xlsxio, the font source, and the staged inputs, which a full build provides,
-  report without failing. Beside it come `--run-sim-tests` to run upstream's
+  xlsxio, on `PATH` or in the prefix a full build installs it to
+  (`R47_XLSXIO_PREFIX`, by default the cache), the font source, and the staged
+  inputs, which a full build provides, report without failing. Beside it come
+  `--run-sim-tests` to run upstream's
   stock suite from the full build, through
   `scripts/android/build_sim_assets.sh --run-tests` (the suite on the app's own
   configuration is `run_upstream_suite_android_config.sh`), and `--android-only`,
@@ -830,7 +835,7 @@ shell:
 
 Practical note:
 
-- `./scripts/android/build_android.sh --doctor` validates the pinned xlsxio cache, but
+- `./scripts/android/build_android.sh --doctor` finds the pinned xlsxio a full build installed, but
   `make test` still needs `xlsxio_xlsx2csv` on `PATH` unless it is installed
   system-wide.
 

@@ -7,7 +7,7 @@
 # JVM unit tests) and, through actions/setup-java in CI, the JDK that runs Gradle,
 # AGP, and the Kotlin compiler. Three consumers can drift from it silently:
 # the Gradle Java toolchain in android/app/build.gradle, the actions/setup-java
-# steps in the workflows, and the doctor in scripts/android/build_android.sh. A
+# steps in the workflows, and the doctor, which build_android.sh hands the pin. A
 # workflow that hardcodes java-version is the dangerous case: CI would keep
 # building on the old JDK while the toolchain demanded the new one, and the
 # failure surfaces as an unrelated "Cannot find a Java installation on your
@@ -136,10 +136,10 @@ fi
 doctor_reads_pin() {
     local live
     live="$(strip_hash_comments <"$1")"
-    grep -qF 'find_jdk_home_for_major "$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION"' <<<"$live"
+    grep -qF -- '--jdk "$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION"' <<<"$live"
 }
 
-sed -e 's|^\([[:space:]]*\)\(.*find_jdk_home_for_major "\$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION".*\)|\1# \2|' \
+sed -e 's|^\([[:space:]]*\)\(--jdk "\$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION".*\)|\1# \2|' \
     "$doctor_file" >"$seeds/doctor.sh"
 if doctor_reads_pin "$seeds/doctor.sh"; then
     contract_fail "the doctor check accepted a copy whose JDK lookup is commented out."
@@ -147,7 +147,7 @@ fi
 
 if ! doctor_reads_pin "$doctor_file"; then
     contract_fail \
-        "${doctor_file} does not look up the JDK the pin names." \
+        "${doctor_file} does not hand the doctor the JDK the pin names." \
         "The doctor must report the host JDK against the pin, so a mismatch is named before Gradle fails on a missing toolchain."
 fi
 

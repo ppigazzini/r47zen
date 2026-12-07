@@ -373,6 +373,17 @@ runs. What each one locks:
   that step, run on planted results, passes when every job succeeded or the
   release gate skipped the lane, fails when any needed job failed, was skipped,
   or was canceled, and exits 2 on an empty context
+- `test_build_doctor_contract.py`: `build_doctor.py`, run as
+  `build_android.sh --doctor` runs it, on a stub host: an SDK with the pinned
+  platform, build tools, and CMake, stub tools alone on `PATH`, and a stub JDK
+  of a major no real one has, so the host's own cannot stand in. The full stub
+  passes with every row; then each seed takes one requirement away and
+  must change exactly its rows and the exit status: a failed row for what the
+  build cannot provide, such as another platform minor, a `cmake` of another
+  version on `PATH`, or a retired native path back; a changed row and exit 0
+  for a non-pinned NDK and for what a full build provides, such as xlsxio in
+  its prefix, a missing font, a lock upstream moved past, or stale staged
+  inputs
 - `test_sparse_checkout_contract.py`: every job that checks out only some
   files lists each repository script its steps run, with `bash`, `sh`,
   `python3`, or `source` or as a command, and each file beside a listed script
@@ -2058,7 +2069,7 @@ guards or proves itself on seeded fixtures (it can fail), or only reads text
 | `run_llvm_toolchain_install_contract.sh` | every user of `llvm-config-<major>` installs `llvm-<major>`, which ships `llvm-profdata`, and at least one file uses it; live lines only | text |
 | `run_build_deps_single_source_contract.sh` | Linux build dependencies come only from `install_linux_build_deps.sh`; live lines only | text |
 | `run_toolchain_pin_coherence_contract.sh` | the documentary Gradle and AGP pins in `r47-defaults.properties` match the wrapper and the version catalog, and the release-notes links on [09-official-references.md](09-official-references.md) name the same AGP line and Gradle version | text |
-| `run_build_jdk_pin_coherence_contract.sh` | the Gradle toolchain, every `setup-java`, and the doctor read the build JDK pin: the pin is read into `buildJdkVersion` once and never reassigned, every `JavaLanguageVersion.of` takes it, and no `jvmToolchain` sets a second one; live code only | yes, seeded copies of the Gradle file and the doctor |
+| `run_build_jdk_pin_coherence_contract.sh` | the Gradle toolchain, every `setup-java`, and the doctor read the build JDK pin: the pin is read into `buildJdkVersion` once and never reassigned, every `JavaLanguageVersion.of` takes it, and no `jvmToolchain` sets a second one; live code only | yes, seeded copies of the Gradle file and of the build script's doctor call |
 | `run_gradle_properties_contract.sh` | `knownR47Properties` in `android/app/build.gradle` is the one list of `r47.*` Gradle properties: every listed name is read there, every name read there is listed, and every `-Pr47.*` a tracked script or workflow passes is listed, each direction on a seeded copy first | yes, seeded copies |
 | `run_action_pin_consistency_contract.sh` | one SHA and tag per action, shfmt, shellcheck, actionlint, zizmor, ruff, uv (version and checksum), and Python pinned alike in CI, pre-commit, `uv.lock`, and `pyproject.toml`, no `-latest` runner label, and Dependabot's `github-actions` entry scans `/.github/actions/*` (see [07](07-ci-and-release-workflow.md#pins-that-live-in-more-than-one-file)) | yes, fixtures |
 | `run_setup_android_packages_contract.sh` | every `setup-android` use passes explicit `packages:` without the legacy `tools` package, and there is at least one use | text |

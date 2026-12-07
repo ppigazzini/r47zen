@@ -114,56 +114,6 @@ load_android_defaults() {
     . "$DEFAULTS_FILE"
 }
 
-print_doctor_line() {
-    printf '%-22s %s\n' "$1" "$2"
-}
-
-# Major version of the JDK installed at $1, or empty when it cannot be read.
-jdk_major_version() {
-    local jdk_home="$1"
-    local specification_version=""
-
-    [ -x "$jdk_home/bin/java" ] || return 1
-
-    specification_version="$("$jdk_home/bin/java" -XshowSettings:properties -version 2>&1 |
-        sed -n 's/^[[:space:]]*java\.specification\.version = //p' | head -n 1)"
-    [ -n "$specification_version" ] || return 1
-
-    printf '%s\n' "${specification_version%%.*}"
-}
-
-# Print the home of an installed JDK whose major version is $1, searching the
-# same places Gradle's toolchain auto-detection looks at on a plain host. Gradle
-# does not need this to be JAVA_HOME -- a toolchain resolves against every
-# detected installation -- so the doctor must not report a mismatch just because
-# JAVA_HOME points at a different JDK.
-find_jdk_home_for_major() {
-    local wanted_major="$1"
-    local candidate=""
-    local -a candidates=()
-
-    [ -n "${JAVA_HOME-}" ] && candidates+=("$JAVA_HOME")
-
-    if [ "$(uname -s)" = "Darwin" ] && [ -x /usr/libexec/java_home ]; then
-        candidate=$(/usr/libexec/java_home -v "$wanted_major" 2>/dev/null || true)
-        [ -n "$candidate" ] && candidates+=("$candidate")
-    fi
-
-    for candidate in /usr/lib/jvm/* "$HOME"/.sdkman/candidates/java/* \
-        /Library/Java/JavaVirtualMachines/*/Contents/Home; do
-        candidates+=("$candidate")
-    done
-
-    for candidate in "${candidates[@]}"; do
-        [ -d "$candidate" ] || continue
-        [ "$(jdk_major_version "$candidate" || true)" = "$wanted_major" ] || continue
-        printf '%s\n' "$candidate"
-        return 0
-    done
-
-    return 1
-}
-
 find_present_retired_legacy_cpp_paths() {
     local path=""
 
@@ -447,7 +397,7 @@ ensure_upstream_core_hydrated() {
 }
 
 ensure_xlsxio_toolchain() {
-    local xlsxio_prefix="${R47_XLSXIO_PREFIX:-$HOME/.cache/r47/xlsxio/$R47_XLSXIO_COMMIT}"
+    local xlsxio_prefix="$R47_XLSXIO_PREFIX"
     local minizip_prefix=""
     local cmake_args=()
 
@@ -627,195 +577,6 @@ ensure_staged_inputs_current() {
     fi
 }
 
-print_doctor_report() {
-    local doctor_failed=false
-    local cmake_status=""
-    local xlsxio_status=""
-    local xlsxio_cached_path="$HOME/.cache/r47/xlsxio/$R47_XLSXIO_COMMIT/bin/xlsxio_xlsx2csv"
-    local lock_commit=""
-    local lock_url=""
-    local source_url=""
-    local stage_core_version=""
-    local staged_fingerprint=""
-    local current_fingerprint=""
-    local current_inputs_file=""
-    local legacy_cpp_paths=""
-    local build_jdk_home=""
-    local font_source_dir=""
-    local font_source_status=""
-
-    echo "R47 Android Doctor"
-    echo "=================="
-    print_doctor_line "defaults" "$DEFAULTS_FILE"
-
-    # The build JDK is a toolchain requirement, not a JAVA_HOME requirement:
-    # Gradle fails with "Cannot find a Java installation on your machine" when
-    # no installation matches the pin, however the host launched Gradle.
-    if build_jdk_home=$(find_jdk_home_for_major "$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION"); then
-        print_doctor_line "build jdk" "$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION present ($build_jdk_home)"
-    else
-        print_doctor_line "build jdk" "$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION missing (no installed JDK matches the toolchain pin)"
-        doctor_failed=true
-    fi
-
-    if [ -d "$ANDROID_SDK_ROOT" ]; then
-        print_doctor_line "sdk root" "$ANDROID_SDK_ROOT"
-    else
-        print_doctor_line "sdk root" "missing ($ANDROID_SDK_ROOT)"
-        doctor_failed=true
-    fi
-
-    # The build declares compileSdkMinor, so AGP resolves exactly one platform id
-    # (android-<major>.<minor>) and any other installed minor is no substitute.
-    # Check for that exact directory, not the first minor that happens to exist,
-    # or the doctor reports "present" for a platform the build cannot use.
-    compile_sdk_id="android-$R47_DEFAULT_ANDROID_COMPILE_SDK"
-    if [ -n "${R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR:-}" ]; then
-        compile_sdk_id="$compile_sdk_id.$R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR"
-    fi
-    if [ -d "$ANDROID_SDK_ROOT/platforms/$compile_sdk_id" ]; then
-        print_doctor_line "compile sdk" "$compile_sdk_id present"
-    else
-        print_doctor_line "compile sdk" "$compile_sdk_id missing"
-        doctor_failed=true
-    fi
-
-    if [ -d "$ANDROID_SDK_ROOT/build-tools/$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION" ]; then
-        print_doctor_line "build tools" "$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION present"
-    else
-        print_doctor_line "build tools" "$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION missing"
-        doctor_failed=true
-    fi
-
-    # The NDK the build resolved, against the pin CI and releases build with. An
-    # unpinned local build may fall back to another installed NDK, so a
-    # different one warns rather than fails.
-    local ndk_pin="${R47_NDK_VERSION:-$R47_DEFAULT_ANDROID_NDK_VERSION}"
-    if [ -z "$IF_NDK_VERSION" ]; then
-        print_doctor_line "ndk" "missing (wanted $ndk_pin under $ANDROID_SDK_ROOT/ndk)"
-        doctor_failed=true
-    elif [ "$IF_NDK_VERSION" = "$ndk_pin" ]; then
-        print_doctor_line "ndk" "$IF_NDK_VERSION present"
-    else
-        print_doctor_line "ndk" "$IF_NDK_VERSION present; WARNING: not the pinned $ndk_pin that CI and releases build with"
-    fi
-
-    # AGP asks for exactly R47_CMAKE_VERSION: the SDK's cmake/<version>, or a
-    # cmake on PATH that reports that version. Any other version fails the
-    # native build, whatever cmake the host has.
-    local path_cmake_version=""
-    if command -v cmake >/dev/null 2>&1; then
-        path_cmake_version="$(cmake --version 2>/dev/null | sed -n '1s/^cmake version //p' || true)"
-    fi
-    if [ -x "$ANDROID_SDK_ROOT/cmake/$R47_CMAKE_VERSION/bin/cmake" ]; then
-        cmake_status="$R47_CMAKE_VERSION present ($ANDROID_SDK_ROOT/cmake/$R47_CMAKE_VERSION)"
-    elif [ "$path_cmake_version" = "$R47_CMAKE_VERSION" ]; then
-        cmake_status="$R47_CMAKE_VERSION present ($(command -v cmake))"
-    else
-        cmake_status="missing: the build wants $R47_CMAKE_VERSION${path_cmake_version:+; the cmake on PATH is $path_cmake_version}"
-        doctor_failed=true
-    fi
-    print_doctor_line "cmake" "$cmake_status"
-
-    # What build_sim_assets.sh needs to configure and build build.sim with
-    # upstream's Meson, from which the build stages its native inputs:
-    # meson.build requires freetype2, gtk+-3.0, and gmp.
-    local host_tool="" host_lib="" missing_libs=""
-    for host_tool in meson ninja python3 pkg-config; do
-        if command -v "$host_tool" >/dev/null 2>&1; then
-            print_doctor_line "$host_tool" "present ($(command -v "$host_tool"))"
-        else
-            print_doctor_line "$host_tool" "missing; on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs it"
-            doctor_failed=true
-        fi
-    done
-    if command -v pkg-config >/dev/null 2>&1; then
-        for host_lib in gtk+-3.0 freetype2 gmp; do
-            pkg-config --exists "$host_lib" || missing_libs="$missing_libs $host_lib"
-        done
-        if [ -z "$missing_libs" ]; then
-            print_doctor_line "host libraries" "gtk+-3.0, freetype2, and gmp present"
-        else
-            print_doctor_line "host libraries" "missing:$missing_libs; on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs them"
-            doctor_failed=true
-        fi
-    fi
-
-    # Rows below the build provides itself: they report, and do not fail.
-    if command -v xlsxio_xlsx2csv >/dev/null 2>&1; then
-        xlsxio_status="ready on PATH ($(command -v xlsxio_xlsx2csv))"
-    elif [ -x "$xlsxio_cached_path" ]; then
-        xlsxio_status="cached at $xlsxio_cached_path"
-    else
-        xlsxio_status="not built yet; a full build builds $R47_XLSXIO_COMMIT from $R47_XLSXIO_URL"
-    fi
-    print_doctor_line "xlsxio" "$xlsxio_status"
-
-    if font_source_dir=$(resolve_font_source_dir); then
-        font_source_status="canonical root at $font_source_dir"
-    else
-        font_source_status="not hydrated yet; a full build syncs $PROJECT_ROOT/res/fonts from upstream"
-    fi
-    print_doctor_line "font source" "$font_source_status"
-
-    lock_commit=$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_commit || true)
-    lock_url=$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_url || true)
-    source_url=$(read_property_value "$PROJECT_ROOT/upstream.source" upstream_url || true)
-
-    if [ -n "$lock_commit" ]; then
-        print_doctor_line "upstream lock" "$lock_commit (${lock_url:-$source_url})"
-        # CI builds upstream HEAD, so a lock that trails it means local checks
-        # verify a different core than CI does. Pinning is allowed, so this
-        # warns rather than fails, and an offline host just says so.
-        local source_ref head_commit
-        source_ref=$(read_property_value "$PROJECT_ROOT/upstream.source" upstream_ref || true)
-        head_commit=$(timeout 20 git ls-remote "${lock_url:-$source_url}" "${source_ref:-HEAD}" 2>/dev/null |
-            awk 'NR == 1 {print $1}' || true)
-        if [ -z "$head_commit" ]; then
-            print_doctor_line "upstream head" "unreachable; cannot tell whether the lock trails it"
-        elif [ "$head_commit" = "$lock_commit" ]; then
-            print_doctor_line "upstream head" "$head_commit (the lock is current)"
-        else
-            print_doctor_line "upstream head" "$head_commit; WARNING: the lock pins another commit, so local checks verify a different core than CI"
-        fi
-    elif [ -f "$PROJECT_ROOT/upstream.lock" ]; then
-        print_doctor_line "upstream lock" "present without upstream_commit; will follow latest from ${source_url:-unknown}"
-    else
-        print_doctor_line "upstream lock" "absent; will follow latest from ${source_url:-unknown}"
-    fi
-
-    if [ -f "$STAGED_INPUTS_FILE" ]; then
-        stage_core_version=$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_CORE_VERSION || true)
-        staged_fingerprint=$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_INPUTS_COMBINED_FINGERPRINT || true)
-        current_inputs_file=$(mktemp)
-        if compute_current_staged_inputs "$current_inputs_file" >/dev/null 2>&1; then
-            current_fingerprint=$(read_property_value "$current_inputs_file" R47_STAGED_INPUTS_COMBINED_FINGERPRINT || true)
-            if [ -n "$staged_fingerprint" ] && [ "$staged_fingerprint" = "$current_fingerprint" ]; then
-                print_doctor_line "staged inputs" "current${stage_core_version:+ (core $stage_core_version)}"
-            else
-                print_doctor_line "staged inputs" "stale${stage_core_version:+ (last core $stage_core_version)}; a full build re-stages them"
-            fi
-        else
-            print_doctor_line "staged inputs" "cannot verify against the canonical inputs; a full build re-stages them"
-        fi
-        rm -f "$current_inputs_file"
-    else
-        print_doctor_line "staged inputs" "not staged yet; a full build stages $STAGED_INPUTS_FILE"
-    fi
-
-    legacy_cpp_paths=$(find_present_retired_legacy_cpp_paths)
-    if [ -z "$legacy_cpp_paths" ]; then
-        print_doctor_line "legacy cpp paths" "absent"
-    else
-        print_doctor_line "legacy cpp paths" "present ($(printf '%s\n' "$legacy_cpp_paths" | paste -sd', ' -))"
-        doctor_failed=true
-    fi
-
-    if [ "$doctor_failed" = true ]; then
-        exit 1
-    fi
-}
-
 load_android_defaults
 
 # An unresolved SDK still names a path, so --doctor can report it missing.
@@ -842,6 +603,7 @@ export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
 
 R47_XLSXIO_URL=${R47_XLSXIO_URL:-$R47_DEFAULT_XLSXIO_URL}
 R47_XLSXIO_COMMIT=${R47_XLSXIO_COMMIT:-$R47_DEFAULT_XLSXIO_COMMIT}
+R47_XLSXIO_PREFIX=${R47_XLSXIO_PREFIX:-$HOME/.cache/r47/xlsxio/$R47_XLSXIO_COMMIT}
 if R47_CMAKE_BIN=$(resolve_cmake_bin); then
     R47_CMAKE_BIN_DIR=$(dirname "$R47_CMAKE_BIN")
     export PATH="$R47_CMAKE_BIN_DIR:$PATH"
@@ -849,9 +611,30 @@ else
     R47_CMAKE_BIN=""
 fi
 
+# The doctor reads the host against what this script resolved above, as a build
+# would use it. It runs on python3, one of the tools it reports: say so first.
 if [ "$DOCTOR_MODE" = true ]; then
-    print_doctor_report
-    exit 0
+    command -v python3 >/dev/null 2>&1 ||
+        fail "python3 is missing, and the doctor runs on it; on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs it."
+    doctor_args=(
+        --root "$PROJECT_ROOT"
+        --defaults "$DEFAULTS_FILE"
+        --jdk "$R47_DEFAULT_ANDROID_BUILD_JDK_VERSION"
+        --sdk-root "$ANDROID_SDK_ROOT"
+        --compile-sdk "$R47_DEFAULT_ANDROID_COMPILE_SDK"
+        --compile-sdk-minor "${R47_DEFAULT_ANDROID_COMPILE_SDK_MINOR:-}"
+        --build-tools "$R47_DEFAULT_ANDROID_BUILD_TOOLS_VERSION"
+        --ndk "$IF_NDK_VERSION"
+        --ndk-pin "${R47_NDK_VERSION:-$R47_DEFAULT_ANDROID_NDK_VERSION}"
+        --cmake "$R47_CMAKE_VERSION"
+        --xlsxio-url "$R47_XLSXIO_URL"
+        --xlsxio-commit "$R47_XLSXIO_COMMIT"
+        --xlsxio-prefix "$R47_XLSXIO_PREFIX"
+        --staged-inputs "$STAGED_INPUTS_FILE"
+    )
+    for font_file in "${FONT_ASSET_FILES[@]}"; do doctor_args+=(--font "$font_file"); done
+    for retired_path in "${RETIRED_LEGACY_CPP_PATHS[@]}"; do doctor_args+=(--retired "$retired_path"); done
+    exec python3 -I "$ANDROID_SCRIPTS_DIR/build_doctor.py" "${doctor_args[@]}"
 fi
 
 if [ "$ANDROID_ONLY" = true ] && [ "$RUN_SIM_TESTS" = true ]; then
