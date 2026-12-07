@@ -5,6 +5,7 @@ from typing import Final
 
 import pytest
 
+from r47_contracts._contract_data import require_mapping, require_number
 from r47_contracts._kotlin_consts import parse_kotlin_const_values_from_paths
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts.derive_key_label_geometry import build_key_label_geometry_payload
@@ -19,22 +20,6 @@ _KOTLIN_SOFTKEY_MARKS_PATH = kotlin_sources_declaring("SoftkeyMarks")[0]
 _KOTLIN_GEOMETRY_PATH = kotlin_sources_declaring("R47ReferenceGeometry")[0]
 _KOTLIN_KEYPAD_POLICY_PATH = kotlin_sources_declaring("R47KeySurfacePolicy")[0]
 _KOTLIN_KEY_VISUAL_POLICY_PATH = kotlin_sources_declaring("KeyVisualPolicy")[0]
-
-
-def _require_mapping(value: object, *, name: str) -> dict[str, object]:
-    if not isinstance(value, dict):
-        message = f"Expected {name} to be a dict, got {type(value).__name__}"
-        raise TypeError(message)
-    return {
-        key: nested_value for key, nested_value in value.items() if isinstance(key, str)
-    }
-
-
-def _require_number(value: object, *, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        message = f"Expected {name} to be numeric, got {type(value).__name__}"
-        raise TypeError(message)
-    return float(value)
 
 
 # The tolerance every float comparison here allows, absolute and inclusive.
@@ -79,27 +64,27 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_non_softkey_view_height_matches_rebased_contract(self) -> None:
         """Keep the non-softkey view height aligned with the rebased contract."""
-        non_softkey_view = _require_mapping(
+        non_softkey_view = require_mapping(
             self.payload["non_softkey_view"],
-            name="non_softkey_view",
+            label="non_softkey_view",
         )
         assert self.geometry["NON_SOFTKEY_VIEW_HEIGHT"] == pytest.approx(
-            _require_number(
+            require_number(
                 non_softkey_view["reference_height"],
-                name="non_softkey_view.reference_height",
+                label="non_softkey_view.reference_height",
             ),
             abs=TOLERANCE,
         )
 
     def test_label_constants_match_reference_canvas_rebase(self) -> None:
         """Keep the Kotlin label constants aligned with the rebased Python payload."""
-        expected = _require_mapping(
+        expected = require_mapping(
             self.payload["label_constants"],
-            name="label_constants",
+            label="label_constants",
         )
         for name, value in expected.items():
             assert self.key_view[name] == pytest.approx(
-                _require_number(value, name=f"label_constants.{name}"),
+                require_number(value, label=f"label_constants.{name}"),
                 abs=TOLERANCE,
             )
 
@@ -109,91 +94,91 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             message = "Expected contract_domain to be 'android_app'"
             raise AssertionError(message)
 
-        label_layers = _require_mapping(
+        label_layers = require_mapping(
             self.payload["label_layers"],
-            name="label_layers",
+            label="label_layers",
         )
-        first_label = _require_mapping(
+        first_label = require_mapping(
             label_layers["first_label_primary"],
-            name="label_layers.first_label_primary",
+            label="label_layers.first_label_primary",
         )
-        primary_text_sizes = _require_mapping(
+        primary_text_sizes = require_mapping(
             first_label["text_sizes"],
-            name="label_layers.first_label_primary.text_sizes",
+            label="label_layers.first_label_primary.text_sizes",
         )
         assert self.key_view["DEFAULT_PRIMARY_LEGEND_TEXT_SIZE"] == pytest.approx(
-            _require_number(
+            require_number(
                 primary_text_sizes["default"],
-                name="label_layers.first_label_primary.text_sizes.default",
+                label="label_layers.first_label_primary.text_sizes.default",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view["NUMERIC_PRIMARY_LEGEND_TEXT_SIZE"] == pytest.approx(
-            _require_number(
+            require_number(
                 primary_text_sizes["numeric"],
-                name="label_layers.first_label_primary.text_sizes.numeric",
+                label="label_layers.first_label_primary.text_sizes.numeric",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view["SHIFT_STYLE_PRIMARY_LEGEND_TEXT_SIZE"] == pytest.approx(
-            _require_number(
+            require_number(
                 primary_text_sizes["shifted"],
-                name="label_layers.first_label_primary.text_sizes.shifted",
+                label="label_layers.first_label_primary.text_sizes.shifted",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view["PRIMARY_LEGEND_HORIZONTAL_PADDING"] == pytest.approx(
-            _require_number(
+            require_number(
                 first_label["horizontal_padding"],
-                name="label_layers.first_label_primary.horizontal_padding",
+                label="label_layers.first_label_primary.horizontal_padding",
             ),
             abs=TOLERANCE,
         )
 
         for layer_name in ("second_label_f", "third_label_g"):
-            layer = _require_mapping(
+            layer = require_mapping(
                 label_layers[layer_name],
-                name=f"label_layers.{layer_name}",
+                label=f"label_layers.{layer_name}",
             )
             assert self.key_view["TOP_F_G_LABEL_TEXT_SIZE"] == pytest.approx(
-                _require_number(
+                require_number(
                     layer["text_size"],
-                    name=f"label_layers.{layer_name}.text_size",
+                    label=f"label_layers.{layer_name}.text_size",
                 ),
                 abs=TOLERANCE,
             )
             assert self.key_view["TOP_F_G_LABEL_HORIZONTAL_GAP"] == pytest.approx(
-                _require_number(
+                require_number(
                     layer["shared_group_horizontal_gap"],
-                    name=f"label_layers.{layer_name}.shared_group_horizontal_gap",
+                    label=f"label_layers.{layer_name}.shared_group_horizontal_gap",
                 ),
                 abs=TOLERANCE,
             )
             assert self.key_view["TOP_F_G_LABEL_VERTICAL_LIFT"] == pytest.approx(
-                _require_number(
+                require_number(
                     layer["vertical_lift"],
-                    name=f"label_layers.{layer_name}.vertical_lift",
+                    label=f"label_layers.{layer_name}.vertical_lift",
                 ),
                 abs=TOLERANCE,
             )
 
-        fourth_label = _require_mapping(
+        fourth_label = require_mapping(
             label_layers["fourth_label_right_side"],
-            name="label_layers.fourth_label_right_side",
+            label="label_layers.fourth_label_right_side",
         )
         assert self.key_view["FOURTH_LABEL_TEXT_SIZE"] == pytest.approx(
-            _require_number(
+            require_number(
                 fourth_label["text_size"],
-                name="label_layers.fourth_label_right_side.text_size",
+                label="label_layers.fourth_label_right_side.text_size",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view[
             "STANDARD_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION"
         ] == pytest.approx(
-            _require_number(
+            require_number(
                 fourth_label["standard_key_strip_width_fraction"],
-                name=(
+                label=(
                     "label_layers.fourth_label_right_side."
                     "standard_key_strip_width_fraction"
                 ),
@@ -203,9 +188,9 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
         assert self.key_view[
             "MATRIX_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION"
         ] == pytest.approx(
-            _require_number(
+            require_number(
                 fourth_label["matrix_key_strip_width_fraction"],
-                name=(
+                label=(
                     "label_layers.fourth_label_right_side."
                     "matrix_key_strip_width_fraction"
                 ),
@@ -215,49 +200,49 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_surface_constants_match_reference_canvas_rebase(self) -> None:
         """Keep the Kotlin key-surface constants aligned with the Python payload."""
-        expected = _require_mapping(
+        expected = require_mapping(
             self.payload["surface_constants"],
-            name="surface_constants",
+            label="surface_constants",
         )
         for name, value in expected.items():
             assert self.key_view[name] == pytest.approx(
-                _require_number(value, name=f"surface_constants.{name}"),
+                require_number(value, label=f"surface_constants.{name}"),
                 abs=TOLERANCE,
             )
 
     def test_ratio_constants_match_derived_contract(self) -> None:
         """Keep the Kotlin ratio constants aligned with the derived payload."""
-        expected = _require_mapping(
+        expected = require_mapping(
             self.payload["ratio_constants"],
-            name="ratio_constants",
+            label="ratio_constants",
         )
         for name, value in expected.items():
             assert self.key_view[name] == pytest.approx(
-                _require_number(value, name=f"ratio_constants.{name}"),
+                require_number(value, label=f"ratio_constants.{name}"),
                 abs=TOLERANCE,
             )
 
     def test_label_layer_anchors_are_explicit(self) -> None:
         """Keep the JSON-backed label-layer anchors explicit and stable."""
-        label_layers = _require_mapping(
+        label_layers = require_mapping(
             self.payload["label_layers"],
-            name="label_layers",
+            label="label_layers",
         )
-        first_label = _require_mapping(
+        first_label = require_mapping(
             label_layers["first_label_primary"],
-            name="label_layers.first_label_primary",
+            label="label_layers.first_label_primary",
         )
-        second_label = _require_mapping(
+        second_label = require_mapping(
             label_layers["second_label_f"],
-            name="label_layers.second_label_f",
+            label="label_layers.second_label_f",
         )
-        third_label = _require_mapping(
+        third_label = require_mapping(
             label_layers["third_label_g"],
-            name="label_layers.third_label_g",
+            label="label_layers.third_label_g",
         )
-        fourth_label = _require_mapping(
+        fourth_label = require_mapping(
             label_layers["fourth_label_right_side"],
-            name="label_layers.fourth_label_right_side",
+            label="label_layers.fourth_label_right_side",
         )
 
         assert first_label["horizontal_anchor"] == "main_key_body_center", (
@@ -281,21 +266,21 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_primary_and_top_label_position_formulas_match_contract(self) -> None:
         """Keep the spec-first main-key formulas aligned with the contract."""
-        render_spec_shapes = _require_mapping(
+        render_spec_shapes = require_mapping(
             self.payload["render_spec_shapes"],
-            name="render_spec_shapes",
+            label="render_spec_shapes",
         )
-        main_key = _require_mapping(
+        main_key = require_mapping(
             render_spec_shapes["main_key"],
-            name="render_spec_shapes.main_key",
+            label="render_spec_shapes.main_key",
         )
-        primary_anchor = _require_mapping(
+        primary_anchor = require_mapping(
             main_key["primary_anchor"],
-            name="render_spec_shapes.main_key.primary_anchor",
+            label="render_spec_shapes.main_key.primary_anchor",
         )
-        top_label_group = _require_mapping(
+        top_label_group = require_mapping(
             main_key["top_label_group"],
-            name="render_spec_shapes.main_key.top_label_group",
+            label="render_spec_shapes.main_key.top_label_group",
         )
 
         assert primary_anchor["horizontal_anchor"] == "main_key_body_center", (
@@ -348,17 +333,17 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_main_key_body_layout_matches_contract(self) -> None:
         """Keep the left-anchored main-key button layout explicit in the contract."""
-        render_spec_shapes = _require_mapping(
+        render_spec_shapes = require_mapping(
             self.payload["render_spec_shapes"],
-            name="render_spec_shapes",
+            label="render_spec_shapes",
         )
-        main_key = _require_mapping(
+        main_key = require_mapping(
             render_spec_shapes["main_key"],
-            name="render_spec_shapes.main_key",
+            label="render_spec_shapes.main_key",
         )
-        body_layout = _require_mapping(
+        body_layout = require_mapping(
             main_key["body_layout"],
-            name="render_spec_shapes.main_key.body_layout",
+            label="render_spec_shapes.main_key.body_layout",
         )
 
         assert body_layout["slot_start_anchor"] == "parent_start", (
@@ -370,19 +355,19 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
         assert (
             body_layout["width_formula"] == "one_minus_family_right_strip_fraction"
         ), "render_spec_shapes.main_key.body_layout.width_formula"
-        assert _require_number(
+        assert require_number(
             body_layout["height_ratio"],
-            name="render_spec_shapes.main_key.body_layout.height_ratio",
+            label="render_spec_shapes.main_key.body_layout.height_ratio",
         ) == pytest.approx(
             self.key_view["MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW"], abs=TOLERANCE
         )
-        assert _require_number(
+        assert require_number(
             body_layout["horizontal_bias"],
-            name="render_spec_shapes.main_key.body_layout.horizontal_bias",
+            label="render_spec_shapes.main_key.body_layout.horizontal_bias",
         ) == pytest.approx(0.0, abs=TOLERANCE)
-        assert _require_number(
+        assert require_number(
             body_layout["vertical_bias"],
-            name="render_spec_shapes.main_key.body_layout.vertical_bias",
+            label="render_spec_shapes.main_key.body_layout.vertical_bias",
         ) == pytest.approx(0.0, abs=TOLERANCE)
 
         # The key computes its body from its own top-left corner, and its frame
@@ -406,17 +391,17 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_fourth_label_position_formula_match_contract(self) -> None:
         """Keep the fourth-label anchor formulas aligned with the spec contract."""
-        render_spec_shapes = _require_mapping(
+        render_spec_shapes = require_mapping(
             self.payload["render_spec_shapes"],
-            name="render_spec_shapes",
+            label="render_spec_shapes",
         )
-        main_key = _require_mapping(
+        main_key = require_mapping(
             render_spec_shapes["main_key"],
-            name="render_spec_shapes.main_key",
+            label="render_spec_shapes.main_key",
         )
-        fourth_label = _require_mapping(
+        fourth_label = require_mapping(
             main_key["fourth_label_anchor"],
-            name="render_spec_shapes.main_key.fourth_label_anchor",
+            label="render_spec_shapes.main_key.fourth_label_anchor",
         )
         assert fourth_label["horizontal_anchor"] == "main_key_body_right_plus_offset", (
             "render_spec_shapes.main_key.fourth_label_anchor.horizontal_anchor"
@@ -438,13 +423,13 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_render_spec_types_are_explicit(self) -> None:
         """Keep the shared render-spec vocabulary explicit in Kotlin."""
-        render_spec_shapes = _require_mapping(
+        render_spec_shapes = require_mapping(
             self.payload["render_spec_shapes"],
-            name="render_spec_shapes",
+            label="render_spec_shapes",
         )
-        shared_types = _require_mapping(
+        shared_types = require_mapping(
             render_spec_shapes["shared_types"],
-            name="render_spec_shapes.shared_types",
+            label="render_spec_shapes.shared_types",
         )
         for class_name in shared_types.values():
             assert f"class {class_name}" in self.key_render_spec_source, (
@@ -482,21 +467,21 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
 
     def test_softkey_render_spec_shapes_match_contract(self) -> None:
         """Keep the softkey spec builder aligned with the JSON-backed shape data."""
-        render_spec_shapes = _require_mapping(
+        render_spec_shapes = require_mapping(
             self.payload["render_spec_shapes"],
-            name="render_spec_shapes",
+            label="render_spec_shapes",
         )
-        softkey = _require_mapping(
+        softkey = require_mapping(
             render_spec_shapes["softkey"],
-            name="render_spec_shapes.softkey",
+            label="render_spec_shapes.softkey",
         )
-        overlay = _require_mapping(
+        overlay = require_mapping(
             softkey["overlay"],
-            name="render_spec_shapes.softkey.overlay",
+            label="render_spec_shapes.softkey.overlay",
         )
-        preview_line = _require_mapping(
+        preview_line = require_mapping(
             softkey["preview_line"],
-            name="render_spec_shapes.softkey.preview_line",
+            label="render_spec_shapes.softkey.preview_line",
         )
 
         assert "internal fun buildRenderSpec(" in self.softkey_painter_source, (
@@ -506,30 +491,30 @@ class KeyLabelGeometryContractTest(unittest.TestCase):
             "softkey geometry spec"
         )
         assert self.key_view["SOFTKEY_OVERLAY_CENTER_RIGHT_INSET"] == pytest.approx(
-            _require_number(
+            require_number(
                 overlay["center_right_inset"],
-                name="render_spec_shapes.softkey.overlay.center_right_inset",
+                label="render_spec_shapes.softkey.overlay.center_right_inset",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view["SOFTKEY_OVERLAY_CENTER_BOTTOM_INSET"] == pytest.approx(
-            _require_number(
+            require_number(
                 overlay["center_bottom_inset"],
-                name="render_spec_shapes.softkey.overlay.center_bottom_inset",
+                label="render_spec_shapes.softkey.overlay.center_bottom_inset",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view["SOFTKEY_PREVIEW_LINE_SIDE_INSET"] == pytest.approx(
-            _require_number(
+            require_number(
                 preview_line["side_inset"],
-                name="render_spec_shapes.softkey.preview_line.side_inset",
+                label="render_spec_shapes.softkey.preview_line.side_inset",
             ),
             abs=TOLERANCE,
         )
         assert self.key_view["SOFTKEY_PREVIEW_LINE_BOTTOM_INSET"] == pytest.approx(
-            _require_number(
+            require_number(
                 preview_line["bottom_inset"],
-                name="render_spec_shapes.softkey.preview_line.bottom_inset",
+                label="render_spec_shapes.softkey.preview_line.bottom_inset",
             ),
             abs=TOLERANCE,
         )

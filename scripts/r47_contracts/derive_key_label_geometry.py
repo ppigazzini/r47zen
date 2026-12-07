@@ -9,9 +9,6 @@ from typing import TYPE_CHECKING
 from r47_contracts._contract_data import (
     load_android_ui_contract,
     load_physical_geometry,
-    mapping_member,
-    number_member,
-    string_member,
 )
 from r47_contracts._repo_paths import (
     R47_ANDROID_UI_CONTRACT_PATH,
@@ -37,87 +34,27 @@ def _family_pitch(geometry: PhysicalGeometry, *, table_id: str, family: str) -> 
 def build_key_label_geometry_payload() -> dict[str, object]:
     """Build the key-label geometry payload used by the Kotlin contract tests."""
     geometry = load_physical_geometry()
-    reference_frame = mapping_member(
-        geometry,
-        "reference_frame",
-        label="geometry document",
-    )
+    reference_frame = geometry["reference_frame"]
     android_app_contract = load_android_ui_contract()
-    chrome_contract = mapping_member(
-        android_app_contract,
-        "chrome",
-        label="android_ui_contract",
-    )
-    key_surface_contract = mapping_member(
-        android_app_contract,
-        "key_surface",
-        label="android_ui_contract",
-    )
-    labels_contract = mapping_member(
-        android_app_contract,
-        "label_layout",
-        label="android_ui_contract",
-    )
-    first_label = mapping_member(
-        labels_contract,
-        "primary_legend",
-        label="android_ui_contract.label_layout",
-    )
-    first_label_text_sizes = mapping_member(
-        first_label,
-        "text_sizes",
-        label="android_ui_contract.label_layout.primary_legend",
-    )
-    second_label = mapping_member(
-        labels_contract,
-        "top_f_legend",
-        label="android_ui_contract.label_layout",
-    )
-    third_label = mapping_member(
-        labels_contract,
-        "top_g_legend",
-        label="android_ui_contract.label_layout",
-    )
-    fourth_label = mapping_member(
-        labels_contract,
-        "right_side_letter_legend",
-        label="android_ui_contract.label_layout",
-    )
-    top_label_solver = mapping_member(
-        android_app_contract,
-        "top_label_solver",
-        label="android_ui_contract",
-    )
-    main_key_surface = mapping_member(
-        key_surface_contract,
-        "main_key",
-        label="android_ui_contract.key_surface",
-    )
-    softkey_surface = mapping_member(
-        key_surface_contract,
-        "softkey",
-        label="android_ui_contract.key_surface",
-    )
-    standard_key_surface = mapping_member(
-        key_surface_contract,
-        "standard_key",
-        label="android_ui_contract.key_surface",
-    )
-    matrix_key_surface = mapping_member(
-        key_surface_contract,
-        "matrix_key",
-        label="android_ui_contract.key_surface",
-    )
+    chrome_contract = android_app_contract["chrome"]
+    key_surface_contract = android_app_contract["key_surface"]
+    labels_contract = android_app_contract["label_layout"]
+    first_label = labels_contract["primary_legend"]
+    first_label_text_sizes = first_label["text_sizes"]
+    second_label = labels_contract["top_f_legend"]
+    third_label = labels_contract["top_g_legend"]
+    fourth_label = labels_contract["right_side_letter_legend"]
+    top_label_solver = android_app_contract["top_label_solver"]
+    main_key_surface = key_surface_contract["main_key"]
+    softkey_surface = key_surface_contract["softkey"]
+    standard_key_surface = key_surface_contract["standard_key"]
+    matrix_key_surface = key_surface_contract["matrix_key"]
 
     reference_canvas = {
-        "width": number_member(reference_frame, "width", label="reference_frame"),
-        "height": number_member(reference_frame, "height", label="reference_frame"),
+        "width": float(reference_frame["width"]),
+        "height": float(reference_frame["height"]),
     }
-    non_softkey_view_height = number_member(
-        chrome_contract,
-        "non_softkey_view_height",
-        label="android_ui_contract.chrome",
-    )
+    non_softkey_view_height = float(chrome_contract["non_softkey_view_height"])
     standard_pitch = _family_pitch(
         geometry,
         table_id="horizontal_main",
@@ -129,64 +66,28 @@ def build_key_label_geometry_payload() -> dict[str, object]:
         family="matrix_4x4",
     )
     label_constants = {
-        "DEFAULT_PRIMARY_LEGEND_TEXT_SIZE": number_member(
-            first_label_text_sizes,
-            "default",
-            label="android_ui_contract.label_layout.primary_legend.text_sizes",
+        "DEFAULT_PRIMARY_LEGEND_TEXT_SIZE": float(first_label_text_sizes["default"]),
+        "NUMERIC_PRIMARY_LEGEND_TEXT_SIZE": float(first_label_text_sizes["numeric"]),
+        "SHIFT_STYLE_PRIMARY_LEGEND_TEXT_SIZE": float(
+            first_label_text_sizes["shifted"]
         ),
-        "NUMERIC_PRIMARY_LEGEND_TEXT_SIZE": number_member(
-            first_label_text_sizes,
-            "numeric",
-            label="android_ui_contract.label_layout.primary_legend.text_sizes",
-        ),
-        "SHIFT_STYLE_PRIMARY_LEGEND_TEXT_SIZE": number_member(
-            first_label_text_sizes,
-            "shifted",
-            label="android_ui_contract.label_layout.primary_legend.text_sizes",
-        ),
-        "PRIMARY_LEGEND_HORIZONTAL_PADDING": number_member(
-            first_label,
-            "horizontal_padding",
-            label="android_ui_contract.label_layout.primary_legend",
-        ),
-        "TOP_F_G_LABEL_TEXT_SIZE": number_member(
-            second_label,
-            "text_size",
-            label="android_ui_contract.label_layout.top_f_legend",
-        ),
-        "FOURTH_LABEL_TEXT_SIZE": number_member(
-            fourth_label,
-            "text_size",
-            label="android_ui_contract.label_layout.right_side_letter_legend",
-        ),
-        "TOP_F_G_LABEL_HORIZONTAL_GAP": number_member(
-            second_label,
-            "horizontal_gap",
-            label="android_ui_contract.label_layout.top_f_legend",
-        ),
-        "TOP_F_G_LABEL_VERTICAL_LIFT": number_member(
-            second_label,
-            "vertical_lift",
-            label="android_ui_contract.label_layout.top_f_legend",
-        ),
+        "PRIMARY_LEGEND_HORIZONTAL_PADDING": float(first_label["horizontal_padding"]),
+        "TOP_F_G_LABEL_TEXT_SIZE": float(second_label["text_size"]),
+        "FOURTH_LABEL_TEXT_SIZE": float(fourth_label["text_size"]),
+        "TOP_F_G_LABEL_HORIZONTAL_GAP": float(second_label["horizontal_gap"]),
+        "TOP_F_G_LABEL_VERTICAL_LIFT": float(second_label["vertical_lift"]),
     }
     ratio_constants = {
-        "MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW": number_member(
-            main_key_surface,
-            "painted_body_height",
-            label="android_ui_contract.key_surface.main_key",
+        "MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW": float(
+            main_key_surface["painted_body_height"]
         )
         / non_softkey_view_height,
-        "STANDARD_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION": number_member(
-            standard_key_surface,
-            "right_strip_width",
-            label="android_ui_contract.key_surface.standard_key",
+        "STANDARD_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION": float(
+            standard_key_surface["right_strip_width"]
         )
         / standard_pitch,
-        "MATRIX_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION": number_member(
-            matrix_key_surface,
-            "right_strip_width",
-            label="android_ui_contract.key_surface.matrix_key",
+        "MATRIX_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION": float(
+            matrix_key_surface["right_strip_width"]
         )
         / matrix_pitch,
     }
@@ -198,16 +99,8 @@ def build_key_label_geometry_payload() -> dict[str, object]:
                 "numeric": label_constants["NUMERIC_PRIMARY_LEGEND_TEXT_SIZE"],
                 "shifted": label_constants["SHIFT_STYLE_PRIMARY_LEGEND_TEXT_SIZE"],
             },
-            "horizontal_anchor": string_member(
-                first_label,
-                "horizontal_anchor",
-                label="android_app_contract.labels.first_label_primary",
-            ),
-            "vertical_anchor": string_member(
-                first_label,
-                "vertical_anchor",
-                label="android_app_contract.labels.first_label_primary",
-            ),
+            "horizontal_anchor": first_label["horizontal_anchor"],
+            "vertical_anchor": first_label["vertical_anchor"],
         },
         "second_label_f": {
             "text_size": label_constants["TOP_F_G_LABEL_TEXT_SIZE"],
@@ -215,51 +108,23 @@ def build_key_label_geometry_payload() -> dict[str, object]:
                 "TOP_F_G_LABEL_HORIZONTAL_GAP"
             ],
             "vertical_lift": label_constants["TOP_F_G_LABEL_VERTICAL_LIFT"],
-            "horizontal_anchor": string_member(
-                second_label,
-                "horizontal_anchor",
-                label="android_ui_contract.label_layout.top_f_legend",
-            ),
-            "vertical_anchor": string_member(
-                second_label,
-                "vertical_anchor",
-                label="android_ui_contract.label_layout.top_f_legend",
-            ),
+            "horizontal_anchor": second_label["horizontal_anchor"],
+            "vertical_anchor": second_label["vertical_anchor"],
         },
         "third_label_g": {
             "text_size": label_constants["TOP_F_G_LABEL_TEXT_SIZE"],
-            "shared_group_horizontal_gap": number_member(
-                third_label,
-                "horizontal_gap",
-                label="android_ui_contract.label_layout.top_g_legend",
-            ),
-            "vertical_lift": number_member(
-                third_label,
-                "vertical_lift",
-                label="android_ui_contract.label_layout.top_g_legend",
-            ),
-            "horizontal_anchor": string_member(
-                third_label,
-                "horizontal_anchor",
-                label="android_ui_contract.label_layout.top_g_legend",
-            ),
-            "vertical_anchor": string_member(
-                third_label,
-                "vertical_anchor",
-                label="android_ui_contract.label_layout.top_g_legend",
-            ),
+            "shared_group_horizontal_gap": float(third_label["horizontal_gap"]),
+            "vertical_lift": float(third_label["vertical_lift"]),
+            "horizontal_anchor": third_label["horizontal_anchor"],
+            "vertical_anchor": third_label["vertical_anchor"],
         },
         "fourth_label_right_side": {
             "text_size": label_constants["FOURTH_LABEL_TEXT_SIZE"],
-            "x_offset_from_main_key_body_right": number_member(
-                fourth_label,
-                "x_offset_from_main_key_body_right",
-                label="android_ui_contract.label_layout.right_side_letter_legend",
+            "x_offset_from_main_key_body_right": float(
+                fourth_label["x_offset_from_main_key_body_right"]
             ),
-            "y_offset_from_main_key_body_top": number_member(
-                fourth_label,
-                "y_offset_from_main_key_body_top",
-                label="android_ui_contract.label_layout.right_side_letter_legend",
+            "y_offset_from_main_key_body_top": float(
+                fourth_label["y_offset_from_main_key_body_top"]
             ),
             "standard_key_strip_width_fraction": ratio_constants[
                 "STANDARD_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION"
@@ -267,16 +132,8 @@ def build_key_label_geometry_payload() -> dict[str, object]:
             "matrix_key_strip_width_fraction": ratio_constants[
                 "MATRIX_KEY_FOURTH_LABEL_STRIP_WIDTH_FRACTION"
             ],
-            "horizontal_anchor": string_member(
-                fourth_label,
-                "horizontal_anchor",
-                label="android_ui_contract.label_layout.right_side_letter_legend",
-            ),
-            "vertical_anchor": string_member(
-                fourth_label,
-                "vertical_anchor",
-                label="android_ui_contract.label_layout.right_side_letter_legend",
-            ),
+            "horizontal_anchor": fourth_label["horizontal_anchor"],
+            "vertical_anchor": fourth_label["vertical_anchor"],
         },
     }
 
@@ -298,34 +155,16 @@ def build_key_label_geometry_payload() -> dict[str, object]:
         "label_constants": label_constants,
         "label_layers": label_layers,
         "surface_constants": {
-            "MAIN_KEY_DRAW_CORNER_RADIUS": number_member(
-                main_key_surface,
-                "draw_corner_radius",
-                label="android_ui_contract.key_surface.main_key",
+            "MAIN_KEY_DRAW_CORNER_RADIUS": float(
+                main_key_surface["draw_corner_radius"]
             ),
-            "SOFTKEY_DRAW_CORNER_RADIUS": number_member(
-                softkey_surface,
-                "draw_corner_radius",
-                label="android_ui_contract.key_surface.softkey",
-            ),
+            "SOFTKEY_DRAW_CORNER_RADIUS": float(softkey_surface["draw_corner_radius"]),
         },
         "ratio_constants": ratio_constants,
         "top_label_solver": {
-            "max_shift_fraction": number_member(
-                top_label_solver,
-                "max_shift_fraction",
-                label="android_ui_contract.top_label_solver",
-            ),
-            "min_scale": number_member(
-                top_label_solver,
-                "min_scale",
-                label="android_ui_contract.top_label_solver",
-            ),
-            "scale_step": number_member(
-                top_label_solver,
-                "scale_step",
-                label="android_ui_contract.top_label_solver",
-            ),
+            "max_shift_fraction": float(top_label_solver["max_shift_fraction"]),
+            "min_scale": float(top_label_solver["min_scale"]),
+            "scale_step": float(top_label_solver["scale_step"]),
         },
         "render_spec_shapes": {
             "shared_types": {
@@ -342,16 +181,8 @@ def build_key_label_geometry_payload() -> dict[str, object]:
                     "height_ratio": ratio_constants[
                         "MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW"
                     ],
-                    "horizontal_bias": number_member(
-                        main_key_surface,
-                        "slot_horizontal_bias",
-                        label="android_ui_contract.key_surface.main_key",
-                    ),
-                    "vertical_bias": number_member(
-                        main_key_surface,
-                        "slot_vertical_bias",
-                        label="android_ui_contract.key_surface.main_key",
-                    ),
+                    "horizontal_bias": float(main_key_surface["slot_horizontal_bias"]),
+                    "vertical_bias": float(main_key_surface["slot_vertical_bias"]),
                 },
                 "primary_anchor": {
                     "horizontal_anchor": "main_key_body_center",
@@ -374,28 +205,16 @@ def build_key_label_geometry_payload() -> dict[str, object]:
             },
             "softkey": {
                 "overlay": {
-                    "center_right_inset": number_member(
-                        softkey_surface,
-                        "overlay_center_right_inset",
-                        label="android_ui_contract.key_surface.softkey",
+                    "center_right_inset": float(
+                        softkey_surface["overlay_center_right_inset"]
                     ),
-                    "center_bottom_inset": number_member(
-                        softkey_surface,
-                        "overlay_center_bottom_inset",
-                        label="android_ui_contract.key_surface.softkey",
+                    "center_bottom_inset": float(
+                        softkey_surface["overlay_center_bottom_inset"]
                     ),
                 },
                 "preview_line": {
-                    "side_inset": number_member(
-                        softkey_surface,
-                        "preview_line_side_inset",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
-                    "bottom_inset": number_member(
-                        softkey_surface,
-                        "preview_line_bottom_inset",
-                        label="android_ui_contract.key_surface.softkey",
-                    ),
+                    "side_inset": float(softkey_surface["preview_line_side_inset"]),
+                    "bottom_inset": float(softkey_surface["preview_line_bottom_inset"]),
                 },
             },
         },

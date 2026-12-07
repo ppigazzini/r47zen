@@ -11,8 +11,6 @@ from r47_contracts._contract_data import (
     load_android_ui_contract,
     load_physical_geometry,
 )
-from r47_contracts._contract_data import mapping_member as contract_mapping_member
-from r47_contracts._contract_data import number_member as contract_number_member
 from r47_contracts._repo_paths import (
     R47_ANDROID_UI_CONTRACT_PATH,
     R47_PHYSICAL_GEOMETRY_DATA_PATH,
@@ -21,7 +19,7 @@ from r47_contracts._repo_paths import (
 from r47_contracts.derive_touch_grid import softkey_touch_row_top
 
 if TYPE_CHECKING:
-    from r47_contracts._contract_data import PhysicalGeometry
+    from r47_contracts._contract_data import PhysicalGeometry, Rect
 
 _LEGACY_TEXTURE_CONTRACT_WIDTH = 537.0
 _LEGACY_TEXTURE_CONTRACT_HEIGHT = 1005.0
@@ -48,16 +46,12 @@ def _rounded_rect(rect: _Rect) -> dict[str, float]:
     }
 
 
-def _rect_from_contract(
-    mapping: dict[str, object],
-    *,
-    label: str,
-) -> _Rect:
+def _rect_from_contract(rect: Rect) -> _Rect:
     return _Rect(
-        left=contract_number_member(mapping, "left", label=label),
-        top=contract_number_member(mapping, "top", label=label),
-        width=contract_number_member(mapping, "width", label=label),
-        height=contract_number_member(mapping, "height", label=label),
+        left=float(rect["left"]),
+        top=float(rect["top"]),
+        width=float(rect["width"]),
+        height=float(rect["height"]),
     )
 
 
@@ -89,86 +83,30 @@ def build_shell_geometry_payload() -> dict[str, object]:
     reference_width = float(geometry["reference_frame"]["width"])
     reference_height = float(geometry["reference_frame"]["height"])
     android_app_contract = load_android_ui_contract()
-    chrome_contract = contract_mapping_member(
-        android_app_contract,
-        "chrome",
-        label="android_app_contract",
-    )
-    scaled_mode_fit_trim = contract_mapping_member(
-        chrome_contract,
-        "scaled_mode_fit_trim",
-        label="android_app_contract.chrome",
-    )
-    lcd_windows_contract = contract_mapping_member(
-        chrome_contract,
-        "lcd_windows",
-        label="android_app_contract.chrome",
-    )
-    main_menu_button_contract = contract_mapping_member(
-        chrome_contract,
-        "main_menu_button",
-        label="android_app_contract.chrome",
-    )
-    native_lcd_window_contract = contract_mapping_member(
-        lcd_windows_contract,
-        "native",
-        label="android_app_contract.chrome.lcd_windows",
-    )
-    lcd_frame_buffer_contract = contract_mapping_member(
-        chrome_contract,
-        "lcd_frame_buffer",
-        label="android_app_contract.chrome",
-    )
+    chrome_contract = android_app_contract["chrome"]
+    scaled_mode_fit_trim = chrome_contract["scaled_mode_fit_trim"]
+    lcd_windows_contract = chrome_contract["lcd_windows"]
+    main_menu_button_contract = chrome_contract["main_menu_button"]
+    native_lcd_window_contract = lcd_windows_contract["native"]
+    lcd_frame_buffer_contract = chrome_contract["lcd_frame_buffer"]
 
     logical_width = reference_width
     logical_height = reference_height
     logical_scale_x = 1.0
     logical_scale_y = 1.0
 
-    native_shell_draw_corner_radius = contract_number_member(
-        chrome_contract,
-        "native_shell_draw_corner_radius",
-        label="android_app_contract.chrome",
+    native_shell_draw_corner_radius = float(
+        chrome_contract["native_shell_draw_corner_radius"]
     )
-    scaled_mode_fit_trim_left = contract_number_member(
-        scaled_mode_fit_trim,
-        "left",
-        label="android_app_contract.chrome.scaled_mode_fit_trim",
-    )
-    scaled_mode_fit_trim_top = contract_number_member(
-        scaled_mode_fit_trim,
-        "top",
-        label="android_app_contract.chrome.scaled_mode_fit_trim",
-    )
-    scaled_mode_fit_trim_right = contract_number_member(
-        scaled_mode_fit_trim,
-        "right",
-        label="android_app_contract.chrome.scaled_mode_fit_trim",
-    )
-    scaled_mode_fit_trim_bottom = contract_number_member(
-        scaled_mode_fit_trim,
-        "bottom",
-        label="android_app_contract.chrome.scaled_mode_fit_trim",
-    )
-    top_bezel_settings_tap_height = contract_number_member(
-        chrome_contract,
-        "settings_strip_tap_height",
-        label="android_app_contract.chrome",
-    )
-    non_softkey_view_height = contract_number_member(
-        chrome_contract,
-        "non_softkey_view_height",
-        label="android_app_contract.chrome",
-    )
+    scaled_mode_fit_trim_left = float(scaled_mode_fit_trim["left"])
+    scaled_mode_fit_trim_top = float(scaled_mode_fit_trim["top"])
+    scaled_mode_fit_trim_right = float(scaled_mode_fit_trim["right"])
+    scaled_mode_fit_trim_bottom = float(scaled_mode_fit_trim["bottom"])
+    top_bezel_settings_tap_height = float(chrome_contract["settings_strip_tap_height"])
+    non_softkey_view_height = float(chrome_contract["non_softkey_view_height"])
 
-    logical_native_lcd_window = _rect_from_contract(
-        native_lcd_window_contract,
-        label="android_app_contract.chrome.lcd_windows.native",
-    )
-    logical_main_menu_button = _rect_from_contract(
-        main_menu_button_contract,
-        label="android_app_contract.chrome.main_menu_button",
-    )
+    logical_native_lcd_window = _rect_from_contract(native_lcd_window_contract)
+    logical_main_menu_button = _rect_from_contract(main_menu_button_contract)
     logical_real_lcd = _reference_lcd_rect(geometry)
     native_lcd_rect = _rounded_rect(logical_native_lcd_window)
     main_menu_button_rect = _rounded_rect(logical_main_menu_button)
@@ -212,16 +150,8 @@ def build_shell_geometry_payload() -> dict[str, object]:
                 },
                 "settings_strip_tap_height": top_bezel_settings_tap_height,
                 "frame_buffer": {
-                    "pixel_width": contract_number_member(
-                        lcd_frame_buffer_contract,
-                        "pixel_width",
-                        label="android_app_contract.chrome.lcd_frame_buffer",
-                    ),
-                    "pixel_height": contract_number_member(
-                        lcd_frame_buffer_contract,
-                        "pixel_height",
-                        label="android_app_contract.chrome.lcd_frame_buffer",
-                    ),
+                    "pixel_width": float(lcd_frame_buffer_contract["pixel_width"]),
+                    "pixel_height": float(lcd_frame_buffer_contract["pixel_height"]),
                 },
             },
         },
@@ -303,16 +233,8 @@ def build_shell_geometry_payload() -> dict[str, object]:
                     (
                         _aspect_ratio(logical_native_lcd_window)
                         / (
-                            contract_number_member(
-                                lcd_frame_buffer_contract,
-                                "pixel_width",
-                                label="android_app_contract.chrome.lcd_frame_buffer",
-                            )
-                            / contract_number_member(
-                                lcd_frame_buffer_contract,
-                                "pixel_height",
-                                label="android_app_contract.chrome.lcd_frame_buffer",
-                            )
+                            float(lcd_frame_buffer_contract["pixel_width"])
+                            / float(lcd_frame_buffer_contract["pixel_height"])
                         )
                     )
                     - 1.0

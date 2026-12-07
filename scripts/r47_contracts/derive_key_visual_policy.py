@@ -10,9 +10,6 @@ from fontTools.ttLib import TTFont
 
 from r47_contracts._contract_data import (
     load_android_ui_contract,
-    mapping_member,
-    number_member,
-    string_member,
 )
 from r47_contracts._repo_paths import REPO_ROOT
 from r47_contracts.runtime_fonts import resolve_runtime_font_path
@@ -92,69 +89,27 @@ def _load_font_metrics() -> dict[str, float | str]:
 def build_key_visual_policy_payload() -> dict[str, object]:
     """Build the visual-policy payload used by the Kotlin contract tests."""
     font_metrics = _load_font_metrics()
-    android_app_contract = load_android_ui_contract()
-    key_surface_contract = mapping_member(
-        android_app_contract,
-        "key_surface",
-        label="android_ui_contract",
-    )
-    labels_contract = mapping_member(
-        android_app_contract,
-        "label_layout",
-        label="android_ui_contract",
-    )
-    main_key_surface = mapping_member(
-        key_surface_contract,
-        "main_key",
-        label="android_ui_contract.key_surface",
-    )
-    fourth_label_contract = mapping_member(
-        labels_contract,
-        "right_side_letter_legend",
-        label="android_ui_contract.label_layout",
-    )
+    contract = load_android_ui_contract()
+    main_key_surface = contract["key_surface"]["main_key"]
+    letter = contract["label_layout"]["right_side_letter_legend"]
+    x_offset = float(letter["x_offset_from_main_key_body_right"])
+    y_offset = float(letter["y_offset_from_main_key_body_top"])
 
     return {
         "contract_domain": "android_app",
         "font_metrics": font_metrics,
         "fourth_label_contract": {
-            "horizontal_anchor": string_member(
-                fourth_label_contract,
-                "horizontal_anchor",
-                label="android_app_contract.labels.fourth_label_right_side",
-            ),
-            "vertical_anchor": string_member(
-                fourth_label_contract,
-                "vertical_anchor",
-                label="android_app_contract.labels.fourth_label_right_side",
-            ),
-            "x_offset_from_main_key_body_right": number_member(
-                fourth_label_contract,
-                "x_offset_from_main_key_body_right",
-                label="android_app_contract.labels.fourth_label_right_side",
-            ),
-            "y_offset_from_main_key_body_top": number_member(
-                fourth_label_contract,
-                "y_offset_from_main_key_body_top",
-                label="android_app_contract.labels.fourth_label_right_side",
-            ),
+            "horizontal_anchor": letter["horizontal_anchor"],
+            "vertical_anchor": letter["vertical_anchor"],
+            "x_offset_from_main_key_body_right": x_offset,
+            "y_offset_from_main_key_body_top": y_offset,
         },
         "visual_policy_constants": {
-            "MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA": number_member(
-                main_key_surface,
-                "painted_body_width_bonus",
-                label="android_ui_contract.key_surface.main_key",
+            "MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA": float(
+                main_key_surface["painted_body_width_bonus"],
             ),
-            "FOURTH_LABEL_X_OFFSET_FROM_MAIN_KEY_BODY_RIGHT": number_member(
-                fourth_label_contract,
-                "x_offset_from_main_key_body_right",
-                label="android_app_contract.labels.fourth_label_right_side",
-            ),
-            "FOURTH_LABEL_Y_OFFSET_FROM_MAIN_KEY_BODY_TOP": number_member(
-                fourth_label_contract,
-                "y_offset_from_main_key_body_top",
-                label="android_app_contract.labels.fourth_label_right_side",
-            ),
+            "FOURTH_LABEL_X_OFFSET_FROM_MAIN_KEY_BODY_RIGHT": x_offset,
+            "FOURTH_LABEL_Y_OFFSET_FROM_MAIN_KEY_BODY_TOP": y_offset,
         },
     }
 
