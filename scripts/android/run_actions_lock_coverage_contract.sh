@@ -1,14 +1,12 @@
 #!/bin/bash
 # Contract: .github/workflows/actions.lock covers every remote action each workflow
 # runs, offline, as gh-actions-lock's --verify-local does without the
-# extension: every remote `uses:` of a workflow, and of each local composite
-# action it calls, directly or through another, has an entry under that workflow;
-# every workflow is in the lockfile and the lockfile names no other. An entry names
-# the repository, so owner/repo/path@sha counts as owner/repo@sha. The tool does not
+# extension; actions_lock.py coverage says what that means. The tool does not
 # follow ./ actions, so a remote action a composite gains needs a never-run step in
 # each workflow that calls it; this contract is what notices. The Actions Lock
 # workflow runs the extension's --verify, which also checks each pin upstream.
-# The checker proves it fails on seeded copies first. Pure host test.
+# The checker proves it fails on seeded copies first, and on a fixture tree whose
+# only remote action sits two local composites deep. Pure host test.
 
 set -Eeuo pipefail
 
@@ -18,71 +16,9 @@ source "$SCRIPT_DIR/../lib/ci_contract.sh"
 LOCKFILE="$WORKFLOW_DIR/actions.lock"
 [ -f "$LOCKFILE" ] || contract_fail "no $LOCKFILE"
 
+# problems LOCKFILE [ROOT]: each gap between LOCKFILE and the workflows under ROOT.
 problems() {
-    python3 - "$PROJECT_ROOT" "$1" <<'PY'
-import pathlib
-import re
-import sys
-
-root = pathlib.Path(sys.argv[1])
-lock_text = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
-uses_line = re.compile(r"^\s*(?:-\s+)?uses:\s*([^\s#]+)")
-
-
-def remote_refs(path, seen):
-    """Remote owner/repo@sha refs a workflow or action file runs, through local actions."""
-    refs = set()
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.lstrip().startswith("#"):
-            continue
-        match = uses_line.match(line)
-        if not match:
-            continue
-        ref = match.group(1).strip("'\"")
-        if ref.startswith("./.github/actions/"):
-            action = root / ref[2:] / "action.yml"
-            if action not in seen:
-                seen.add(action)
-                refs |= remote_refs(action, seen)
-        elif ref.startswith(("./", "docker://")):
-            continue
-        else:
-            name, _, sha = ref.partition("@")
-            refs.add("/".join(name.split("/")[:2]).lower() + "@" + sha)
-    return refs
-
-
-locked = {}
-current = None
-section = None
-for line in lock_text.splitlines():
-    if not line.startswith(" "):
-        section = line.rstrip(":")
-        continue
-    if section != "workflows":
-        continue
-    key = re.match(r"^    '([^']+)':", line)
-    if key:
-        current = key.group(1)
-        locked[current] = set()
-        continue
-    entry = re.match(r"^        - '([^']+)'", line)
-    if entry and current:
-        locked[current].add(entry.group(1).lower())
-
-workflows = {
-    str(path.relative_to(root)): path
-    for path in sorted((root / ".github" / "workflows").glob("*.yml"))
-}
-for name in sorted(set(locked) - set(workflows)):
-    print(f"{name} is in the lockfile but not on disk")
-for name, path in workflows.items():
-    if name not in locked:
-        print(f"{name} is not in the lockfile: run gh actions-lock --ignore-local-actions")
-        continue
-    for ref in sorted(remote_refs(path, set()) - locked[name]):
-        print(f"{name} runs {ref}, which the lockfile does not record for it")
-PY
+    python3 -I "$SCRIPT_DIR/actions_lock.py" coverage "${2:-$PROJECT_ROOT}" "$1"
 }
 
 found="$(problems "$LOCKFILE")"
@@ -100,5 +36,19 @@ seed() {
 seed 'no setup-android' "^        - 'android-actions/setup-android@"
 seed 'no checkout' "^        - 'actions/checkout@"
 seed 'a workflow left out' "^    '.github/workflows/shell-lint.yml':"
+
+# A remote action reached only through composites, which the tracked workflows'
+# never-run steps would otherwise name directly.
+tree="$work/tree"
+mkdir -p "$tree/.github/workflows" "$tree/.github/actions/outer" "$tree/.github/actions/inner"
+printf 'jobs:\n  j:\n    steps:\n      - uses: ./.github/actions/outer\n' >"$tree/.github/workflows/w.yml"
+printf 'runs:\n  steps:\n    - uses: ./.github/actions/inner\n' >"$tree/.github/actions/outer/action.yml"
+printf 'runs:\n  steps:\n    - uses: Owner/Tool/sub@0123\n' >"$tree/.github/actions/inner/action.yml"
+printf "workflows:\n    '.github/workflows/w.yml':\n        - 'owner/tool@0123'\n" >"$work/tree.lock"
+[ -z "$(problems "$work/tree.lock" "$tree")" ] ||
+    contract_fail "the coverage check refused a lockfile that records a composite's action."
+printf "workflows:\n    '.github/workflows/w.yml':\n" >"$work/tree.lock"
+[ -n "$(problems "$work/tree.lock" "$tree")" ] ||
+    contract_fail "the coverage check passed a lockfile without the action a composite two deep runs."
 
 contract_pass "actions.lock records every remote action each workflow runs, its composites' included."

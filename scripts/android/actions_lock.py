@@ -10,6 +10,15 @@ moves OLD NEW MESSAGES
     owner_id is one. A line "Action-Identity-Moved: owner/repo" in MESSAGES
     names a move. An action the old lockfile did not have is new, not moved.
 
+coverage ROOT LOCKFILE
+    Print each way LOCKFILE fails to cover the remote actions the workflows
+    under ROOT run, offline, as gh-actions-lock's --verify-local does without
+    the extension: every remote `uses:` of a workflow, and of each local
+    composite action it calls, directly or through another, has an entry under
+    that workflow; every workflow is in the lockfile and the lockfile names no
+    other. An entry names the repository, so owner/repo/path@sha counts as
+    owner/repo@sha. run_actions_lock_coverage_contract.sh runs it.
+
 Exit status: 0 read, whatever it printed; 1 a lockfile from which moves reads
 no owner_id and repo_id, which would compare nothing and pass every move.
 """
@@ -28,6 +37,9 @@ if TYPE_CHECKING:
 _ENTRY: Final = re.compile(r"^    '([^'@]+)@[^']+':$")
 _FIELD: Final = re.compile(r"^        (owner_id|repo_id): (\d+)$")
 _NAMED: Final = re.compile(r"(?m)^Action-Identity-Moved: (\S+)\s*$")
+_WORKFLOW: Final = re.compile(r"^    '([^']+)':")
+_WORKFLOW_REF: Final = re.compile(r"^        - '([^']+)'")
+_USES: Final = re.compile(r"^\s*(?:-\s+)?uses:\s*([^\s#]+)")
 
 type Identity = tuple[str, str, str]
 
@@ -93,6 +105,67 @@ def unnamed_moves(args: argparse.Namespace) -> int:
     return 0
 
 
+def locked_workflows(text: str) -> dict[str, set[str]]:
+    """Return each workflow the lockfile lists and the refs it records for it."""
+    locked: dict[str, set[str]] = {}
+    current = None
+    for line in section_lines(text, "workflows"):
+        key = _WORKFLOW.match(line)
+        if key:
+            current = key.group(1)
+            locked[current] = set()
+            continue
+        ref = _WORKFLOW_REF.match(line)
+        if ref and current:
+            locked[current].add(ref.group(1).lower())
+    return locked
+
+
+def remote_refs(root: Path, path: Path, seen: set[Path]) -> set[str]:
+    """Return the owner/repo@sha refs a workflow or action runs, through ./ actions."""
+    refs: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        match = _USES.match(line)
+        if not match:
+            continue
+        ref = match.group(1).strip("'\"")
+        if ref.startswith("./.github/actions/"):
+            action = root / ref[2:] / "action.yml"
+            if action not in seen:
+                seen.add(action)
+                refs |= remote_refs(root, action, seen)
+        elif not ref.startswith(("./", "docker://")):
+            name, _, sha = ref.partition("@")
+            refs.add("/".join(name.split("/")[:2]).lower() + "@" + sha)
+    return refs
+
+
+def coverage(args: argparse.Namespace) -> int:
+    """Print each gap between the lockfile and what the workflows run."""
+    root: Path = args.root
+    locked = locked_workflows(args.lockfile.read_text(encoding="utf-8"))
+    workflows = {
+        str(path.relative_to(root)): path
+        for path in sorted((root / ".github" / "workflows").glob("*.yml"))
+    }
+    for name in sorted(set(locked) - set(workflows)):
+        sys.stdout.write(f"{name} is in the lockfile but not on disk\n")
+    for name, path in workflows.items():
+        if name not in locked:
+            sys.stdout.write(
+                f"{name} is not in the lockfile: "
+                "run gh actions-lock --ignore-local-actions\n",
+            )
+            continue
+        for ref in sorted(remote_refs(root, path, set()) - locked[name]):
+            sys.stdout.write(
+                f"{name} runs {ref}, which the lockfile does not record for it\n",
+            )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the subcommand the arguments name and return its status."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -102,6 +175,10 @@ def main(argv: list[str] | None = None) -> int:
     moved.add_argument("new", type=Path, help="the lockfile after it")
     moved.add_argument("messages", type=Path, help="the messages that may name a move")
     moved.set_defaults(run=unnamed_moves)
+    covered = commands.add_parser("coverage", help="print what the lockfile misses")
+    covered.add_argument("root", type=Path, help="the repository root")
+    covered.add_argument("lockfile", type=Path, help="the lockfile to check")
+    covered.set_defaults(run=coverage)
     args = parser.parse_args(argv)
     return args.run(args)
 
