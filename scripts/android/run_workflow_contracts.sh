@@ -18,6 +18,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAGED_TREE_CONTRACTS=(
     run_hal_io_contract.sh
     run_keypad_generation_contract.sh
+    run_main_key_parity_contract.sh
     run_softkey_capture_contract.sh
     run_softkey_parity_contract.sh
 )

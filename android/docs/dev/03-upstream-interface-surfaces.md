@@ -269,12 +269,19 @@ flowchart LR
   overlay's `PackedLcdRaster`, which recolors the frame it holds.
 - `r47_fill_keypad_snapshot(..., mainKeyDynamicMode)` in `keypad_fixture_bridge.h`
   is the one scene entry. `publishKeypad` fills the copy the app reads through it,
-  and the keypad fixture exporter, the softkey parity lane, and the
+  and the keypad fixture exporter, the softkey and main-key parity lanes, and the
   calculator-thread harness read the scene through it, so a fixture shows what the
   app shows in the fixture's label mode. The mode is one of
   `R47_KEYPAD_MAIN_LABEL_MODE_*`, numbered as `MainKeyDynamicMode.nativeCode`; the
   core reads any other code as ON. It reads core state with no lock, so only the
   calculator thread, or a host tool that runs the core on one thread, may call it.
+- The main-key labels in the scene port the caption policy of upstream's GTK
+  simulator, which no runtime path calls. The main-key parity lane reads it by
+  name: it copies `labelCaptionNormal`, `labelCaptionAimFa`, `labelCaptionAim`,
+  `labelCaptionTam`, and the views `calcModeNormalGuiNow`, `calcModeAimGuiNow`,
+  and `calcModeTamGuiNow` out of `src/c47-gtk/gtkGui.c`, so an upstream rename,
+  or a view that stops captioning every main key, fails that lane, naming it
+  ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
 - Kotlin converts the copied buffers into `KeypadSnapshot`, and the renderer
   uses named fields from that model instead of indexing raw native arrays
   again. `ReplicaOverlayController` then applies any `virtuoso` keypad-label

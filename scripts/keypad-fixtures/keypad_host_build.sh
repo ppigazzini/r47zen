@@ -8,7 +8,8 @@
 # compiles <main-source>, the core files upstream compiles, its generated files,
 # mini-gmp, decNumber, and the glue into <build-dir>/objects, one object each,
 # in parallel, then links <output> with the link arguments, a --wrap list for
-# instance. It needs the staged tree of a full build and a JDK for jni.h.
+# instance. <main-source> may include, by a quoted name, a file its runner wrote
+# into <build-dir>. It needs the staged tree of a full build and a JDK for jni.h.
 #
 # softmenus.c is compiled with softkey_capture_redirect.h and the glue with
 # R47_SOFTKEY_CAPTURE_REQUIRED, as CMakeLists.txt does, so the softkey capture
@@ -36,7 +37,7 @@ keypad_host_build() {
     host_sources="$(r47_host_core_sources "$tracked_cpp_dir" "$staged_cpp_dir")" || return 1
     local -a compile_flags core_sources
     mapfile -t compile_flags <<<"$host_flags"
-    compile_flags+=(-O0 -g -pthread -DHOST_TOOL_BUILD -DR47_SOFTKEY_CAPTURE_REQUIRED)
+    compile_flags+=(-O0 -g -pthread -DHOST_TOOL_BUILD -DR47_SOFTKEY_CAPTURE_REQUIRED -iquote "$build_dir")
     mapfile -t core_sources <<<"$host_sources"
 
     # softmenus.c, alone, takes the redirect, so it builds on its own.

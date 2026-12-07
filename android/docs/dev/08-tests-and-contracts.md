@@ -45,6 +45,7 @@ flowchart TD
 | overlay geometry replay for unchanged keypad scenes | `MainActivity.kt`, `ReplicaOverlayController.kt`, `ReplicaOverlay.kt`, `ReplicaKeypadLayout.kt` | `MainKeySnapshotRenderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | keypad scene export manifest and decoder | `KeypadSnapshot`, exported keypad fixtures, `keypad_scene.c` | `KeypadFixtureContractTest.kt`, `KeypadSnapshotDecoderTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | softkeys against what upstream's softkey code draws | the staged `softmenus.c`, `keypad_scene.c`, `softkey_capture.c` | `scripts/android/run_softkey_parity_contract.sh`, which fails on its enforced classes only and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
+| main-key labels against what upstream's GTK caption code shows | `keypad_scene.c`, upstream's `src/c47-gtk/gtkGui.c` | `scripts/android/run_main_key_parity_contract.sh`, which fails on a difference no class explains and counts the rest | the script after a full build, or `host-workload-regressions` in `linux-ci.yml` |
 | the softkey capture: what it records of upstream's softkey draw, and which fills take a key out of it | `softkey_capture.c`, `softkey_capture_redirect.h`, `hal/lcd.c`, the staged `softmenus.c` | `scripts/android/run_softkey_capture_contract.sh` on synthetic draws, the capture classes of `run_softkey_parity_contract.sh` on upstream's own, and the fill reports in `run_keypad_generation_contract.sh` | the first script after a full build, then the parity lane; `host-workload-regressions` in `linux-ci.yml` runs all three |
 | exported keypad fixtures against the core of today | `android/app/src/test/resources/keypad-fixtures/`, the staged core, `keypad_scene.c` | `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`, which compares through `report_keypad_fixture_drift.py`: it lists what drifted, up to 12 changes a scene, and fails on a failed export, a scene it cannot read, or drift with no upstream move, which it can tell apart only until upstream next moves after a re-export | the `android-ci.yml` build job, which marks the step and not the job, or the script after a full build; on drift, re-export with `export_upstream_keypad_fixtures.sh`, re-derive the keyboard-layout and font-policy goldens, which read the fixtures, once each move is root-caused, and run `:app:testDebugUnitTest`, which runs `KeypadTopLabelLayoutTest.kt` on the new scenes |
 | rendered keypad and softkey semantics | `ReplicaKeypadLayout.kt`, `CalculatorKeyView.kt`, `CalculatorSoftkeyPainter.kt`, `SoftkeyMarks.kt`, `KeyRenderSpec.kt`, `ReplicaOverlayController.kt`, `KeypadLabelModes.kt`, `KeypadFonts.kt` | `CalculatorKeyViewRenderSpecTest.kt`, `CalculatorKeyViewFontSelectionTest.kt`, `ExportedKeypadFixtureRenderTest.kt`, `CalculatorSoftkeyPainterContractTest.kt`, `CalculatorSoftkeyPainterCanvasTest.kt`, `SoftkeyLabelCorpusTest.kt`, `SoftkeyTextContrastTest.kt`, `ReplicaOverlayGoldenTest.kt`, `ReplicaOverlayControllerLabelModeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
@@ -1736,6 +1737,33 @@ Android compatibility layer.
   under it and no other, the two fills together all six, `clearScreen` and
   `lcd_clear_buf` all six, and a fill short of a row's height none. It runs in
   the `host-workload-regressions` lane of `linux-ci.yml`.
+- `scripts/android/run_main_key_parity_contract.sh` holds the main-key labels
+  `keypad_scene.c` exports to what upstream's GTK simulator shows.
+  `scripts/keypad-fixtures/extract_gtk_captions.py` copies upstream's caption
+  code out of `src/c47-gtk/gtkGui.c` unchanged: `labelCaptionNormal`,
+  `labelCaptionAimFa`, `labelCaptionAim`, and `labelCaptionTam`, the label
+  check they call, and the views `calcModeNormalGuiNow`, `calcModeAimGuiNow`,
+  and `calcModeTamGuiNow`. From each view's calls it writes which widgets show
+  each main key's primary, `f`, `g`, and letter labels; a place a view captions
+  nothing of its own takes the normal view's widget, whose text the simulator
+  keeps, since it reaches every view from the normal one. A function
+  `gtkGui.c` does not define exactly once, or a view that does not caption
+  every main key, fails the run, naming it. `scripts/keypad-fixtures/main_key_parity.c`
+  compiles the copy against `gtk_caption_standin.h`, which records the text,
+  CSS name, and visibility each widget is given, and builds through
+  `keypad_host_build.sh`. The core asks the GUI for a view through
+  `calcModeNormalGui`, `calcModeAimGui`, and `calcModeTamGui`, empty in the
+  app's HAL; link-time wraps record the last, and in each state of its `STATES`
+  table the lane draws the normal view and then that one, and compares each
+  label `r47_fill_keypad_snapshot` exports in label mode ON with the text of the
+  widget the view shows there, a hidden widget reading as empty. Each
+  difference falls in the first class whose rule explains it, from the shift
+  preview, held to GTK's own `f` or `g` text, to the labels GTK's view sets and
+  hides; [05](05-ui-rendering-and-gtk-mapping.md#label-mode-policy) names the
+  ones a user sees. A difference no class explains fails the run; the rest are
+  counted, with an example each, and `main-key-parity.tsv` in its build
+  directory gets one line a label. It runs in the `host-workload-regressions`
+  lane of `linux-ci.yml`.
 - `scripts/android/run_softkey_capture_contract.sh` compiles
   `r47zen/softkey_capture.c` as the app does, with
   `R47_SOFTKEY_CAPTURE_REQUIRED` and `-Werror` on the glue's warnings, and runs
@@ -2068,9 +2096,10 @@ default: read, not measured.
 `bash scripts/android/run_workflow_contracts.sh` runs the host CI contracts in
 one pass; its `CONTRACTS` array is the complete list, and the run fails on a
 `run_*_contract.sh` beside it that neither `CONTRACTS` nor
-`STAGED_TREE_CONTRACTS` names. The four in `STAGED_TREE_CONTRACTS`,
+`STAGED_TREE_CONTRACTS` names. The five in `STAGED_TREE_CONTRACTS`,
 `run_hal_io_contract.sh`, `run_keypad_generation_contract.sh`,
-`run_softkey_capture_contract.sh`, and `run_softkey_parity_contract.sh`, need
+`run_main_key_parity_contract.sh`, `run_softkey_capture_contract.sh`, and
+`run_softkey_parity_contract.sh`, need
 the staged native tree and run as steps of their own in `linux-ci.yml`. The rest
 need no SDK, no staged tree, and no device, and finish in seconds, so they run as a
 `pre-commit` hook, in the `python-contracts` job of `android-ci.yml` (which

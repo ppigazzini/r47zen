@@ -333,6 +333,33 @@ never fires. `LINPOL` to `LIN`, `g` lane only, differs from GTK, which shows `LN
 in the primary, `f`, and `g` lanes of its normal caption; no key of the default
 layouts in `assign.c` carries `LINPOL`, so only a user assignment reaches it.
 
+The main-key faces are a port: `keypad_scene.c` decides each from the core's key
+tables, where the softkeys come from what upstream drew. `run_main_key_parity_contract.sh`
+holds the port to the original. It compiles upstream's caption code, copied out
+of `gtkGui.c` unchanged, and in each state of its `STATES` table compares every
+main key's four labels in label mode ON with what GTK's view for that mode shows
+in the same place ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)).
+A difference no class of `main_key_parity.c` explains fails it. GTK sets the long-press hint
+of the `f` and `g` keys in its `g` label, and the scene carries it in the `f`
+label, which the app draws alone, so the lane compares those two crosswise. The
+classes that a user sees, each a difference from the simulator:
+
+- with `f` or `g` held, the scene shows on each key face the function the shift
+  selects, which GTK never does. The face is GTK's own `f` or `g` text but for
+  `BST` and `SST`, whose `f` label GTK and the scene draw as a faceplate glyph,
+  and which the face names
+- the `g` key's hint is `MyM`, the name the core gives the menu, where GTK's
+  normal caption renames it `CUST`
+- `CASE UP` and `CASE DN` stay whole in AIM, as above
+- in AIM the app draws the `g` labels of the backspace key and of EXIT, `CLA`
+  and `SNAP`, which GTK's AIM view sets and leaves hidden, and no letter under
+  the key that shows `_`, where GTK's AIM view shows a second `_`. The app draws
+  no letter on a key the scene lays out in the ALPHA class
+
+The scene also exports the letters of ENTER and backspace, which GTK sets and
+hides; `KeypadTopology` hides them in the app too, so the lane counts them
+apart from the rest.
+
 ## Top-label lane contract
 
 Owner chain:

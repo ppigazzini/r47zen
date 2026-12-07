@@ -181,7 +181,7 @@ check 7 holds that page to them.
 | `scripts/docs/` | all | [10](10-writing.md) |
 | `scripts/docs/` | `check_external_links.sh`, `check_manual_artifact.sh`, `prepare_manual_site.sh`, `stage_pages_home.sh` | [07](07-ci-and-release-workflow.md) |
 | `scripts/keypad-fixtures/` | all | [01](01-build-and-source-layout.md) |
-| `scripts/keypad-fixtures/` | `softkey_parity.c` | [08](08-tests-and-contracts.md) |
+| `scripts/keypad-fixtures/` | `extract_gtk_captions.py`, `gtk_caption_standin.h`, `main_key_parity.c`, `softkey_parity.c` | [08](08-tests-and-contracts.md) |
 | `scripts/lib/` | all | [01](01-build-and-source-layout.md) |
 | `scripts/lib/` | `ci_contract.sh` | [08](08-tests-and-contracts.md) |
 | `scripts/lib/` | `american_spelling.sh`, `private_tags.sh` | [10](10-writing.md) |

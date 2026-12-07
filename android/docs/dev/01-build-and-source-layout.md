@@ -618,8 +618,8 @@ Internal helpers:
   `scripts/keypad-fixtures/keypad_fixture_exporter.c` with the glue and the
   staged core, one object per source in parallel, and runs it. The build is
   `keypad_host_build` in `scripts/keypad-fixtures/keypad_host_build.sh`, which
-  the softkey parity contract builds through too, so the two read the same
-  scenes. Like the app's CMake build, it compiles `softmenus.c` with
+  the softkey and main-key parity contracts build through too, so the three read
+  the same scenes. Like the app's CMake build, it compiles `softmenus.c` with
   `r47zen/softkey_capture_redirect.h` and the glue with
   `R47_SOFTKEY_CAPTURE_REQUIRED`, so the softkey capture records there as in
   the app ([03](03-upstream-interface-surfaces.md#softkey-capture)); the other
