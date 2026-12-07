@@ -456,7 +456,7 @@ Current repository icon surfaces:
   `jobs.<job_id>.outputs` and consuming them in dependent jobs through
   `needs.<job_id>.outputs.*`.
 - [Control workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency):
-  workflow-level concurrency controls used to cancel superseded runs for the
+  workflow-level concurrency controls that cancel superseded runs for the
   same pull request or ref.
 - [Store and share data with workflow artifacts](https://docs.github.com/en/actions/tutorials/store-and-share-data):
   artifact upload and download behavior for GitHub Actions.

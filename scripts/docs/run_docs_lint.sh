@@ -40,6 +40,9 @@
 #     says which pages to re-read when. A page added with no row reads as absent
 #     there, and a row left for a page removed sends the reader nowhere.
 #                                                                    -> check 11
+#   * A page or a comment describes this tree as it is; a sentence about what it
+#     was reads as a claim about now, and is false the day it lands.
+#                                                                    -> check 12
 #
 # NOT checked, deliberately: whether a sentence is true. A fluent invented
 # rationale parses, links, and names no dead path. Only a reader catches that.
@@ -75,7 +78,7 @@ if [[ ${#DOCS[@]} -eq 0 ]]; then
     echo "docs rot gate: no tracked markdown found (is this a git checkout?)" >&2
     exit 2
 fi
-log "docs rot gate over ${#DOCS[@]} tracked markdown files and, for checks 8 and 9, all tracked text"
+log "docs rot gate over ${#DOCS[@]} tracked markdown files and, for checks 8, 9, and 12, all tracked text"
 
 # Print every link target in markdown FILE: an inline link's target, a title
 # after it dropped, and a reference definition's target. A target is read up to
@@ -539,6 +542,41 @@ else
     done <<<"$heat"
 fi
 log "check 11: every dev page is indexed and has a temperature ($n problems)"
+
+# --- 12. no page or comment states what this tree was -------------------------
+# scripts/lib/history_words.sh lists the words that state what this tree was
+# rather than what it is. A source file is read whole, as in check 8: its
+# comments, docstrings, and strings are this repo's text. In markdown a fenced
+# block, a `code span`, and a "quoted span" are skipped, so a page can quote the
+# words it bars. Commit messages are not read. The list file names every word,
+# so it is skipped too.
+n=0
+# shellcheck source=scripts/lib/history_words.sh
+source "$REPO_ROOT/scripts/lib/history_words.sh"
+history_re="$(history_words_re)"
+# Prove the matcher and the span rule before trusting their silence. A seed is
+# built from halves so this file holds no barred word of its own.
+seed_bad="$(printf '%s\n' "the step us""ed to fail" "the for""mer paths" \
+    "Previous""ly, the lane" "the paths were"" retired")"
+seed_good="$(printf '%s\n' "a transformer" "a key no longer held" \
+    "the press that resumes" "says \"us""ed to\"" "calls \`for""mer\`")"
+seed_good_prose="$(strip_cited_spans <<<"$seed_good")"
+if [[ "$(grep -cP -- "$history_re" <<<"$seed_bad")" -ne 4 ]] ||
+    grep -qP -- "$history_re" <<<"$seed_good_prose"; then
+    note "SELF-TEST     check 12 gave a wrong verdict on a seeded line"
+    n=$((n + 1))
+fi
+while IFS= read -r hit; do
+    note "HISTORY       $hit"
+    n=$((n + 1))
+done < <(
+    git grep -nIP -- "$history_re" -- . ':!*.md' ':!COPYING' \
+        ':!scripts/lib/history_words.sh'
+    for f in "${DOCS[@]}"; do
+        unfence <"$f" | strip_cited_spans | grep -nP -- "$history_re" | sed "s|^|$f:|"
+    done
+)
+log "check 12: no page or comment states what this tree was ($n history lines)"
 
 if [[ "$fail" -ne 0 ]]; then
     log "DOCS GATE FAILED"

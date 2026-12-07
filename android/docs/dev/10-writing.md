@@ -70,9 +70,10 @@ the current workspace, say so. Say which claims are measured, which are read
 from the source, and which are inferred. Explicit uncertainty beats plausible
 filler.
 
-**No history outside the commit.** "Used to be X", "fixed in Y", "previously a
-stub" is out of date the day after and tells a reader nothing about what is in
-front of them. The before and after belongs in the commit message.
+**No history outside the commit.** "Used to be X", "fixed in Y", and
+"previously a stub" are out of date the day after and tell a reader nothing
+about what is in front of them. The before and after belongs in the commit
+message; check 12 of [the gates](#the-gates) refuses a narrow list of the words.
 
 **Say what a private note's ID stands for.** A working note no reader has, an
 audit, a plan, a review, names its rows, reviewers, and decisions with short
@@ -419,6 +420,12 @@ runs in seconds on every pull request and on every push to `main` or
    page, names other than once; a row of either that names no page; a
    temperature that is not hot, warm, or cold; and a list it reads as empty. It
    checks that a page has a temperature, not that the temperature is right.
+12. a word that states what this tree was, from the narrow list in
+   `scripts/lib/history_words.sh`, in any tracked text file but `COPYING` and
+   in markdown outside fenced blocks, code spans, and quoted spans. Commit
+   messages are not read: the before and after belongs there. The list leaves
+   out "no longer", which also states rules, so a reader applies the rest of
+   the rule. A self-test proves the matcher on seeded lines first.
 
 It exits 1 on any of these and 2 when it could not run, as in a directory that
 is not a git checkout, where it reads no markdown.

@@ -82,8 +82,8 @@ R47_NDK_VERSION="$PIN" R47_DEFAULT_ANDROID_NDK_VERSION="$PIN" ANDROID_SDK_ROOT="
 rm -rf "$sdk"
 
 # 6. No pin and no ndk/ directory: fatal, with the resolver's own message. Under
-# pipefail the fallback's find on a missing directory used to end the script
-# before it, and build_android.sh then pointed at "the message above".
+# pipefail a find over the missing directory must not end the script before the
+# message, or build_android.sh points at "the message above" and none printed.
 sdk="$(make_sdk no-ndk-directory)"
 set +e
 err="$(env -u R47_NDK_VERSION R47_DEFAULT_ANDROID_NDK_VERSION="$PIN" ANDROID_SDK_ROOT="$sdk" \

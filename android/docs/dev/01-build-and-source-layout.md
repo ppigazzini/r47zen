@@ -718,9 +718,8 @@ Build-safety rule:
 - Android-only native fixes belong under
   `android/app/src/main/cpp/r47zen` or in staging logic, not in tracked
   root `src/**` overrides.
-- The former tracked directories
-  `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` are retired
-  snapshot paths and must stay absent during normal builds.
+- The paths `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` hold
+  no tracked file and must stay absent during normal builds.
 
 ## Android build flow
 

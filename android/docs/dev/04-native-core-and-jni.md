@@ -204,11 +204,10 @@ the packed snapshot Kotlin reads keeps a 1 bit as a dark pixel.
 
 `android/app/src/main/cpp/CMakeLists.txt` passes and consumes
 `R47_STAGED_CPP_DIR` so the live Android native build reads shared-native inputs
-from the build-only staging root rather than any retired app-module snapshots.
+from the build-only staging root, never from the app module.
 
-The former tracked directories
-`android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` are retired
-snapshot paths and must stay absent during normal builds.
+The paths `android/app/src/main/cpp/{c47,decNumberICU,generated,gmp}` hold no
+tracked file and must stay absent during normal builds.
 
 The glue is split by responsibility. Every file `glue_sources.txt` lists
 appears below; `run_docs_lint.sh` fails when one does not:
@@ -535,7 +534,7 @@ on it, but neither looks for a race.
   LOADST, and RUN starts that return at once, a seed
   of X as a long integer or a real, X as the clipboard copies it, explicit refresh
   and background-save helpers, LCD
-  refresh count, a packed-LCD snapshot hash, the `00` key press used to resume staged
+  refresh count, a packed-LCD snapshot hash, the `00` key press that resumes staged
   `SPIRALk` runs, an extreme graph-touch stress helper that repeatedly submits very
   large pan and pinch deltas while asserting the bridge rejects those out-of-family
   inputs without mutating the current graph bounds, and a restore-path helper that

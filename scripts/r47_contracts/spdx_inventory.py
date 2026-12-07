@@ -1,7 +1,7 @@
 """Check the SPDX inventory an APK or AAB ships.
 
 The packaging evidence runs this on the THIRD-PARTY.spdx.json it unpacks, so a
-release cannot ship an inventory that states a false fact the build used to
+release cannot ship an inventory that states a false fact the build could
 write: a Google module located on Maven Central, a purl that names no
 repository, a module with no checksum, a license the build could not read, a
 linked component left out, or a package nothing relates to the app.

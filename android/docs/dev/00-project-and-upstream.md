@@ -184,7 +184,7 @@ check 7 holds that page to them.
 | `scripts/keypad-fixtures/` | `extract_gtk_captions.py`, `gtk_caption_standin.h`, `main_key_parity.c`, `softkey_parity.c` | [08](08-tests-and-contracts.md) |
 | `scripts/lib/` | all | [01](01-build-and-source-layout.md) |
 | `scripts/lib/` | `ci_contract.sh` | [08](08-tests-and-contracts.md) |
-| `scripts/lib/` | `american_spelling.sh`, `private_tags.sh` | [10](10-writing.md) |
+| `scripts/lib/` | `american_spelling.sh`, `history_words.sh`, `private_tags.sh` | [10](10-writing.md) |
 | `scripts/package-notices/` | all | [01](01-build-and-source-layout.md) |
 | `scripts/r47_contracts/` | all | [08](08-tests-and-contracts.md) |
 | `scripts/r47_contracts/` | `derive_touch_grid.py` | [05](05-ui-rendering-and-gtk-mapping.md) |

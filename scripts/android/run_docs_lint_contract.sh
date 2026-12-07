@@ -7,11 +7,12 @@
 # path, a non-ASCII byte, a pointer into the git-ignored maintainer directory, a
 # CLAUDE.md that no longer imports AGENTS.md, a dead anchor, a workflow no page
 # lists, a British spelling, a private tracker ID, a source file the zone
-# table does not give exactly one page, and a dev page the README's index or
-# 10's temperature table leaves out. The clean copy must pass, and a copy that
-# is not a git checkout must exit 2: a lint that read no markdown checked
-# nothing. Checks 7, 8, and 9 also seed themselves inside the lint; checks 1 to
-# 6, 10, and 11 have no other negative control. Pure host test.
+# table does not give exactly one page, a dev page the README's index or 10's
+# temperature table leaves out, and a word that states what the tree was. The
+# clean copy must pass, and a copy that is not a git checkout must exit 2: a
+# lint that read no markdown checked nothing. Checks 7, 8, 9, and 12 also seed
+# themselves inside the lint; checks 1 to 6, 10, and 11 have no other negative
+# control. Pure host test.
 
 set -Eeuo pipefail
 
@@ -118,6 +119,10 @@ expect_caught "check 11, a temperature none of the three" "NO HEAT" \
     "sed -i 's/| cold - only a page added/| tepid - only a page added/' $heat"
 expect_caught "check 11, an index it reads as empty" "EMPTY SET" \
     "sed -i 's/^## Read In Order\$/## Read First/' $page"
+expect_caught "check 12, history on a page" "HISTORY" \
+    "printf '\nThe lane %s fail here.\n' us''ed' to' >>$page"
+expect_caught "check 12, history in a comment" "HISTORY" \
+    "printf '# The %s paths.\n' for''mer >>scripts/lib/common.sh"
 
 rm -rf "$tree/.git"
 status="$(run_lint)"
