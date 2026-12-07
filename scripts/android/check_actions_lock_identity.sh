@@ -43,56 +43,7 @@ cannot() {
 # Print one line per move from the OLD lockfile to the NEW one that MESSAGES
 # does not name. The three arguments are file paths.
 unnamed_moves() {
-    python3 - "$1" "$2" "$3" <<'PY'
-import re
-import sys
-
-entry = re.compile(r"^    '([^'@]+)@[^']+':$")
-field = re.compile(r"^        (owner_id|repo_id): (\d+)$")
-
-
-def identities(path):
-    """Return {(name, owner_id, repo_id)} from a lockfile's dependencies."""
-    found, name, ids, section = set(), None, {}, None
-    with open(path, encoding="utf-8") as lock:
-        for line in lock.read().splitlines():
-            if not line.startswith(" "):
-                section = line.rstrip(":")
-                continue
-            if section != "dependencies":
-                continue
-            head = entry.match(line)
-            if head:
-                name, ids = "/".join(head.group(1).lower().split("/")[:2]), {}
-                continue
-            value = field.match(line)
-            if value and name:
-                ids[value.group(1)] = value.group(2)
-                if len(ids) == 2:
-                    found.add((name, ids["owner_id"], ids["repo_id"]))
-    return found
-
-
-old, new = identities(sys.argv[1]), identities(sys.argv[2])
-if not old or not new:
-    # A lockfile whose shape this parser no longer reads would compare nothing
-    # and pass every move.
-    sys.exit("read no owner_id and repo_id from a lockfile's dependencies")
-with open(sys.argv[3], encoding="utf-8") as messages:
-    named = {
-        match.group(1).lower()
-        for match in re.finditer(r"(?m)^Action-Identity-Moved: (\S+)\s*$", messages.read())
-    }
-moves = {}
-for name, owner, repo in new - old:
-    was = {(o, r) for n, o, r in old if n == name}
-    if was and (owner, repo) not in was:
-        moves[name] = f"{name}: repo_id {sorted(r for _, r in was)} -> {repo}"
-    for n, o, _ in (i for i in old if i[2] == repo and i[1] != owner):
-        moves.setdefault(name, f"{name}: repo_id {repo} moved from owner_id {o} ({n}) to {owner}")
-for name in sorted(set(moves) - named):
-    print(moves[name])
-PY
+    python3 -I "$(dirname "${BASH_SOURCE[0]}")/actions_lock.py" moves "$1" "$2" "$3"
 }
 
 work="$(mktemp -d)"

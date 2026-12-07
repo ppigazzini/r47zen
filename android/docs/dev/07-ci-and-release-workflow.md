@@ -1590,8 +1590,9 @@ records the `owner_id` and `repo_id` GitHub gave the repository: a rename keeps
 both, a repository deleted and its name registered again gets a new `repo_id`,
 and a transfer keeps the `repo_id` under a new `owner_id`. `gh actions-lock`
 re-records whatever it resolves, so a regenerated lockfile shows such a move as
-a routine bump. `scripts/android/check_actions_lock_identity.sh` refuses one
-unless a commit message carries `Action-Identity-Moved: owner/repo` for it. On
+a routine bump. `scripts/android/check_actions_lock_identity.sh` refuses one,
+comparing the lockfiles through `actions_lock.py moves`, unless a commit
+message carries `Action-Identity-Moved: owner/repo` for it. On
 a push or pull request `actions-lock.yml` runs it on the branch against its
 base, reading the base's lockfile and the branch's messages through the
 compare API, and the opt-in `actions-lock-identity` commit-msg hook runs it on
