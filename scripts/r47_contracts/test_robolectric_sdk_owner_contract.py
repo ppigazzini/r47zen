@@ -10,6 +10,9 @@ so each level it names must lie from `R47_DEFAULT_ANDROID_MIN_SDK` up to
 below the target. `RobolectricSdkTest` proves at run time that a default class
 runs the target; this proves the sources, after proving the scanner on seeded
 text.
+
+Neither `sdk` nor `minSdk` nor `maxSdk` may be set in a `robolectric.properties`, and
+the level reader, like the scanner, is proven on seeded text.
 """
 
 from __future__ import annotations

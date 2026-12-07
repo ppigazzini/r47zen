@@ -8,6 +8,9 @@ simulator tests and the PGO collection run in; --pgo-profile-only builds no
 APK to verify. Each case here runs the script itself, and its message must be
 all it prints, so nothing was resolved, detected, or built first; the order
 of the flags does not matter.
+
+An option without its value is refused too; an unknown argument prints the usage and
+exits 1, and `--help` exits 0.
 """
 
 from __future__ import annotations

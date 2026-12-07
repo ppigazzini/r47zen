@@ -12,6 +12,20 @@ This is a genuine three-source oracle: it parses the `R47_KEYPAD_*` enum in
 `keypad_fixture_bridge.h`, the `KeypadSnapshot` `const val`s, and the exported
 `manifest.json`, and proves they still agree. Nothing else pinned the native
 producer to the Kotlin consumer.
+
+Each label mode the header names is the `MainKeyDynamicMode` of its code, and every
+Kotlin code is a native mode, so a renumbered mode, which the core would read as ON,
+fails here; a seeded renumbering and an empty parse fail first. Each softkey mark
+upstream's `radioButtonCatalog.h` numbers is a `SoftkeyMark` of the same code, both
+ways, and its `NOVAL` is the decoder's `NO_VALUE`, so a mark upstream adds fails here
+rather than draw as `UNKNOWN`; a seeded new mark, a renumbered one, and an empty parse
+fail first. The header is read through `_keypad_wire.py`, the one place a Python reader
+of the fixtures takes the layout from, so no deriver or test keeps a slot or offset of
+its own; a seeded header with a meta lane inserted and two slots swapped must move every
+index that reader derives. It also runs the drift report,
+`report_keypad_fixture_drift.py`, on a seeded copy of the scenes: a label changed under
+the same upstream commit fails, the same label after an upstream move passes, and the
+report prints the label JSON-quoted.
 """
 
 from __future__ import annotations

@@ -1,4 +1,11 @@
-"""Lock Kotlin key-label constants to the Python key-label geometry payload."""
+"""Lock Kotlin key-label constants to the Python key-label geometry payload.
+
+It holds the key-label and key-surface constants, the shared render-spec vocabulary, the
+main key's left-anchored body layout, the shared `KeyRenderPainter` stage, and the
+softkey render-spec geometry fields against `CalculatorKeyView.kt`,
+`MainKeySpecBuilder.kt`, `MainKeyFrame.kt`, `CalculatorSoftkeyPainter.kt`,
+`KeyRenderSpec.kt`, `KeyRenderPainter.kt`, `R47KeypadPolicy.kt`, and `R47Geometry.kt`.
+"""
 
 import unittest
 from typing import Final

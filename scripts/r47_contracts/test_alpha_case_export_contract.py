@@ -1,4 +1,10 @@
-"""Audit repo sources that implement alpha-case export and layout behavior."""
+"""Audit repo sources that implement alpha-case export and layout behavior.
+
+It reads the staged core's alpha-label export rules in `assign.c`, `items.c`, and
+`keypad_scene.c`, the Kotlin alpha-layout handling in `CalculatorKeyView.kt` and
+`ReplicaKeypadLayout.kt`, and the primary label's fit in `MainKeyFrame.kt` and
+`MainKeyTextMeasure.kt`.
+"""
 
 from __future__ import annotations
 

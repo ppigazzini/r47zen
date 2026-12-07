@@ -9,6 +9,10 @@ refused at load, and so is a value each single-field rule of the UI contract
 forbids, such as a width at zero or below or a ratio above 1. `analyze`
 refuses a dataset with no entry, an entry of an unknown family, and a dataset
 missing a family it analyzes, which it would otherwise skip and pass.
+
+The seeded field values include a negative width, a ratio of 7 or 0, an alpha of 256 or
+-1, and a zero period; `analyze` finds nothing in the canonical dataset, and its
+misspelled family moves a matrix key 7 px.
 """
 
 from __future__ import annotations

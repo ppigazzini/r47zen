@@ -11,6 +11,9 @@ requires one notation for its values, and fails on a copy in any other
 Limits: black is exempt, since it is a theme's text color and also the
 generic shadow and background color, and a copy of a *resolved* palette, which
 `resolve` computes at run time, is not detectable from source.
+
+The one notation is `"#RRGGBB".toColorInt()`, and the scanner is proven on seeded copies
+first.
 """
 
 from __future__ import annotations

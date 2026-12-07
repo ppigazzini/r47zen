@@ -1,4 +1,11 @@
-"""Derive the keypad font-policy contract from live fonts, fixtures, and owners."""
+"""Derive the keypad font-policy contract from live fonts, fixtures, and owners.
+
+It holds each runtime font asset path to the `KeypadFonts` constant its face loads from,
+and derives the Unicode cmaps, the fallback-owner snippets, and the lane-by-lane keypad
+label coverage against the exported keypad fixtures. It also holds
+`KeypadFonts.STANDARD_NATIVE_EM_PX` to the hydrated standard font's em over its
+design-grid pitch, the size at which `ScaledPixelText` draws one grid cell per pixel.
+"""
 
 from __future__ import annotations
 

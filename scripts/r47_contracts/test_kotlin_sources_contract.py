@@ -6,6 +6,9 @@ under the source root. A behavior-preserving move of a file, into a package or
 under another name, then keeps every contract green. A name declared at top
 level in two files fails, since a contract could read the wrong one; a name
 declared in none fails, since a contract would read nothing.
+
+On synthetic source trees, it returns the files once each, in the order of their names,
+and refuses a nested or a longer name too.
 """
 
 from __future__ import annotations

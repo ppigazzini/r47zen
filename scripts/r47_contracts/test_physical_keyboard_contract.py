@@ -16,8 +16,14 @@ here, each check first failing on a seeded drift:
 - each keysym `PcKeys.kt` sends is one it defines, with the same value;
 - each `GDK_KEY_` value it defines, and each legacy keysym and code point of its
   keysym table, is X11's: a one-character name is that character's code, and the
-  rest are checked against `keysymdef.h` on a host that has it (`x11proto-dev`).
-  CI's runner has not, so there the table's values are reported skipped.
+  rest are checked against `/usr/include/X11/keysymdef.h` from `x11proto-dev`,
+  which `python-contracts` installs. On a host without it the test skips, and
+  `conftest.py` fails the run on that skip, which it does not excuse.
+
+The row tables hold only the rows the app's build compiles, so a row under an undefined
+symbol such as `RASPBERRY` is not among them, proven on a guarded row the test seeds
+into a copy of `gtkGui.c`, and a conditional it does not know fails. The handler's logic
+is not held here; the PC cases of `calculator_thread_harness.c` run it.
 """
 
 from __future__ import annotations

@@ -15,6 +15,9 @@ fails, so one renamed callback stops the app at its start.
 and by the instrumentation bridge, beside its definition and prototype; any other
 reference in the glue, in a source or a header, fails here. That is all this holds:
 the glue's other redraws, such as the one after any service request, are not its.
+
+Each table entry binds the implementation with the same name suffix, and each check
+fails first on a seeded drift or a seeded reference.
 """
 
 from __future__ import annotations

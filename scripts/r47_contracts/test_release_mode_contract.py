@@ -17,6 +17,8 @@ run exactly its jobs:
 
 Seeded workflows prove the simulation fails a condition that lets the release
 key into a dry run, uploads in github mode, or drops `always()`.
+
+The script refuses a dry run with a track, and a real release off `main`.
 """
 
 from __future__ import annotations

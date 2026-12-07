@@ -1,4 +1,7 @@
-"""Lock Kotlin visual-policy constants to the Python visual-policy payload."""
+"""Lock Kotlin visual-policy constants to the Python visual-policy payload.
+
+The constants are those of `R47KeypadPolicy.kt`.
+"""
 
 import unittest
 from typing import Final

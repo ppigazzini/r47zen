@@ -15,6 +15,9 @@ the default checked is the one each descriptor's construction names.
 
 Limits: a read through another variable, or through any other helper that
 takes the default as a parameter, is not seen.
+
+Every such setting must have a `KEY_` constant, and the scanner is proven first on
+seeded literals, in a read and in a descriptor's construction.
 """
 
 from __future__ import annotations

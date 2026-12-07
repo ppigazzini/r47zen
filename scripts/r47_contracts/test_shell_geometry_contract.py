@@ -1,4 +1,9 @@
-"""Lock the Kotlin shell geometry constants to the Python shell contract."""
+"""Lock the Kotlin shell geometry constants to the Python shell contract.
+
+It holds the logical canvas, the visible main-menu button rectangle, the native LCD
+rectangle, the native LCD aspect ratio and its centered integer bounds, and the shell
+constants against `R47Geometry.kt`.
+"""
 
 from __future__ import annotations
 

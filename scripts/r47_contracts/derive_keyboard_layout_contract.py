@@ -1,4 +1,10 @@
-"""Derive the maintained R47 keyboard-layout contract from live repo sources."""
+"""Derive the maintained R47 keyboard-layout contract from live repo sources.
+
+It derives, from the live tree, the four R47 variant tables of `assign.c`,
+representative `assign.c` rows, the `items.c` display vocabulary for the audited slice,
+the Android static and formatter assists, and representative exported keypad scenes,
+into `scripts/r47_contracts/data/r47_keyboard_layout_contract.json`.
+"""
 
 from __future__ import annotations
 

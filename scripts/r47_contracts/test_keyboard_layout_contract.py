@@ -1,4 +1,12 @@
-"""Exercise the live R47 keyboard-layout contract against the current tree."""
+"""Exercise the live R47 keyboard-layout contract against the current tree.
+
+It holds the `assign.c` layout-truth rules, the `items.c` shift and display vocabulary
+for the audited slice, representative generated `assign.c` semantics, the Android
+single-badge `HOME` or `MyM`, the blank g label, the U+00B7 visible-space placeholder,
+and the formatter assists, among them GTK's AIM cut of `SUP UP` and `SUB DN` to `SUP`
+and `SUB`, and fails on drift between the live payload and
+`r47_keyboard_layout_contract.json`.
+"""
 
 from __future__ import annotations
 

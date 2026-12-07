@@ -10,6 +10,8 @@ reached script is stale and fails; every `scripts/**/*.sh` a lane names exists;
 and every `STAGED_TREE_CONTRACTS` member, which `run_workflow_contracts.sh`
 leaves to linux-ci, is a step of `linux-ci.yml`. The Python suite needs no such
 check: pytest runs every `test_*.py` beside this file.
+
+A seeded walk shows that a name in a comment reaches nothing.
 """
 
 from __future__ import annotations

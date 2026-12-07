@@ -9,6 +9,10 @@ tracked workflows and on seeded ones: every `needs` names a job the workflow
 defines, every `needs.<job>.result` or `needs.<job>.outputs.<name>` a job reads
 names a job it needs and an output that job declares, and an expression form
 the evaluator does not read fails rather than reading as true.
+
+Every tracked workflow must load with its triggers under `on`, and the check fails when
+it reads no `needs` at all. The evaluator reads `&&`, `||`, `!`, `==`, and an unset
+property as the runner does, and refuses a function it does not know.
 """
 
 from __future__ import annotations

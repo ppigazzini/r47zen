@@ -7,6 +7,10 @@ PCG left out, a package nothing relates, a relationship to no package, and a
 second DESCRIBES. The generator and the checker must name the same repositories,
 settings.gradle's two filters the same groups, PCG's notice the header upstream
 ships, and check_compliance_assets.sh must run the check.
+
+It also holds the group rule to subgroups and the plugin block's groups to
+`r47GoogleMavenGroups`; an unread license fails but for Guava's empty
+`listenablefuture`.
 """
 
 from __future__ import annotations

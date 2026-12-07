@@ -7,6 +7,9 @@ at 0x336000 where its LOAD ends, and a BundleConfig whose uncompressed native
 libraries are PAGE_ALIGNMENT_16K, as bundletool 1.18.3's `dump config` shows the
 real one. Each check must also fail its seeded case, and
 collect_packaging_evidence.sh must run both.
+
+A RELRO that ends on a 16 KB boundary passes too, and one that ends mid-page or lies in
+no LOAD fails; the bundle check fails 4 KB, unset, and absent.
 """
 
 from __future__ import annotations

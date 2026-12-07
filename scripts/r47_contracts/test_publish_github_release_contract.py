@@ -11,6 +11,8 @@ failed upload completes it; a failed upload publishes nothing; a missing file
 or a usage error calls gh not at all. Then each lane must publish through it,
 the dev lane a prerelease and the production lane a release that only a re-cut
 clobbers.
+
+A new production release is also marked latest.
 """
 
 from __future__ import annotations

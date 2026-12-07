@@ -1,4 +1,8 @@
-"""Derive the live shell and LCD geometry contract from measured R47 assets."""
+"""Derive the live shell and LCD geometry contract from measured R47 assets.
+
+Run_contract_suite.sh runs it on its own before the tests, so a deriver that raises
+fails the lane before the test that compares its payload with the Kotlin constants does.
+"""
 
 from __future__ import annotations
 

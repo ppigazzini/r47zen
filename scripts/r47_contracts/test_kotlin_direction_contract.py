@@ -15,6 +15,10 @@ first.
 Limit: a fully qualified name with no import evades the package check, and a
 name a local declaration shadows can join two files that do not depend on each
 other.
+
+Nothing under `core` imports the generated `R`, `BuildConfig`, or view bindings either.
+The seeds: a new cycle, a stale entry, an upward import, an Android import in `core`,
+and a package the table lacks.
 """
 
 from __future__ import annotations

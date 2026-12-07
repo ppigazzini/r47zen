@@ -1,4 +1,8 @@
-"""Load the Android key visual-policy contract from JSON plus font metadata."""
+"""Load the Android key visual-policy contract from JSON plus font metadata.
+
+Run_contract_suite.sh runs it on its own before the tests, so a deriver that raises
+fails the lane before the test that compares its payload with the Kotlin constants does.
+"""
 
 from __future__ import annotations
 

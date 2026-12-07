@@ -1,4 +1,12 @@
-"""Validate the canonical R47 geometry dataset used by the Python contract suite."""
+"""Validate the canonical R47 geometry dataset used by the Python contract suite.
+
+It runs structural and spacing checks on the physical dataset, and validates the Android
+UI contract against `R47Geometry.kt`, `R47KeypadPolicy.kt`, `CalculatorKeyView.kt`,
+`SettingsMenuGlyph.kt`, and `ReplicaOverlay.kt`: the native-only
+`chrome.lcd_windows.native` contract, the top-right `chrome.main_menu_button` rectangle,
+the native 400 x 240 aspect-ratio lock, integer width and height for native mode, and
+the rule that `chrome.lcd_windows` exposes only the native LCD window.
+"""
 
 from __future__ import annotations
 

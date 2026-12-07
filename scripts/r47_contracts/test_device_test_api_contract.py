@@ -15,6 +15,9 @@ Every emulator boots the hardware profile `R47_DEFAULT_ANDROID_TEST_AVD_PROFILE`
 names, and every AVD cache key names it too: a cache hit skips the step that
 creates the snapshot, so a profile spelled apart from the key would keep booting
 the cached device.
+
+That row, the 16 KB smoke, and the dev publish all run on `upstream-release-gate`'s
+`publishes` output, so every published pair has run both rows.
 """
 
 from __future__ import annotations

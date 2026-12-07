@@ -7,6 +7,12 @@ a stub JDK whose major version, 99, no real installation has, so a host JDK
 cannot stand in for it. The full tree passes with every row; then each seed
 takes one requirement away and must fail its row, or, for what a full build
 provides, change the row and still pass.
+
+Each seed must change exactly its rows and the exit status: a failed row for what the
+build cannot provide, such as another platform minor, a `cmake` of another version on
+`PATH`, or an app-module copy of the core back; a changed row and exit 0 for a
+non-pinned NDK and for what a full build provides, such as xlsxio in its prefix, a
+missing font, a lock upstream moved past, or stale staged inputs.
 """
 
 from __future__ import annotations

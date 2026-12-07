@@ -18,6 +18,8 @@ hypothesis generates, not only over today's data:
 
 Each property runs derandomized with no example database, so a contract run is
 reproducible; each was seen to fail on a mutated helper.
+
+The int32 property takes the range's edges as explicit examples.
 """
 
 from __future__ import annotations
