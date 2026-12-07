@@ -80,6 +80,7 @@ CONTRACTS=(
     run_site_screens_contract.sh
     run_commit_message_contract.sh
     run_quiet_grep_pipeline_contract.sh
+    run_embedded_python_contract.sh
     run_jni_surface_check_contract.sh
     run_upstream_hal_contract.sh
     run_glue_sources_contract.sh
