@@ -77,6 +77,7 @@ and limits.
 | you want to | read |
 |---|---|
 | understand what this repo owns and where the upstream boundary sits | [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md) |
+| decide where new work goes: upstream, a deriver, Kotlin, or JNI | [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md#where-new-work-goes) |
 | fix a build break, stale staged inputs, or checkout drift | [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md) |
 | change lifecycle, storage, settings, or input flow | [02-kotlin-shell-architecture.md](android/docs/dev/02-kotlin-shell-architecture.md) |
 | call into upstream-owned runtime behavior | [03-upstream-interface-surfaces.md](android/docs/dev/03-upstream-interface-surfaces.md) |

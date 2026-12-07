@@ -197,6 +197,22 @@ check 7 holds that page to them.
 | `scripts/windows/` | all | [07](07-ci-and-release-workflow.md) |
 | `scripts/workload-regressions/` | all | [08](08-tests-and-contracts.md) |
 
+## Where New Work Goes
+
+Ask in this order and stop at the first row that answers. Each row costs more
+than the one above it, and is refused where an earlier row reaches the same
+thing.
+
+| what it is | where it goes | what it costs |
+|---|---|---|
+| what the core computes, or what a key does | upstream, as an issue or a merge request; this repo never owns `src/` | an upstream round trip |
+| a fact upstream already states: a key table, a label, a glyph, a font metric | read from upstream, not restated: exported in the keypad scene, derived under `scripts/r47_contracts/`, whose goldens record their upstream inputs in the [provenance ledger](08-tests-and-contracts.md#upstream-provenance-ledger), or copied out of upstream's source by the lane that uses it. A copy kept here, such as `pc_keyboard.c`'s key tables, is held to upstream's text by a contract | a scene field, a deriver and its ledger entry, or a copy and its contract |
+| a departure from what upstream's simulator shows | the keypad scene or the renderer, named on [05](05-ui-rendering-and-gtk-mapping.md#label-mode-policy) and counted as a class of the parity lane that sees it | a class with its rule, and a line on 05 |
+| a pure function of values the app already holds: geometry, layout, label policy, parsing | `core.model` or `core.geometry`, with no Android ([02](02-kotlin-shell-architecture.md)), or a Python deriver | a function and its table or property test |
+| platform state: lifecycle, storage, audio, haptics, a View | the Android shell, in a package the [direction table](02-kotlin-shell-architecture.md) allows | a class and its Robolectric test |
+| a value crossing JNI | a `CalculatorEngine` native or up-call, held by `test_jni_registration_contract.py` and `check_jni_surface.sh`; for the keypad, a lane of the snapshot wire layout, decoded once in `KeypadSnapshot.fromNative` and held by `test_keypad_snapshot_wire_contract.py` | both sides of JNI, and a row of the [interface inventory](03-upstream-interface-surfaces.md#interface-inventory) |
+| a new check | a row in a table-driven contract that already exists; a new script only where no table reaches it; a new lane only where no lane can run it | a row, a script, or a lane, each first seen to fail on a seeded case |
+
 ## Interface With The Upstream Project
 
 This repo interfaces with upstream in three layers.
