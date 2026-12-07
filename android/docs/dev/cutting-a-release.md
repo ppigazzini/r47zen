@@ -230,3 +230,16 @@ The local counterpart is the git-ignored `upstream.lock`
 (`scripts/upstream-sync/upstream.sh resolve --latest --write-lock`, then trim
 it to the commit you want), which pins a developer's own builds without
 touching CI.
+
+The repository keeps GitHub's immutable releases off. A re-cut with
+`allow_overwrite=true` replaces the files of a published release, and a
+dispatch of `android-ci.yml` for a pair already published, step 3 above,
+deletes that release's files before it uploads the new ones
+(`scripts/android/publish_github_release.sh` says the order). An immutable
+release refuses both, and a tag an immutable release held can never name a
+release again, even after the prune job deletes it. Turning the setting on
+means first giving each dev rebuild and each re-cut a tag of its own, which
+moves the key `upstream-release-gate` reads to tell a built pair. Read with
+`gh api repos/<owner>/<repo>/immutable-releases`; GitHub's
+[immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+page says what the setting locks.
