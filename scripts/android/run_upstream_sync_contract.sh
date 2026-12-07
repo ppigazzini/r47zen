@@ -103,6 +103,7 @@ fresh_repo() {
     rm -rf "$ME"
     mkdir -p "$ME/scripts/upstream-sync" "$ME/scripts/lib"
     cp "$PROJECT_ROOT/scripts/upstream-sync/upstream.sh" \
+        "$PROJECT_ROOT/scripts/upstream-sync/apply_upstream_archive.py" \
         "$PROJECT_ROOT/scripts/upstream-sync/hydrate_submodules.sh" "$ME/scripts/upstream-sync/"
     cp "$PROJECT_ROOT/scripts/lib/common.sh" "$ME/scripts/lib/"
     printf 'upstream_url=file://%s\nupstream_ref=HEAD\n' "$UP" >"$ME/upstream.source"

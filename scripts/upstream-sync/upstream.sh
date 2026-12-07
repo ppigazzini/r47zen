@@ -342,134 +342,20 @@ print_hydrated_commit() {
 # Write the tree of the git archive $1, commit $2, into the working tree, with
 # --force ($3 = true) overwriting edits. Every path under REPO_OWNED_RESTORE_PATHS
 # is left out. Exits 3, writing nothing, on an edit it would overwrite.
+# apply_upstream_archive.py beside this script does the writing.
 apply_upstream_archive() {
     local archive="$1"
     local commit="$2"
     local force="$3"
 
-    python3 -I - "$PROJECT_ROOT" "$archive" "$(sync_manifest_path)" "$commit" "$force" \
-        "${R47_SYNC_TEST_FAIL_AFTER_WRITES:-}" "$(printf '%s\n' "${UPSTREAM_BUILD_REWRITTEN_PATHS[@]}")" \
-        "${REPO_OWNED_RESTORE_PATHS[@]}" <<'PY'
-import hashlib, json, os, sys, tarfile
-from pathlib import Path
-
-root, archive, manifest_path = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-commit, force, fail_after = sys.argv[4], sys.argv[5] == "true", sys.argv[6]
-rewritten = set(sys.argv[7].split("\n")) - {""}
-owned = {path.rstrip("/") for path in sys.argv[8:]}
-
-def fail(message, status=1):
-    print(f"ERROR: {message}", file=sys.stderr)
-    sys.exit(status)
-
-def wanted_members(tar):
-    """Each file and link of the archive, outside this repo's own paths."""
-    for member in tar:
-        parts = member.name.split("/")
-        if parts[0] in owned or member.isdir():
-            continue
-        if member.name.startswith("/") or ".." in parts:
-            fail(f"the archive names {member.name}")
-        if not (member.isfile() or member.issym()):
-            fail(f"the archive holds {member.name}, neither a file, a link, nor a directory")
-        yield member
-
-def content(tar, member):
-    """A link's target, or a file's SHA-256 and, when executable, +x."""
-    if member.issym():
-        return "link:" + member.linkname
-    digest = hashlib.sha256(tar.extractfile(member).read()).hexdigest()
-    return digest + ("+x" if member.mode & 0o111 else "")
-
-def on_disk(name):
-    path = root / name
-    if path.is_symlink():
-        return "link:" + os.readlink(path)
-    if path.is_file():
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        return digest + ("+x" if path.stat().st_mode & 0o100 else "")
-    return None
-
-def owned_by_this_repo(name):
-    return name.split("/")[0] in owned
-
-def save(manifest):
-    temp = manifest_path.with_suffix(".tmp")
-    temp.write_text(json.dumps(manifest, indent=1, sort_keys=True))
-    os.replace(temp, manifest_path)
-
-with tarfile.open(archive) as tar:
-    new = {member.name: content(tar, member) for member in wanted_members(tar)}
-
-old = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
-if old is None:
-    print("NOTE: no record of an earlier sync: files upstream has since removed stay, "
-          "and edits to hydrated files are not checked this time.")
-# A path this repo has owned since the last sync is never checked or removed.
-accepted = {name: set(digests) for name, digests in (old or {"files": {}})["files"].items()
-            if not owned_by_this_repo(name)}
-
-# A hydrated file edited since the last sync, or a file of yours where the commit
-# adds one, would be overwritten. A path a build rewrites is not an edit.
-edited = sorted(name for name in (set(accepted) | set(new)) - rewritten
-                if old is not None and (current := on_disk(name)) is not None
-                and current not in accepted.get(name, set()) and current != new.get(name))
-if edited and not force:
-    for name in edited[:20]:
-        print(f"  edited: {name}", file=sys.stderr)
-    fail(f"{len(edited)} hydrated file(s) differ from what the last sync wrote; move the "
-         "edits out of the hydrated tree, or pass --force to overwrite them. A file a "
-         "build rewrites belongs in UPSTREAM_BUILD_REWRITTEN_PATHS.", status=3)
-if edited:
-    print(f"NOTE: --force overwrites {len(edited)} edited hydrated file(s).")
-
-# While it writes, a file may hold its old or its new content, so a sync that
-# stops halfway is resumed, not refused, and its removals still happen.
-pending = {name: sorted(accepted.get(name, set()) | ({new[name]} if name in new else set()))
-           for name in set(accepted) | set(new)}
-save({"commit": None, "files": pending})
-
-# Removals first, so a path that turns from a file into a directory, or back,
-# is free before the write.
-removed = 0
-for name in sorted(set(pending) - set(new)):
-    path = root / name
-    if path.is_symlink() or path.is_file():
-        path.unlink()
-        removed += 1
-    parent = path.parent
-    while parent != root and parent.is_dir() and not any(parent.iterdir()):
-        parent.rmdir()
-        parent = parent.parent
-
-written = unchanged = 0
-mask = os.umask(0)
-os.umask(mask)
-with tarfile.open(archive) as tar:
-    for member in wanted_members(tar):
-        if on_disk(member.name) == new[member.name]:
-            unchanged += 1
-            continue
-        if fail_after and written >= int(fail_after):
-            fail("stopped by R47_SYNC_TEST_FAIL_AFTER_WRITES")
-        path = root / member.name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.is_symlink() or path.exists():
-            if path.is_dir() and not path.is_symlink():
-                fail(f"{member.name} is a directory where the commit has a file")
-            path.unlink()
-        if member.issym():
-            os.symlink(member.linkname, path)
-        else:
-            temp = path.with_name(f".{path.name}.r47-sync")
-            temp.write_bytes(tar.extractfile(member).read())
-            temp.chmod((0o777 if member.mode & 0o111 else 0o666) & ~mask)
-            os.replace(temp, path)
-        written += 1
-
-save({"commit": commit, "files": {name: [digest] for name, digest in new.items()}})
-print(f"--- {written} file(s) written, {unchanged} unchanged, {removed} removed ---")
-PY
+    local args=(--root "$PROJECT_ROOT" --archive "$archive" --manifest "$(sync_manifest_path)"
+        --commit "$commit" --fail-after-writes "${R47_SYNC_TEST_FAIL_AFTER_WRITES:-}")
+    local path
+    [[ "$force" == true ]] && args+=(--force)
+    for path in "${UPSTREAM_BUILD_REWRITTEN_PATHS[@]}"; do
+        args+=(--rewritten "$path")
+    done
+    python3 -I "$SCRIPT_DIR/apply_upstream_archive.py" "${args[@]}" -- "${REPO_OWNED_RESTORE_PATHS[@]}"
 }
 
 emit_resolved_output() {

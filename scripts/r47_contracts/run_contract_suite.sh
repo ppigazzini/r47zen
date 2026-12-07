@@ -65,9 +65,11 @@ uv run --locked --group dev python -V
 # No --select here: a CLI selector overrides the config's `select` AND discards
 # its `ignore`, which silently re-enabled a rule pyproject.toml deliberately
 # turns off. pyproject.toml already sets `select = ["ALL"]`, so let it own the
-# rule set and keep this lane identical to the pre-commit hook.
-uv run --locked --group dev ruff check --no-cache scripts/r47_contracts
-uv run --locked --group dev ty check scripts/r47_contracts
+# rule set and keep this lane identical to the pre-commit hook. Both read every
+# Python file under scripts/, so a block moved out of a shell script is checked
+# where it lands.
+uv run --locked --group dev ruff check --no-cache scripts
+uv run --locked --group dev ty check scripts
 uv run --locked --group dev python -m r47_contracts.validate_geometry_dataset
 
 for module in "${DERIVE_MODULES[@]}"; do

@@ -91,7 +91,10 @@ documented `ignore`), and the runner passes no `--select`: a CLI selector
 overrides the configured `select` and discards the configured `ignore` with it,
 so an ignored rule would come back only in that lane. Keeping the selector in
 one file also means a `ruff` bump lands the same new rules in the hook and the
-suite at once.
+suite at once. The suite's `ruff` and `ty` read every Python file under
+`scripts/`, not only the contracts: Python a shell script used to carry in a
+heredoc, such as the sync's tree writer, moves to a `.py` file the script runs
+with `python3 -I`, and is checked where it lands.
 If a one-off maintainer check needs an untracked package, prefer
 `uv run --with <packages list> ...` instead of mutating `pyproject.toml`.
 Only pin the dependency in `pyproject.toml` when the package becomes part of a

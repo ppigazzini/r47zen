@@ -361,7 +361,8 @@ Public maintainer entry points:
   writes only the files whose content differs, so an unchanged file keeps its
   mtime and a changed one gets the current time, and it removes the files its
   last sync wrote that the commit no longer holds. A manifest in the git
-  directory (`r47-upstream-manifest.json`) records what each sync wrote; a sync
+  directory (`r47-upstream-manifest.json`) records what each sync wrote, and
+  `scripts/upstream-sync/apply_upstream_archive.py` writes the tree; a sync
   refuses to overwrite a hydrated file edited since, or a file of yours where
   the commit adds one, unless `--force`, and writes nothing when it refuses.
   The upstream paths a build rewrites in place, the staged `testPgms.bin` and
