@@ -71,6 +71,10 @@ rerun-lane map.
   ([04](04-native-core-and-jni.md)).
 - `android/.staged-native/cpp/`: the staged build-only copy of the core.
 - `android/gradle/wrapper/`: the tracked Gradle wrapper the build runs.
+- `android/app/build.gradle`: the app's build script, in Groovy, on AGP's
+  defaults: Kotlin built in, and the new DSL. It stays Groovy while Gradle and
+  AGP support it: a Kotlin rewrite would change no APK byte, and every script
+  that reads it as text would move with it.
 - `android/r47-defaults.properties`: the toolchain and SDK pins.
 
 ## Build Flow
