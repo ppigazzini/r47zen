@@ -393,6 +393,18 @@ runs. What each one locks:
   for a non-pinned NDK and for what a full build provides, such as xlsxio in
   its prefix, a missing font, a lock upstream moved past, or stale staged
   inputs
+- `test_publish_github_release_contract.py`: `publish_github_release.sh`,
+  run with a stand-in `gh` that records its calls, makes exactly the calls
+  each case needs, in order: a new release is created as a draft, uploaded to,
+  then published, the production one marked latest; an existing one is edited
+  to the new target first, and its files are replaced on a re-cut, or always
+  when it is still a draft; a failed upload publishes nothing; a missing file
+  or a usage error calls no `gh`. The dev lane publishes a prerelease through
+  it and the production lane a release it clobbers only on `allow_overwrite`.
+  Seeded by hand before it landed: a publish before the upload, a create
+  without `--draft`, an edit that keeps the old target, a draft not replaced,
+  no file check, the workflows that ran `softprops/action-gh-release`, and
+  each lane's kind or clobber changed; each failed it
 - `test_sparse_checkout_contract.py`: every job that checks out only some
   files lists each repository script its steps run, with `bash`, `sh`,
   `python3`, or `source` or as a command, and each file beside a listed script

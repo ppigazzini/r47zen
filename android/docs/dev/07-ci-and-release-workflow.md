@@ -249,8 +249,8 @@ it can fail on seeded fixtures:
   emulator; when a credential sits in workflow-level `env`; when such a job
   uses an action off its allowlist (checkout, `setup-java` without a `cache:`
   input, artifact download and upload, `setup-signing-tools`, the two Play
-  upload actions, the release and attestation actions, and the Pages deploy
-  action); when its run
+  upload actions, the attestation action, and the Pages deploy action); when
+  its run
   script holds a `${{ }}` expression; and when `setup-signing-tools` uses
   anything but `setup-android`.
 
@@ -882,7 +882,9 @@ archives the packaging evidence as
 which also holds the build's R8 `mapping.txt` and `native-debug-symbols.zip`
 ([symbolizing a crash](#symbolizing-a-crash)),
 and publishes the signed dev-prerelease tagged
-`r47zen-<upstream short>-<android short>-dev` and titled with the APK's stem.
+`r47zen-<upstream short>-<android short>-dev` and titled with the APK's stem,
+through `scripts/android/publish_github_release.sh`, which keeps a new one a
+draft until its files are attached, as the production release does.
 The tag stays commit-only because `upstream-release-gate` keys on it. A rebuild
 of the same commit pair names its APK by its own run, so the job first deletes
 the tag's earlier assets; until the new ones land the tag carries no APK,
@@ -1199,14 +1201,18 @@ This workflow job:
   against this workflow's identity with `gh attestation verify`, the inventory
   with `--predicate-type https://spdx.dev/Document/v2.3`, before anything is
   published. The README gives users the same commands
-- creates or updates the GitHub release tag `r47zen-v<version>` titled
-  `R47 Zen <version>`
-- attaches the signed installable APK, the signed Play upload AAB, both
-  packaging-evidence archives, and the core source archive to that GitHub
-  release
+- publishes the GitHub release `r47zen-v<version>` titled `R47 Zen <version>`
+  through `scripts/android/publish_github_release.sh`, in the order GitHub
+  gives for an immutable release: a new release is created as a draft, the
+  signed installable APK, the signed Play upload AAB, both packaging-evidence
+  archives, and the core source archive are attached, and only then is it
+  published and marked latest, so a failed upload leaves a draft and no tag. An
+  existing release is edited instead; only an `allow_overwrite` re-cut replaces
+  a published file of the same name, and a draft's files, which no reader saw,
+  are always replaced, so a rerun completes a failed upload
 - on an `allow_overwrite` re-cut, then removes from the tag every file the
   upload did not write, through `scripts/android/stale_release_assets.sh`: each
-  file is named after both commits and the overwrite replaces only a file of the
+  file is named after both commits and the upload replaces only a file of the
   same name, so the first cut's five files would stay beside the new ones and
   the next release would refuse two evidence archives. It removes nothing unless
   the release holds every file just uploaded, and never before the upload, so a

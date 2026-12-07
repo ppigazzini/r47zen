@@ -16,7 +16,6 @@ workflows:
         - 'astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951'
         - 'gradle/actions@8da46b539cd8fe6ab27ca75128919a18d757604c'
         - 'reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d'
-        - 'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60'
     '.github/workflows/android-release.yml':
         - 'actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6'
         - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
@@ -29,7 +28,6 @@ workflows:
         - 'gradle/actions@8da46b539cd8fe6ab27ca75128919a18d757604c'
         - 'r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5'
         - 'reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d'
-        - 'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60'
     '.github/workflows/codeql.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934'
@@ -160,8 +158,3 @@ dependencies:
         commit: 'sha1-a421e43855164a8197daf9d8d40fe71c6996bb0d'
         owner_id: 51352484
         repo_id: 219782401
-    'softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60':
-        ref: 'v3.0.5'
-        commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
-        owner_id: 2242
-        repo_id: 204253808

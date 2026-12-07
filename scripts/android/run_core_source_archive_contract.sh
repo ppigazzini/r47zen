@@ -90,7 +90,8 @@ wiring_problems() {
     grep -q 'archive_core_source.sh "$UPSTREAM_URL" "$UPSTREAM_COMMIT"' <<<"$dev" &&
         grep -q '\[\[ "$built_commit" == "$UPSTREAM_COMMIT" \]\]' <<<"$dev" ||
         echo "the dev publish does not archive the resolved commit, or takes a build naming another"
-    grep -q 'release-assets/${{ steps.core-source.outputs.name }}' <<<"$dev" ||
+    grep -q 'CORE_SOURCE: ${{ steps.core-source.outputs.name }}' <<<"$dev" &&
+        grep -q '"release-assets/$CORE_SOURCE"' <<<"$dev" ||
         echo "the dev publish does not attach the archive"
     return 0
 }
@@ -109,7 +110,8 @@ seed() {
     seed 'no needs' release '^      - package-core-source$' '      - verify-signed-artifacts'
     seed 'no root check' release '\[\[ "$roots" == ' '[[ "$roots" != '
     seed 'recut deletes it' release ' "$CORE_SOURCE")' ')'
-    seed 'dev no attach' ci 'release-assets/${{ steps.core-source.outputs.name }}' 'release-assets/none'
+    seed 'dev no attach' ci '"release-assets/$CORE_SOURCE"' '"release-assets/none"'
+    seed 'dev attaches another file' ci 'CORE_SOURCE: ${{ steps.core-source.outputs.name }}' 'CORE_SOURCE: none'
     seed 'dev takes any build' ci '\[\[ "$built_commit" == "$UPSTREAM_COMMIT" \]\]' 'true'
 }
 

@@ -47,7 +47,7 @@ fi
 
 job="$(workflow_job_block "$RELEASE_WORKFLOW" publish-production-release | strip_hash_comments || true)"
 [ -n "$job" ] || contract_fail "android-release.yml has no publish-production-release job"
-publish_line="$(grep -n 'softprops/action-gh-release@' <<<"$job" | head -n 1 | cut -d: -f1 || true)"
+publish_line="$(grep -n 'bash ./scripts/android/publish_github_release.sh' <<<"$job" | head -n 1 | cut -d: -f1 || true)"
 remove_line="$(grep -n 'bash ./scripts/android/stale_release_assets.sh' <<<"$job" | head -n 1 | cut -d: -f1 || true)"
 [[ -n "$publish_line" && -n "$remove_line" && "$remove_line" -gt "$publish_line" ]] ||
     contract_fail "publish-production-release does not remove a re-cut's stale files after its upload"

@@ -1207,9 +1207,10 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      # The metadata reader and the stale-asset selector alone: the build job's
-      # metadata is untrusted input, and this job reads it through that reader.
-      # test_sparse_checkout_contract.py holds this list to what the job runs.
+      # The metadata reader, the stale-asset selector, and the publisher alone:
+      # the build job's metadata is untrusted input, and this job reads it
+      # through that reader. test_sparse_checkout_contract.py holds this list to
+      # what the job runs.
       - name: Check out the metadata reader
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1218,6 +1219,7 @@ jobs:
             scripts/android/read_build_metadata.sh
             scripts/android/release_assets.py
             scripts/android/stale_release_assets.sh
+            scripts/android/publish_github_release.sh
           sparse-checkout-cone-mode: false
       - name: Download release AAB artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1470,30 +1472,35 @@ jobs:
           https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           EOF
 
+      # A new release is a draft until every file is uploaded, so a failed upload
+      # leaves a draft and no tag; publish_github_release.sh says why. Only a
+      # re-cut the dispatch asked for replaces a file of the same name: the
+      # resolve-release-inputs guard already fails a run without it whose tag
+      # exists, and this is the second half of that contract, at the publish.
       - name: Create and publish production release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          tag_name: ${{ needs.resolve-release-inputs.outputs.release_tag }}
-          name: ${{ needs.resolve-release-inputs.outputs.release_title }}
-          target_commitish: ${{ github.sha }}
-          body_path: release-notes.md
-          files: |
-            release-apk/*.apk
-            release-aab/*.aab
-            release-apk/${{ steps.evidence.outputs.apk_evidence_archive_name }}
-            release-aab/${{ steps.evidence.outputs.aab_evidence_archive_name }}
-            release-source/${{ needs.package-core-source.outputs.source_archive_name }}
-          fail_on_unmatched_files: true
-          # Only replace assets on an existing tag when the dispatch explicitly
-          # asked for a re-cut; the resolve-release-inputs guard already fails a
-          # non-overwrite run whose tag exists, so this is the second half of the
-          # same contract at the actual publish point.
-          overwrite_files: ${{ inputs.allow_overwrite }}
-          prerelease: false
-          draft: false
-          make_latest: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.resolve-release-inputs.outputs.release_tag }}
+          RELEASE_TITLE: ${{ needs.resolve-release-inputs.outputs.release_title }}
+          ALLOW_OVERWRITE: ${{ inputs.allow_overwrite }}
+          APK_EVIDENCE: ${{ steps.evidence.outputs.apk_evidence_archive_name }}
+          AAB_EVIDENCE: ${{ steps.evidence.outputs.aab_evidence_archive_name }}
+          CORE_SOURCE: ${{ needs.package-core-source.outputs.source_archive_name }}
+        run: |
+          set -euo pipefail
 
-      # A re-cut's files are named after its own commits, and the overwrite above
+          clobber=()
+          if [[ "$ALLOW_OVERWRITE" == true ]]; then
+            clobber=(--clobber)
+          fi
+          bash ./scripts/android/publish_github_release.sh --repo "$GITHUB_REPOSITORY" \
+            --tag "$RELEASE_TAG" --title "$RELEASE_TITLE" --target "$GITHUB_SHA" \
+            --notes-file release-notes.md --release "${clobber[@]}" -- \
+            release-apk/*.apk release-aab/*.aab "release-apk/$APK_EVIDENCE" \
+            "release-aab/$AAB_EVIDENCE" "release-source/$CORE_SOURCE"
+
+      # A re-cut's files are named after its own commits, and the clobber above
       # replaces only a file of the same name, so a re-cut whose overlay or core
       # moved leaves the first cut's five files beside its own, and the next release
       # refuses two evidence archives. They go after the upload, never

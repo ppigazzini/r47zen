@@ -27,8 +27,8 @@
 # could have replaced; a signing job runs apksigner with the key on disk. The
 # actions a credential job uses are therefore an allowlist, not a denylist:
 # checkout, setup-java without a cache, artifact download and upload, the
-# setup-signing-tools composite, the two Play upload actions, the release
-# publish and attestation actions, and the Pages deploy action, which
+# setup-signing-tools composite, the two Play upload actions, the attestation
+# action, and the Pages deploy action, which
 # privacy-policy-pages.yml runs with id-token write on an artifact its
 # credential-free jobs staged, from tracked files and from a manual built with
 # no network. Anything else,
@@ -61,7 +61,7 @@ find_signing_isolation_violations() {
             }
         }
         BEGIN {
-            split("actions/checkout actions/setup-java actions/download-artifact actions/upload-artifact ./.github/actions/setup-signing-tools google-github-actions/auth r0adkll/upload-google-play actions/attest softprops/action-gh-release actions/deploy-pages", names, " ")
+            split("actions/checkout actions/setup-java actions/download-artifact actions/upload-artifact ./.github/actions/setup-signing-tools google-github-actions/auth r0adkll/upload-google-play actions/attest actions/deploy-pages", names, " ")
             for (i in names) {
                 allowed[names[i]] = 1
             }
@@ -349,9 +349,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: softprops/action-gh-release@0000000000000000000000000000000000000000 # v3.0.3
+      - uses: actions/attest@0000000000000000000000000000000000000000 # v4.1.0
         with:
-          tag_name: ${{ needs.build.outputs.release_tag }}
+          subject-path: release-assets/${{ needs.build.outputs.apk_name }}
   upload:
     steps:
       - run: gh attestation verify release-aab/app.aab --repo o/r

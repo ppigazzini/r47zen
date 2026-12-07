@@ -1,8 +1,8 @@
 #!/bin/bash
 # Print the assets a re-cut leaves behind on a release tag, one name per line.
 #
-# Every published file is named after both short commits, and the release
-# action's overwrite replaces only an asset of the same name, so a re-cut whose
+# Every published file is named after both short commits, and the upload's
+# --clobber replaces only an asset of the same name, so a re-cut whose
 # overlay or core moved adds a second APK, AAB, and evidence pair beside the
 # first. The next release then finds two evidence archives and refuses.
 # publish-production-release deletes what this prints, after its upload, never
