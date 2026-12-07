@@ -10,6 +10,11 @@ keeps a second row that runs the same instrumented set on an image at that level
 under its own AVD name. It runs, with the 16 KB page-size smoke, on every run that
 publishes a -dev release, the only proof a release accepts for its commit pair,
 and on a dispatch that asks.
+
+Every emulator boots the hardware profile `R47_DEFAULT_ANDROID_TEST_AVD_PROFILE`
+names, and every AVD cache key names it too: a cache hit skips the step that
+creates the snapshot, so a profile spelled apart from the key would keep booting
+the cached device.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ import unittest
 from typing import Final
 
 from r47_contracts._repo_paths import REPO_ROOT
+from r47_contracts._workflows import jobs_of, read_workflow, workflow_files
 
 _DEFAULTS: Final = REPO_ROOT / "android" / "r47-defaults.properties"
 _ANDROID_CI: Final = REPO_ROOT / ".github" / "workflows" / "android-ci.yml"
@@ -27,6 +33,9 @@ _MIN_SDK_DECISION: Final = "      - name: Decide whether this run tests minSdk"
 _SIXTEEN_KB_STEP: Final = "      - name: Run the 16 KB page-size smoke on emulator"
 _PUBLISHES: Final = "needs.upstream-release-gate.outputs.publishes"
 _LEVEL: Final = re.compile(r"^(\d+)(?:\.\d+)?$")
+_EMULATOR: Final = "reactivecircus/android-emulator-runner@"
+_PROFILE_READ: Final = "${{ steps.defaults.outputs.android_test_avd_profile }}"
+_AVD_KEY: Final = "-android-avd-"
 
 
 def _property(text: str, name: str) -> str:
@@ -45,6 +54,38 @@ def reaches_target(test_level: str, target_sdk: str) -> bool:
         message = f"not an API level: {test_level!r}"
         raise AssertionError(message)
     return int(match.group(1)) >= int(target_sdk)
+
+
+def avd_profile_problems(
+    jobs: dict[str, dict[str, object]],
+) -> tuple[list[str], int, int]:
+    """Return the emulator steps and AVD cache keys that do not read the profile key.
+
+    Also returns how many emulator steps and AVD cache keys were read, so a caller
+    can tell a clean tree from one the check found nothing in.
+    """
+    problems: list[str] = []
+    emulators = keys = 0
+    for name, job in jobs.items():
+        steps = job.get("steps")
+        for step in steps if isinstance(steps, list) else []:
+            if not isinstance(step, dict):
+                continue
+            uses = str(step.get("uses", ""))
+            given = step.get("with")
+            given = given if isinstance(given, dict) else {}
+            label = f"{name}: {step.get('name', uses)}"
+            if uses.lower().startswith(_EMULATOR):
+                emulators += 1
+                profile = given.get("profile")
+                if profile != _PROFILE_READ:
+                    problems.append(f"{label} boots the profile {profile!r}")
+            key = str(given.get("key", ""))
+            if uses.startswith("actions/cache") and _AVD_KEY in key:
+                keys += 1
+                if _PROFILE_READ not in key:
+                    problems.append(f"{label} keys the AVD without its profile")
+    return problems, emulators, keys
 
 
 class DeviceTestApiContractTest(unittest.TestCase):
@@ -67,6 +108,36 @@ class DeviceTestApiContractTest(unittest.TestCase):
         if not reaches_target(level, target):
             message = f"the emulator runs API {level}, below the target SDK {target}"
             raise AssertionError(message)
+
+    def test_every_emulator_and_avd_key_reads_one_profile(self) -> None:
+        """Each emulator step and AVD cache key reads the defaults' profile."""
+        runner = "ReactiveCircus/android-emulator-runner@a421e43"
+        seeds = {
+            "a literal profile": {"uses": runner, "with": {"profile": "pixel_7"}},
+            "no profile": {"uses": runner, "with": {}},
+            "a key without it": {
+                "uses": "actions/cache/restore@55cc834",
+                "with": {"key": "Linux-android-avd-37.0-default-x86_64-pixel_7-v3"},
+            },
+        }
+        for seed, step in seeds.items():
+            if not avd_profile_problems({"seed": {"steps": [step]}})[0]:
+                message = f"the profile check passed {seed}"
+                raise AssertionError(message)
+        jobs = {
+            f"{path.name}:{name}": job
+            for path in workflow_files()
+            for name, job in jobs_of(read_workflow(path)).items()
+        }
+        problems, emulators, keys = avd_profile_problems(jobs)
+        if not emulators or not keys:
+            message = (
+                f"read {emulators} emulator steps and {keys} AVD cache keys; "
+                "the check is stale"
+            )
+            raise AssertionError(message)
+        if problems:
+            raise AssertionError("\n".join(problems))
 
     def test_a_row_runs_the_device_tests_at_min_sdk(self) -> None:
         """android-ci runs the instrumented set on a minSdk image, gated and named."""

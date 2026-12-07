@@ -398,7 +398,10 @@ runs. What each one locks:
   37; android-ci keeps a row that runs the instrumented set at
   `R47_DEFAULT_ANDROID_MIN_SDK`, gated, under its own AVD; and that row, the
   16 KB smoke, and the dev publish all run on `upstream-release-gate`'s
-  `publishes` output, so every published pair has run both rows
+  `publishes` output, so every published pair has run both rows; and every
+  emulator step boots, and every AVD cache key names, the profile
+  `R47_DEFAULT_ANDROID_TEST_AVD_PROFILE` gives, seeded with a literal profile, a
+  missing one, and a key without it
 - `jni_core_reach.py` is a tool, not a test: `build_calculator_thread_harness.sh` runs
   it over the glue it compiles, because it needs the staged core's objects, for
   the reach check and, with `--direction`, for the glue's direction against

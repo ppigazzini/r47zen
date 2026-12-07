@@ -1458,7 +1458,7 @@ jobs:
             ~/.android/avd/*
             ~/.android/adb*
           # v3: keyed on the revisions above as well.
-          key: ${{ runner.os }}-android-avd-${{ steps.defaults.outputs.android_test_api_level }}-default-x86_64-pixel_7-emulator-${{ steps.emulator-revisions.outputs.emulator }}-image-${{ steps.emulator-revisions.outputs.image }}-v3
+          key: ${{ runner.os }}-android-avd-${{ steps.defaults.outputs.android_test_api_level }}-default-x86_64-${{ steps.defaults.outputs.android_test_avd_profile }}-emulator-${{ steps.emulator-revisions.outputs.emulator }}-image-${{ steps.emulator-revisions.outputs.image }}-v3
 
       - name: Enable KVM access for Android emulator
         shell: bash
@@ -1476,7 +1476,7 @@ jobs:
           api-level: ${{ steps.defaults.outputs.android_test_api_level }}
           target: default
           arch: x86_64
-          profile: pixel_7
+          profile: ${{ steps.defaults.outputs.android_test_avd_profile }}
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: false
@@ -1512,7 +1512,7 @@ jobs:
           api-level: ${{ steps.defaults.outputs.android_test_api_level }}
           target: default
           arch: x86_64
-          profile: pixel_7
+          profile: ${{ steps.defaults.outputs.android_test_avd_profile }}
           force-avd-creation: false
           emulator-boot-timeout: 900
           disable-animations: true
@@ -1535,7 +1535,7 @@ jobs:
           api-level: ${{ steps.defaults.outputs.android_16kb_test_api_level }}
           target: google_apis_ps16k
           arch: x86_64
-          profile: pixel_7
+          profile: ${{ steps.defaults.outputs.android_test_avd_profile }}
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
@@ -1592,7 +1592,7 @@ jobs:
           api-level: ${{ steps.defaults.outputs.android_min_sdk }}
           target: default
           arch: x86_64
-          profile: pixel_7
+          profile: ${{ steps.defaults.outputs.android_test_avd_profile }}
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none

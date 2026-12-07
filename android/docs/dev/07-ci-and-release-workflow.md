@@ -779,7 +779,10 @@ It:
   published signing identity, and this job compiles and runs the upstream core,
   so it never receives the prerelease key
 - creates or restores an `x86_64` emulator snapshot at
-  `R47_DEFAULT_ANDROID_TEST_API_LEVEL`, whose major must reach the target SDK
+  `R47_DEFAULT_ANDROID_TEST_API_LEVEL`, whose major must reach the target SDK,
+  on the hardware profile `R47_DEFAULT_ANDROID_TEST_AVD_PROFILE`, which every
+  emulator step boots and the AVD cache key names: a cache hit skips the
+  snapshot step, so a profile the key did not name would boot the cached device
 - runs `scripts/android/run_connected_android_tests.sh`, which invokes
   `connectedReleaseAndroidTest` once per non-fixture Android instrumentation
   class and once for the full `ProgramFixtureInstrumentedTest` class with the
@@ -1690,7 +1693,9 @@ Those defaults feed:
   if a workflow, the toolchain, or the doctor drifts from the pin
 - compile and target SDK setup
 - build-tools, CMake, and NDK package selection
-- hosted emulator API and ABI selection
+- the emulators' API levels and hardware profile. Their ABI is no default: it
+  is `x86_64`, the hosted runner's, which the emulator must match and which the
+  test builds' `-Pr47.abiFilters=x86_64` and the shipped-shape smoke follow
 - `xlsxio` source URL and commit
 
 Outside the Android workflows, the Linux and Windows simulator package lanes
