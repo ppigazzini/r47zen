@@ -757,7 +757,7 @@ It:
   `r47.releaseShrinkResources=false`. The Kover step publishes a per-class JVM
   unit-test coverage report so the JNI-facing Kotlin coverage is visible
 - then runs `scripts/android/coverage_gate.sh`, which parses that Kover release
-  report and fails the lane if overall line coverage drops below the floor
+  report through `check_kover_coverage.py` and fails the lane if overall line coverage drops below the floor
   (`R47_DEFAULT_COVERAGE_MIN_TOTAL_LINE_PERCENT` in
   `android/r47-defaults.properties`, set by hand just below the last
   measurement, over every hand-written class, the activities included) or if a

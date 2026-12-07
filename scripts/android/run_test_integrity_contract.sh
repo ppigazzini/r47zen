@@ -41,9 +41,10 @@
 # 6. The coverage gate is run, not read: coverage_gate.sh reads seeded Kover
 #    XML reports through R47_COVERAGE_REPORT_XML. A report above the floor with
 #    both seams fully covered passes; a total below the floor, a seam with a
-#    missed line, a seam the report lacks, a seam with no covered line, and a
-#    report with no LINE counter each fail; and a missing report exits 2, could
-#    not run, instead of building one of its own.
+#    missed line, a seam the report lacks, a seam with no covered line, a
+#    report with no LINE counter, and a LINE counter without its missed count
+#    each fail; and a missing report exits 2, could not run, instead of
+#    building one of its own.
 #
 # Pure-host check: no SDK, no staged native tree, no build.
 
@@ -533,12 +534,14 @@ kover_report 'missed="10" covered="90"' 'missed="1" covered="11"' "$full" >"$tmp
 kover_report 'missed="10" covered="90"' "$full" '' >"$tmp/seam-gone.xml"
 kover_report 'missed="10" covered="90"' 'missed="0" covered="0"' "$full" >"$tmp/seam-empty.xml"
 kover_report '' "$full" "$full" >"$tmp/no-total.xml"
+kover_report 'covered="90"' "$full" "$full" >"$tmp/no-count.xml"
 expect_gate 0 "a report above the floor" "$tmp/pass.xml"
 expect_gate 1 "a total below the floor" "$tmp/low.xml"
 expect_gate 1 "a seam with a missed line" "$tmp/seam-missed.xml"
 expect_gate 1 "a report without a seam" "$tmp/seam-gone.xml"
 expect_gate 1 "a seam with no covered line" "$tmp/seam-empty.xml"
 expect_gate 1 "a report with no LINE counter" "$tmp/no-total.xml"
+expect_gate 1 "a LINE counter without its missed count" "$tmp/no-count.xml"
 expect_gate 2 "a missing report" "$tmp/no-such-report.xml"
 
 echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, every androidTest class selected, and the coverage gate's verdicts on seeded reports."

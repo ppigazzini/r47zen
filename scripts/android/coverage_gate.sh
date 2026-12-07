@@ -58,67 +58,9 @@ if [[ ! -f "$REPORT_XML" ]]; then
     exit 2
 fi
 
-python3 - "$REPORT_XML" "$MIN_TOTAL_LINE_PERCENT" "${SEAM_CLASSES[@]}" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-
-report_xml = sys.argv[1]
-min_total = float(sys.argv[2])
-seam_classes = set(sys.argv[3:])
-
-root = ET.parse(report_xml).getroot()
-
-
-def line_counter(element):
-    for counter in element.findall("counter"):
-        if counter.get("type") == "LINE":
-            return int(counter.get("missed")), int(counter.get("covered"))
-    return None
-
-
-def percent(missed, covered):
-    total = missed + covered
-    return 100.0 if total == 0 else 100.0 * covered / total
-
-
-failures = []
-
-total = line_counter(root)
-if total is None:
-    sys.exit("no report-level LINE counter found in " + report_xml)
-total_missed, total_covered = total
-total_pct = percent(total_missed, total_covered)
-print(f"total line coverage: {total_pct:.2f}% (floor {min_total:.0f}%)")
-if total_pct < min_total:
-    failures.append(
-        f"total line coverage {total_pct:.2f}% is below the {min_total:.0f}% floor"
-    )
-
-found = set()
-for cls in root.iter("class"):
-    name = cls.get("name")
-    if name not in seam_classes:
-        continue
-    found.add(name)
-    counter = line_counter(cls)
-    missed, covered = counter if counter else (0, 0)
-    pct = percent(missed, covered)
-    print(f"seam {name}: {pct:.2f}% line ({covered}/{covered + missed})")
-    if missed != 0:
-        failures.append(f"{name} is not fully line-covered ({pct:.2f}%, {missed} missed)")
-    elif covered == 0:
-        # A seam with no covered lines is not being exercised. percent() reports
-        # 0/0 as 100%, so without this a seam refactored down to no executable
-        # lines would pass the full-coverage lock trivially.
-        failures.append(f"{name} has no covered lines (seam not exercised or emptied)")
-
-for name in seam_classes - found:
-    failures.append(f"seam class {name} not found in the coverage report")
-
-if failures:
-    for failure in failures:
-        print("VIOLATION: " + failure, file=sys.stderr)
-    sys.exit(1)
-
-print("Coverage gate passed.")
-PY
+seam_args=()
+for seam in "${SEAM_CLASSES[@]}"; do
+    seam_args+=(--seam "$seam")
+done
+python3 -I "$SCRIPT_DIR/check_kover_coverage.py" --report "$REPORT_XML" \
+    --min-total "$MIN_TOTAL_LINE_PERCENT" "${seam_args[@]}"
