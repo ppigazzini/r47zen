@@ -802,7 +802,9 @@ shell:
    export PATH="$HOME/.cache/r47/xlsxio/$(sed -n 's/^R47_DEFAULT_XLSXIO_COMMIT=//p' android/r47-defaults.properties)/bin:$PATH"
    ```
 
-4. Run `make test` for the root simulator and native suite. It writes its test
+4. Run `make test` for the root simulator and native suite. It runs upstream's
+   `clean` first, which removes `build.sim` and the generated sources;
+   `make repeattest` runs the same suite on the build already there. It writes its test
    outputs into the repository root (`backupTest.cfg` and `c47*Test.*` files,
    plus plot bitmaps and `*.REGS.TSV` tables for some suites). They are upstream's
    test artifacts, git-ignored by the root `/*` rule, safe to delete, and

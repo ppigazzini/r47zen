@@ -27,10 +27,8 @@ R47 calculator variant implemented in the upstream C47 core.
   repository `upstream.source` names in `upstream_url`,
   <https://gitlab.com/rpncalculators/c43.git>. That GitLab path keeps the older
   `c43` repository name; the core this repo consumes is C47.
-- **Tracked here:** `android/`, `scripts/`, `.github/`, and a small set of root
-  files (`README.md`, `AGENTS.md`, `CLAUDE.md`, `upstream.source`,
-  `pyproject.toml`, `uv.lock`, `.pre-commit-config.yaml`, `.gitignore`,
-  `COPYING`).
+- **Tracked here:** `android/`, `scripts/`, `.github/`, and the root files
+  `git ls-files | grep -v /` lists.
 - **Hydrated, not tracked:** `src/`, `Makefile`, `meson.build`, `docs/`,
   `tools/`, `subprojects/`, `dep/`, and `res/` come from upstream on sync and
   are excluded by the `.gitignore` reopen rule. `res/fonts` is among them, so
@@ -71,6 +69,7 @@ and limits.
    commit. [10-writing.md](android/docs/dev/10-writing.md#commit-messages)
 6. **Do not run destructive commands** unless asked. In particular `git stash
    drop`, `git reflog expire`, `git gc --prune`, and force-pushes.
+   [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md#maintenance-rules)
 
 ## Read this first
 
@@ -93,22 +92,12 @@ and limits.
 
 ## This file, and CLAUDE.md
 
-`AGENTS.md` is the cross-tool convention (stewarded by the Agentic AI Foundation
-under the Linux Foundation; read by Codex, Cursor, Jules, and others, and by
-Aider through a `read: AGENTS.md` line in its config). By default Claude Code
-reads it on its own only where no `CLAUDE.md`, `.claude/CLAUDE.md`, or
-`CLAUDE.local.md` sits in the working directory or above it, and not in every
-session: not before v2.1.277, and not with its built-in `AGENTS.md` plugin off;
-its `Project instructions` setting changes that default
-([how Claude remembers your project](https://code.claude.com/docs/en/memory#agents-md)).
-Where a `CLAUDE.md` exists, Claude Code reads that instead by default. The root
-`CLAUDE.md` is therefore one line, an `@AGENTS.md` import, the shape Anthropic
-documents for a project that keeps a `CLAUDE.md` or a session that cannot read
-`AGENTS.md`: a session then loads this file, once, on every Claude Code version,
-unless `Project instructions` is `managed-only`, which leaves out both files.
-The sibling zfish, z47, and c47-r47-ci repos use the same shape. `CLAUDE.md` is
-not a duplicate: edit this file, never that one. A symlink would also work but
-breaks on Windows without Developer Mode.
+`AGENTS.md` is the cross-tool file coding agents read. The root `CLAUDE.md` is
+one line, an `@AGENTS.md` import, so Claude Code loads this file whether or not
+it reads `AGENTS.md` on its own. Edit this file, never that one; check 5 of the
+docs lint holds the import, and
+[09-official-references.md](android/docs/dev/09-official-references.md#agent-instructions)
+says which file each tool loads.
 
 ## The short version of the workflow
 
@@ -135,7 +124,8 @@ cd android && ./gradlew assembleDebug
 
 Gradle needs the SDK on the path via `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or
 `android/local.properties`. The SDK location is machine-specific; re-derive it
-rather than trusting a remembered path.
+rather than trusting a remembered path
+([01](android/docs/dev/01-build-and-source-layout.md#practical-maintenance-rules)).
 
 ## The verification discipline
 
@@ -158,6 +148,7 @@ cannot run, say why and record what was checked instead.
    [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#upstream-provenance-ledger).
 4. **Verify against a live tree, not memory.** When a local note and upstream
    disagree, upstream wins.
+   [10-writing.md](android/docs/dev/10-writing.md#the-rules)
 5. **Retract what you cannot prove.** Say which claims are measured, which are
    read from the source, and which are inferred.
    [10-writing.md](android/docs/dev/10-writing.md#the-rules)
@@ -170,6 +161,11 @@ make test                                            # upstream's suite; cleans 
 make repeattest                                      # the same, keeping build.sim
 ```
 
+[08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#which-lane-to-run-first)
+says which to run first, and
+[01](android/docs/dev/01-build-and-source-layout.md#local-start-to-end-pipeline)
+what `make test` writes.
+
 ## Facts that surprise people
 
 - **Only the calculator thread runs core code.** Kotlin pushes a key, queues a service
@@ -179,6 +175,7 @@ make repeattest                                      # the same, keeping build.s
 - **A lane failing does not mean this repo changed.** Every lane that builds or
   tests the core resolves upstream HEAD at runtime, so an upstream commit breaks
   CI here with no commit here. Pin `upstream.lock` locally to tell the two apart.
+  [00-project-and-upstream.md](android/docs/dev/00-project-and-upstream.md#what-the-upstream-project-is)
 - **Switching upstream commits locally can leave a stale staged tree**, which
   surfaces as unrelated clang/NDK errors. A sync removes the files the last sync
   wrote that the new commit no longer holds, and gives each changed file the
@@ -186,26 +183,34 @@ make repeattest                                      # the same, keeping build.s
   has no record of earlier syncs and removes nothing. If the errors appear,
   remove `android/.staged-native`, `build.sim`, `android/app/.cxx`, and
   `android/app/build` before re-staging.
+  [README.md](android/docs/dev/README.md#by-symptom)
 - **The staged tree strips the `src/` and `dep/` prefixes**:
   `src/c47/assign.c` stages as `android/.staged-native/cpp/c47/assign.c`. A
   staged path is therefore not an upstream path. Do not cite it as one.
   [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
 - **`res/fonts` is git-ignored and hydrated from upstream**, so a font asset can
   change with no commit here and move a derived golden.
-- **The retired paths
-  `android/app/src/main/cpp/{c47,generated,decNumberICU,gmp}` must stay absent**
-  during normal builds. Android-owned native glue lives in
-  `android/app/src/main/cpp/r47zen`.
+  [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#upstream-provenance-ledger)
+- **The paths `android/app/src/main/cpp/{c47,generated,decNumberICU,gmp}`
+  hold no tracked file and must stay absent** during normal builds.
+  Android-owned native glue lives in `android/app/src/main/cpp/r47zen`.
+  [04-native-core-and-jni.md](android/docs/dev/04-native-core-and-jni.md#native-library-shape)
 
 ## Definition of done
 
 - The relevant target builds and the relevant tests pass, or the inability to
   run them is stated.
+  [08-tests-and-contracts.md](android/docs/dev/08-tests-and-contracts.md#which-lane-to-run-first)
 - Cross-surface implications were checked for any touched canonical or staged
   source, and Kotlin, JNI, and native signatures still agree.
+  [11-reviewing-a-change.md](android/docs/dev/11-reviewing-a-change.md#the-four-checks)
 - The sync contract was checked if the task adds or moves local-only files
   (`scripts/upstream-sync/upstream.sh verify-restore-boundary`; the
   `restore-boundary` pre-commit hook runs it on every commit).
+  [01-build-and-source-layout.md](android/docs/dev/01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
 - Every page whose claims the change touched was updated in the same commit.
+  [10-writing.md](android/docs/dev/10-writing.md#hot-and-cold)
 - Tracked docs are ASCII and do not reference `__DEV/`.
+  [10-writing.md](android/docs/dev/10-writing.md#the-rules)
 - Residual risks are explicit.
+  [10-writing.md](android/docs/dev/10-writing.md#the-rules)

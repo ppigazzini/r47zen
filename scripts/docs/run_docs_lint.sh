@@ -22,7 +22,9 @@
 #   * __DEV/ is gitignored, so a pointer to a file inside it is a dangling
 #     reference for every reader who is not its author.              -> check 4
 #   * Where a CLAUDE.md exists, Claude Code reads it and not AGENTS.md, so
-#     CLAUDE.md's @AGENTS.md import is what loads the contract.      -> check 5
+#     CLAUDE.md's @AGENTS.md import is what loads the contract. AGENTS.md is the
+#     short form of the pages, so a rule there with no link to its page is a
+#     rule with no reasons and no owner to keep it true.            -> check 5
 #   * A link can name a live page and a heading that was retitled; GitHub then
 #     lands the reader at the top of the page, silently.             -> check 6
 #   * Pages list the glue files, the workflows, and the contracts. A file added
@@ -187,8 +189,12 @@ log "check 4: no tracked doc points at a file under __DEV/ ($n citations)"
 # import is what makes the contract load. Claude Code's import parser SKIPS
 # code spans and fenced blocks, so backticking or fencing that line silently
 # loads nothing -- it still renders fine on GitHub, which is what makes it
-# worth a gate.
+# worth a gate. Each item of the rule lists in AGENTS_RULE_SECTIONS, a numbered
+# or a bulleted one with its continuation lines, must carry a markdown link to
+# the page that owns it; a section it reads no item from fails as empty.
 n=0
+AGENTS_RULE_SECTIONS=("Non-negotiables" "The verification discipline"
+    "Facts that surprise people" "Definition of done")
 for f in AGENTS.md CLAUDE.md; do
     [[ -f "$f" ]] || {
         note "MISSING       $f (the agent contract)"
@@ -201,6 +207,34 @@ if [[ -f CLAUDE.md ]]; then
         note "IMPORT DEAD   CLAUDE.md has no bare '@AGENTS.md' line (backticked, fenced or gone: Claude Code would load nothing)"
         n=$((n + 1))
     fi
+fi
+if [[ -f AGENTS.md ]]; then
+    for section in "${AGENTS_RULE_SECTIONS[@]}"; do
+        # Print "items<TAB>unlinked<TAB>first line of each unlinked item".
+        verdict="$(awk -v want="## $section" '
+            /^```/ { f = !f; next }
+            f { next }
+            /^#+ / { if (item != "") close_item(); inside = ($0 == want); next }
+            !inside { next }
+            /^([0-9]+\.|-) / { if (item != "") close_item(); item = $0; first = $0; next }
+            /^[[:space:]]*$/ { if (item != "") close_item(); next }
+            /^[[:space:]]+/ && item != "" { item = item " " $0; next }
+            function close_item() {
+                items++
+                if (item !~ /\]\([^)]+\)/) { bad++; first_bad = first_bad (first_bad == "" ? "" : " | ") first }
+                item = ""
+            }
+            END { if (item != "") close_item(); printf "%d\t%d\t%s\n", items, bad, first_bad }
+        ' AGENTS.md)"
+        IFS=$'\t' read -r items unlinked first_bad <<<"$verdict"
+        if [[ "$items" -eq 0 ]]; then
+            note "EMPTY SET     check 5 read no item from AGENTS.md's \"$section\""
+            n=$((n + 1))
+        elif [[ "$unlinked" -ne 0 ]]; then
+            note "RULE UNLINKED AGENTS.md \"$section\": $unlinked item(s) link no page: $first_bad"
+            n=$((n + 1))
+        fi
+    done
 fi
 log "check 5: the AGENTS.md/CLAUDE.md contract is loadable ($n problems)"
 

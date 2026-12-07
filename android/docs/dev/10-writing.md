@@ -70,6 +70,10 @@ the current workspace, say so. Say which claims are measured, which are read
 from the source, and which are inferred. Explicit uncertainty beats plausible
 filler.
 
+**Verify against the live tree, not memory.** A note, a remembered path, or an
+earlier session's summary is a claim to check: read the file, run the command,
+or sync. When a local note and upstream disagree, upstream wins.
+
 **No history outside the commit.** "Used to be X", "fixed in Y", and
 "previously a stub" are out of date the day after and tell a reader nothing
 about what is in front of them. The before and after belongs in the commit
@@ -137,8 +141,9 @@ non-negotiable 2).
 
 `../../../AGENTS.md` is the committed agent contract and the short form of these
 pages: the commands, the traps, the definition of done, and each rule in a line
-or two with a link to the page that owns it. The owning page carries the
-rule's reasons, limits, and examples; AGENTS.md carries none of them. When the
+or two with a link to the page that owns it, which check 5 of
+[the gates](#the-gates) holds. The owning page carries the rule's reasons,
+limits, and examples; AGENTS.md carries none of them. When the
 two disagree the page is right and AGENTS.md is the bug, so a change to a rule
 edits both in one commit.
 
@@ -380,7 +385,9 @@ runs in seconds on every pull request and on every push to `main` or
 5. a missing `AGENTS.md` or `CLAUDE.md`, or a `CLAUDE.md` whose `@AGENTS.md`
    import is backticked, fenced, or gone - where a `CLAUDE.md` exists, Claude
    Code by default reads it and not `AGENTS.md`, so that one line carries the
-   whole contract,
+   whole contract; and an item of an `AGENTS.md` rule list, its non-negotiables,
+   verification discipline, surprising facts, and definition of done, that
+   links no page, or such a list it reads as empty,
 6. a `page.md#anchor` or `#anchor` link whose anchor matches no heading of the
    target page, slugged as GitHub slugs it - a retitled heading otherwise lands
    the reader at the top of the page with no error; a run that read no anchored

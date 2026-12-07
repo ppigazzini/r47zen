@@ -268,6 +268,10 @@ menu logic, and most shared keypad or display semantics.
 
 ## Maintenance Rules
 
+- Run no command that destroys work no remote holds unless the maintainer asks
+  for it: `git stash drop`, `git reflog expire`, `git gc --prune`, or a
+  force-push. A stash or a reflog entry can be the only copy of work in
+  progress, and a force-push rewrites commits that CI and other clones built.
 - Fix shared calculator behavior in canonical upstream-owned sources, not in the
   build-only staged Android tree.
 - Fix Android runtime integration in Kotlin, JNI, HAL, CMake, or script
