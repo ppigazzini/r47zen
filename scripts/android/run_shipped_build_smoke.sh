@@ -13,10 +13,11 @@
 #
 # Usage: run_shipped_build_smoke.sh --apk <file.apk> --package <application id>
 #                                   [--serial <adb serial>]
+#   R47_SHIPPED_SMOKE_SETTLE_SECONDS is how long the app runs after the last key
+#   before the checks read it, 5 unset; its contract sets 0.
 
 set -Eeuo pipefail
 
-# Seconds the app runs after the last key before the checks read it.
 SETTLE_SECONDS="${R47_SHIPPED_SMOKE_SETTLE_SECONDS:-5}"
 
 fail() {

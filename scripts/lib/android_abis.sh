@@ -1,6 +1,10 @@
 #!/bin/bash
 # The ABIs an Android build packages, as build_android.sh's packaging checks
 # expect them. Sourced; defines functions only.
+#
+# R47_VERIFY_PACKAGING_ABIS, when set, is the list the checks expect; else a
+# non-empty -Pr47.abiFilters= argument in R47_GRADLE_ARGS, the one way to change
+# the ABIs Gradle builds; else the defaults file's list.
 
 read_property_value() {
     local path="$1"
@@ -35,11 +39,6 @@ normalize_abi_filter_csv() {
 resolve_gradle_abi_filters_override() {
     local gradle_arg=""
     local -a parsed_gradle_args=()
-
-    if [ -n "${R47_ABI_FILTERS-}" ]; then
-        printf '%s\n' "${R47_ABI_FILTERS}"
-        return 0
-    fi
 
     if [ -z "${R47_GRADLE_ARGS-}" ]; then
         return 1

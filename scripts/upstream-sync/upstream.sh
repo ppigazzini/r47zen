@@ -29,6 +29,12 @@
 # scripts/android/run_upstream_sync_contract.sh the sync; the restore-boundary
 # and source-policy pre-commit hooks run the two verify commands.
 # android/docs/dev/00-project-and-upstream.md owns the policy.
+#
+# Three test seams, each unset outside a test: R47_UPSTREAM_SOURCE_FILE and
+# R47_UPSTREAM_LOCK_FILE move upstream.source and upstream.lock, so
+# test_resolver_policy.sh drives fixture copies, and
+# R47_SYNC_TEST_FAIL_AFTER_WRITES stops a sync after that many writes, so
+# run_upstream_sync_contract.sh proves an interrupted sync recovers.
 
 set -Eeuo pipefail
 
@@ -36,10 +42,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/../lib/common.sh"
-# The config paths default to the repo root but may be redirected for the
-# resolver-policy test harness (scripts/upstream-sync/test_resolver_policy.sh),
-# which needs to drive synthetic upstream.source/upstream.lock files without
-# touching the real tracked ones. Production callers leave these unset.
 SOURCE_CONFIG_PATH="${R47_UPSTREAM_SOURCE_FILE:-$PROJECT_ROOT/upstream.source}"
 LOCKFILE_PATH="${R47_UPSTREAM_LOCK_FILE:-$PROJECT_ROOT/upstream.lock}"
 DEFAULT_UPSTREAM_URL="https://gitlab.com/rpncalculators/c43.git"

@@ -31,7 +31,7 @@ cases=0
 resolve() {
     local defaults="$1"
     shift
-    env -u R47_VERIFY_PACKAGING_ABIS -u R47_ABI_FILTERS -u R47_GRADLE_ARGS "$@" \
+    env -u R47_VERIFY_PACKAGING_ABIS -u R47_GRADLE_ARGS "$@" \
         bash -c 'source "$1"; resolve_packaging_expected_abis "$2"' _ \
         "$SCRIPTS_DIR/lib/android_abis.sh" "$defaults"
 }
@@ -55,8 +55,6 @@ expect 'x86_64' "an r47.abiFilters override" "$work/two.properties" \
     R47_GRADLE_ARGS='--offline -Pr47.abiFilters=x86_64'
 expect 'arm64-v8a,x86_64' "an empty r47.abiFilters override" "$work/two.properties" \
     R47_GRADLE_ARGS='-Pr47.abiFilters='
-expect 'x86_64' "R47_ABI_FILTERS over the Gradle arguments" "$work/two.properties" \
-    R47_ABI_FILTERS=x86_64 R47_GRADLE_ARGS='-Pr47.abiFilters=arm64-v8a'
 expect 'x86_64,arm64-v8a' "R47_VERIFY_PACKAGING_ABIS, trimmed" "$work/two.properties" \
     R47_VERIFY_PACKAGING_ABIS=' x86_64 , arm64-v8a '
 expect fail "a defaults file without the key" "$work/no-key.properties"

@@ -3,6 +3,13 @@
 # upstream's testSuite under the pinned NDK Clang; --help says how and lists the
 # training corpus. It trains on that corpus, not on run_workload_regressions.sh's
 # fixtures, so the two are separate verification surfaces.
+#
+# R47_BUILD_JOBS sets the build's jobs. R47_HOST_PGO_TRAINING_WORKLOAD is
+# --training-workload's default, broad-ci unset.
+# R47_HOST_PGO_INCLUDE_PROGRAM_FIXTURES, a boolean, says whether the program
+# fixtures train too; unset, only broad-ci takes them.
+# R47_HOST_PROFILE_RUNTIME_PATH names the host profile runtime archive, in place
+# of the one looked up for the host's architecture.
 
 set -Eeuo pipefail
 

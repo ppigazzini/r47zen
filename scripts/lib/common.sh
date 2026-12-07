@@ -7,6 +7,10 @@
 #
 # Functions here must stay self-contained (no caller-provided globals) so any
 # script one level under scripts/ can source this file safely.
+#
+# Two functions read the environment, and each one's comment says how:
+# retry_with_backoff reads R47_NET_RETRY_ATTEMPTS and R47_NET_RETRY_DELAY, and
+# r47_staged_cpp_dir reads R47_ANDROID_STAGED_CPP_DIR.
 
 # Echo a positive integer job count, or fail (return 1) for empty/non-numeric/0.
 normalize_job_count() {

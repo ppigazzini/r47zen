@@ -25,6 +25,10 @@
 # - a failed manual job stops the policy deploying, or the deploy runs off main;
 # - the app's URL and the path the workflow publishes differ.
 #
+# It sets R47_MANUAL_ROOT and R47_MANUAL_SITE_URL to point the script at the
+# seeded tree and the stand-in site, and R47_STUB_BUILD to tell the stub docker
+# how the build ends: good, fail, escape, or plant.
+#
 # Pure host check: no SDK, no TeX, no network. It cannot tell whether upstream's
 # build works in the pinned image; only a run of the lane shows that.
 

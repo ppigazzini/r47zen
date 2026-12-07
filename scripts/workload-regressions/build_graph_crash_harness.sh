@@ -1,6 +1,9 @@
 #!/bin/bash
 # Build and run the graph-crash reproduction harness under AddressSanitizer
 # and UndefinedBehaviorSanitizer.
+#
+# R47_GRAPH_HARNESS_ITERS bounds the harness's iterations, 3000000 unset;
+# linux-ci sets 4000.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

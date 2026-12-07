@@ -52,10 +52,11 @@ resolve_upstream_commit() {
         fi
     fi
 
-    local resolved_shell
+    # Local and empty, so only the resolve below can set it.
+    local resolved_shell R47_RESOLVED_UPSTREAM_COMMIT=""
     resolved_shell="$(cd "$PROJECT_ROOT" && ./scripts/upstream-sync/upstream.sh resolve --format shell)"
     eval "$resolved_shell"
-    if [[ -z "${R47_RESOLVED_UPSTREAM_COMMIT:-}" ]]; then
+    if [[ -z "$R47_RESOLVED_UPSTREAM_COMMIT" ]]; then
         echo "ERROR: Failed to resolve the authoritative upstream commit" >&2
         exit 1
     fi

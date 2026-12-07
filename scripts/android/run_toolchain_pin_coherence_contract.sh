@@ -9,9 +9,6 @@
 # wrapper or the catalog is bumped. The same holds for the AGP and Gradle
 # release-notes links in android/docs/dev/09-official-references.md, which name
 # the pinned versions in their URLs. Pure host test, no SDK needed.
-#
-# File paths are env-overridable so the contract can be negative-proven against
-# a drifted copy without touching the live tree.
 
 set -Eeuo pipefail
 
@@ -19,9 +16,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/ci_contract.sh
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 
-defaults_file="${R47_DEFAULTS_FILE:-$PROJECT_ROOT/android/r47-defaults.properties}"
-wrapper_file="${R47_GRADLE_WRAPPER_FILE:-$PROJECT_ROOT/android/gradle/wrapper/gradle-wrapper.properties}"
-catalog_file="${R47_VERSIONS_TOML_FILE:-$PROJECT_ROOT/android/gradle/libs.versions.toml}"
+defaults_file="$PROJECT_ROOT/android/r47-defaults.properties"
+wrapper_file="$PROJECT_ROOT/android/gradle/wrapper/gradle-wrapper.properties"
+catalog_file="$PROJECT_ROOT/android/gradle/libs.versions.toml"
 
 for f in "$defaults_file" "$wrapper_file" "$catalog_file"; do
     [ -f "$f" ] || contract_fail "missing required file: $f"
@@ -61,7 +58,7 @@ fi
 # Gradle version, so each link URL carries a version. A bump that leaves the
 # link behind still resolves, to the notes of a toolchain the build no longer
 # uses; hold both links to the pins.
-references_file="${R47_REFERENCES_DOC_FILE:-$PROJECT_ROOT/android/docs/dev/09-official-references.md}"
+references_file="$PROJECT_ROOT/android/docs/dev/09-official-references.md"
 [ -f "$references_file" ] || contract_fail "missing required file: $references_file"
 
 # Print one line per release-notes link in FILE that names a version other

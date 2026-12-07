@@ -23,7 +23,7 @@ source "$SCRIPT_DIR/../lib/common.sh"
 # shellcheck source=scripts/keypad-fixtures/keypad_host_build.sh
 source "$PROJECT_ROOT/scripts/keypad-fixtures/keypad_host_build.sh"
 STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
-BUILD_DIR="${R47_SOFTKEY_PARITY_BUILD_DIR:-$PROJECT_ROOT/android/build/softkey-parity-contract}"
+BUILD_DIR="$PROJECT_ROOT/android/build/softkey-parity-contract"
 LABELS="$PROJECT_ROOT/android/app/src/test/resources/softkey-labels/upstream-labels.txt"
 
 write_labels=false

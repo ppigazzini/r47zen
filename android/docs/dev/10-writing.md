@@ -435,6 +435,12 @@ runs in seconds on every pull request and on every push to `main` or
    messages are not read: the before and after belongs there. The list leaves
    out "no longer", which also states rules, so a reader applies the rest of
    the rule. A self-test proves the matcher on seeded lines first.
+13. an `R47_*` variable a script under `scripts/` reads with a default, as
+   `${R47_X:-...}` or `${R47_X-}`, that the script's header, the comment block
+   above its first command, does not name. A name under `R47_DEFAULT_` is read
+   from `android/r47-defaults.properties`, which
+   [01](01-build-and-source-layout.md#checked-in-defaults) owns. A variable read
+   bare, with no default, is not seen.
 
 It exits 1 on any of these and 2 when it could not run, as in a directory that
 is not a git checkout, where it reads no markdown.

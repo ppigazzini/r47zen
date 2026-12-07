@@ -9,11 +9,13 @@
 # page, a dead anchor, a workflow no page lists, a test 08 names that the tree
 # lacks, a lint check 10 does not number, a British spelling, a private tracker
 # ID, a source file the zone table does not give exactly one page, a dev page
-# the README's index or 10's temperature table leaves out, and a word that
-# states what the tree was. The clean copy must pass, and a copy that is not a
-# git checkout must exit 2: a lint that read no markdown checked nothing.
-# Checks 7, 8, 9, and 12 also seed themselves inside the lint; checks 1 to 6,
-# 10, and 11 have no other negative control. Pure host test.
+# the README's index or 10's temperature table leaves out, a word that states
+# what the tree was, and a variable a script reads that its header does not
+# name, even when a comment below the header does. The clean copy must pass,
+# and a copy that is not a git checkout must exit 2: a lint that read no
+# markdown checked nothing. Checks 7, 8, 9, and 12 also seed themselves inside
+# the lint; checks 1 to 6, 10, 11, and 13 have no other negative control. Pure
+# host test.
 
 set -Eeuo pipefail
 
@@ -133,6 +135,11 @@ expect_caught "check 12, history on a page" "HISTORY" \
     "printf '\nThe lane %s fail here.\n' us''ed' to' >>$page"
 expect_caught "check 12, history in a comment" "HISTORY" \
     "printf '# The %s paths.\n' for''mer >>scripts/lib/common.sh"
+# The read is built from halves, so this file holds no read check 13 would see.
+expect_caught "check 13, a variable no header names" "UNNAMED ENV" \
+    "printf 'x=\"\$%s\"\n' '{R47_SEEDED_KNOB:-}' >>scripts/lib/common.sh"
+expect_caught "check 13, a variable only a body comment names" "UNNAMED ENV" \
+    "printf '# R47_SEEDED_KNOB\nx=\"\$%s\"\n' '{R47_SEEDED_KNOB-}' >>scripts/lib/common.sh"
 
 rm -rf "$tree/.git"
 status="$(run_lint)"

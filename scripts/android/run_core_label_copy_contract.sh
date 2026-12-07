@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/ci_contract.sh
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 TRACKED_CPP_DIR="$PROJECT_ROOT/android/app/src/main/cpp/r47zen"
-BUILD_DIR="${R47_CORE_LABEL_CONTRACT_BUILD_DIR:-$PROJECT_ROOT/android/build/core-label-copy-contract}"
+BUILD_DIR="$PROJECT_ROOT/android/build/core-label-copy-contract"
 CC_BIN="${CC:-cc}"
 
 [ -f "$TRACKED_CPP_DIR/core_label.h" ] ||

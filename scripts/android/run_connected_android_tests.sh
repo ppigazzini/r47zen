@@ -1,4 +1,34 @@
 #!/bin/bash
+# scripts/android/run_connected_android_tests.sh
+#
+# Run the instrumented tests on the connected device or emulator, through
+# Gradle's connected task, one class to a selection, each under a timeout of its
+# own. A selection must run at least one test, and exactly the class it names; a
+# class whose @SdkSuppress floor is above the device's API level is skipped. A
+# selection the timeout stops keeps the device log and a bug report, and fails
+# the run.
+#
+# Required, each set by the CI job that runs it: R47_CONNECTED_ANDROID_TEST_JOBS,
+# R47_CONNECTED_ANDROID_TEST_NDK_VERSION, R47_CONNECTED_ANDROID_TEST_ABI_FILTERS,
+# R47_CONNECTED_ANDROID_TEST_CORE_COMMIT, and the source, upstream, and xlsxio
+# _REPOSITORY_URL and _COMMIT pairs under R47_CONNECTED_ANDROID_TEST_, each the
+# Gradle property of the build it tests.
+#
+# Optional: R47_CONNECTED_ANDROID_TEST_RELEASE_CHANNEL (dev),
+# R47_CONNECTED_ANDROID_TEST_BUILD_TYPE (release on dev, else debug),
+# R47_CONNECTED_ANDROID_TEST_RELEASE_MINIFY and
+# R47_CONNECTED_ANDROID_TEST_RELEASE_SHRINK_RESOURCES (false), the build under
+# test; R47_CONNECTED_ANDROID_SELECTION_TIMEOUT (10m) a class's bound,
+# R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT (6m) the program fixtures', and
+# R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT (5m) each capture's;
+# R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT_SIGNAL (TERM) the signal a timeout
+# sends, and R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER (30s) the wait before it
+# kills; R47_CONNECTED_ANDROID_TIMEOUT_BIN the timeout binary, else timeout or
+# gtimeout; R47_CONNECTED_ANDROID_USE_DAEMON and
+# R47_CONNECTED_ANDROID_ENABLE_CONFIGURATION_CACHE, Gradle's daemon and its
+# configuration cache. R47_CONNECTED_ANDROID_DIR and
+# R47_CONNECTED_ANDROID_LOG_DIR move the Android project and the logs, so
+# run_test_integrity_contract.sh can run it in a sandbox.
 
 set -Eeuo pipefail
 
@@ -6,8 +36,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/../lib/common.sh"
-# Both directories are overridable so run_test_integrity_contract.sh can run
-# this script against a sandbox with a fake gradlew.
 ANDROID_DIR="${R47_CONNECTED_ANDROID_DIR:-$PROJECT_ROOT/android}"
 DEFAULTS_PATH="$ANDROID_DIR/r47-defaults.properties"
 LOG_DIR="${R47_CONNECTED_ANDROID_LOG_DIR:-$PROJECT_ROOT/ci-artifacts/logs}"

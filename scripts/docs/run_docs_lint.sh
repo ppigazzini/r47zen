@@ -45,6 +45,9 @@
 #   * A page or a comment describes this tree as it is; a sentence about what it
 #     was reads as a claim about now, and is false the day it lands.
 #                                                                    -> check 12
+#   * A script takes its optional inputs from the environment. One its header
+#     does not name is found only by reading the body, and a test seam reads
+#     as a setting.                                                  -> check 13
 #
 # NOT checked, deliberately: whether a sentence is true. A fluent invented
 # rationale parses, links, and names no dead path. Only a reader catches that.
@@ -635,6 +638,45 @@ done < <(
     done
 )
 log "check 12: no page or comment states what this tree was ($n history lines)"
+
+# --- 13. a script's header names every variable it reads ----------------------
+# A script under set -u reads an optional variable with a default, as
+# ${R47_X:-...} or ${R47_X-}, so that form is how its environment, its settings
+# and its test seams, comes in. Its header, the comment block above its first
+# command, names each one. A name under R47_DEFAULT_ is read from
+# android/r47-defaults.properties, which 01 owns. A variable read bare, with no
+# default, is not seen.
+n=0
+mapfile -t env_scripts < <(git ls-files 'scripts/*.sh')
+while IFS= read -r hit; do
+    note "UNNAMED ENV   $hit"
+    n=$((n + 1))
+done < <(
+    awk '
+        FNR == 1 { header = ""; reading = 1 }
+        FNR == 1 && /^#!/ { next }
+        reading && header == "" && /^[[:space:]]*$/ { next }
+        reading && /^#/ { header = header " " $0 " "; next }
+        { reading = 0 }
+        /^[[:space:]]*#/ { next }
+        {
+            line = $0
+            while (match(line, /[$][{]R47_[A-Z0-9_]+:?[-=?+]/)) {
+                name = substr(line, RSTART + 2, RLENGTH - 2)
+                sub(/:?[-=?+]$/, "", name)
+                line = substr(line, RSTART + RLENGTH)
+                if (name ~ /^R47_DEFAULT_/ || (FILENAME SUBSEP name) in seen) {
+                    continue
+                }
+                seen[FILENAME SUBSEP name] = 1
+                if (header !~ ("[^A-Z0-9_]" name "[^A-Z0-9_]")) {
+                    printf "%s:%d: reads %s, which its header does not name\n", FILENAME, FNR, name
+                }
+            }
+        }
+    ' "${env_scripts[@]}"
+)
+log "check 13: a script's header names every variable it reads ($n unnamed)"
 
 if [[ "$fail" -ne 0 ]]; then
     log "DOCS GATE FAILED"

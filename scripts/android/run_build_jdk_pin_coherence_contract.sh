@@ -27,9 +27,7 @@
 # Every check reads live code: a comment that names the pin satisfies nothing.
 # The Gradle and doctor checks first prove they reject seeded copies of the
 # live files, among them the copy with both live lines commented out and a
-# literal toolchain added. Pure host test, no SDK needed. File paths are
-# env-overridable so the contract can be run against a drifted copy without
-# touching the live tree.
+# literal toolchain added. Pure host test, no SDK needed.
 
 set -Eeuo pipefail
 
@@ -37,11 +35,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib/ci_contract.sh
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 
-defaults_file="${R47_DEFAULTS_FILE:-$PROJECT_ROOT/android/r47-defaults.properties}"
-app_gradle_file="${R47_APP_BUILD_GRADLE_FILE:-$PROJECT_ROOT/android/app/build.gradle}"
-doctor_file="${R47_BUILD_ANDROID_FILE:-$PROJECT_ROOT/scripts/android/build_android.sh}"
-WORKFLOW_DIR="${R47_WORKFLOW_DIR:-$WORKFLOW_DIR}"
-export WORKFLOW_DIR
+defaults_file="$PROJECT_ROOT/android/r47-defaults.properties"
+app_gradle_file="$PROJECT_ROOT/android/app/build.gradle"
+doctor_file="$PROJECT_ROOT/scripts/android/build_android.sh"
 
 for f in "$defaults_file" "$app_gradle_file" "$doctor_file"; do
     [ -f "$f" ] || contract_fail "missing required file: $f"

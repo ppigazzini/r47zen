@@ -15,7 +15,9 @@
 # commands. A failed build exits non-zero, so the lane reports red and the last good
 # PDF stays live. A scheduled run then deploys nothing. Any other event republishes
 # the live PDF first, so a broken manual does not hold back the rest of the site.
-# scripts/android/run_manual_site_contract.sh runs every branch.
+# scripts/android/run_manual_site_contract.sh runs every branch, with
+# R47_MANUAL_ROOT moving the tree it builds from and R47_MANUAL_SITE_URL the live
+# site it fetches the last good PDF from.
 
 set -Eeuo pipefail
 

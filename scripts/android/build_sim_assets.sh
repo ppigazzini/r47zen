@@ -1,4 +1,8 @@
 #!/bin/bash
+# Configure upstream's Meson build in build.sim for the Android core and build
+# it: the simulator, upstream's suite with --run-tests, or with --generated-only
+# just the generated tables the core stages. --jobs, else R47_BUILD_JOBS, else
+# CMAKE_BUILD_PARALLEL_LEVEL, else the host's count, sets the jobs.
 
 set -euo pipefail
 

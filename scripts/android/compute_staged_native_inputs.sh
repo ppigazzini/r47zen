@@ -1,4 +1,10 @@
 #!/bin/bash
+# Print the record a build reads to tell whether the staged native tree is
+# current, or write it with --output: the core version, the font and GMP
+# sources, and one fingerprint for each input group, the core, decNumberICU, the
+# generated files, the fonts, and the GMP header, plus their combination.
+# R47_STAGED_CORE_VERSION, which stage_native_sources.sh sets, is the core
+# version it records, unknown unset.
 
 set -Eeuo pipefail
 

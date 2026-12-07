@@ -19,7 +19,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 MINI_GMP_DIR="$PROJECT_ROOT/android/compat/mini-gmp-fallback"
-BUILD_DIR="${R47_MINI_GMP_CONTRACT_BUILD_DIR:-$PROJECT_ROOT/android/build/mini-gmp-accounting-contract}"
+BUILD_DIR="$PROJECT_ROOT/android/build/mini-gmp-accounting-contract"
 CC_BIN="${CC:-cc}"
 
 fail() {

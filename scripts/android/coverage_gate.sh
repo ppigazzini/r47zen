@@ -15,9 +15,11 @@
 # regression fails the gate. The report counts the activities, MainActivity
 # included, which mostly only instrumented tests drive, so the number is lower
 # than a filter on them would show. Bump the default up when coverage rises
-# durably. The
-# seam rule separately locks the routing-policy classes at
-# 100 %.
+# durably. The seam rule separately locks the routing-policy classes at 100 %.
+#
+# R47_COVERAGE_REPORT_XML and R47_COVERAGE_MIN_TOTAL_LINE_PERCENT replace the
+# report and the floor, so run_test_integrity_contract.sh can feed it fixture
+# reports.
 
 set -Eeuo pipefail
 

@@ -20,7 +20,7 @@ source "$SCRIPT_DIR/../lib/common.sh"
 # shellcheck source=scripts/keypad-fixtures/keypad_host_build.sh
 source "$PROJECT_ROOT/scripts/keypad-fixtures/keypad_host_build.sh"
 STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
-BUILD_DIR="${R47_MAIN_KEY_PARITY_BUILD_DIR:-$PROJECT_ROOT/android/build/main-key-parity-contract}"
+BUILD_DIR="$PROJECT_ROOT/android/build/main-key-parity-contract"
 GTK_GUI="$PROJECT_ROOT/src/c47-gtk/gtkGui.c"
 
 if [ ! -f "$STAGED_CPP_DIR/c47/defines.h" ] || [ ! -f "$GTK_GUI" ]; then

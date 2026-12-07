@@ -1,4 +1,11 @@
 #!/bin/bash
+# Prepare the staged native inputs a direct Gradle build compiles, the task
+# prepareStagedNativeInputs runs: resolve the upstream commit, hydrate the
+# upstream paths the build needs that are missing, refuse a hydrated tree of
+# another commit, build build.sim, and stage the native sources. R47_BUILD_JOBS,
+# else CMAKE_BUILD_PARALLEL_LEVEL, else the host's count, sets the jobs.
+# R47_UPSTREAM_SOURCE_REPOSITORY_URL and R47_UPSTREAM_SOURCE_COMMIT, set
+# together, name the upstream in place of the resolve.
 
 set -Eeuo pipefail
 

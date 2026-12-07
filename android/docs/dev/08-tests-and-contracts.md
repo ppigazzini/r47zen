@@ -111,12 +111,9 @@ suite at once. The runner also runs `ruff format --check`, so a file committed
 without the hooks still fails unformatted, and `ty` with the rules
 `pyproject.toml`'s `[tool.ty.rules]` raises to errors beyond its defaults. The
 suite's `ruff` and `ty` read every Python file under `scripts/`, not only the
-contracts: Python a shell script needs, such as the
-sync's tree writer, lives in a `.py` file the script runs with `python3 -I`,
-and is checked there.
-`run_embedded_python_contract.sh` keeps it there: no script, workflow, or
-composite action runs a Python program from a heredoc, a pipe, or a multi-line
-`-c` string; a one-line `-c`, one field read, is a command and stays.
+contracts, so they also check the modules shell scripts run
+([01](01-build-and-source-layout.md#repository-ownership-map) says where such
+code goes).
 If a one-off maintainer check needs an untracked package, prefer
 `uv run --with <packages list> ...` instead of mutating `pyproject.toml`.
 Only pin the dependency in `pyproject.toml` when the package becomes part of a

@@ -1,4 +1,11 @@
 #!/bin/bash
+# Stage the native inputs the Android build compiles into
+# android/.staged-native/cpp, or the --cpp-dir directory: upstream's src/c47 and
+# dep/decNumberICU, the generated files from build.sim, and the GMP header, each
+# copied only when it changed so an unchanged file keeps its time; then write
+# the staged metadata and the inputs record. R47_CORE_HASH, which
+# build_android.sh and prepare_native_build_inputs.sh set, is the core version
+# the build stamps and the record names, unknown unset.
 
 set -euo pipefail
 

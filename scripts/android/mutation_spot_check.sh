@@ -19,13 +19,14 @@
 # scored by the gesture and decoder property tests. It mutates no native glue:
 # native_mutation_spot_check.sh does. Each mutant is applied through
 # mutation_tools.py, whose replace step refuses a text found twice or not at all.
+#
+# R47_MUTATION_ANDROID_DIR points the run at another tree, so
+# run_test_integrity_contract.sh runs it against a sandbox with a fake gradlew.
 
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-# R47_MUTATION_ANDROID_DIR points the run at another tree: the test-integrity
-# contract runs this script against a sandbox with a fake gradlew.
 ANDROID_DIR="${R47_MUTATION_ANDROID_DIR:-$PROJECT_ROOT/android}"
 KOTLIN_ROOT="$ANDROID_DIR/app/src/main/java/io/github/ppigazzini/r47zen"
 

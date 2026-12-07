@@ -16,6 +16,8 @@
 #
 # Usage: check_native_test_seams.sh <unstripped library.so>
 #   NM names the nm to use (llvm-nm or GNU nm); default nm.
+#   R47_GLUE_DIR moves the glue tree it reads the seams from, so
+#   run_native_test_seams_contract.sh can feed it one with none.
 set -euo pipefail
 if [[ "$#" -ne 1 ]]; then
     echo "usage: $0 <unstripped library.so>" >&2

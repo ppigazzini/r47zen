@@ -35,6 +35,30 @@
 #   * --pgo-profile-only stops after the collection, before Gradle: the CI
 #     job that collects the profile for both its build and its test job.
 #
+# Environment, each optional:
+#
+#   * R47_BUILD_JOBS, else CMAKE_BUILD_PARALLEL_LEVEL, else the host's count:
+#     the jobs of every step that runs in parallel.
+#   * R47_GRADLE_ARGS: whole Gradle arguments, split on blanks.
+#   * R47_PGO_OUTPUT_DIR: where --collect-host-pgo writes the profile, as
+#     --host-pgo-output-dir does without implying the collection.
+#   * R47_VERIFY_PACKAGING and R47_VERIFY_PACKAGING_DIR: as --verify-packaging
+#     and --verify-packaging-dir.
+#   * R47_NDK_VERSION: the NDK the build must find; unset, a local build may
+#     take the newest one installed. R47_CMAKE_VERSION: the SDK CMake, in place
+#     of android/r47-defaults.properties' pin.
+#   * R47_XLSXIO_URL, R47_XLSXIO_COMMIT, and R47_XLSXIO_PREFIX: the xlsxio
+#     source the build installs and stamps, and the prefix it installs to.
+#   * R47_CORE_VERSION: the core commit an --android-only build stamps, in place
+#     of the staged tree's.
+#   * Each of these sets a Gradle property: R47_COMPILE_SDK r47.compileSdk,
+#     R47_VERSION_CODE r47.versionCode, R47_VERSION_NAME r47.versionName,
+#     R47_RELEASE_CHANNEL_BUILD_TOKEN r47.releaseChannelBuildToken,
+#     R47_SOURCE_REPOSITORY_URL r47.sourceRepositoryUrl, R47_SOURCE_COMMIT
+#     r47.sourceCommit, and R47_UPSTREAM_SOURCE_REPOSITORY_URL and
+#     R47_UPSTREAM_SOURCE_COMMIT the r47.upstreamSource pair, which otherwise
+#     comes from the resolved upstream.
+#
 # NOT done here: Android lint.
 # android/docs/dev/01-build-and-source-layout.md owns each flag; --help lists
 # them.

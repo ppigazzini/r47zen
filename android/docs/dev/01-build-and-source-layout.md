@@ -271,6 +271,19 @@ this page:
 - New repo-owned automation goes under `scripts/` and its feature folders,
   never under `tools/`, `src/`, or another upstream-shaped folder: git ignores
   those, and a sync writes upstream's tree there.
+- Shell runs tools and checks their exit codes. Code that parses or builds a
+  structured format beyond one field read is Python, in a typed `.py` file
+  beside the script that runs it with `python3 -I`, so `ruff`, `ty`, and a
+  test that feeds it a fixture all reach it;
+  `run_embedded_python_contract.sh` refuses a Python program embedded in a
+  script, a workflow, or a composite action. JSON in shell goes through `jq`.
+  A new check on a workflow's jobs, needs, or outputs reads them through
+  `scripts/r47_contracts/_workflows.py`, which parses the YAML, rather than
+  matching its text.
+- A script's header names each `R47_*` variable it reads, and what it
+  changes, so the header, not a page, is where a script's settings and test
+  seams are listed; check 13 of the docs lint holds that
+  ([10](10-writing.md#the-gates)).
 
 ## Android Root Dependency Split
 
