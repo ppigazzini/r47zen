@@ -212,7 +212,7 @@ it holds, with its seeds and limits; by kind:
 | one owner for a value | `test_lcd_palette_owner_contract.py`, `test_settings_default_reads_contract.py`, `test_robolectric_sdk_owner_contract.py`, `test_defaults_file_contract.py`, `test_min_sdk_floor_contract.py`, `test_device_test_api_contract.py` |
 | the shape of the Kotlin sources | `test_kotlin_direction_contract.py`, `test_kotlin_sources_contract.py` |
 | what ships: the SPDX inventory, 16 KB pages, the launcher icon | `test_spdx_inventory_contract.py`, `test_page_alignment_16k_contract.py`, `test_launcher_icon_contract.py` |
-| workflows, the build script, and the release | `test_lane_coverage_contract.py`, `test_workflow_model_contract.py`, `test_release_mode_contract.py`, `test_required_jobs_contract.py`, `test_build_android_modes_contract.py`, `test_build_doctor_contract.py`, `test_publish_github_release_contract.py`, `test_sparse_checkout_contract.py` |
+| workflows, the build script, and the release | `test_lane_coverage_contract.py`, `test_workflow_model_contract.py`, `test_ci_page_jobs_contract.py`, `test_release_mode_contract.py`, `test_required_jobs_contract.py`, `test_build_android_modes_contract.py`, `test_build_doctor_contract.py`, `test_publish_github_release_contract.py`, `test_sparse_checkout_contract.py` |
 | the suite's own tools | `test_contract_schemas.py`, `test_deriver_laws_contract.py`, `test_upstream_provenance_contract.py` ([below](#upstream-provenance-ledger)) |
 
 `jni_core_reach.py` is a tool, not a test: `build_calculator_thread_harness.sh`
@@ -527,7 +527,7 @@ paths in the project root: `res/testPgms/testPgms.bin`, `src/testSuite/tests`, a
 `R47_SUITE_RUN=<suite>` runs a suite so unpacked from the project root and checks
 it as above, building nothing. In `android-ci.yml` the build job builds the tar
 after its x86_64 run, and `upstream-suite-arm64` runs it on an arm64 runner
-([07](07-ci-and-release-workflow.md#upstream-suite-arm64)). A failure of the
+([07](07-ci-and-release-workflow.md#android-ciyml)). A failure of the
 x86_64 run fails the build job and stops the dev prerelease of that pair. The
 arm64 build step continues on error; `upstream-suite-arm64` then has no suite to
 run and fails, which turns `ci-required` red, but `publish-main-snapshot` waits

@@ -261,7 +261,7 @@ in the job that holds the key; through `env:` it stays data. The signing jobs
 also refuse an asset name from a build job that is not a plain file name.
 
 The Play upload identity is the third release credential: a token from it can
-release to a Play track. [`upload-to-play`](#upload-to-play) owns it.
+release to a Play track. [`upload-to-play`](#release-environments-and-google-play) owns it.
 
 The limits. The isolation contract's run-step half matches command names, so
 a step that reaches upstream code through a name it does not list passes it;
@@ -399,546 +399,41 @@ ships. This is the shape the SPDX project's own Gradle plugin writes. The
 packaging evidence runs `r47_contracts/spdx_inventory.py`
 on the inventory each artifact carries.
 
-## Job graph
+## Jobs
 
-### `upstream-simulator-sanity`
+Each workflow has a table, one row a job. The workflow's own comments, and the
+header of each script a step runs, say how a job does it and why;
+`test_ci_page_jobs_contract.py` holds each table to the workflow's `jobs:`, both
+ways, and each graph on this page to the jobs' `needs:`. A local rerun of `-`
+means the job needs what only CI holds: a secret, an environment, an arm64
+runner, or another job's artifact.
 
-This job validates the upstream-shaped desktop or host contract before Android
-packaging enters the picture.
+### `android-ci.yml`
 
-It:
+Its triggers and gating are [above](#workflow-triggers-and-gating), and its graph
+at the [top](#workflow-graph). `ci-required` is the one aggregate verdict, and
+even it is not a required status check: `main` takes direct pushes, so every
+workflow on this page reports and none blocks a push.
 
-- checks out the repo
-- installs Linux simulator build dependencies
-- provisions the pinned build JDK and the pinned `xlsxio` toolchain
-- syncs the authoritative upstream tree
-- runs `make test`
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `upstream-release-gate` | decides whether the run builds and publishes a `-dev` release; its `publishes` output gates the publish, the 16 KB smoke, and the minSdk row | - |
+| `upstream-simulator-sanity` | upstream's own suite on the synced core, before Android enters | `make test` |
+| `python-contracts` | the Python contract suite and the host CI contracts, the run that gates; the provenance drift report in the summary ([08](08-tests-and-contracts.md)) | `bash scripts/r47_contracts/run_contract_suite.sh`, `bash scripts/android/run_workflow_contracts.sh` |
+| `collect-pgo-profile` | the host-core PGO profile, through `collect-pgo-profile.yml` | `./scripts/android/build_android.sh --pgo-profile-only` |
+| `android-build-test-package` | the unsigned dev APK and bundle built with that profile; the format, hardening, clang-tidy, lint, minSdk, and detekt gates; upstream's suite on the app's configuration; the keypad fixture drift report | `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh` |
+| `upstream-suite-arm64` | upstream's suite built for the app's arm64 target, run on an arm64 runner: the one job that runs the arm64 code the app ships | - |
+| `sign-dev-prerelease` | signs that APK on a runner that runs no upstream code, collects its packaging evidence, and holds the signer to the prerelease pin off a pull request | - |
+| `android-tests` | the JVM tests, the coverage gate, both mutation spot checks, the instrumented tests, and the shipped-build smoke on an emulator, on the code the dev APK ships; the 16 KB and minSdk rows on a publishing run | `cd android && ./gradlew :app:testReleaseUnitTest`, then `bash scripts/android/run_connected_android_tests.sh` on an emulator |
+| `publish-main-snapshot` | publishes the pair's `-dev` prerelease from `main`, after the build, the device tests, and the simulator sanity lane | - |
+| `ci-required` | the aggregate verdict: every job succeeded, or the gate said there is nothing to test | - |
 
-Use this lane as the first reference when a change looks like shared core,
-Meson, or upstream test drift rather than Android overlay drift.
+### `android-release.yml`
 
-### `python-contracts`
-
-This job runs the maintained Python contract suite that locks Kotlin geometry,
-layout, and font owners to their checked-in contract sources.
-
-It:
-
-- checks out the repo
-- syncs the authoritative upstream tree
-- provisions Python at the `requires-python` floor and the pinned `uv`, its
-  tarball checked against the SHA-256 the workflow names; the `uv` cache keys
-  on `uv.lock` alone
-- installs `x11proto-dev` for `/usr/include/X11/keysymdef.h`, the X.org keysym
-  registry the physical-keyboard contract checks the port against, since the
-  suite fails on a skip
-- runs `bash ./scripts/r47_contracts/run_contract_suite.sh`, which runs every
-  step with `uv run --locked` on that floor
-- runs `bash ./scripts/android/run_workflow_contracts.sh`, the host CI
-  contracts (signing isolation, release provenance, pinned toolchains, test
-  integrity); this is the run that gates, because `ci-required` needs this job
-- writes the upstream provenance report to the job summary
-
-It gates `collect-pgo-profile`, `android-build-test-package`, and
-`android-tests`, so a contract drift fails fast before the Android profile,
-build, and instrumentation lanes run. See
-`08-tests-and-contracts.md` for the contract-to-suite map.
-
-The provenance summary step is deliberately report-only and runs with
-`if: always()`. The failure it would otherwise gate on - the ledger and the
-suite disagreeing about which upstream inputs exist - is already a hard failure
-inside the suite through `test_upstream_provenance_contract.py`. What is left is
-drift, and this lane resolves upstream HEAD on every run, so drift is the normal
-state; gating on it would paint the lane red for working as designed. Putting it
-in the job summary, with `--classify-drift`'s verdict, means an upstream advance
-that moves a derived golden is visible at a glance, apart from the daily moves
-that change none, instead of buried in the suite log. See
-[08-tests-and-contracts.md](08-tests-and-contracts.md) for the ledger itself.
-
-### `collect-pgo-profile`
-
-This job collects the host-core PGO profile that the dev APK's library is built
-with and the device tests run on, once for both jobs. It runs after
-[`python-contracts`](#python-contracts), which gates it, and holds no signing
-input. It calls the reusable workflow `collect-pgo-profile.yml`, which the
-release lane's [`collect-release-pgo-profile`](#collect-release-pgo-profile)
-calls too, so the two lanes collect through one job definition. That workflow
-sets `SEGMENT_DOWNLOAD_TIMEOUT_MINS` itself, since a caller's workflow `env`
-does not reach a called workflow.
-
-It:
-
-- provisions the Android SDK, NDK, and CMake, xlsxio, and the Linux build
-  dependencies, with no JDK and no Gradle, since it stops before Gradle runs
-- derives the Linux host LLVM major from the pinned NDK `clang`, then installs
-  matching `clang-<major>`, `clang-tools-<major>`, `lld-<major>`, and
-  `libclang-rt-<major>-dev` packages with
-  `scripts/android/install_host_llvm_toolchain.sh` so the host PGO runtime
-  shim does not drift onto the runner-default LLVM toolchain. The host runtime
-  is the collector's alone, so no other Android job installs it
-- syncs the authoritative upstream tree
-- runs `./scripts/android/build_android.sh --pgo-profile-only`, which resolves
-  the upstream commit, builds the simulator, stages the native inputs, and runs
-  the collector, then stops
-- uploads the profile alone as `r47zen-<upstream short>-<android short>-pgo-profile`
-  and outputs its artifact id, `pgo_profile_artifact_id`, for
-  [`android-build-test-package`](#android-build-test-package) and
-  [`android-tests`](#android-tests), and uploads the whole collector output,
-  profiles, logs, and the collection log, as `-host-core-pgo`
-
-It runs on the same runner image as the other jobs. The build job and
-`android-tests` start together when it ends, and both use its one file: a
-second collection of the same commit gives different bytes, since the
-collector's program fixtures redraw and fire timers on the clock, and a
-profile that differs a little can compile a different library
-([04](04-native-core-and-jni.md)).
-
-### `android-build-test-package`
-
-This is the main Android build, packaging, and artifact lane.
-
-It:
-
-- provisions Java, the [Gradle cache](#gradle-cache), the Android SDK, NDK,
-  CMake, and xlsxio.
-  The Android SDK provisioning (writable SDK root, setup-android for adb,
-  license acceptance, pinned-package install, and SDK cache) is centralized in
-  the `./.github/actions/setup-android-sdk` composite action shared by every
-  Android job that builds or tests; an `include-emulator` input adds the
-  emulator and system image for the test and release jobs and leaves them out
-  of this build lane. One step plans both shapes, the cache paths and the key,
-  whose emulator shape adds the test API level, and one restore, install, and
-  save follow it. The signing jobs use `setup-signing-tools` instead (see
-  [Signing isolation](#signing-isolation))
-- syncs the authoritative upstream tree
-- downloads the profile [`collect-pgo-profile`](#collect-pgo-profile) uploaded,
-  by the artifact id it outputs, and points `R47_PGO_PROFILE_PATH` at it for the
-  whole job
-- runs `scripts/android/check_native_format.sh` before the build, since it
-  needs only the pinned NDK's `clang-format`: it checks the Android-owned glue
-  and the host C under `scripts/` against
-  `android/app/src/main/cpp/r47zen/.clang-format`
-- runs `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh`, the
-  release lane's build path: it builds the APK and the bundle with that profile
-  in one Gradle run, and fails unless the release library's compile database
-  records the profile. `upstream-simulator-sanity` runs upstream's stock suite,
-  so this job does not run it again
-- runs `scripts/security/check_native_hardening.sh` on every packaged arm64
-  `libr47zen.so` and fails the job when a mitigation is missing: AArch64
-  branch protection (BTI/PAC), full RELRO, a non-executable stack, no
-  writable-and-executable segment, no text relocations, the imports the NDK's
-  stack protector and `_FORTIFY_SOURCE` leave (`__stack_chk_fail` and at least
-  one `__*_chk` entry), and no export but
-  `JNI_OnLoad` and the test bridge's entry points (`check_native_exports.sh`)
-- runs `scripts/android/run_native_clang_tidy.sh`, which
-  runs the pinned NDK's `clang-tidy` with
-  `android/app/src/main/cpp/r47zen/.clang-tidy` over the glue, reading the
-  compile commands of a replay of the build's configure step with the
-  program-load test bridge on, so the bridge-only code is checked too, and
-  fails on any finding or on a glue `.c` no database compiles, and when the
-  config passes a seeded call that swaps two arguments
-- runs `cd android && ./gradlew lint` explicitly because normal Gradle builds do
-  not run lint automatically
-- runs `scripts/android/run_library_min_sdk_seed.sh`, which sees
-  `:app:checkLibraryMinSdk` refuse a seeded library that asks for minSdk 26 on
-  the release and the instrumented-test classpath, then runs it on the real
-  ones ([the minSdk floor](01-build-and-source-layout.md#the-minsdk-floor))
-- runs `scripts/android/run_detekt.sh`: detekt's default rule set and the
-  reflection ban `android/app/detekt.yml` adds, with type resolution, over the
-  main, unit-test, and instrumented-test Kotlin sources
-  against the `android/app/detekt-baseline-<variant>.xml` files, failing on a new
-  finding and on a baseline entry the code no longer matches
-- verifies that the
-  [app-module paths](01-build-and-source-layout.md#canonical-versus-staged-native-inputs)
-  stay absent and that staging remains build-only under
-  `android/.staged-native/cpp`
-- builds the dev-prerelease APK and bundle unsigned: the job holds no
-  prerelease signing input, so AGP writes `app-release-unsigned.apk` and an
-  unsigned `app-release.aab`, and the job fails if the APK is reported signed
-  or the bundle carries a JAR signature. The bundle, which no dev prerelease
-  publishes, is kept as the `r47zen-<upstream short>-<android short>-bundle`
-  artifact, so every run builds the format Play takes
-- after the APK upload, runs
-  `scripts/workload-regressions/run_upstream_suite_android_config.sh`:
-  upstream's suite as the app builds the core, with mini-gmp, R47, and the
-  compiler and flags the release's `compile_commands.json` records
-  ([08](08-tests-and-contracts.md#upstream-suite-on-the-apps-configuration)).
-  The job's build-log artifact carries its log and the suite's
-- then builds that suite for the release's own target, arm64, with
-  `R47_SUITE_TARGET=app`, and uploads it as
-  `r47zen-<upstream short>-<android short>-upstream-suite-arm64` for
-  [`upstream-suite-arm64`](#upstream-suite-arm64). A failure marks the step and
-  leaves the job alone, so it stops no dev prerelease
-- then runs
-  `scripts/keypad-fixtures/report_keypad_fixture_drift.sh`: it exports the
-  keypad scenes of the core it built and lists in the log and the step summary
-  what differs from the tracked fixtures the JVM tests read, up to 12 changes a
-  scene, with a warning that counts the scenes. The tracked scenes name one
-  upstream commit and this repo tracks HEAD, so drift after an upstream move
-  passes. A failed export, a scene it cannot read, drift with no upstream move,
-  or 10 minutes marks the step failed and leaves the job alone, so it stops no
-  dev prerelease; upstream moves most days, so the third holds only until
-  upstream next moves after a re-export. The build-log artifact carries the
-  exporter's log
-- uploads the build log and the unsigned APK as
-  `r47zen-<upstream short>-<android short>-unsigned` for `sign-dev-prerelease`
-
-That means `collect-pgo-profile` and this job together own the full
-normal-pull-request host-core optimization sequence:
-
-- the host-side PGO collector runs in `collect-pgo-profile`, through the same
-  wrapper, and produces the `.profdata` artifact CI uploads;
-  `collect_host_pgo_profile.sh --help` names what it trains on
-- the canonical host workload set of the five imported `.p47` fixtures remains
-  the focused Android bridge compatibility harness exposed by
-  `scripts/workload-regressions/run_workload_regressions.sh`, not the CI PGO
-  corpus. That harness also runs as the dedicated
-  `host-workload-regressions` lane in `linux-ci.yml` on every pull request and
-  every push to `main` or `github_ci` (no
-  emulator), where it both proves fixture liveness and asserts the seeded
-  `NQueens.p47` (`N = 8`) numeric result against the independently verified
-  8-queens solution; a wrong result fails that lane
-- the same `host-workload-regressions` lane then reruns the corpus through
-  `scripts/workload-regressions/run_workload_regressions_sanitized.sh`, which
-  rebuilds the staged core and Android bridge under AddressSanitizer (the hard
-  gate -- a memory error fails the lane) and UndefinedBehaviorSanitizer
-  (recoverable report mode, so upstream-owned core UB surfaces for triage
-  without failing). The dense, non-deterministic `SPIRALk` plot is bounded by
-  the outer timeout and degraded to coverage; the other four fixtures must
-  complete. No emulator
-- the same `host-workload-regressions` lane then runs
-  `build_calculator_thread_harness.sh`, which rebuilds
-  the staged core and Android bridge under AddressSanitizer and runs upstream's main
-  loop on a thread of its own, as the app does: keys during a computation, `EXIT` and
-  `R/S`, cancel, OFF, saves, and key sequences through upstream's key path. It
-  first fails on any route from a JNI entry to core code. It runs with
-  `--coverage`, so the artifact also carries
-  `calculator-thread-harness-coverage.txt`, the share of lines the cases run in
-  upstream's key path and in each glue file, numbers that fail nothing. No
-  emulator
-- the same `host-workload-regressions` lane then runs
-  `run_upstream_hal_contract.sh` on the synced `src`. The `run_workflow_contracts.sh`
-  step runs it too, but before the sync, where it finds no core and checks only its
-  checkers
-- the same `host-workload-regressions` lane then runs
-  `scripts/workload-regressions/build_bridge_tsan_harness.sh`, which rebuilds the
-  staged core and Android bridge under ThreadSanitizer and races the key and service
-  pushes and the UI read path against the calculator thread -- the concurrency surface
-  the ASan/UBSan runs never race. A data race or lock-order
-  inversion in the Android-owned bridge fails the lane; upstream-core races are
-  deferred to the empty, upstream-scoped `bridge_tsan_suppressions.txt`. No
-  emulator
-- the same `host-workload-regressions` lane then reruns the corpus through
-  `scripts/workload-regressions/run_workload_regressions_tsan.sh`, under
-  ThreadSanitizer, with `halt_on_error=1`: the harness's worker runs each program as
-  the calculator thread while the main thread watches it and stops it with keys, so
-  a data race between them fails the lane. `SPIRALk` alone may end on the outer
-  timeout as degraded coverage. No emulator
-- the collector still resolves `clang` and `llvm-profdata` from that same
-  pinned NDK, while `collect-pgo-profile` installs the matching host
-  `libclang_rt.profile` runtime for the derived LLVM major through the explicit
-  CI package step
-- the Android emulator lane remains narrower and still owns only the five
-  staged `.p47` `PROGRAMS` fixtures
-- the APK and bundle come out of this job's wrapper-owned build step, built with
-  the profile, with the wrapper's check that the release library's compile
-  database records it, so the build log records the build that consumes the
-  profile and the check
-
-This lane is the canonical reference for the full Android dev-prerelease build
-contract.
-
-Because this lane syncs the authoritative upstream core before staging and
-native build, it is also the first owner of Android HAL drift against new
-upstream `PC_BUILD` helper symbols: when upstream starts calling a HAL function
-the Android HAL does not export, this lane fails to link at
-`:app:buildCMakeRelWithDebInfo`. Treat that class of failure as a repo-owned
-Android HAL compatibility defect, not as an upstream-core bug, and add the
-symbol under `android/app/src/main/cpp/r47zen/hal/`.
-
-### `sign-dev-prerelease`
-
-This job signs the APK `android-build-test-package` built and packages it for
-publication. It runs whenever the build lane runs, pull requests included.
-
-It:
-
-- checks out this repository only and provisions the build JDK and the pinned
-  build-tools through `setup-signing-tools`; it runs no upstream sync, Gradle,
-  compiler, or emulator, and restores no Actions cache
-- signs with the prerelease key on push, schedule, and dispatch, and with a
-  throwaway key generated in-job on a pull request, so PR-head scripts never
-  see the real key and fork pull requests, which receive no secrets, still
-  produce an installable APK
-- collects packaging evidence for the signed APK: expected ABIs, 16 KB zip
-  alignment, ELF `LOAD` segment alignment, the four compliance assets the build
-  packages (`COPYING`, `LICENSE.txt`, `SOURCE`, `THIRD-PARTY.spdx.json`), whose
-  absence fails it rather than letting it write a stand-in
-  (`check_compliance_assets.sh`), an SPDX inventory that locates each module in
-  its repository with its checksum and license, lists every linked component,
-  and relates every package to the app (`r47_contracts/spdx_inventory.py`), no library exporting the test bridge or a
-  `main` (`check_shipped_symbols.sh`, which also reads the bundle's libraries),
-  each library's GNU_RELRO ending on a 16 KB boundary or where its LOAD ends, and
-  for a bundle, `BundleConfig.pb`'s uncompressed native libraries at
-  `PAGE_ALIGNMENT_16K`, which Play requires from 2027-02-01
-  (`r47_contracts/page_alignment_16k.py`), the signer
-  certificate digest, the dev version, the upstream release the core is
-  (`upstream_version`, `VERSION1` from `src/c47/defines.h` when upstream's tag
-  of that name points at the core commit, else an empty line, which the release
-  notes show as `C47 custom build`; read by
-  `scripts/android/read_upstream_version.sh` in the build job), and the host
-  tools that generated shipped code (`host_tools`, the Meson, Ninja, C compiler,
-  and FreeType versions `scripts/android/describe_host_tools.sh` reads in the
-  build job: the build dependencies take whatever the runner image's archive
-  holds, and `ttf2RasterFonts` renders the LCD fonts with FreeType into a source
-  the library compiles)
-- off `pull_request`, fails unless that digest equals
-  `R47_DEFAULT_PRERELEASE_SIGNER_CERT_SHA256` in
-  `android/r47-defaults.properties`, so a dev APK signed by any other key is
-  never published; a pull request's throwaway key is not held to it. The
-  README repeats the pin for people who verify a dev APK by hand, so rotating
-  the prerelease key is a commit that changes both;
-  `scripts/android/run_published_artifacts_verifier_contract.sh` holds the
-  two equal and this comparison in place
-- uploads the Android packaging artifact bundle
-  `r47zen-<upstream short>-<android short>`, which ships the APK
-  `r47zen_<dev version>_<upstream short>_<android short>.apk`
-
-### `upstream-suite-arm64`
-
-This is the one job that runs the arm64 code the app ships. The APK builds on
-x86-64, and `android-tests` runs an x86_64 build on an x86_64 emulator, so no
-other job executes arm64 code, and the PGO profile the release applies to arm64
-code is collected on x86-64. The job runs on an `ubuntu-26.04-arm` runner:
-
-- checks out this repository alone: no upstream sync, no SDK, no compiler
-- fails at once, naming the package job's build step, when that step did not
-  build the suite, which it reports as the job output `suite_arm64`
-- downloads the tar `android-build-test-package` built, which holds upstream's
-  suite built for the release's target with the release's flags and profile,
-  linked static against the NDK's Bionic, and the files the suite reads
-- unpacks it in the project root and runs
-  `R47_SUITE_RUN=android/build/upstream-suite-app-target/testSuite bash scripts/workload-regressions/run_upstream_suite_android_config.sh`,
-  which checks the run as the x86_64 step does
-  ([08](08-tests-and-contracts.md#upstream-suite-on-the-apps-configuration))
-- uploads its log and the suite's as
-  `r47zen-<upstream short>-<android short>-upstream-suite-arm64-log`
-
-It holds no secret. `ci-required` waits on it, so a failure here turns
-`ci-required` red. It stops neither the dev prerelease nor, through
-[`require-green-ci`](#require-green-ci), the release of that pair:
-`publish-main-snapshot` does not wait on this job.
-
-### `android-tests`
-
-This job covers the Android-owned JVM and instrumentation suites, on the code
-the dev APK ships, as [`verify-production-release`](#verify-production-release)
-does for a release.
-
-It:
-
-- needs [`collect-pgo-profile`](#collect-pgo-profile) and downloads its PGO
-  profile, the one the dev APK's library is built with, by the artifact id that
-  job outputs; `R47_PGO_PROFILE_PATH` points at it for the whole job, so every
-  Gradle build here, the instrumented one, the connected tests', and the
-  shipped-shape one, compiles the release library with it. It runs beside the
-  build job, which needs the same profile and nothing from this one
-- provisions the same toolchains and upstream sync inputs as the build lane
-- builds the shipped-shape release for the launch smoke first: `assembleRelease`
-  for `x86_64` with R8, resource shrinking, the profile, and no test bridge,
-  signed with the throwaway key below, kept apart because the next build
-  writes the same outputs with R8 off. It reads the APK's package, the `.dev`
-  one `android/app/build.gradle` adds, from AGP's `output-metadata.json`, and
-  runs `check_native_test_seams.sh` on the `x86_64` library before it is
-  stripped, since that next build compiles the library again with the test
-  bridge
-- runs one focused Gradle invocation for `:app:assembleRelease`,
-  `:app:assembleReleaseAndroidTest`, `:app:testReleaseUnitTest`, and the Kover
-  coverage reports (`:app:koverXmlReportRelease`, `:app:koverHtmlReportRelease`,
-  `:app:koverLogRelease`) with `r47.releaseChannel=dev`,
-  `r47.testBuildType=release`, and temporary `r47.releaseMinify=false` plus
-  `r47.releaseShrinkResources=false`. The Kover step publishes a per-class JVM
-  unit-test coverage report so the JNI-facing Kotlin coverage is visible
-- then runs `scripts/android/coverage_gate.sh`, which parses that Kover release
-  report through `check_kover_coverage.py` and fails the lane if overall line coverage drops below the floor
-  (`R47_DEFAULT_COVERAGE_MIN_TOTAL_LINE_PERCENT` in
-  `android/r47-defaults.properties`, set by hand just below the last
-  measurement, over every hand-written class, the activities included) or if a
-  class in its `SEAM_CLASSES` list,
-  `GraphGestureFlusher` or `NativeFileRequestGate`, loses full line coverage;
-  it exits 2 when the report is missing rather than build one with other
-  properties, and `run_test_integrity_contract.sh` proves each verdict on
-  seeded reports
-- then runs `scripts/android/mutation_spot_check.sh` on every event, which
-  fails the job when a seam mutant survives (see
-  [08-tests-and-contracts.md](08-tests-and-contracts.md)), and
-  `scripts/android/native_mutation_spot_check.sh`, which does the same for the
-  glue's host contracts
-- uses that single task graph to refresh staged native inputs, build the
-  dev-release APK, assemble the instrumentation APKs, and run the JVM suite without a
-  second full `build_android.sh` pass
-- generates a throwaway keystore in-job on every event for the connected-test
-  installs: the emulator needs installable release-path APKs, not the
-  published signing identity, and this job compiles and runs the upstream core,
-  so it never receives the prerelease key
-- creates or restores an `x86_64` emulator snapshot at
-  `R47_DEFAULT_ANDROID_TEST_API_LEVEL`, whose major must reach the target SDK,
-  on the hardware profile `R47_DEFAULT_ANDROID_TEST_AVD_PROFILE`, which every
-  emulator step boots and the AVD cache key names: a cache hit skips the
-  snapshot step, so a profile the key did not name would boot the cached device
-- runs `scripts/android/run_connected_android_tests.sh`, which invokes
-  `connectedReleaseAndroidTest` once per non-fixture Android instrumentation
-  class and once for the full `ProgramFixtureInstrumentedTest` class with the
-  temporary ABI override from `r47.abiFilters`, that throwaway key, and
-  configuration cache enabled, then, on the same emulator,
-  `scripts/android/run_shipped_build_smoke.sh` on the shipped-shape APK:
-  install, start, wait for the first frame, type 2 ENTER 3 +, and fail on a
-  died or restarted process or a crash buffer naming the package
-- on every run that publishes, and on a dispatch with `sixteen_kb_smoke`, boots a
-  `google_apis_ps16k` image at `R47_DEFAULT_ANDROID_16KB_TEST_API_LEVEL` and runs
-  `scripts/android/run_16kb_runtime_smoke.sh`, which needs 16 KB pages and runs one
-  recreation probe; a pull request or a `github_ci` push does not run it. A run
-  publishes when `upstream-release-gate`'s `publishes` output is true: a push,
-  nightly, or dispatch on `main` whose commit pair has no published APK yet, so
-  every pair a release can ship has run this smoke. Its AVD is
-  `test-16kb`, apart from the instrumentation AVD `test`, which the job caches
-  under a key that names the installed emulator and system image revisions,
-  read from their `source.properties`: a snapshot boots only on the emulator
-  that made it, and the SDK cache does not pin the emulator.
-  `android-release.yml`'s twin keys its snapshot the same way
-- on every run that publishes, and on a dispatch with `min_sdk_tests`, runs the
-  same instrumented set on a `default` `x86_64` image at
-  `R47_DEFAULT_ANDROID_MIN_SDK`, under the AVD `test-min-sdk`: the app installs
-  from that level, and every other row runs the target or the newest 16 KB image.
-  A pull request or a `github_ci` push does not run it, since the row costs a
-  boot and the whole set. `test_device_test_api_contract.py` holds both rows and
-  the publish to the `publishes` output.
-  A class whose `@SdkSuppress` floor the device is below runs nothing by design,
-  so `run_connected_android_tests.sh` skips it and logs why rather than failing
-  its zero-test guard: at API 24, `DocumentLoopInstrumentedTest` (26) and
-  `ClipboardRoundTripInstrumentedTest` (29)
-- uploads logs plus JVM, instrumentation, and Kover coverage
-  (`android/app/build/reports/kover`) reports in the Android test artifact
-  bundle `r47zen-tests-<upstream short>-<android short>`; when the outer
-  timeout stops a selection, the logs include the device log and an
-  `adb bugreport` taken then
-  ([08-tests-and-contracts.md](08-tests-and-contracts.md) says what they hold)
-
-The hosted instrumentation lane relies on:
-
-- `ProgramFixtureInstrumentedTest` plus
-  `scripts/android/run_connected_android_tests.sh` for the READP load-and-run
-  matrix over the host workload set, the fixtures
-  `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists. The wrapper runs each non-fixture Android instrumentation
-  class in a `connectedReleaseAndroidTest` selection of its own, because a
-  comma-joined class filter runs only its first class, and the complete
-  `ProgramFixtureInstrumentedTest` class in one last bounded selection. That
-  grouped PROGRAMS selection
-  still includes the `MANSLV2` bounded-stop regression: it resets to the
-  upstream `doFnReset(CONFIRMED, false)` baseline before load, presses `R/S` on the
-  same key buffer as the live keypad, and fails the
-  Android lane if the grouped fixture selection hits the outer timeout. The
-  grouped harness reads the state the calculator thread publishes, which never
-  waits for rest, and performs bounded stop-and-reset cleanup before the
-  activity closes so one long-running fixture cannot strand the next grouped
-  case on CI
-- the one-class release-path selections of `FactorsInstrumentedTest`,
-  `ClipboardRoundTripInstrumentedTest`, `DisplayDescriptionInstrumentedTest`,
-  `DisplayLifecycleInstrumentedTest`, `DocumentLoopInstrumentedTest`,
-  `GraphRedrawInstrumentedTest`, `GraphTouchStressInstrumentedTest`,
-  `KeypadTouchInstrumentedTest`, `StorageAccessCoordinatorInstrumentedTest`,
-  `SystemBarInsetsInstrumentedTest`, and `AccessibilityChecksInstrumentedTest`
-  for Android math, Copy and Paste through the clipboard, the LCD's text for a
-  screen reader, passive lifecycle LCD preservation, the file loop through the
-  core, redraw-path sanity, extreme graph-touch restore-bounds stress, key
-  touches on the real activity, SAF coordination, system-bar insets, and
-  Google's accessibility checks in every label mode on the same signed release
-  test install path
-
-The JVM segment of this lane also keeps graph-touch gating regression coverage
-in the same run through `GraphGestureAccumulatorTest`,
-`ReplicaOverlayGoldenTest`, and `MainActivityPreferenceControllerTest`,
-including bounded queued-pan backlog capping, bounded per-apply pan
-splitting, settings-gate behavior, multi-touch pointer continuity, graph-touch
-preference dispatch, and the widened queue-clamp zoom configuration shipped by
-`MainActivity`.
-
-Use this lane when the task touches SAF, lifecycle, activity behavior,
-instrumentation fixtures, or Android-only test seams.
-
-### `publish-main-snapshot`
-
-This job runs when `upstream-release-gate`'s `publishes` output is true, the one
-condition the minSdk row and the 16 KB smoke also read, after the release gate,
-the simulator sanity lane, the build, the dev signing, and the device tests
-succeed. It waits on
-`python-contracts` through the build job, which needs it, so a failed contract
-suite publishes nothing. It does not wait on `upstream-suite-arm64`, which only
-`ci-required` names.
-
-It publishes on `main` for push, schedule, and manual-dispatch CI runs after
-the required verification lanes pass.
-
-It downloads the packaging artifact bundle `sign-dev-prerelease` uploaded,
-archives the packaging evidence as
-`r47zen_<dev version>_<upstream short>_<android short>_packaging-evidence.zip`,
-which also holds the build's R8 `mapping.txt` and `native-debug-symbols.zip`
-([symbolizing a crash](#symbolizing-a-crash)),
-and publishes the signed dev-prerelease tagged
-`r47zen-<upstream short>-<android short>-dev` and titled with the APK's stem,
-through `scripts/android/publish_github_release.sh`, which keeps a new one a
-draft until its files are attached, as the production release does.
-The tag stays commit-only because `upstream-release-gate` keys on it. A rebuild
-of the same commit pair names its APK by its own run, so the job first deletes
-the tag's earlier assets; until the new ones land the tag carries no APK,
-which the gate reads as unpublished. The notes name the dev version, the
-upstream commit with its `C47 <version>`, or `C47 custom build` when the core
-commit is no release tag, the Android commit, and the signing certificate,
-and the run summary links the release and the APK.
-
-Beside the APK it attaches `<APK stem>_core-source.tar.gz`, the source of the
-core the APK is built from, which `scripts/android/archive_core_source.sh`
-writes with git alone from the URL and commit `resolve-upstream-core` resolved;
-the job fails when the build's metadata names another core (below).
-
-This prerelease is intentionally separate from the manual production release
-channel. The APK uses a dedicated prerelease signing key and never reuses the
-production release key.
-
-The real prerelease key reaches `sign-dev-prerelease` alone, and only off
-`pull_request`. `publish-main-snapshot` is `main`-only, so a throwaway-signed
-pull request build is never published.
-
-### `ci-required`
-
-This is the job to require as a status check if `main` ever gets branch
-protection, not the individual test jobs. Nothing requires it: `main` takes
-direct pushes by maintainer decision, so a red `ci-required` reports the
-failure but blocks no push. It runs with `if: always()`, `needs` every job of
-the workflow but `publish-main-snapshot`, and reads their results from
-`toJSON(needs)`, so its `needs` list is the only list of required jobs: a job
-added there is checked with no second edit. `test_required_jobs_contract.py`
-fails when a new job is neither needed nor named in its exemption table, and
-runs the step on planted results.
-`sign-dev-prerelease` is in the set because it runs the packaging evidence
-checks on the bytes that ship.
-
-GitHub reports a skipped required job as passing, so requiring the test jobs
-directly could report green when the release gate skipped them
-(a re-run of an already-released upstream and overlay state). `ci-required`
-closes that: it passes when the gate legitimately skipped the lane
-(`should_run != true`), and otherwise fails unless every test job genuinely
-succeeded, so a skipped, canceled, or failed test job cannot report green
-through a required check; a run with no needed job exits 2.
-`publish-main-snapshot` is intentionally not one of its dependencies because
-it is a publish lane, not a verification lane, and is skipped off `main`.
-
-## Production release workflow
-
-The protected production workflow is `.github/workflows/android-release.yml`.
+The protected production workflow, dispatched by hand.
 [12-cutting-a-release.md](12-cutting-a-release.md) is the procedure for
-dispatching it, recovering from a refusal, and re-releasing a past build; this
-section is what each job does.
+dispatching it, recovering from a refusal, and re-releasing a past build.
 
 ```mermaid
 flowchart TD
@@ -987,99 +482,20 @@ flowchart TD
   P --> K
 ```
 
-### `collect-release-pgo-profile`
-
-Runs on `main`, or in a dry run, after the two resolve jobs and
-`require-green-ci`, and holds no signing input. It calls the same
-`collect-pgo-profile.yml` as [`collect-pgo-profile`](#collect-pgo-profile), with
-`release: true`, which names the artifacts for the release version, builds
-xlsxio from source with no Actions cache, as every release job does, and keeps
-the collector output 30 days rather than 14. It uploads the profile alone, and
-the whole collector output, as `-pgo-profile` and `-host-core-pgo`.
-`build-production-release-bundle`
-and `verify-production-release` both download that one file, by the artifact id
-it outputs, so they start together and the device tests run the code the shipped
-library is built with.
-
-### `build-production-release-bundle`
-
-This workflow:
-
-- resolves the upstream commit through
-  `scripts/upstream-sync/upstream.sh resolve --latest`, so a production release
-  ships the same newest upstream HEAD that CI builds and tests, never a frozen
-  older revision; the resolved commit is recorded in the release notes and
-  `BUILD-METADATA.txt` (the tag is `r47zen-v<version>`), so the artifact stays
-  traceable after the fact
-- accepts an optional `upstream_commit` dispatch input as a CI-reachable
-  roadblock pin: when set to a full 40-character commit SHA,
-  `resolve-upstream-core` resolves `--locked --commit <sha>` and the release is
-  built from exactly that revision. An abbreviated SHA is refused before any
-  fetch, since a shallow fetch accepts only a full one; `BUILD-METADATA.txt`
-  records the full SHA to paste.
-  This is the supported way to reproduce or re-release a past
-  `BUILD-METADATA.txt` commit
-  ([re-releasing a past build](12-cutting-a-release.md#re-releasing-a-past-build)). Leaving it blank ships the latest HEAD. Holding a
-  revision locally instead is done through the Git-ignored `upstream.lock`, never
-  by pinning the Git-tracked `upstream.source`
-- syncs the resolved authoritative upstream tree
-- downloads the profile [`collect-release-pgo-profile`](#collect-release-pgo-profile)
-  uploaded, by the artifact id it outputs, and points `R47_PGO_PROFILE_PATH` at
-  it for the whole job
-- runs `R47_RELEASE_CHANNEL=prod ./scripts/android/build_android.sh --run-sim-tests`
-  with the release's version code and name, the build path
-  [`android-build-test-package`](#android-build-test-package) runs for a dev
-  build: it builds `:app:assembleRelease :app:bundleRelease` with that profile
-  in one Gradle run, unsigned and without the test bridge, and fails unless the
-  release library's compile database records it; `--run-sim-tests` runs upstream's
-  stock suite, since this workflow has no sanity job; it does not run upstream's
-  suite on the app's configuration, which would be a new gate on a release
-  ([08](08-tests-and-contracts.md#upstream-suite-on-the-apps-configuration))
-- holds no signing input: no environment, no secret, no keystore (see
-  [Signing isolation](#signing-isolation))
-- takes the release's two numbers from `android/r47-defaults.properties`,
-  which names the next release: `R47_DEFAULT_ANDROID_VERSION_CODE` and
-  `R47_DEFAULT_ANDROID_VERSION_NAME`. `resolve-release-inputs` runs
-  `scripts/android/check_next_release.sh`, which holds every check on the two
-  numbers below and refuses the run unless the dispatch's
-  `confirm_version_code` and `confirm_version` equal them, so a typo stops
-  before anything builds
-- holds the code to a plain counter for Play uploads: exactly the previous
-  production release's code plus one. `resolve-release-inputs` reads the
-  previous code, tag, and version with
-  `scripts/android/resolve_previous_release.sh`, from the production release
-  bodies (the `Android version <name> (<code>)` line this workflow writes),
-  refuses any other value, and caps the code at 100000. Play's ceiling is
-  2100000000 and a code can never be lowered or reused, which is why a
-  `YYYYMMDDVV` date code, already above 96% of the ceiling, is rejected. Codes above the cap in older releases are ignored by the check.
-  An `allow_overwrite` re-cut keeps the previous release's code and version
-  and must set `play_track` to `none`: Play takes a code once, across every
-  track
-- holds the version to the [version rules](10-writing.md#version-numbers)
-  with `scripts/android/check_release_version.sh`: a plain
-  `major.minor.patch`, the MINOR step with PATCH 0 when a `feat` commit, or
-  one with a `!` or no type, changed `android/app/src/main/` since the commit
-  the previous release was built from (`android_source_commit` in its APK
-  evidence), and the PATCH step otherwise. The diff and the log need that
-  commit, so `resolve-release-inputs` checks out with `fetch-depth: 0`
-- derives the release tag `r47zen-v<version>` and the title
-  `R47 Zen <version>` once, in `check_next_release.sh`, which
-  `resolve-release-inputs` runs with no upstream code; the tag-exists guard
-  and the publish step read the same value
-- follows Android's own split: each release uses a higher integer
-  `versionCode`, and `versionName` is the user-visible string, here a SemVer
-  version
-- names the run `Android Release <version> (<code>) -> <play_track>`, or
-  `-> dry run`
-- fails if AGP reports a signed APK or the bundle carries a JAR signature
-- has the wrapper read the upstream release the core is with
-  `scripts/android/read_upstream_version.sh`, empty unless the core commit is
-  that release's tag, and pass it to Gradle as `r47.upstreamVersion` for the
-  About line's core line
-  ([01](01-build-and-source-layout.md#checked-in-defaults))
-- uploads the release build logs, and the unsigned APK, unsigned AAB,
-  `mapping.txt`, and `native-debug-symbols.zip` as
-  `r47zen_<version>_<upstream short>_<android short>-unsigned`
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve-release-inputs` | turns the ref, `dry_run`, and `play_track` into one `mode`, and refuses what no mode allows | `scripts/android/resolve_release_mode.sh` |
+| `resolve-upstream-core` | calls `resolve-upstream-core.yml`: upstream HEAD, or the full commit `upstream_commit` pins | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `require-green-ci` | refuses a commit pair whose `-dev` release carries no APK, so android-ci passed what the release ships | - |
+| `collect-release-pgo-profile` | the release's PGO profile, through `collect-pgo-profile.yml` | `./scripts/android/build_android.sh --pgo-profile-only` |
+| `build-production-release-bundle` | the unsigned release APK and bundle with that profile, the version `check_next_release.sh` allows, and upstream's stock suite | `R47_RELEASE_CHANNEL=prod ./scripts/android/build_android.sh --run-sim-tests` |
+| `verify-production-release` | lint, the JVM tests, the instrumented tests, and the shipped-build smoke on an emulator, on the code the release ships | as `android-tests` |
+| `sign-production-release` | signs the APK and bundle with the release upload key: the one job bound to the `production-release` environment | - |
+| `sign-dry-run` | a dry run's signer: the same steps, with a key it makes and throws away | - |
+| `verify-signed-artifacts` | holds each signed artifact to its packaging evidence and the signer pin, before anything is published | - |
+| `package-core-source` | archives upstream's tree at the release's core commit | `bash scripts/android/archive_core_source.sh` |
+| `publish-production-release` | attests the artifacts and publishes the GitHub release, a draft until every file is up | - |
+| `upload-to-play` | uploads the bundle to the chosen Play track, keyless; never in a dry run | - |
 
 ### Dry run
 
@@ -1097,7 +513,7 @@ run, and `upload-to-play` runs in `play` only. A
 real release skips `sign-dry-run`, an ancestor of the last two through
 `verify-signed-artifacts`, and GitHub skips a job behind a skipped ancestor
 unless its `if` names a status function, so both take `always()` and require
-each of their needs to have succeeded. [`sign-dry-run`](#sign-production-release) signs the same bytes with a key it
+each of their needs to have succeeded. [`sign-dry-run`](#android-releaseyml) signs the same bytes with a key it
 generates and throws away, binding no environment and naming no secret.
 `verify-signed-artifacts` then holds the artifacts to that key's certificate in
 place of the tracked pin. `test_release_mode_contract.py` runs the mode script
@@ -1108,143 +524,126 @@ the rest, each on seeded copies first. A dry run checks the lane's steps, not
 the release key, the environments, the attestation, or Play;
 [12](12-cutting-a-release.md#dry-run) gives the command.
 
-### `require-green-ci`
+### `linux-ci.yml`
 
-Before the build, it asks for android-ci's `-dev` release of the release's exact
-commit pair, `r47zen-<upstream8>-<android8>-dev`, and refuses the run unless that
-release carries an APK: android-ci publishes it only after the build job and
-the device tests passed on that pair, so a core that moved since the last run on
-`main` stops here instead of shipping untested by the format check, clang-tidy,
-detekt, and the coverage gate, none of which the release lane runs; it runs its
-own hardening check on the signed library. The contract suite gates that
-publish through the build job, so it stops a release too; the arm64 suite gates
-`ci-required` but not the publish, so it does not. `scripts/android/require_green_ci_pair.sh`
-reads the release, and `run_green_ci_pair_contract.sh` holds it on fixtures. A
-dry run off `main`, which android-ci publishes nothing for, gets a warning.
+Runs on a push to `main` or `github_ci`, a pull request, a nightly schedule, a
+Sunday schedule for `fuzz-core`, and a dispatch, which may pin
+`upstream_commit`. Nothing requires it; it reports.
 
-### `sign-production-release`
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `upstream-resolver-policy` | the resolver's pin policy, and a fetch that retries a transient error | `bash scripts/upstream-sync/test_resolver_policy.sh`, `bash scripts/upstream-sync/test_fetch_retry.sh` |
+| `nightly-change-gate` | skips a scheduled rebuild of a pair already built, and the nightly rebuild on the Sunday schedule | - |
+| `linux-simulator` | builds upstream's Linux simulator | `make dist_linux` |
+| `host-workload-regressions` | the host harnesses and staged-tree contracts ([08](08-tests-and-contracts.md#host-regression-and-build-contracts)) and the host CI contracts | the row's script, as 08 lists it |
+| `fuzz-core` | fuzzes each reader of a file a user hands the calculator, 15 minutes a reader, on the Sunday schedule and on dispatch | `bash scripts/workload-regressions/build_fuzz_core.sh` |
+| `record-nightly-marker` | records the pair as built after a green schedule run or `main` push | - |
 
-The only job that reads the release upload key, and the only job bound to the
-`production-release` environment. `sign-dry-run`, the dry run's stand-in, runs
-the same steps with a key it makes. It:
+### `windows-ci.yml`
 
-- starts after `verify-production-release` ends, since that job runs upstream
-  code beside the build's bytes
-- downloads the unsigned assets by the artifact ID the build job's upload
-  returned, not by name: any job's token can replace an artifact under its
-  name, and a replacement gets a new ID, so a swap is never the artifact
-  fetched. Every later download of a signed artifact goes by the ID the
-  signing job's upload returned, for the same reason
-- checks out this repository only and provisions the build JDK and the pinned
-  build-tools through `setup-signing-tools`; it runs no upstream sync, Gradle,
-  compiler, or emulator, and restores no Actions cache
-- decodes `R47_RELEASE_STORE_FILE_BASE64` into `RUNNER_TEMP` for the signing
-  step alone and signs the unsigned APK and AAB with
-  `scripts/android/sign_android_artifacts.sh`, reading
-  `R47_RELEASE_KEY_ALIAS`, `R47_RELEASE_STORE_PASSWORD`, and
-  `R47_RELEASE_KEY_PASSWORD`
-- removes the decoded key in the signing step's exit trap and again in an
-  `if: always()` step
-- collects packaging evidence over the signed bytes, the upstream version
-  included, through `scripts/android/collect_release_evidence.sh`, which both
-  signing jobs run, and uploads the signed AAB artifact bundle
-  `r47zen_<version>_<upstream short>_<android short>` and the signed APK
-  artifact bundle `r47zen_<version>_<upstream short>_<android short>-apk`,
-  which ship `r47zen_<version>_<upstream short>_<android short>.aab`,
-  `r47zen_<version>_<upstream short>_<android short>.apk`,
-  `BUILD-METADATA.txt`, `SHA256SUMS.txt`, `mapping.txt`,
-  `native-debug-symbols.zip`, and the compliance-assets payload
+Runs on a push to `main` or `github_ci`, a nightly schedule, and a dispatch,
+which may pin `upstream_commit`; not on a pull request. Nothing requires it.
 
-### `package-core-source`
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `nightly-change-gate` | as in `linux-ci.yml` | - |
+| `windows-simulator` | builds `make dist_windows` under MSYS2 UCRT64 and bundles the stripped runtime with the `c47.cmd` and `r47.cmd` launchers | - |
+| `record-nightly-marker` | as in `linux-ci.yml` | - |
 
-Runs on `main`, or in a dry run, with no secret and no write token. It runs
-`scripts/android/archive_core_source.sh` on the URL and commit
-`resolve-upstream-core` resolved, never on the build job's word, and uploads
-`<release stem>_core-source.tar.gz`: upstream's tree at that commit under
-`c47-<commit>/`, without `docs/`. A published APK is object code of the GPL-3.0
-core, and section 6(d) lets a distributor point at source on another party's
-server only while it ensures the server keeps it, which this repository cannot
-ensure for upstream's GitLab, so every published binary carries the core's tree.
-`docs/` holds the manuals, from which nothing in the app is built:
-measured on upstream's 8e872462c9, a whole archive takes 104 MB compressed and
-one without `docs/` 12 MB. Only git runs, fetching objects and writing the
-archive; no upstream code executes. This repository's own source is the release
-tag's.
+### `codeql.yml`
 
-### `publish-production-release`
+Runs on a push or pull request on `main` and a weekly schedule; findings go to
+the Security tab, and nothing requires it.
 
-This workflow job:
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `analyze` | CodeQL with `build-mode: none`, a job per language: repo-owned C, the contract suite's Python, and the workflows; Kotlin is not scanned, since CodeQL needs a real Kotlin compile | - |
+| `resolve-upstream-core` | on the weekly schedule alone: calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `analyze-core` | on the weekly schedule alone, `security-extended` over `src` and `dep/decNumberICU` at the resolved commit, most of the C the app ships | - |
 
-- downloads the signed AAB and APK workflow artifact bundles, by the IDs
-  `sign-production-release` returned, after it, `verify-production-release`,
-  and `verify-signed-artifacts` succeed
-- downloads the core source archive `package-core-source` made, and fails
-  unless its one top directory is `c47-<commit>` for the commit
-  `resolve-upstream-core` resolved
-- reads every `BUILD-METADATA.txt` value through `read_build_metadata.sh`, one of
-  its three checked-out files, beside `stale_release_assets.sh` and the
-  `release_assets.py` it runs; `test_sparse_checkout_contract.py` fails a
-  partial checkout that leaves out a file its job runs. The build job that wrote the metadata compiled and ran upstream
-  code, so a value of the wrong shape for its kind is refused, not used: bash
-  arithmetic on a crafted version would run a command in this job. The release summary takes
-  the version from `resolve-release-inputs`, which read it from this repository, and
-  fails when the metadata disagrees. `upload-to-play`, `sign-dev-prerelease`, and
-  `publish-main-snapshot` read it the same way, and `run_build_metadata_reader_contract.sh`
-  fails on a bare read in any workflow
-- repacks maintainers' packaging-evidence zips for the AAB and APK,
-  `<stem>_aab-packaging-evidence.zip` and `<stem>_apk-packaging-evidence.zip`,
-  from the collected compliance assets, provenance, mapping, symbols, and
-  packaging reports
-- attests SLSA build provenance for the APK, the AAB, both
-  packaging-evidence zips, and the core source archive with `actions/attest`; after checking that the APK
-  and the AAB ship one `THIRD-PARTY.spdx.json`, attests that inventory for both
-  with `sbom-path`, since the provenance names this repository's commit alone
-  and the inventory names the core's; then verifies each attestation
-  against this workflow's identity with `gh attestation verify`, the inventory
-  with `--predicate-type https://spdx.dev/Document/v2.3`, before anything is
-  published. The README gives users the same commands
-- publishes the GitHub release `r47zen-v<version>` titled `R47 Zen <version>`
-  through `scripts/android/publish_github_release.sh`, in the order GitHub
-  gives for an immutable release: a new release is created as a draft, the
-  signed installable APK, the signed Play upload AAB, both packaging-evidence
-  archives, and the core source archive are attached, and only then is it
-  published and marked latest, so a failed upload leaves a draft and no tag. An
-  existing release is edited instead; only an `allow_overwrite` re-cut replaces
-  a published file of the same name, and a draft's files, which no reader saw,
-  are always replaced, so a rerun completes a failed upload
-- on an `allow_overwrite` re-cut, then removes from the tag every file the
-  upload did not write, through `scripts/android/stale_release_assets.sh`: each
-  file is named after both commits and the upload replaces only a file of the
-  same name, so the first cut's five files would stay beside the new ones and
-  the next release would refuse two evidence archives. It removes nothing unless
-  the release holds every file just uploaded, and never before the upload, so a
-  failed upload leaves the first cut whole. The tag stays on the first cut's
-  commit; the release records the new one
-- hands the signed AAB to [`upload-to-play`](#upload-to-play), which sends it
-  to the selected Play track
-- writes release notes that state what was checked against which bytes: the
-  published APK and AAB for signer, version, ABIs, and checksums; lint, the
-  JVM tests, and the instrumentation tests against the x86_64, non-minified,
-  throwaway-signed rebuild with the release's PGO profile that
-  `verify-production-release` makes of the same commit; the launch of its
-  x86_64 build in the shipped shape; and that no lane ran the arm64 library
-  the assets carry, beside android-ci's arm64 suite
-- names the signing certificate's SHA-256 in the notes and, when the previous
-  production release recorded a different one in its APK evidence, adds a
-  "Reinstall required" notice naming that release and its certificate:
-  Android refuses an update across a signer change. `resolve-release-inputs`
-  downloads that evidence and fails when it records no certificate
-- names the upstream commit with its `C47 <version>`, or `C47 custom build`
-  when the core commit is no release tag, and the Android commit in the notes
-- writes a run summary: the release link, the signing certificate, the Play
-  track, and the two lines that open the next release
+### `privacy-policy-pages.yml`
+
+Runs on a daily schedule, a push to `main` that touches a site input, and a
+dispatch; it publishes the [Pages site](#the-pages-site).
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `manual` | the cropped manual, built only when its inputs changed | `bash scripts/docs/prepare_manual_site.sh` |
+| `screens` | the calculator screens and the device the home page shows, rendered from the resolved core | `bash scripts/site-screens/render_site_screens.sh` |
+| `build` | checks the manual and the screens, and stages the site: the policy, the manual, the screens, and the home page last | `bash scripts/docs/stage_pages_home.sh` |
+| `deploy` | deploys the site to GitHub Pages, from `main` only | - |
+
+### `docs-lint.yml`
+
+Runs on a push to `main` or `github_ci`, a pull request, and a weekly schedule.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `docs-lint` | the docs rot gate ([10](10-writing.md#the-gates)) | `bash scripts/docs/run_docs_lint.sh` |
+| `external-links` | every external link in tracked markdown answers, on the schedule and on dispatch | `bash scripts/docs/check_external_links.sh` |
+
+### `shell-lint.yml`
+
+Runs on a push to `main` or `github_ci` and a pull request.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `shellcheck` | shellcheck at info severity and `shfmt -i 4 -ci -d` over `scripts/**/*.sh`, with the one shellcheck release `SHELLCHECK_VERSION` pins | `.venv/bin/pre-commit run shellcheck --all-files`, then `shfmt` the same way |
+| `workflow-lint` | actionlint and zizmor over the workflows, the composites, and `.github/dependabot.yml`, then a checkout fixture zizmor must fail, so `persist-credentials: false` is zizmor's to hold | `.venv/bin/pre-commit run zizmor --all-files` |
+
+### `actions-lock.yml`
+
+Runs on a push to `main` or `github_ci` and a pull request on `main` that touch
+`.github/`, a weekly schedule, and a dispatch.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `verify` | `gh actions-lock --verify`: the lockfile covers every workflow and each pin verifies upstream; on a push or pull request, no locked action moved to another repository unnamed ([Actions lockfile](#actions-lockfile)) | - |
+
+### `toolchain-smoke.yml`
+
+Runs on a push or pull request that touches the host toolchain installers.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `toolchain-smoke` | the host toolchain installers on a clean runner | `bash scripts/android/smoke_host_toolchain.sh` |
+
+### `prune-dev-releases.yml`
+
+Runs on a daily schedule and a dispatch.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `prune` | deletes aged `-dev` pre-releases ([Dev pre-release retention](#dev-pre-release-retention)) | - |
+
+### `resolve-upstream-core.yml`
+
+Called by every workflow that builds or scans upstream code or builds its manual.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve` | one upstream URL and commit per run, refusing any mode but `latest` unless a commit pin is passed | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+
+### `collect-pgo-profile.yml`
+
+Called by `android-ci.yml`'s `collect-pgo-profile` and `android-release.yml`'s
+`collect-release-pgo-profile`.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `collect` | collects the host-core PGO profile and outputs its artifact ID | `./scripts/android/build_android.sh --pgo-profile-only` |
+
+## Release Environments And Google Play
 
 Play Console still owns the publication inputs that no workflow holds:
 
 - the privacy-policy URL field, set to
   `https://ppigazzini.github.io/r47zen/privacy-policy.html`, the page
   `privacy-policy-pages.yml` publishes from the in-app asset (see
-  [Other workflows](#other-workflows))
+  [The Pages Site](#the-pages-site))
 - a reviewed Data safety declaration
 - final target-audience and content-rating answers
 - final store title, description, screenshots, and feature graphic
@@ -1264,37 +663,6 @@ signed release without an approval. Adding one would pause every release at
 approved; self-review must stay allowed while there is one maintainer.
 `gh api repos/ppigazzini/r47zen/environments/production-release` shows the
 live configuration.
-
-### `upload-to-play`
-
-Runs on `main` after `publish-production-release` unless the dispatch sets
-`play_track` to `none`, the input's default, and never in a dry run. It is the only job bound to the
-`play-upload` environment and the only job that can release to Google Play. It:
-
-- checks out this repository only, downloads the signed AAB artifact bundle,
-  and verifies the AAB's provenance attestation with `gh attestation verify`
-  against this workflow, so Play receives only the bytes the GitHub release
-  attested
-- fails unless the AAB's `BUILD-METADATA.txt` records the run's version
-  code, and fails before it contacts Google when either `play-upload`
-  variable is empty
-- writes the `play_release_notes` input, or by default the About line as one
-  line, `R47 Zen <version> (<code>), <android8>. Core: C47 custom build
-  <core8>.`, with `C47 <version>, <core8>` when the core commit is that
-  release's tag, as the en-US release notes; Play refuses more than 500
-  characters per language, and so does the job
-- exchanges the job's GitHub OIDC token for a short-lived token of the Play
-  upload service account through `google-github-actions/auth`. No key exists
-  and the job names no secret
-- uploads the AAB, `mapping.txt`, and `native-debug-symbols.zip` with
-  `r0adkll/upload-google-play` to the `play_track` track as a `completed`
-  release named `<version> (<code>) core <upstream short> overlay <android
-  short>`; Play Console shows the release name only to the developer.
-  `internal` is the internal testing track, `alpha` the closed testing track
-  Play Console creates for every app, and `production` the production track,
-  where `completed` rolls out to every user once Google approves it
-- writes a run summary naming the track and the next step: a promotion in
-  Play Console for `internal` and `alpha`, Google's review for `production`
 
 A release on any track still goes through Play review; the API does not skip
 it.
@@ -1350,100 +718,18 @@ The limits:
   with "Precondition check failed". The GitHub release is already published by
   then, so rerun the failed job alone; its artifacts are still there.
 
-### `verify-production-release`
+## The Pages Site
 
-Runs on `main`, or in a dry run, beside the build job and without the
-environment, because it holds no secret; the signing jobs wait for both. It
-downloads the PGO profile [`collect-release-pgo-profile`](#collect-release-pgo-profile)
-collected, a separate artifact, by artifact ID and points `R47_PGO_PROFILE_PATH`
-at it for the whole job, so every native build here compiles with the bytes the
-shipped library is built with. Collecting a profile in this job instead would
-cost job minutes and need not give the same bytes.
-
-It builds `:app:assembleRelease` as it ships, R8, resource shrinking, the
-profile, no test bridge, for `x86_64` only, and keeps that APK. It then
-rebuilds the release build type for the device tests: Android lint,
-`:app:assembleReleaseAndroidTest`, and `:app:testReleaseUnitTest` with
-`r47.testBuildType=release` and CI-only `r47.releaseMinify=false` /
-`r47.releaseShrinkResources=false`. Every install is signed with a throwaway
-verification keystore generated in the job, never the production key. On the
-emulator it runs the grouped `connectedReleaseAndroidTest` selections through
-`scripts/android/run_connected_android_tests.sh`, then
-`scripts/android/run_shipped_build_smoke.sh` on the kept APK: install, start
-the launcher activity and wait for its first frame, type 2 ENTER 3 + through
-the hardware-key path, and fail if the process died or restarted or the crash
-buffer names the package. The smoke runs the minified dex, which the device
-tests do not, so a keep rule R8 lost fails it when `JNI_OnLoad` binds its
-methods. The emulator is `x86_64`: the arm64 library that ships runs
-on no lane, and the published bytes, signed by `sign-production-release`, are
-not the ones tested.
-
-### `verify-signed-artifacts`
-
-Runs after whichever signing job ran and before anything is published: on
-`main` after `sign-production-release`, in a dry run after `sign-dry-run`. It
-downloads the signed APK and AAB workflow artifacts by ID and checks
-each against its recorded packaging evidence (signing mode, ABIs, version,
-checksums, the signer certificate SHA-256, and a `host_tools` record) with
-`scripts/android/verify_published_release_artifacts.sh`.
-`publish-production-release` needs this job and downloads the same two
-artifacts, so the bytes it checks are the bytes the release attaches and the
-attestation covers. It does not read the GitHub release: a release edited after
-publication is outside what it proves.
-
-The signer certificate is derived cryptographically in
-`sign-production-release` by `collect_packaging_evidence.sh` (`apksigner` for
-the APK, `keytool` for the AAB) and recorded as
-`artifact_signing_cert_sha256`. The verify lane requires a signed release to
-carry it, asserts the APK and AAB share one signer, and asserts both equal
-`R47_DEFAULT_RELEASE_SIGNER_CERT_SHA256` in `android/r47-defaults.properties`,
-or, in a dry run only, the certificate of the key `sign-dry-run` made.
-
-It then takes `lib/arm64-v8a/libr47zen.so` out of the signed APK and runs
-`scripts/security/check_native_hardening.sh` on it with the runner's GNU
-`readelf`, since the release build's PGO flags differ from the library
-android-ci checks.
-The verifier refuses to check a signed release without that pin, so a release
-signed by any other key fails before publication. The pin is tracked, so
-rotating the signing key is a commit that changes it and the README's copy
-together; `scripts/android/run_published_artifacts_verifier_contract.sh` holds
-the two equal, and the release notes of the first release under the new key
-carry the reinstall notice.
-
-The README's Obtainium section gives only the settings that depend on this
-repository's names, and leaves the rest of Obtainium's configuration, its
-signer checks among them, to Obtainium; it does not point at the pinned
-certificates. It gives each app its own entry, because Obtainium refuses a
-download whose package differs from the entry's: a link filter on the APK name
-picks the app, and a version regex cuts the version name out of the production
-tag `r47zen-v<version>` or the `-dev` title.
-`scripts/android/run_version_naming_contract.sh` holds the README's four
-regexes and runs them against the names `resolve_android_artifact_metadata.sh`
-gives and the tag `android-release.yml` cuts. It offers no one-tap Obtainium
-link: GitHub's renderer drops an `obtainium://` link, Obtainium's https
-redirect page carries that site's analytics and ad script, and either link
-would hold a URL-encoded copy of the regexes that the contract does not read.
-The section quotes Obtainium's setting names, which Obtainium can change with
-no commit here.
-
-## Other workflows
-
-The Android lanes above are two of the workflows under `.github/workflows/`.
-The rest, and what each one gates:
-
-| workflow | runs on | what it does | blocks |
-|---|---|---|---|
-| `resolve-upstream-core.yml` | `workflow_call` from `android-ci.yml`, `android-release.yml`, `linux-ci.yml`, `windows-ci.yml`, `privacy-policy-pages.yml`, and `codeql.yml`, the lanes that build or scan upstream code or build its manual | resolves one upstream URL and commit per run through `upstream.sh resolve`, refusing any mode but `latest` unless a commit pin is passed | -- (a callee) |
-| `collect-pgo-profile.yml` | `workflow_call` from `android-ci.yml`'s `collect-pgo-profile` and `android-release.yml`'s `collect-release-pgo-profile` | collects the host-core PGO profile through `build_android.sh --pgo-profile-only` and outputs its artifact id; see [`collect-pgo-profile`](#collect-pgo-profile) | -- (a callee) |
-| `linux-ci.yml` | push to `main` and `github_ci`, pull request, nightly schedule, a Sunday schedule for `fuzz-core`, dispatch, which may pin `upstream_commit` | `upstream-resolver-policy` runs `test_resolver_policy.sh` and `test_fetch_retry.sh`; `linux-simulator` builds `make dist_linux`; `fuzz-core`, on the Sunday schedule and on a dispatch only, runs `build_fuzz_core.sh` for 15 minutes a reader and fails on a crash, keeping the input on the runner; `host-workload-regressions` runs the host harnesses and `run_workflow_contracts.sh` (see [08-tests-and-contracts.md](08-tests-and-contracts.md)); a green schedule or `main` push records the nightly marker | nothing requires it; it reports |
-| `windows-ci.yml` | push to `main` and `github_ci`, nightly schedule, dispatch, which may pin `upstream_commit` | `windows-simulator` builds `make dist_windows` under MSYS2 UCRT64 and bundles the stripped runtime with `scripts/windows/bundle_stripped_runtime.sh`, adding the `c47.cmd` and `r47.cmd` launchers from `.github/project/windows-launchers/`; same nightly marker as Linux | nothing requires it; it reports |
-| `shell-lint.yml` | push to `main` and `github_ci`, pull request | `shellcheck` at info severity (SC2016 and SC2015 excluded, as idioms; the pre-commit hook runs the same) and `shfmt -i 4 -ci -d` over `scripts/**/*.sh`, then `actionlint` and `zizmor --no-online-audits --min-severity=medium` over the workflows, the composite actions, and `.github/dependabot.yml`, then on `scripts/security/fixtures/checkout-keeps-credentials.yml`, which it must fail under `artipacked`, so every checkout's `persist-credentials: false` is zizmor's to hold; both jobs download the one `shellcheck` release the workflow-level `SHELLCHECK_VERSION` pins, never the runner image's copy | nothing requires it; it reports |
-| `docs-lint.yml` | push to `main` and `github_ci`, pull request, weekly schedule | `scripts/docs/run_docs_lint.sh` (see [10-writing.md](10-writing.md#the-gates)); on the schedule and on dispatch, `external-links` runs `scripts/docs/check_external_links.sh` | nothing requires it; it reports |
-| `actions-lock.yml` | push to `main` or `github_ci` and pull request on `main` that touch `.github/`, weekly schedule, dispatch | `gh actions-lock --verify --ignore-local-actions` with the extension pinned to v0.5.1: the lockfile covers every workflow and each pin verifies upstream; on a push or pull request, no locked action moved to another repository unnamed ([Actions lockfile](#actions-lockfile)) | nothing requires it; it reports |
-| `codeql.yml` | push and pull request on `main`, weekly schedule | CodeQL with `build-mode: none`, one job per language: `c-cpp` over repo-owned C, `python` over the contract suite, the repository's only Python, `actions` over the workflows and composites, beside zizmor; ignoring `src`, `dep`, `tools`, and the staged tree; findings go to the Security tab. On the weekly schedule alone, `analyze-core` hydrates the core at the resolved upstream commit and runs `security-extended` over `src` and `dep/decNumberICU`, most of the C the app ships; its own category keeps it apart. Kotlin is not scanned: CodeQL needs a real Kotlin compile, which this lane does not run | advisory |
-| `toolchain-smoke.yml` | push and pull request that touch the host toolchain installers or `smoke_host_toolchain.sh` | runs `scripts/android/smoke_host_toolchain.sh` against a clean runner | nothing requires it; it reports |
-| `prune-dev-releases.yml` | daily schedule, dispatch | see [Dev pre-release retention](#dev-pre-release-retention) | -- |
-| `privacy-policy-pages.yml` | daily schedule, push to `main` that touches the policy asset, the home page, the icon's drawing source, the workflow, `scripts/docs/prepare_manual_site.sh`, `scripts/docs/stage_pages_home.sh`, or anything under `scripts/site-screens/`, dispatch | publishes the Pages site as one artifact: the home page, `android/site/index.html`, to `https://ppigazzini.github.io/r47zen/`, with the launcher icon's drawing source, `android/app/icon-source/r47zen.svg`, as its logo and favicon, and the calculator screens it shows, rendered from upstream's core as `screens/<scene>.svg`; `android/app/src/main/assets/privacy-policy.html`, the page the app shows, unchanged to `https://ppigazzini.github.io/r47zen/privacy-policy.html`, the URL in Play Console's privacy-policy field; and upstream's cropped manual to `https://ppigazzini.github.io/r47zen/manual/C47_R47_calc_Crop.pdf`, the URL Settings opens; `run_pages_home_contract.sh`, `run_site_screens_contract.sh`, `run_privacy_policy_single_source_contract.sh`, and `run_manual_site_contract.sh` hold the workflow to the four | -- |
+The site holds the home page, `android/site/index.html`, at
+`https://ppigazzini.github.io/r47zen/`, with the launcher icon's drawing source,
+`android/app/icon-source/r47zen.svg`, as its logo, and the calculator screens it
+shows; the privacy policy the app shows, unchanged, at
+`https://ppigazzini.github.io/r47zen/privacy-policy.html`, the URL in Play
+Console's privacy-policy field; and upstream's cropped manual at
+`https://ppigazzini.github.io/r47zen/manual/C47_R47_calc_Crop.pdf`, the URL
+Settings opens. `run_pages_home_contract.sh`, `run_site_screens_contract.sh`,
+`run_privacy_policy_single_source_contract.sh`, and `run_manual_site_contract.sh`
+hold the workflow to the four.
 
 The manual is built here, not fetched from upstream's releases: GitLab offers no
 fixed URL for the latest PDF, and its job artifacts are closed to anonymous readers
@@ -1509,9 +795,7 @@ there are none to republish, and nothing deploys. Whether a scene still draws wh
 page's caption says shows only in a render: `run_site_screens_contract.sh` builds no
 core.
 
-`ci-required` in `android-ci.yml` is the one aggregate verdict, and even it is
-not a required status check: `main` takes direct pushes, so every row above
-reports and none blocks a push.
+## Composite Actions And Dependabot
 
 Four composite actions carry setup shared by several jobs:
 `./.github/actions/sync-upstream-core` (syncs and hydrates the commit
@@ -1552,6 +836,8 @@ prints; check it before raising the floor again:
 curl -fsSL https://raw.githubusercontent.com/dependabot/dependabot-core/main/python/lib/dependabot/python/language.rb |
     sed -n '/PRE_INSTALLED_PYTHON_VERSIONS_RAW = /,/freeze/p'
 ```
+
+## Action Pins
 
 ### Actions lockfile
 
@@ -1612,21 +898,10 @@ the staged lockfile; `run_actions_lock_identity_contract.sh` seeds each move.
 
 A version pinned in two places drifts the day a bump edits one of them, and
 nothing fails: both copies still resolve. `run_action_pin_consistency_contract.sh`
-(in the `run_workflow_contracts.sh` group) holds each of these to one value:
-
-- every third-party action: one commit SHA and one `# <tag>` comment per
-  `owner/repo` across the workflows and the composite actions, so
-  `actions/cache` and `actions/cache/restore` move together;
-- `SHFMT_VERSION`, `SHELLCHECK_VERSION`, and `ACTIONLINT_VERSION` in
-  `shell-lint.yml` against the `pre-commit-shfmt`, `shellcheck-py`, and
-  `actionlint` hook revs, and its `uvx zizmor@<version>` against the
-  `zizmor-pre-commit` rev;
-- ruff's pre-commit rev against the ruff `uv.lock` resolves;
-- every `astral-sh/setup-uv` step's `version` against the `uv-pre-commit` rev,
-  the uv that writes `uv.lock`, with one `checksum`: a step without a version
-  installs the newest uv at run time, a release no commit here took;
-- every `setup-python` `python-version` against `pyproject.toml`'s
-  `requires-python` floor, ruff `target-version`, and ty `python-version`.
+(in the `run_workflow_contracts.sh` group) holds each to one value, and its
+header lists them: every third-party action, the tools Shell Lint downloads
+against their hook revs, ruff, uv's version and checksum, the Python version,
+the runner labels, and Dependabot's scan of the composites.
 
 No contract holds a checksum to the version it belongs to. `shell-lint.yml`
 checks each download against the SHA-256 beside its version
@@ -1682,7 +957,7 @@ wrong, because a setting changes with no commit.
 |---|---|---|
 | Actions `sha_pinning_required` on | a tag-pinned action fails the run, beyond what the pin contract checks in the tree | `gh api repos/ppigazzini/r47zen/actions/permissions` |
 | no branch protection on `main` | direct pushes; `ci-required` reports and blocks nothing | `gh api repos/ppigazzini/r47zen/branches/main/protection` answers 404 |
-| environments `production-release` and `play-upload`, each with a custom deployment branch policy naming only `main` | the release key and the Play identity reach only [`sign-production-release`](#sign-production-release) and [`upload-to-play`](#upload-to-play) | `gh api repos/ppigazzini/r47zen/environments/<name>/deployment-branch-policies` |
+| environments `production-release` and `play-upload`, each with a custom deployment branch policy naming only `main` | the release key and the Play identity reach only [`sign-production-release`](#android-releaseyml) and [`upload-to-play`](#release-environments-and-google-play) | `gh api repos/ppigazzini/r47zen/environments/<name>/deployment-branch-policies` |
 | Pages source "GitHub Actions" (`build_type` `workflow`) | `privacy-policy-pages.yml` deploys the home page, the privacy policy, and the manual; under any other source its deploy job fails and the Play Console URL keeps the last page | `gh api repos/ppigazzini/r47zen/pages` |
 | environment `github-pages` with a custom deployment branch policy naming only `main` | the privacy-policy page publishes only what `main` holds | `gh api repos/ppigazzini/r47zen/environments/github-pages/deployment-branch-policies` |
 | no repository-scoped `R47_RELEASE_*` secret | the production key is readable only inside its environment ([Signing isolation](#signing-isolation)) | `gh api repos/ppigazzini/r47zen/actions/secrets` |

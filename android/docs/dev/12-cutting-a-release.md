@@ -3,7 +3,7 @@
 This page is the ordered procedure for publishing a signed production release
 of R47 Zen, what to do when the workflow refuses, and how to re-release a past
 build. It is a checklist, not a reference:
-[07-ci-and-release-workflow.md](07-ci-and-release-workflow.md#production-release-workflow)
+[07-ci-and-release-workflow.md](07-ci-and-release-workflow.md#android-releaseyml)
 owns what each job does and why,
 [10-writing.md](10-writing.md#version-numbers) owns the version rules, and
 every step below links the rule it follows.
@@ -48,7 +48,7 @@ resolve jobs runs only on `main`, except in a dry run, which publishes nothing.
 3. **Choose the Play track.** `none`, the default, publishes the GitHub
    release alone; `internal` is the internal testing track, `alpha` the
    closed testing track, and `production` the production track
-   ([`upload-to-play`](07-ci-and-release-workflow.md#upload-to-play)).
+   ([`upload-to-play`](07-ci-and-release-workflow.md#release-environments-and-google-play)).
 
 ## Dry run
 
@@ -178,9 +178,9 @@ evidence, and the tag are `scripts/android/check_next_release.sh`'s, and
 | `Missing required production release signing secret for <name>.` | an `R47_RELEASE_*` secret is missing from the `production-release` environment | see [Repository settings](07-ci-and-release-workflow.md#repository-settings) |
 | `publish-production-release` fails | `scripts/android/publish_github_release.sh` creates a new release as a draft and publishes it only after every upload, so a first publish that failed leaves a draft and no tag, and a rerun replaces the draft's files; a re-cut, which clobbers, has `gh` delete each asset before uploading its new one, so a failed re-cut can leave the published release short of an asset | `gh run rerun <run id> --failed`, which reuses the signed artifacts within their 30-day retention. Before any fresh dispatch instead, delete the leftover draft (`gh release delete r47zen-v<version>`), or the new run uploads beside its assets |
 | `upload-to-play` fails with "The service is currently unavailable" | a transient Play 5xx after the GitHub release is published | `gh run rerun <run id> --failed`, which reruns that job alone on the same signed AAB within its 30-day retention |
-| `upload-to-play` fails with "Precondition check failed" | an edit was open in Play Console | close it, then rerun the failed job alone; the GitHub release is already published ([limits](07-ci-and-release-workflow.md#upload-to-play)) |
-| `upload-to-play` fails on `production` with a permission error | the Play upload account lacks the production release permission | grant it in Play Console ([`upload-to-play`](07-ci-and-release-workflow.md#upload-to-play)), then rerun the failed job alone |
-| Play answers that the track does not exist | the track name | the first value to check is `internal` versus `qa` ([limits](07-ci-and-release-workflow.md#upload-to-play)) |
+| `upload-to-play` fails with "Precondition check failed" | an edit was open in Play Console | close it, then rerun the failed job alone; the GitHub release is already published ([limits](07-ci-and-release-workflow.md#release-environments-and-google-play)) |
+| `upload-to-play` fails on `production` with a permission error | the Play upload account lacks the production release permission | grant it in Play Console ([`upload-to-play`](07-ci-and-release-workflow.md#release-environments-and-google-play)), then rerun the failed job alone |
+| Play answers that the track does not exist | the track name | the first value to check is `internal` versus `qa` ([limits](07-ci-and-release-workflow.md#release-environments-and-google-play)) |
 
 A failure in a build, sign, or verify job is a regression, not a refusal:
 nothing was published, so fix it on `main`, wait for `android-ci` to pass, and
@@ -192,7 +192,7 @@ Every published build records the upstream core revision it was built from in
 `BUILD-METADATA.txt` (`upstream_commit=<sha>`), inside its packaging-evidence
 archive and linked from the release notes. The `upstream_commit` dispatch
 input feeds that commit back
-([`build-production-release-bundle`](07-ci-and-release-workflow.md#build-production-release-bundle)).
+([`build-production-release-bundle`](07-ci-and-release-workflow.md#android-releaseyml)).
 
 1. **Find the upstream commit.** Read the linked upstream commit in the
    release notes, or `upstream_commit=` from `BUILD-METADATA.txt` in the
