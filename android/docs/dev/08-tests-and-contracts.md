@@ -373,6 +373,15 @@ runs. What each one locks:
   that step, run on planted results, passes when every job succeeded or the
   release gate skipped the lane, fails when any needed job failed, was skipped,
   or was canceled, and exits 2 on an empty context
+- `test_build_android_modes_contract.py`: `build_android.sh` refuses each
+  combination of flags it would not honor, in either order, with its own
+  message as all it prints and exit 1, so it resolved nothing first:
+  `--doctor` beside another flag, `--android-only` beside `--run-sim-tests` or
+  a PGO flag, `--pgo-profile-only` beside packaging verification, flag or
+  environment, and an option without its value; an unknown argument prints the
+  usage and exits 1, and `--help` exits 0. Against the script before the mode
+  was parsed first it fails: each refusal came after the JDK and NDK were
+  resolved, and `--doctor` with another flag ran the doctor
 - `test_build_doctor_contract.py`: `build_doctor.py`, run as
   `build_android.sh --doctor` runs it, on a stub host: an SDK with the pinned
   platform, build tools, and CMake, stub tools alone on `PATH`, and a stub JDK

@@ -417,7 +417,12 @@ Public maintainer entry points:
   `scripts/android/build_sim_assets.sh --run-tests` (the suite on the app's own
   configuration is `run_upstream_suite_android_config.sh`), and `--android-only`,
   which skips the script's own native steps and refuses stale staged native
-  inputs.
+  inputs. The script reads its flags into one mode, full, `--android-only`,
+  `--doctor`, or `--pgo-profile-only`, and refuses a combination it would not
+  honor before it resolves anything: `--doctor` beside any other flag,
+  `--android-only` beside `--run-sim-tests` or a PGO flag, and
+  `--pgo-profile-only` beside packaging verification. Every step runs from
+  `main`, so an edit to the script during a build cannot run in it.
   `--collect-host-pgo` is a full-build-only flag: the wrapper runs the host-side
   PGO collector after staging and the clean and before Gradle, and builds with
   the profile it collected. `--pgo-profile-only`, what CI's profile jobs run,

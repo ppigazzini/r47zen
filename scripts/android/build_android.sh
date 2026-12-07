@@ -19,6 +19,9 @@
 #     run a host gradle.
 #   * --doctor reports the host toolchain and the staged tree, and exits
 #     before any build step.
+#   * A combination of flags it would not honor is refused before anything is
+#     resolved: --doctor stands alone, --android-only takes neither the
+#     simulator tests nor PGO, and --pgo-profile-only verifies no packaging.
 #
 #   * R47_RELEASE_CHANNEL=dev builds the dev release APK and bundle, as
 #     android-ci does, and R47_RELEASE_CHANNEL=prod the production ones, as
@@ -61,13 +64,12 @@ RETIRED_LEGACY_CPP_PATHS=(
     "$ANDROID_PROJECT_DIR/app/src/main/cpp/staged_native_sources.cmake"
 )
 
-ANDROID_ONLY=false
-DOCTOR_MODE=false
+# full, android-only, doctor, or pgo-profile-only; parse_args sets it.
+MODE=full
 RUN_SIM_TESTS=false
 VERIFY_PACKAGING=false
 VERIFY_PACKAGING_DIR=""
 COLLECT_HOST_PGO=false
-PGO_PROFILE_ONLY=false
 HOST_PGO_OUTPUT_DIR="${R47_PGO_OUTPUT_DIR-}"
 DEFAULT_HOST_PGO_OUTPUT_DIR="$ANDROID_PROJECT_DIR/build/host-pgo"
 COLLECTED_HOST_PGO_PROFILE_PATH=""
@@ -170,57 +172,84 @@ upstream_sim_inputs_are_hydrated() {
     resolve_font_source_dir >/dev/null 2>&1
 }
 
-while [ "$#" -gt 0 ]; do
-    case "$1" in
-        --android-only)
-            ANDROID_ONLY=true
-            shift
-            ;;
-        --doctor)
-            DOCTOR_MODE=true
-            shift
-            ;;
-        --run-sim-tests)
-            RUN_SIM_TESTS=true
-            shift
-            ;;
-        --pgo-profile-only)
-            PGO_PROFILE_ONLY=true
-            COLLECT_HOST_PGO=true
-            shift
-            ;;
-        --collect-host-pgo)
-            COLLECT_HOST_PGO=true
-            shift
-            ;;
-        --host-pgo-output-dir)
-            COLLECT_HOST_PGO=true
-            [ "$#" -ge 2 ] || fail "Missing value for --host-pgo-output-dir"
-            HOST_PGO_OUTPUT_DIR="$2"
-            shift 2
-            ;;
-        --verify-packaging)
-            VERIFY_PACKAGING=true
-            shift
-            ;;
-        --verify-packaging-dir)
-            VERIFY_PACKAGING=true
-            [ "$#" -ge 2 ] || fail "Missing value for --verify-packaging-dir"
-            VERIFY_PACKAGING_DIR="$2"
-            shift 2
-            ;;
-        --help | -h)
-            usage
-            exit 0
-            ;;
-        *)
-            echo "Unknown argument: $1" >&2
-            usage >&2
-            exit 1
-            ;;
-    esac
-done
+# Read the arguments into MODE and the options beside it, and refuse a
+# combination the build would not honor before anything is resolved: --doctor
+# builds nothing, so it stands alone; --android-only skips the native steps
+# that the simulator tests and the PGO collection run in; --pgo-profile-only
+# builds no APK to verify.
+parse_args() {
+    local argc="$#" android_only=false doctor=false pgo_profile_only=false
 
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --android-only)
+                android_only=true
+                shift
+                ;;
+            --doctor)
+                doctor=true
+                shift
+                ;;
+            --run-sim-tests)
+                RUN_SIM_TESTS=true
+                shift
+                ;;
+            --pgo-profile-only)
+                pgo_profile_only=true
+                COLLECT_HOST_PGO=true
+                shift
+                ;;
+            --collect-host-pgo)
+                COLLECT_HOST_PGO=true
+                shift
+                ;;
+            --host-pgo-output-dir)
+                COLLECT_HOST_PGO=true
+                [ "$#" -ge 2 ] || fail "Missing value for --host-pgo-output-dir"
+                HOST_PGO_OUTPUT_DIR="$2"
+                shift 2
+                ;;
+            --verify-packaging)
+                VERIFY_PACKAGING=true
+                shift
+                ;;
+            --verify-packaging-dir)
+                VERIFY_PACKAGING=true
+                [ "$#" -ge 2 ] || fail "Missing value for --verify-packaging-dir"
+                VERIFY_PACKAGING_DIR="$2"
+                shift 2
+                ;;
+            --help | -h)
+                usage
+                exit 0
+                ;;
+            *)
+                echo "Unknown argument: $1" >&2
+                usage >&2
+                exit 1
+                ;;
+        esac
+    done
+
+    if [ "$doctor" = true ]; then
+        [ "$argc" -eq 1 ] || fail "--doctor reports on the host and builds nothing; run it alone."
+        MODE=doctor
+    elif [ "$android_only" = true ]; then
+        [ "$RUN_SIM_TESTS" = false ] ||
+            fail "--run-sim-tests requires the full Android build path. Run without --android-only."
+        [ "$COLLECT_HOST_PGO" = false ] ||
+            fail "--collect-host-pgo and --pgo-profile-only require the full Android build path. Run without --android-only."
+        MODE=android-only
+    elif [ "$pgo_profile_only" = true ]; then
+        if [ "$VERIFY_PACKAGING" = true ] || is_truthy "${R47_VERIFY_PACKAGING-}"; then
+            fail "--pgo-profile-only builds no APK, so it has no packaging to verify."
+        fi
+        MODE=pgo-profile-only
+    fi
+}
+
+# main's ERR trap calls it.
+# shellcheck disable=SC2329
 on_error() {
     local exit_code="$?"
     local line_no="${1:-${BASH_LINENO[0]:-$LINENO}}"
@@ -229,13 +258,6 @@ on_error() {
     exit "$exit_code"
 }
 
-trap 'on_error "${BASH_LINENO[0]:-$LINENO}"' ERR
-
-# =============================================================================
-# R47 Android Build Script
-# =============================================================================
-
-# --- 1. Setup Variables ---
 resolve_path() {
     local target="$1"
     local dir
@@ -253,46 +275,52 @@ resolve_path() {
     printf '%s/%s\n' "$dir" "$(basename "$target")"
 }
 
-if [ -n "${JAVA_HOME-}" ] && [ ! -d "$JAVA_HOME" ]; then
-    unset JAVA_HOME
-fi
+# Point JAVA_HOME at an installed JDK when it names none, for Gradle's launcher;
+# the Gradle toolchain still resolves the pinned build JDK itself.
+detect_java_home() {
+    local java_bin="" candidate="" jvm=""
 
-if [ -z "${JAVA_HOME-}" ]; then
-    if [ "$(uname -s)" = "Darwin" ] && [ -x /usr/libexec/java_home ]; then
-        JAVA_HOME_CANDIDATE=$(/usr/libexec/java_home 2>/dev/null || true)
-        if [ -d "$JAVA_HOME_CANDIDATE" ]; then
-            export JAVA_HOME="$JAVA_HOME_CANDIDATE"
-            echo "Detected JAVA_HOME from /usr/libexec/java_home: $JAVA_HOME"
+    if [ -n "${JAVA_HOME-}" ] && [ ! -d "$JAVA_HOME" ]; then
+        unset JAVA_HOME
+    fi
+
+    if [ -z "${JAVA_HOME-}" ]; then
+        if [ "$(uname -s)" = "Darwin" ] && [ -x /usr/libexec/java_home ]; then
+            candidate=$(/usr/libexec/java_home 2>/dev/null || true)
+            if [ -d "$candidate" ]; then
+                export JAVA_HOME="$candidate"
+                echo "Detected JAVA_HOME from /usr/libexec/java_home: $JAVA_HOME"
+            fi
         fi
     fi
-fi
 
-if [ -z "${JAVA_HOME-}" ]; then
-    JAVA_BIN=$(command -v java 2>/dev/null || true)
-    if [ -n "$JAVA_BIN" ]; then
-        JAVA_HOME_CANDIDATE=$(dirname "$(dirname "$(resolve_path "$JAVA_BIN")")")
-        if [ -d "$JAVA_HOME_CANDIDATE" ]; then
-            export JAVA_HOME="$JAVA_HOME_CANDIDATE"
-            echo "Detected JAVA_HOME from PATH: $JAVA_HOME"
+    if [ -z "${JAVA_HOME-}" ]; then
+        java_bin=$(command -v java 2>/dev/null || true)
+        if [ -n "$java_bin" ]; then
+            candidate=$(dirname "$(dirname "$(resolve_path "$java_bin")")")
+            if [ -d "$candidate" ]; then
+                export JAVA_HOME="$candidate"
+                echo "Detected JAVA_HOME from PATH: $JAVA_HOME"
+            fi
         fi
     fi
-fi
 
-if [ -z "${JAVA_HOME-}" ] && [ -d /usr/lib/jvm ]; then
-    for jvm in /usr/lib/jvm/default-java /usr/lib/jvm/*; do
-        if [ -d "$jvm" ] && [ -x "$jvm/bin/java" ]; then
-            export JAVA_HOME="$jvm"
-            echo "Detected JAVA_HOME from /usr/lib/jvm: $JAVA_HOME"
-            break
-        fi
-    done
-fi
+    if [ -z "${JAVA_HOME-}" ] && [ -d /usr/lib/jvm ]; then
+        for jvm in /usr/lib/jvm/default-java /usr/lib/jvm/*; do
+            if [ -d "$jvm" ] && [ -x "$jvm/bin/java" ]; then
+                export JAVA_HOME="$jvm"
+                echo "Detected JAVA_HOME from /usr/lib/jvm: $JAVA_HOME"
+                break
+            fi
+        done
+    fi
 
-if [ -n "${JAVA_HOME-}" ]; then
-    export PATH="$JAVA_HOME/bin:$PATH"
-else
-    echo "WARNING: No local Java installation detected. The Gradle build resolves a Java toolchain pinned to JDK $(read_property_value "$DEFAULTS_FILE" R47_DEFAULT_ANDROID_BUILD_JDK_VERSION) in $DEFAULTS_FILE."
-fi
+    if [ -n "${JAVA_HOME-}" ]; then
+        export PATH="$JAVA_HOME/bin:$PATH"
+    else
+        echo "WARNING: No local Java installation detected. The Gradle build resolves a Java toolchain pinned to JDK $(read_property_value "$DEFAULTS_FILE" R47_DEFAULT_ANDROID_BUILD_JDK_VERSION) in $DEFAULTS_FILE."
+    fi
+}
 
 R47_GRADLE_RUNNER_NOTICE_EMITTED=false
 
@@ -361,16 +389,18 @@ ensure_release_native_used_profile() {
     done
 }
 
-R47_BUILD_JOBS_INPUT=${R47_BUILD_JOBS-}
-if ! R47_BUILD_JOBS=$(normalize_job_count "$R47_BUILD_JOBS_INPUT"); then
-    CMAKE_BUILD_JOBS_INPUT=${CMAKE_BUILD_PARALLEL_LEVEL-}
-    if ! R47_BUILD_JOBS=$(normalize_job_count "$CMAKE_BUILD_JOBS_INPUT"); then
-        R47_BUILD_JOBS=$(detect_job_count)
+# R47_BUILD_JOBS, else CMAKE_BUILD_PARALLEL_LEVEL, else the host's count, for
+# every step that runs in parallel.
+resolve_build_jobs() {
+    if ! R47_BUILD_JOBS=$(normalize_job_count "${R47_BUILD_JOBS-}"); then
+        if ! R47_BUILD_JOBS=$(normalize_job_count "${CMAKE_BUILD_PARALLEL_LEVEL-}"); then
+            R47_BUILD_JOBS=$(detect_job_count)
+        fi
     fi
-fi
 
-export R47_BUILD_JOBS
-export CMAKE_BUILD_PARALLEL_LEVEL="$R47_BUILD_JOBS"
+    export R47_BUILD_JOBS
+    export CMAKE_BUILD_PARALLEL_LEVEL="$R47_BUILD_JOBS"
+}
 
 resolve_upstream_state() {
     local resolved_env=""
@@ -483,45 +513,50 @@ ensure_staged_inputs_current() {
     fi
 }
 
-load_android_defaults
+# Load the defaults and resolve the SDK, the NDK, CMake, and the xlsxio pins
+# the build uses and the doctor reports on.
+resolve_toolchain() {
+    load_android_defaults
 
-# An unresolved SDK still names a path, so --doctor can report it missing.
-ANDROID_SDK_ROOT="$(r47_android_sdk_root)" || ANDROID_SDK_ROOT="$HOME/Android/Sdk"
-export ANDROID_SDK_ROOT
+    # An unresolved SDK still names a path, so --doctor can report it missing.
+    ANDROID_SDK_ROOT="$(r47_android_sdk_root)" || ANDROID_SDK_ROOT="$HOME/Android/Sdk"
+    export ANDROID_SDK_ROOT
 
-R47_CMAKE_VERSION=${R47_CMAKE_VERSION:-$R47_DEFAULT_ANDROID_CMAKE_VERSION}
+    R47_CMAKE_VERSION=${R47_CMAKE_VERSION:-$R47_DEFAULT_ANDROID_CMAKE_VERSION}
 
-# --- NDK Version Selection ---
-# A pinned NDK (R47_NDK_VERSION, always set by CI and the release lane) must be
-# present: resolve_android_ndk_version.sh fails rather than silently falling back
-# to a different installed toolchain, which would build a release against an
-# unpinned NDK. Unpinned local builds may still fall back to the newest NDK.
-# The doctor reports a missing NDK on its row instead of stopping here.
-if ! IF_NDK_VERSION="$(bash "$ANDROID_SCRIPTS_DIR/resolve_android_ndk_version.sh")"; then
-    [ "$DOCTOR_MODE" = true ] || fail "Unable to resolve a usable Android NDK (see the message above)."
-    IF_NDK_VERSION=""
-fi
-[ -z "$IF_NDK_VERSION" ] || echo "Using NDK version: $IF_NDK_VERSION"
-export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/$IF_NDK_VERSION"
+    # --- NDK Version Selection ---
+    # A pinned NDK (R47_NDK_VERSION, always set by CI and the release lane) must be
+    # present: resolve_android_ndk_version.sh fails rather than silently falling back
+    # to a different installed toolchain, which would build a release against an
+    # unpinned NDK. Unpinned local builds may still fall back to the newest NDK.
+    # The doctor reports a missing NDK on its row instead of stopping here.
+    if ! IF_NDK_VERSION="$(bash "$ANDROID_SCRIPTS_DIR/resolve_android_ndk_version.sh")"; then
+        [ "$MODE" = doctor ] || fail "Unable to resolve a usable Android NDK (see the message above)."
+        IF_NDK_VERSION=""
+    fi
+    [ -z "$IF_NDK_VERSION" ] || echo "Using NDK version: $IF_NDK_VERSION"
+    export ANDROID_NDK_ROOT="$ANDROID_SDK_ROOT/ndk/$IF_NDK_VERSION"
 
-export ANDROID_HOME="$ANDROID_SDK_ROOT"
-export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+    export ANDROID_HOME="$ANDROID_SDK_ROOT"
+    export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
 
-R47_XLSXIO_URL=${R47_XLSXIO_URL:-$R47_DEFAULT_XLSXIO_URL}
-R47_XLSXIO_COMMIT=${R47_XLSXIO_COMMIT:-$R47_DEFAULT_XLSXIO_COMMIT}
-R47_XLSXIO_PREFIX=${R47_XLSXIO_PREFIX:-$HOME/.cache/r47/xlsxio/$R47_XLSXIO_COMMIT}
-if R47_CMAKE_BIN=$(resolve_cmake_bin); then
-    R47_CMAKE_BIN_DIR=$(dirname "$R47_CMAKE_BIN")
-    export PATH="$R47_CMAKE_BIN_DIR:$PATH"
-else
-    R47_CMAKE_BIN=""
-fi
+    R47_XLSXIO_URL=${R47_XLSXIO_URL:-$R47_DEFAULT_XLSXIO_URL}
+    R47_XLSXIO_COMMIT=${R47_XLSXIO_COMMIT:-$R47_DEFAULT_XLSXIO_COMMIT}
+    R47_XLSXIO_PREFIX=${R47_XLSXIO_PREFIX:-$HOME/.cache/r47/xlsxio/$R47_XLSXIO_COMMIT}
+    if R47_CMAKE_BIN=$(resolve_cmake_bin); then
+        R47_CMAKE_BIN_DIR=$(dirname "$R47_CMAKE_BIN")
+        export PATH="$R47_CMAKE_BIN_DIR:$PATH"
+    else
+        R47_CMAKE_BIN=""
+    fi
+}
 
 # The doctor reads the host against what this script resolved above, as a build
 # would use it. It runs on python3, one of the tools it reports: say so first.
-if [ "$DOCTOR_MODE" = true ]; then
+run_doctor() {
     command -v python3 >/dev/null 2>&1 ||
         fail "python3 is missing, and the doctor runs on it; on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs it."
+    local font_file="" retired_path="" doctor_args=()
     doctor_args=(
         --root "$PROJECT_ROOT"
         --defaults "$DEFAULTS_FILE"
@@ -541,282 +576,310 @@ if [ "$DOCTOR_MODE" = true ]; then
     for font_file in "${FONT_ASSET_FILES[@]}"; do doctor_args+=(--font "$font_file"); done
     for retired_path in "${RETIRED_LEGACY_CPP_PATHS[@]}"; do doctor_args+=(--retired "$retired_path"); done
     exec python3 -I "$ANDROID_SCRIPTS_DIR/build_doctor.py" "${doctor_args[@]}"
-fi
+}
 
-if [ "$ANDROID_ONLY" = true ] && [ "$RUN_SIM_TESTS" = true ]; then
-    fail "--run-sim-tests requires the full Android build path. Run without --android-only."
-fi
+# Check the toolchain, then resolve, hydrate, build build.sim, and stage, or,
+# in android-only mode, refuse a stale staged tree.
+prepare_native_inputs() {
+    [ -n "$R47_CMAKE_BIN" ] || fail "No usable cmake executable found. Install cmake or Android SDK CMake $R47_CMAKE_VERSION."
+    ensure_retired_legacy_cpp_paths_absent
 
-if [ "$ANDROID_ONLY" = true ] && [ "$COLLECT_HOST_PGO" = true ]; then
-    fail "--collect-host-pgo and --pgo-profile-only require the full Android build path. Run without --android-only."
-fi
-
-if [ "$PGO_PROFILE_ONLY" = true ] && { [ "$VERIFY_PACKAGING" = true ] || is_truthy "${R47_VERIFY_PACKAGING-}"; }; then
-    fail "--pgo-profile-only builds no APK, so it has no packaging to verify."
-fi
-
-[ -n "$R47_CMAKE_BIN" ] || fail "No usable cmake executable found. Install cmake or Android SDK CMake $R47_CMAKE_VERSION."
-ensure_retired_legacy_cpp_paths_absent
-
-if [ "$ANDROID_ONLY" = false ]; then
-    resolve_upstream_state
-    ensure_upstream_core_hydrated
-    if ! ensure_xlsxio_toolchain; then
-        echo "ERROR: Failed to provision xlsxio_xlsx2csv."
-        exit 1
-    fi
-fi
-
-echo "======================================================="
-echo "R47 Android Builder"
-echo "Mode: $([ "$ANDROID_ONLY" = true ] && printf 'android-only' || printf 'full')"
-echo "SDK: $ANDROID_SDK_ROOT"
-echo "NDK: $ANDROID_NDK_ROOT"
-echo "Jobs: $R47_BUILD_JOBS"
-echo "Simulator tests: $([ "$RUN_SIM_TESTS" = true ] && printf 'enabled' || printf 'disabled')"
-echo "Host-core PGO collection: $([ "$COLLECT_HOST_PGO" = true ] && printf 'enabled' || printf 'disabled')"
-if [ "$COLLECT_HOST_PGO" = true ]; then
-    echo "Host-core PGO output dir: ${HOST_PGO_OUTPUT_DIR:-$DEFAULT_HOST_PGO_OUTPUT_DIR}"
-fi
-echo "======================================================="
-
-# Track the staged native input fingerprint across the staging step so a full
-# rebuild whose inputs are unchanged can preserve incremental build state.
-PREVIOUS_STAGED_FINGERPRINT=""
-CURRENT_STAGED_FINGERPRINT=""
-
-if [ "$ANDROID_ONLY" = true ]; then
-    ensure_staged_inputs_current
-    COMMIT_HASH=${R47_CORE_VERSION:-$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_CORE_VERSION || true)}
-    RESOLVED_UPSTREAM_URL=${R47_UPSTREAM_SOURCE_REPOSITORY_URL:-$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_url || read_property_value "$PROJECT_ROOT/upstream.source" upstream_url || true)}
-    RESOLVED_UPSTREAM_COMMIT=${R47_UPSTREAM_SOURCE_COMMIT:-$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_commit || true)}
-    [ -n "$COMMIT_HASH" ] || COMMIT_HASH="unknown"
-    # The upstream commit the build stamps comes from the environment or the
-    # lock, not from the staged tree, so it can name a commit the tree does not
-    # hold: refuse one that does not start with the staged core version.
-    if [ "$COMMIT_HASH" != unknown ] && [ -n "$RESOLVED_UPSTREAM_COMMIT" ] &&
-        [[ "$RESOLVED_UPSTREAM_COMMIT" != "$COMMIT_HASH"* ]]; then
-        fail "The staged tree holds core $COMMIT_HASH, but this build would stamp upstream commit $RESOLVED_UPSTREAM_COMMIT. Run without --android-only to restage, or drop the override."
-    fi
-    echo "--- Reusing current staged native inputs from $STAGED_CPP_DIR ---"
-else
-    COMMIT_HASH="$RESOLVED_UPSTREAM_SHORT_COMMIT"
-    echo "--- SwissMicros Core Version (resolved): $COMMIT_HASH ---"
-
-    # Read the fingerprint left by the previous build before staging rewrites it.
-    PREVIOUS_STAGED_FINGERPRINT=$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_INPUTS_COMBINED_FINGERPRINT 2>/dev/null || true)
-
-    sim_asset_args=(--build-dir "$PROJECT_ROOT/build.sim" --jobs "$R47_BUILD_JOBS")
-    if [ "$RUN_SIM_TESTS" = true ]; then
-        sim_asset_args+=(--run-tests)
-    fi
-    bash "$ANDROID_SCRIPTS_DIR/build_sim_assets.sh" "${sim_asset_args[@]}"
-
-    if ! R47_CORE_HASH="$COMMIT_HASH" bash "$ANDROID_SCRIPTS_DIR/stage_native_sources.sh" --cpp-dir "$STAGED_CPP_DIR"; then
-        echo "ERROR: Android native staging failed."
-        exit 1
+    if [ "$MODE" != android-only ]; then
+        resolve_upstream_state
+        ensure_upstream_core_hydrated
+        if ! ensure_xlsxio_toolchain; then
+            echo "ERROR: Failed to provision xlsxio_xlsx2csv."
+            exit 1
+        fi
     fi
 
-    CURRENT_STAGED_FINGERPRINT=$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_INPUTS_COMBINED_FINGERPRINT 2>/dev/null || true)
-fi
+    echo "======================================================="
+    echo "R47 Android Builder"
+    echo "Mode: $([ "$MODE" = android-only ] && printf 'android-only' || printf 'full')"
+    echo "SDK: $ANDROID_SDK_ROOT"
+    echo "NDK: $ANDROID_NDK_ROOT"
+    echo "Jobs: $R47_BUILD_JOBS"
+    echo "Simulator tests: $([ "$RUN_SIM_TESTS" = true ] && printf 'enabled' || printf 'disabled')"
+    echo "Host-core PGO collection: $([ "$COLLECT_HOST_PGO" = true ] && printf 'enabled' || printf 'disabled')"
+    if [ "$COLLECT_HOST_PGO" = true ]; then
+        echo "Host-core PGO output dir: ${HOST_PGO_OUTPUT_DIR:-$DEFAULT_HOST_PGO_OUTPUT_DIR}"
+    fi
+    echo "======================================================="
 
-ensure_canonical_font_assets_available
+    # Track the staged native input fingerprint across the staging step so a full
+    # rebuild whose inputs are unchanged can preserve incremental build state.
+    PREVIOUS_STAGED_FINGERPRINT=""
+    CURRENT_STAGED_FINGERPRINT=""
+
+    if [ "$MODE" = android-only ]; then
+        ensure_staged_inputs_current
+        COMMIT_HASH=${R47_CORE_VERSION:-$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_CORE_VERSION || true)}
+        RESOLVED_UPSTREAM_URL=${R47_UPSTREAM_SOURCE_REPOSITORY_URL:-$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_url || read_property_value "$PROJECT_ROOT/upstream.source" upstream_url || true)}
+        RESOLVED_UPSTREAM_COMMIT=${R47_UPSTREAM_SOURCE_COMMIT:-$(read_property_value "$PROJECT_ROOT/upstream.lock" upstream_commit || true)}
+        [ -n "$COMMIT_HASH" ] || COMMIT_HASH="unknown"
+        # The upstream commit the build stamps comes from the environment or the
+        # lock, not from the staged tree, so it can name a commit the tree does not
+        # hold: refuse one that does not start with the staged core version.
+        if [ "$COMMIT_HASH" != unknown ] && [ -n "$RESOLVED_UPSTREAM_COMMIT" ] &&
+            [[ "$RESOLVED_UPSTREAM_COMMIT" != "$COMMIT_HASH"* ]]; then
+            fail "The staged tree holds core $COMMIT_HASH, but this build would stamp upstream commit $RESOLVED_UPSTREAM_COMMIT. Run without --android-only to restage, or drop the override."
+        fi
+        echo "--- Reusing current staged native inputs from $STAGED_CPP_DIR ---"
+    else
+        COMMIT_HASH="$RESOLVED_UPSTREAM_SHORT_COMMIT"
+        echo "--- SwissMicros Core Version (resolved): $COMMIT_HASH ---"
+
+        # Read the fingerprint left by the previous build before staging rewrites it.
+        PREVIOUS_STAGED_FINGERPRINT=$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_INPUTS_COMBINED_FINGERPRINT 2>/dev/null || true)
+
+        sim_asset_args=(--build-dir "$PROJECT_ROOT/build.sim" --jobs "$R47_BUILD_JOBS")
+        if [ "$RUN_SIM_TESTS" = true ]; then
+            sim_asset_args+=(--run-tests)
+        fi
+        bash "$ANDROID_SCRIPTS_DIR/build_sim_assets.sh" "${sim_asset_args[@]}"
+
+        if ! R47_CORE_HASH="$COMMIT_HASH" bash "$ANDROID_SCRIPTS_DIR/stage_native_sources.sh" --cpp-dir "$STAGED_CPP_DIR"; then
+            echo "ERROR: Android native staging failed."
+            exit 1
+        fi
+
+        CURRENT_STAGED_FINGERPRINT=$(read_property_value "$STAGED_INPUTS_FILE" R47_STAGED_INPUTS_COMBINED_FINGERPRINT 2>/dev/null || true)
+    fi
+
+    ensure_canonical_font_assets_available
+}
 
 # The collector needs only the staged tree: it builds upstream's testSuite with
 # the NDK's clang and renames its keys to the staged paths the app compiles.
-if [ "$PGO_PROFILE_ONLY" = true ]; then
+collect_profile_only() {
     run_host_pgo_collector
     sha256sum "$COLLECTED_HOST_PGO_PROFILE_PATH"
     echo "SUCCESS: PGO profile collected at: $COLLECTED_HOST_PGO_PROFILE_PATH"
-    exit 0
-fi
+}
 
-write_local_properties
+# Write local.properties, then gather the Gradle properties, the tasks, and the
+# artifact names the build channel asks for.
+configure_gradle_build() {
+    write_local_properties
 
-cd "$ANDROID_PROJECT_DIR"
+    cd "$ANDROID_PROJECT_DIR"
 
-# --- 4. Build APK ---
-echo "--- Building APK ---"
+    echo "--- Building APK ---"
 
-# Pass detected NDK/SDK versions as Project Properties to override build.gradle defaults
-GRADLE_PROPS=("-Pr47.ndkVersion=$IF_NDK_VERSION")
-GRADLE_PROPS+=("-Pr47.coreVersion=$COMMIT_HASH")
-# The About line names the core by its release when the core commit is that
-# release's tag, and as a custom build otherwise; read the release from the
-# staged copy, which is what this build compiles.
-UPSTREAM_VERSION_VALUE=$(bash "$ANDROID_SCRIPTS_DIR/read_upstream_version.sh" "$STAGED_CPP_DIR/c47/defines.h" \
-    "${RESOLVED_UPSTREAM_URL-}" "${RESOLVED_UPSTREAM_COMMIT-}")
-if [ -n "$UPSTREAM_VERSION_VALUE" ]; then GRADLE_PROPS+=("-Pr47.upstreamVersion=$UPSTREAM_VERSION_VALUE"); fi
-RELEASE_CHANNEL_OVERRIDE=${R47_RELEASE_CHANNEL-}
-RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE=${R47_RELEASE_CHANNEL_BUILD_TOKEN-}
-COMPILE_SDK_OVERRIDE=${R47_COMPILE_SDK-}
-VERSION_CODE_OVERRIDE=${R47_VERSION_CODE-}
-VERSION_NAME_OVERRIDE=${R47_VERSION_NAME-}
-SOURCE_REPOSITORY_URL_OVERRIDE=${R47_SOURCE_REPOSITORY_URL-}
-SOURCE_COMMIT_OVERRIDE=${R47_SOURCE_COMMIT-}
-PGO_PROFILE_PATH_OVERRIDE=${R47_PGO_PROFILE_PATH-}
-UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE=${R47_UPSTREAM_SOURCE_REPOSITORY_URL-}
-UPSTREAM_SOURCE_COMMIT_OVERRIDE=${R47_UPSTREAM_SOURCE_COMMIT-}
-XLSXIO_SOURCE_REPOSITORY_URL_VALUE=${R47_XLSXIO_URL-}
-XLSXIO_SOURCE_COMMIT_VALUE=${R47_XLSXIO_COMMIT-}
+    # Pass detected NDK/SDK versions as Project Properties to override build.gradle defaults
+    GRADLE_PROPS=("-Pr47.ndkVersion=$IF_NDK_VERSION")
+    GRADLE_PROPS+=("-Pr47.coreVersion=$COMMIT_HASH")
+    # The About line names the core by its release when the core commit is that
+    # release's tag, and as a custom build otherwise; read the release from the
+    # staged copy, which is what this build compiles.
+    UPSTREAM_VERSION_VALUE=$(bash "$ANDROID_SCRIPTS_DIR/read_upstream_version.sh" "$STAGED_CPP_DIR/c47/defines.h" \
+        "${RESOLVED_UPSTREAM_URL-}" "${RESOLVED_UPSTREAM_COMMIT-}")
+    if [ -n "$UPSTREAM_VERSION_VALUE" ]; then GRADLE_PROPS+=("-Pr47.upstreamVersion=$UPSTREAM_VERSION_VALUE"); fi
+    RELEASE_CHANNEL_OVERRIDE=${R47_RELEASE_CHANNEL-}
+    RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE=${R47_RELEASE_CHANNEL_BUILD_TOKEN-}
+    COMPILE_SDK_OVERRIDE=${R47_COMPILE_SDK-}
+    VERSION_CODE_OVERRIDE=${R47_VERSION_CODE-}
+    VERSION_NAME_OVERRIDE=${R47_VERSION_NAME-}
+    SOURCE_REPOSITORY_URL_OVERRIDE=${R47_SOURCE_REPOSITORY_URL-}
+    SOURCE_COMMIT_OVERRIDE=${R47_SOURCE_COMMIT-}
+    PGO_PROFILE_PATH_OVERRIDE=${R47_PGO_PROFILE_PATH-}
+    UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE=${R47_UPSTREAM_SOURCE_REPOSITORY_URL-}
+    UPSTREAM_SOURCE_COMMIT_OVERRIDE=${R47_UPSTREAM_SOURCE_COMMIT-}
+    XLSXIO_SOURCE_REPOSITORY_URL_VALUE=${R47_XLSXIO_URL-}
+    XLSXIO_SOURCE_COMMIT_VALUE=${R47_XLSXIO_COMMIT-}
 
-case "$RELEASE_CHANNEL_OVERRIDE" in
-    "" | dev | prod) ;;
-    *) fail "R47_RELEASE_CHANNEL must be dev or prod, not $RELEASE_CHANNEL_OVERRIDE." ;;
-esac
-
-if [ -z "$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE" ]; then
-    UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE="$RESOLVED_UPSTREAM_URL"
-fi
-if [ -z "$UPSTREAM_SOURCE_COMMIT_OVERRIDE" ]; then
-    UPSTREAM_SOURCE_COMMIT_OVERRIDE="$RESOLVED_UPSTREAM_COMMIT"
-fi
-
-if [ -n "$COMPILE_SDK_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.compileSdk=$COMPILE_SDK_OVERRIDE"); fi
-if [ -n "$VERSION_CODE_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.versionCode=$VERSION_CODE_OVERRIDE"); fi
-if [ -n "$VERSION_NAME_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.versionName=$VERSION_NAME_OVERRIDE"); fi
-if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.releaseChannel=$RELEASE_CHANNEL_OVERRIDE"); fi
-if [ -n "$RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.releaseChannelBuildToken=$RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE"); fi
-if [ -n "$SOURCE_REPOSITORY_URL_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.sourceRepositoryUrl=$SOURCE_REPOSITORY_URL_OVERRIDE"); fi
-if [ -n "$SOURCE_COMMIT_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.sourceCommit=$SOURCE_COMMIT_OVERRIDE"); fi
-# A collected profile replaces R47_PGO_PROFILE_PATH; the build adds it below.
-if [ -n "$PGO_PROFILE_PATH_OVERRIDE" ] && [ "$COLLECT_HOST_PGO" = false ]; then GRADLE_PROPS+=("-Pr47.pgoProfilePath=$PGO_PROFILE_PATH_OVERRIDE"); fi
-if [ -n "$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.upstreamSourceRepositoryUrl=$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE"); fi
-if [ -n "$UPSTREAM_SOURCE_COMMIT_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.upstreamSourceCommit=$UPSTREAM_SOURCE_COMMIT_OVERRIDE"); fi
-if [ -n "$XLSXIO_SOURCE_REPOSITORY_URL_VALUE" ]; then GRADLE_PROPS+=("-Pr47.xlsxioSourceRepositoryUrl=$XLSXIO_SOURCE_REPOSITORY_URL_VALUE"); fi
-if [ -n "$XLSXIO_SOURCE_COMMIT_VALUE" ]; then GRADLE_PROPS+=("-Pr47.xlsxioSourceCommit=$XLSXIO_SOURCE_COMMIT_VALUE"); fi
-# R47_GRADLE_ARGS holds whole Gradle arguments separated by blanks; split it here,
-# once, so every other argument stays one word whatever it holds.
-read -r -a GRADLE_EXTRA_ARGS <<<"${R47_GRADLE_ARGS-}"
-
-if [ -z "$SOURCE_REPOSITORY_URL_OVERRIDE" ]; then
-    SOURCE_REPOSITORY_URL_OVERRIDE=$(git -C "$PROJECT_ROOT" config --get remote.origin.url 2>/dev/null || true)
-fi
-if [ -z "$SOURCE_COMMIT_OVERRIDE" ]; then
-    SOURCE_COMMIT_OVERRIDE=$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || true)
-fi
-artifact_metadata_args=(
-    --upstream-commit "${UPSTREAM_SOURCE_COMMIT_OVERRIDE:-}"
-    --android-commit "${SOURCE_COMMIT_OVERRIDE:-}"
-)
-if [ "$RELEASE_CHANNEL_OVERRIDE" = "dev" ]; then
-    # The same <version>-<token> Gradle builds: the token is the CI run, or the
-    # core commit when none is given, normalized as android/app/build.gradle does.
-    DEV_VERSION_TOKEN=$(printf '%s' "${RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE:-${COMMIT_HASH:-unknown}}" | sed 's/[^0-9A-Za-z.-]/-/g')
-    artifact_metadata_args+=(--version "${VERSION_NAME_OVERRIDE:-$R47_DEFAULT_ANDROID_VERSION_NAME}-${DEV_VERSION_TOKEN}")
-elif [ "$RELEASE_CHANNEL_OVERRIDE" = "prod" ]; then
-    artifact_metadata_args+=(--version "${VERSION_NAME_OVERRIDE:-$R47_DEFAULT_ANDROID_VERSION_NAME}")
-fi
-eval "$(bash "$ANDROID_SCRIPTS_DIR/resolve_android_artifact_metadata.sh" "${artifact_metadata_args[@]}")"
-COMPILE_SDK_VALUE=${COMPILE_SDK_OVERRIDE:-$R47_DEFAULT_ANDROID_COMPILE_SDK}
-BUILD_TASKS=(assembleDebug)
-APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-BUNDLE_PATH=""
-PACKAGED_APK_NAME="$R47_ANDROID_DEBUG_APK_NAME"
-PACKAGING_VARIANT="debug"
-PACKAGING_SIGNING_MODE="debug"
-
-if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then
-    # Both channels build the APK and the bundle Play takes from one Gradle run,
-    # so a dev build exercises the bundle a release uploads.
-    BUILD_TASKS=(assembleRelease bundleRelease)
-    # Resolved after the build from output-metadata.json: AGP writes
-    # app-release.apk when the signing inputs are complete and
-    # app-release-unsigned.apk when they are absent, which is how CI builds it.
-    APK_PATH=""
-    BUNDLE_PATH="app/build/outputs/bundle/release/app-release.aab"
-    PACKAGED_APK_NAME="$R47_ANDROID_DEV_APK_NAME"
-    if [ "$RELEASE_CHANNEL_OVERRIDE" = "prod" ]; then PACKAGED_APK_NAME="$R47_ANDROID_RELEASE_APK_NAME"; fi
-    PACKAGING_VARIANT="release"
-    # A shipped APK is not an instrumentation target, so keep the androidTest
-    # program-load bridge out of its library.
-    GRADLE_PROPS+=("-Pr47.includeProgramLoadTestBridge=false")
-fi
-
-if [ "$ANDROID_ONLY" = false ]; then
-    # A full build re-stages the native tree and normally cleans to force a CMake
-    # reconfigure and discard stale outputs. When the staged input fingerprint is
-    # unchanged from the previous build and a prior native build dir exists, the
-    # source list and contents are identical, so skip the clean to preserve
-    # incremental build state. Fresh checkouts (CI, release) have no prior
-    # fingerprint or app/.cxx and always take the clean path.
-    if [ -n "$PREVIOUS_STAGED_FINGERPRINT" ] &&
-        [ "$PREVIOUS_STAGED_FINGERPRINT" = "$CURRENT_STAGED_FINGERPRINT" ] &&
-        [ -d app/.cxx ]; then
-        echo "--- Staged native inputs unchanged; preserving incremental build state ---"
-    else
-        rm -rf app/.cxx
-        run_gradle clean "${GRADLE_EXTRA_ARGS[@]}"
-    fi
-fi
-# Collect after the clean, which removes android/build and with it the default
-# output folder, and before Gradle, so the library this run packages is the
-# profile-guided one, not a second build beside it.
-PGO_PROFILE_FOR_BUILD=""
-if [ "$COLLECT_HOST_PGO" = true ]; then
-    run_host_pgo_collector
-    if [ -n "$PGO_PROFILE_PATH_OVERRIDE" ]; then
-        echo "--- Ignoring R47_PGO_PROFILE_PATH: this build uses the profile it collected ---"
-    fi
-    PGO_PROFILE_FOR_BUILD="$COLLECTED_HOST_PGO_PROFILE_PATH"
-    GRADLE_PROPS+=("-Pr47.pgoProfilePath=$PGO_PROFILE_FOR_BUILD")
-elif [ -n "$PGO_PROFILE_PATH_OVERRIDE" ]; then
-    PGO_PROFILE_FOR_BUILD="$PGO_PROFILE_PATH_OVERRIDE"
-fi
-if [ -n "$PGO_PROFILE_FOR_BUILD" ]; then
-    echo "--- Building with PGO profile $PGO_PROFILE_FOR_BUILD ---"
-    sha256sum "$PGO_PROFILE_FOR_BUILD"
-fi
-
-run_gradle --max-workers "$R47_BUILD_JOBS" "${BUILD_TASKS[@]}" "${GRADLE_EXTRA_ARGS[@]}" "${GRADLE_PROPS[@]}"
-ensure_retired_legacy_cpp_paths_absent
-
-if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then
-    # Read the file this build wrote rather than guessing its name: a stale
-    # app-release.apk from an earlier signed build can sit beside a fresh
-    # app-release-unsigned.apk.
-    RELEASE_APK_METADATA="app/build/outputs/apk/release/output-metadata.json"
-    [ -f "$RELEASE_APK_METADATA" ] || fail "Missing $ANDROID_PROJECT_DIR/$RELEASE_APK_METADATA after assembleRelease."
-    RELEASE_APK_FILE=$(sed -n 's/.*"outputFile": *"\([^"]*\)".*/\1/p' "$RELEASE_APK_METADATA" | head -n 1)
-    [ -n "$RELEASE_APK_FILE" ] || fail "$RELEASE_APK_METADATA names no outputFile."
-    APK_PATH="app/build/outputs/apk/release/$RELEASE_APK_FILE"
-    case "$RELEASE_APK_FILE" in
-        *-unsigned.apk) PACKAGING_SIGNING_MODE="unsigned" ;;
-        *) PACKAGING_SIGNING_MODE="$([ "$RELEASE_CHANNEL_OVERRIDE" = prod ] && printf release || printf prerelease)" ;;
+    case "$RELEASE_CHANNEL_OVERRIDE" in
+        "" | dev | prod) ;;
+        *) fail "R47_RELEASE_CHANNEL must be dev or prod, not $RELEASE_CHANNEL_OVERRIDE." ;;
     esac
-    [ -f "$BUNDLE_PATH" ] || fail "Missing $ANDROID_PROJECT_DIR/$BUNDLE_PATH after bundleRelease."
-    echo "SUCCESS: bundle created at: $ANDROID_PROJECT_DIR/$BUNDLE_PATH"
-    if [ -n "$PGO_PROFILE_FOR_BUILD" ]; then
-        ensure_release_native_used_profile "$PGO_PROFILE_FOR_BUILD"
+
+    if [ -z "$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE" ]; then
+        UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE="$RESOLVED_UPSTREAM_URL"
     fi
-fi
+    if [ -z "$UPSTREAM_SOURCE_COMMIT_OVERRIDE" ]; then
+        UPSTREAM_SOURCE_COMMIT_OVERRIDE="$RESOLVED_UPSTREAM_COMMIT"
+    fi
 
-if [ -f "$APK_PATH" ]; then
-    echo "SUCCESS: APK created at: $ANDROID_PROJECT_DIR/$APK_PATH"
-else
-    echo "ERROR: APK build failed."
-    exit 1
-fi
+    if [ -n "$COMPILE_SDK_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.compileSdk=$COMPILE_SDK_OVERRIDE"); fi
+    if [ -n "$VERSION_CODE_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.versionCode=$VERSION_CODE_OVERRIDE"); fi
+    if [ -n "$VERSION_NAME_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.versionName=$VERSION_NAME_OVERRIDE"); fi
+    if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.releaseChannel=$RELEASE_CHANNEL_OVERRIDE"); fi
+    if [ -n "$RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.releaseChannelBuildToken=$RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE"); fi
+    if [ -n "$SOURCE_REPOSITORY_URL_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.sourceRepositoryUrl=$SOURCE_REPOSITORY_URL_OVERRIDE"); fi
+    if [ -n "$SOURCE_COMMIT_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.sourceCommit=$SOURCE_COMMIT_OVERRIDE"); fi
+    # A collected profile replaces R47_PGO_PROFILE_PATH; the build adds it below.
+    if [ -n "$PGO_PROFILE_PATH_OVERRIDE" ] && [ "$COLLECT_HOST_PGO" = false ]; then GRADLE_PROPS+=("-Pr47.pgoProfilePath=$PGO_PROFILE_PATH_OVERRIDE"); fi
+    if [ -n "$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.upstreamSourceRepositoryUrl=$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE"); fi
+    if [ -n "$UPSTREAM_SOURCE_COMMIT_OVERRIDE" ]; then GRADLE_PROPS+=("-Pr47.upstreamSourceCommit=$UPSTREAM_SOURCE_COMMIT_OVERRIDE"); fi
+    if [ -n "$XLSXIO_SOURCE_REPOSITORY_URL_VALUE" ]; then GRADLE_PROPS+=("-Pr47.xlsxioSourceRepositoryUrl=$XLSXIO_SOURCE_REPOSITORY_URL_VALUE"); fi
+    if [ -n "$XLSXIO_SOURCE_COMMIT_VALUE" ]; then GRADLE_PROPS+=("-Pr47.xlsxioSourceCommit=$XLSXIO_SOURCE_COMMIT_VALUE"); fi
+    # R47_GRADLE_ARGS holds whole Gradle arguments separated by blanks; split it here,
+    # once, so every other argument stays one word whatever it holds.
+    read -r -a GRADLE_EXTRA_ARGS <<<"${R47_GRADLE_ARGS-}"
 
-if [ "$VERIFY_PACKAGING" = true ] || is_truthy "${R47_VERIFY_PACKAGING-}"; then
-    PACKAGING_OUTPUT_DIR=${VERIFY_PACKAGING_DIR:-${R47_VERIFY_PACKAGING_DIR:-$ANDROID_PROJECT_DIR/build/outputs/packaging/$PACKAGING_VARIANT}}
-    PACKAGING_EXPECTED_ABIS=$(resolve_packaging_expected_abis "$DEFAULTS_FILE")
-    bash "$ANDROID_SCRIPTS_DIR/collect_packaging_evidence.sh" \
-        --variant "$PACKAGING_VARIANT" \
-        --apk "$ANDROID_PROJECT_DIR/$APK_PATH" \
-        --output-dir "$PACKAGING_OUTPUT_DIR" \
-        --artifact-name "$PACKAGED_APK_NAME" \
-        --expected-abis "$PACKAGING_EXPECTED_ABIS" \
-        --android-sdk-root "$ANDROID_SDK_ROOT" \
-        --ndk-version "$IF_NDK_VERSION" \
-        --compile-sdk "$COMPILE_SDK_VALUE" \
-        --cmake-version "$R47_CMAKE_VERSION" \
-        --android-source-repository-url "$SOURCE_REPOSITORY_URL_OVERRIDE" \
-        --android-source-commit "$SOURCE_COMMIT_OVERRIDE" \
-        --upstream-source-repository-url "$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE" \
-        --upstream-source-commit "$UPSTREAM_SOURCE_COMMIT_OVERRIDE" \
-        --xlsxio-source-repository-url "$XLSXIO_SOURCE_REPOSITORY_URL_VALUE" \
-        --xlsxio-source-commit "$XLSXIO_SOURCE_COMMIT_VALUE" \
-        --host-tools "$(bash "$ANDROID_SCRIPTS_DIR/describe_host_tools.sh")" \
-        --signing-mode "$PACKAGING_SIGNING_MODE"
-fi
+    if [ -z "$SOURCE_REPOSITORY_URL_OVERRIDE" ]; then
+        SOURCE_REPOSITORY_URL_OVERRIDE=$(git -C "$PROJECT_ROOT" config --get remote.origin.url 2>/dev/null || true)
+    fi
+    if [ -z "$SOURCE_COMMIT_OVERRIDE" ]; then
+        SOURCE_COMMIT_OVERRIDE=$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || true)
+    fi
+    artifact_metadata_args=(
+        --upstream-commit "${UPSTREAM_SOURCE_COMMIT_OVERRIDE:-}"
+        --android-commit "${SOURCE_COMMIT_OVERRIDE:-}"
+    )
+    if [ "$RELEASE_CHANNEL_OVERRIDE" = "dev" ]; then
+        # The same <version>-<token> Gradle builds: the token is the CI run, or the
+        # core commit when none is given, normalized as android/app/build.gradle does.
+        DEV_VERSION_TOKEN=$(printf '%s' "${RELEASE_CHANNEL_BUILD_TOKEN_OVERRIDE:-${COMMIT_HASH:-unknown}}" | sed 's/[^0-9A-Za-z.-]/-/g')
+        artifact_metadata_args+=(--version "${VERSION_NAME_OVERRIDE:-$R47_DEFAULT_ANDROID_VERSION_NAME}-${DEV_VERSION_TOKEN}")
+    elif [ "$RELEASE_CHANNEL_OVERRIDE" = "prod" ]; then
+        artifact_metadata_args+=(--version "${VERSION_NAME_OVERRIDE:-$R47_DEFAULT_ANDROID_VERSION_NAME}")
+    fi
+    eval "$(bash "$ANDROID_SCRIPTS_DIR/resolve_android_artifact_metadata.sh" "${artifact_metadata_args[@]}")"
+    COMPILE_SDK_VALUE=${COMPILE_SDK_OVERRIDE:-$R47_DEFAULT_ANDROID_COMPILE_SDK}
+    BUILD_TASKS=(assembleDebug)
+    APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+    BUNDLE_PATH=""
+    PACKAGED_APK_NAME="$R47_ANDROID_DEBUG_APK_NAME"
+    PACKAGING_VARIANT="debug"
+    PACKAGING_SIGNING_MODE="debug"
+
+    if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then
+        # Both channels build the APK and the bundle Play takes from one Gradle run,
+        # so a dev build exercises the bundle a release uploads.
+        BUILD_TASKS=(assembleRelease bundleRelease)
+        # Resolved after the build from output-metadata.json: AGP writes
+        # app-release.apk when the signing inputs are complete and
+        # app-release-unsigned.apk when they are absent, which is how CI builds it.
+        APK_PATH=""
+        BUNDLE_PATH="app/build/outputs/bundle/release/app-release.aab"
+        PACKAGED_APK_NAME="$R47_ANDROID_DEV_APK_NAME"
+        if [ "$RELEASE_CHANNEL_OVERRIDE" = "prod" ]; then PACKAGED_APK_NAME="$R47_ANDROID_RELEASE_APK_NAME"; fi
+        PACKAGING_VARIANT="release"
+        # A shipped APK is not an instrumentation target, so keep the androidTest
+        # program-load bridge out of its library.
+        GRADLE_PROPS+=("-Pr47.includeProgramLoadTestBridge=false")
+    fi
+}
+
+# Clean unless the staged inputs are unchanged, collect the profile when asked,
+# run Gradle, and find the APK and bundle it wrote.
+run_gradle_build() {
+    if [ "$MODE" != android-only ]; then
+        # A full build re-stages the native tree and normally cleans to force a CMake
+        # reconfigure and discard stale outputs. When the staged input fingerprint is
+        # unchanged from the previous build and a prior native build dir exists, the
+        # source list and contents are identical, so skip the clean to preserve
+        # incremental build state. Fresh checkouts (CI, release) have no prior
+        # fingerprint or app/.cxx and always take the clean path.
+        if [ -n "$PREVIOUS_STAGED_FINGERPRINT" ] &&
+            [ "$PREVIOUS_STAGED_FINGERPRINT" = "$CURRENT_STAGED_FINGERPRINT" ] &&
+            [ -d app/.cxx ]; then
+            echo "--- Staged native inputs unchanged; preserving incremental build state ---"
+        else
+            rm -rf app/.cxx
+            run_gradle clean "${GRADLE_EXTRA_ARGS[@]}"
+        fi
+    fi
+    # Collect after the clean, which removes android/build and with it the default
+    # output folder, and before Gradle, so the library this run packages is the
+    # profile-guided one, not a second build beside it.
+    PGO_PROFILE_FOR_BUILD=""
+    if [ "$COLLECT_HOST_PGO" = true ]; then
+        run_host_pgo_collector
+        if [ -n "$PGO_PROFILE_PATH_OVERRIDE" ]; then
+            echo "--- Ignoring R47_PGO_PROFILE_PATH: this build uses the profile it collected ---"
+        fi
+        PGO_PROFILE_FOR_BUILD="$COLLECTED_HOST_PGO_PROFILE_PATH"
+        GRADLE_PROPS+=("-Pr47.pgoProfilePath=$PGO_PROFILE_FOR_BUILD")
+    elif [ -n "$PGO_PROFILE_PATH_OVERRIDE" ]; then
+        PGO_PROFILE_FOR_BUILD="$PGO_PROFILE_PATH_OVERRIDE"
+    fi
+    if [ -n "$PGO_PROFILE_FOR_BUILD" ]; then
+        echo "--- Building with PGO profile $PGO_PROFILE_FOR_BUILD ---"
+        sha256sum "$PGO_PROFILE_FOR_BUILD"
+    fi
+
+    run_gradle --max-workers "$R47_BUILD_JOBS" "${BUILD_TASKS[@]}" "${GRADLE_EXTRA_ARGS[@]}" "${GRADLE_PROPS[@]}"
+    ensure_retired_legacy_cpp_paths_absent
+
+    if [ -n "$RELEASE_CHANNEL_OVERRIDE" ]; then
+        # Read the file this build wrote rather than guessing its name: a stale
+        # app-release.apk from an earlier signed build can sit beside a fresh
+        # app-release-unsigned.apk.
+        RELEASE_APK_METADATA="app/build/outputs/apk/release/output-metadata.json"
+        [ -f "$RELEASE_APK_METADATA" ] || fail "Missing $ANDROID_PROJECT_DIR/$RELEASE_APK_METADATA after assembleRelease."
+        RELEASE_APK_FILE=$(sed -n 's/.*"outputFile": *"\([^"]*\)".*/\1/p' "$RELEASE_APK_METADATA" | head -n 1)
+        [ -n "$RELEASE_APK_FILE" ] || fail "$RELEASE_APK_METADATA names no outputFile."
+        APK_PATH="app/build/outputs/apk/release/$RELEASE_APK_FILE"
+        case "$RELEASE_APK_FILE" in
+            *-unsigned.apk) PACKAGING_SIGNING_MODE="unsigned" ;;
+            *) PACKAGING_SIGNING_MODE="$([ "$RELEASE_CHANNEL_OVERRIDE" = prod ] && printf release || printf prerelease)" ;;
+        esac
+        [ -f "$BUNDLE_PATH" ] || fail "Missing $ANDROID_PROJECT_DIR/$BUNDLE_PATH after bundleRelease."
+        echo "SUCCESS: bundle created at: $ANDROID_PROJECT_DIR/$BUNDLE_PATH"
+        if [ -n "$PGO_PROFILE_FOR_BUILD" ]; then
+            ensure_release_native_used_profile "$PGO_PROFILE_FOR_BUILD"
+        fi
+    fi
+
+    if [ -f "$APK_PATH" ]; then
+        echo "SUCCESS: APK created at: $ANDROID_PROJECT_DIR/$APK_PATH"
+    else
+        echo "ERROR: APK build failed."
+        exit 1
+    fi
+}
+
+# Write the packaging evidence CI publishes, when asked.
+write_packaging_evidence() {
+    if [ "$VERIFY_PACKAGING" = true ] || is_truthy "${R47_VERIFY_PACKAGING-}"; then
+        PACKAGING_OUTPUT_DIR=${VERIFY_PACKAGING_DIR:-${R47_VERIFY_PACKAGING_DIR:-$ANDROID_PROJECT_DIR/build/outputs/packaging/$PACKAGING_VARIANT}}
+        PACKAGING_EXPECTED_ABIS=$(resolve_packaging_expected_abis "$DEFAULTS_FILE")
+        bash "$ANDROID_SCRIPTS_DIR/collect_packaging_evidence.sh" \
+            --variant "$PACKAGING_VARIANT" \
+            --apk "$ANDROID_PROJECT_DIR/$APK_PATH" \
+            --output-dir "$PACKAGING_OUTPUT_DIR" \
+            --artifact-name "$PACKAGED_APK_NAME" \
+            --expected-abis "$PACKAGING_EXPECTED_ABIS" \
+            --android-sdk-root "$ANDROID_SDK_ROOT" \
+            --ndk-version "$IF_NDK_VERSION" \
+            --compile-sdk "$COMPILE_SDK_VALUE" \
+            --cmake-version "$R47_CMAKE_VERSION" \
+            --android-source-repository-url "$SOURCE_REPOSITORY_URL_OVERRIDE" \
+            --android-source-commit "$SOURCE_COMMIT_OVERRIDE" \
+            --upstream-source-repository-url "$UPSTREAM_SOURCE_REPOSITORY_URL_OVERRIDE" \
+            --upstream-source-commit "$UPSTREAM_SOURCE_COMMIT_OVERRIDE" \
+            --xlsxio-source-repository-url "$XLSXIO_SOURCE_REPOSITORY_URL_VALUE" \
+            --xlsxio-source-commit "$XLSXIO_SOURCE_COMMIT_VALUE" \
+            --host-tools "$(bash "$ANDROID_SCRIPTS_DIR/describe_host_tools.sh")" \
+            --signing-mode "$PACKAGING_SIGNING_MODE"
+    fi
+}
+
+main() {
+    parse_args "$@"
+    trap 'on_error "${BASH_LINENO[0]:-$LINENO}"' ERR
+    detect_java_home
+    resolve_build_jobs
+    resolve_toolchain
+    if [ "$MODE" = doctor ]; then
+        run_doctor
+    fi
+    prepare_native_inputs
+    if [ "$MODE" = pgo-profile-only ]; then
+        collect_profile_only
+        return 0
+    fi
+    configure_gradle_build
+    run_gradle_build
+    write_packaging_evidence
+}
+
+# Bash reads a script while it runs it. Every step is in a function read whole
+# before main starts, and bash reads this group whole too, so an edit made to
+# the file during a build cannot run after main returns.
+{
+    main "$@"
+    exit
+}
