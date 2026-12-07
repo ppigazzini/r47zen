@@ -22,10 +22,18 @@
 #                                             hook passes it
 #   check_commit_message.sh --range REVS      every non-merge commit in REVS,
 #                                             for example origin/main..HEAD
+#   check_commit_message.sh --push BEFORE AFTER
+#                                             the commits a push of AFTER over
+#                                             BEFORE adds, as GitHub's push
+#                                             event names the two
 #
 # A message file is read the way git cleans it up: comment lines starting with
 # `#` and everything below the `--verbose` scissors line are ignored. Subjects
 # git writes itself (Merge, fixup!, squash!, amend!) skip the subject checks.
+# A range skips a commit Dependabot wrote, whose message this repo does not
+# write. --push checks BEFORE..AFTER, or AFTER alone when BEFORE is all zeros, a
+# new branch, or names no commit this checkout holds, as after a force push:
+# what else such a push adds cannot be told.
 # Exits 1 when any message breaks a rule, after reporting every break, and 2 when
 # it could not check: no message file, or a range git cannot read or that holds
 # no commit.
@@ -43,7 +51,7 @@ readonly TYPES='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 readonly SUBJECT_RE="^(${TYPES})(\\([A-Za-z0-9][A-Za-z0-9._-]*\\))?!?: [^ ]"
 
 usage() {
-    sed -n '3,30p' "$0" | sed 's/^# \{0,1\}//'
+    awk 'NR >= 3 && /^#/ { sub(/^# ?/, ""); print; next } NR >= 3 { exit }' "$0"
 }
 
 # Print one line per broken rule for the cleaned message on stdin.
@@ -111,8 +119,11 @@ clean_message_file() {
     awk '/^# -+ >8 -+$/ { exit } /^#/ { next } { print }' "$1"
 }
 
+# The author address GitHub gives Dependabot's commits.
+readonly DEPENDABOT_EMAIL='49699333+dependabot[bot]@users.noreply.github.com'
+
 check_range() {
-    local revs="$1" commits commit problems line failed=0 checked=0
+    local revs="$1" commits commit problems line failed=0 checked=0 skipped=0
     # Read the list before walking it: a process substitution hides git's exit
     # status, so a range git cannot read would walk as a range of no commits.
     if ! commits="$(git rev-list --no-merges "$revs")"; then
@@ -124,6 +135,10 @@ check_range() {
         exit 2
     fi
     while IFS= read -r commit; do
+        if [ "$(git log -1 --format=%ae "$commit")" = "$DEPENDABOT_EMAIL" ]; then
+            skipped=$((skipped + 1))
+            continue
+        fi
         checked=$((checked + 1))
         problems="$(git log -1 --format=%B "$commit" | check_message)"
         if [ -n "$problems" ]; then
@@ -138,7 +153,17 @@ check_range() {
         echo "commit-msg: ${failed} of ${checked} commit(s) break the commit rules" >&2
         return 1
     fi
-    echo "commit-msg: ${checked} commit(s) follow the commit rules"
+    echo "commit-msg: ${checked} commit(s) follow the commit rules, ${skipped} by Dependabot skipped"
+}
+
+check_push() {
+    local before="$1" after="$2"
+    if [[ "$before" =~ ^0+$ ]] || ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+        echo "commit-msg: ${before:0:12} is no commit here, so only ${after:0:12} is checked"
+        check_range "${after}^!"
+    else
+        check_range "${before}..${after}"
+    fi
 }
 
 main() {
@@ -153,6 +178,13 @@ main() {
                 exit 2
             }
             check_range "$2"
+            ;;
+        --push)
+            [ -n "${2:-}" ] && [ -n "${3:-}" ] || {
+                usage >&2
+                exit 2
+            }
+            check_push "$2" "$3"
             ;;
         '')
             usage >&2

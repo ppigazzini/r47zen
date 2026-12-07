@@ -586,7 +586,7 @@ Runs on a push to `main` or `github_ci`, a pull request, and a weekly schedule.
 
 | job | what it does or proves | local rerun |
 |---|---|---|
-| `docs-lint` | the docs rot gate ([10](10-writing.md#the-gates)) | `bash scripts/docs/run_docs_lint.sh` |
+| `docs-lint` | the docs rot gate ([10](10-writing.md#the-gates)), then, on a push or pull request, the commit rules over each commit it adds | `bash scripts/docs/run_docs_lint.sh`, `bash scripts/docs/check_commit_message.sh --range origin/main..HEAD` |
 | `external-links` | every external link in tracked markdown answers, on the schedule and on dispatch | `bash scripts/docs/check_external_links.sh` |
 
 ### `shell-lint.yml`

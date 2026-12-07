@@ -29,6 +29,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The commit check reads every commit the push or pull request adds.
+          fetch-depth: 0
 
       - name: Run the docs rot gate
         shell: bash
@@ -36,6 +38,25 @@ jobs:
         # git ls-files, so it settles the mechanical rot classes in seconds. It
         # cannot tell whether a sentence is true; that stays a reader's job.
         run: bash ./scripts/docs/run_docs_lint.sh
+
+      # The commit-msg hook is opt-in and runs only where it is installed; this
+      # holds the same rules for a commit made anywhere else.
+      - name: Check the commit messages the push or pull request adds
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = pull_request ]; then
+            bash ./scripts/docs/check_commit_message.sh --range "$BASE..$HEAD"
+          else
+            bash ./scripts/docs/check_commit_message.sh --push "$BEFORE" "$AFTER"
+          fi
 
   external-links:
     name: External links in tracked markdown

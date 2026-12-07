@@ -354,7 +354,9 @@ The mechanical checks:
   hook that a plain `pre-commit install` leaves off;
   `pre-commit install --hook-type commit-msg` turns it on, and
   `--range origin/main..HEAD` checks commits already made, and exits 2, could
-  not check, on a range git cannot read or one with no commit in it.
+  not check, on a range git cannot read or one with no commit in it. The Docs
+  Lint workflow runs it on every commit a push or pull request adds, skipping
+  those Dependabot wrote; its header says how a push's range is read.
   `scripts/android/run_commit_message_contract.sh` proves it on seeded
   messages. It cannot tell whether a subject is imperative or a body carries
   evidence, and it knows agent attribution only as a `Co-authored-by:` line,
