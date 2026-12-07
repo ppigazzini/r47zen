@@ -74,16 +74,11 @@ class ClipboardRoundTripInstrumentedTest {
     }
 
     // The activity's own controller, which its menu items call, on the main thread.
-    // The field is read by name, which the connected lane's unminified release keeps.
     private fun onDisplayActions(
         scenario: ActivityScenario<MainActivity>,
         action: (DisplayActionController) -> Unit,
     ) {
-        scenario.onActivity { activity ->
-            val field = MainActivity::class.java.getDeclaredField("displayActionController")
-            field.isAccessible = true
-            action(field.get(activity) as DisplayActionController)
-        }
+        scenario.onActivity { activity -> action(activity.displayActionController) }
     }
 
     private fun clipboard(): ClipboardManager {

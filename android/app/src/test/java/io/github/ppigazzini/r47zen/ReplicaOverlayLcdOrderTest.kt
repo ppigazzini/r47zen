@@ -9,7 +9,6 @@ import io.github.ppigazzini.r47zen.LcdTestFrames.pixelsOf
 import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
 import io.github.ppigazzini.r47zen.core.model.LcdPalette
 import io.github.ppigazzini.r47zen.render.LcdThemePolicy
-import io.github.ppigazzini.r47zen.render.PackedLcdRaster
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
@@ -98,8 +97,7 @@ class ReplicaOverlayLcdOrderTest {
     }
 
     private fun lcdPixels(overlay: ReplicaOverlay): IntArray {
-        val field = overlay.javaClass.getDeclaredField("lcd").apply { isAccessible = true }
-        return pixelsOf(field.get(overlay) as PackedLcdRaster)
+        return pixelsOf(overlay.lcd)
     }
 
     // Run a step that repaints the whole raster and check that it requested a redraw.

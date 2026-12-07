@@ -3,7 +3,6 @@ package io.github.ppigazzini.r47zen
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.RectF
 import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
@@ -83,7 +82,7 @@ class ReplicaOverlayGoldenTest {
         // since its ramp maps every luminance up to 28 to the same blank.
         val overlay = overlayShowingSampleFrame()
         val bitmap = renderToBitmap(overlay)
-        val window = readPrivateField<RectF>(overlay, "lcdDestRect")
+        val window = overlay.lcdDestRect
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         val notBlack = pixels.indices.count { index ->
@@ -465,13 +464,6 @@ class ReplicaOverlayGoldenTest {
         val x: Float,
         val y: Float,
     )
-
-    @Suppress("UNCHECKED_CAST")
-    private fun <T> readPrivateField(instance: Any, fieldName: String): T {
-        val field = instance.javaClass.getDeclaredField(fieldName)
-        field.isAccessible = true
-        return field.get(instance) as T
-    }
 
     private fun obtainMultiTouchEvent(
         downTime: Long,

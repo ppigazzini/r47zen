@@ -21,6 +21,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.annotation.VisibleForTesting
 import androidx.core.graphics.withTranslation
 import io.github.ppigazzini.r47zen.R
 import io.github.ppigazzini.r47zen.core.geometry.R47LcdContract
@@ -122,7 +123,7 @@ class ReplicaOverlay @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 ) : ViewGroup(context, attrs, defStyleAttr) {
 
-    private data class SettingsHintLayoutCache(
+    internal data class SettingsHintLayoutCache(
         val infoCardRect: RectF,
         val infoCornerRadius: Float,
         val infoGlyphTop: Float,
@@ -141,9 +142,11 @@ class ReplicaOverlay @JvmOverloads constructor(
 
     // Starts in the policy's default palette; MainActivity sets the stored
     // theme in onCreate, before the first draw.
-    private val lcd = PackedLcdRaster(LcdThemePolicy.DEFAULT_PALETTE)
+    @VisibleForTesting
+    internal val lcd = PackedLcdRaster(LcdThemePolicy.DEFAULT_PALETTE)
     private val lcdRect = Rect(0, 0, R47LcdContract.PIXEL_WIDTH, R47LcdContract.PIXEL_HEIGHT)
-    private val lcdDestRect = RectF()
+    @VisibleForTesting
+    internal val lcdDestRect = RectF()
 
     // The redraw request for a changed LCD. It names no rectangle: from API 21 the
     // platform ignores one and computes the area itself (View.invalidate(Rect)).
@@ -156,8 +159,10 @@ class ReplicaOverlay @JvmOverloads constructor(
     internal var requestHintFrame: () -> Unit = { postInvalidateOnAnimation() }
     internal var areAnimationsEnabled: () -> Boolean = { systemAnimationsEnabled() }
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val shellRect = RectF()
-    private val zonePaint = Paint().apply {
+    @VisibleForTesting
+    internal val shellRect = RectF()
+    @VisibleForTesting
+    internal val zonePaint = Paint().apply {
         color = Color.RED
         style = Paint.Style.STROKE
         strokeWidth = TouchZoneDebugVisualPolicy.ZONE_STROKE_WIDTH_DP * resources.displayMetrics.density
@@ -173,21 +178,24 @@ class ReplicaOverlay @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = dp(SettingsDiscoveryHintVisualPolicy.CARD_STROKE_WIDTH_DP)
     }
-    private val settingsHintMenuOrangePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    @VisibleForTesting
+    internal val settingsHintMenuOrangePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resolveThemeColor(
             androidx.appcompat.R.attr.colorPrimary,
             SettingsDiscoveryHintVisualPolicy.MENU_ORANGE_FALLBACK_COLOR_ARGB,
         )
         style = Paint.Style.FILL
     }
-    private val settingsHintMenuBluePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    @VisibleForTesting
+    internal val settingsHintMenuBluePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resolveThemeColor(
             com.google.android.material.R.attr.colorSecondary,
             SettingsDiscoveryHintVisualPolicy.MENU_BLUE_FALLBACK_COLOR_ARGB,
         )
         style = Paint.Style.FILL
     }
-    private val settingsHintInfoTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    @VisibleForTesting
+    internal val settingsHintInfoTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = settingsHintOnSurfaceColor
         textSize = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
@@ -196,7 +204,8 @@ class ReplicaOverlay @JvmOverloads constructor(
         )
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
     }
-    private val developerPerformanceTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    @VisibleForTesting
+    internal val developerPerformanceTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.RED
         textAlign = Paint.Align.LEFT
         textSize = dp(DeveloperPerformanceHudVisualPolicy.TEXT_SIZE_DP)
@@ -209,11 +218,17 @@ class ReplicaOverlay @JvmOverloads constructor(
         )
     }
     private var showDeveloperPerformanceHud = false
-    private var showSettingsDiscoveryHint = false
+    @VisibleForTesting
+    internal var showSettingsDiscoveryHint = false
+        private set
     private var lcdGraphTouchEnabled = true
     private var developerPerformanceSnapshot = DeveloperPerformanceSnapshot.EMPTY
-    private var developerPerformanceLabel = developerPerformanceSnapshot.overlayLabel()
-    private var settingsHintLayoutCache: SettingsHintLayoutCache? = null
+    @VisibleForTesting
+    internal var developerPerformanceLabel = developerPerformanceSnapshot.overlayLabel()
+        private set
+    @VisibleForTesting
+    internal var settingsHintLayoutCache: SettingsHintLayoutCache? = null
+        private set
 
     var onLcdPanListener: ((Float, Float) -> Unit)? = null
     var onLcdPinchListener: ((Float) -> Unit)? = null

@@ -322,7 +322,8 @@ The mechanical checks:
   stays out of pre-commit.
 - `bash scripts/android/run_detekt.sh` holds the Kotlin sources to detekt's
   default rule set (function and class size, complexity, magic numbers, unused
-  code, and the rest), with type resolution, so the rules that need types run,
+  code, and the rest) and to the reflection ban `android/app/detekt.yml` adds,
+  with type resolution, so the rules that need types run,
   against per-variant baselines that only shrink: a new finding fails, and so
   does a baseline entry the code no longer has, so a fix removes its entry in
   the same commit. Adding an entry by hand is a decision a reviewer sees in

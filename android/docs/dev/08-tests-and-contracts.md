@@ -593,7 +593,13 @@ fails every Robolectric class, which is the signal to bump Robolectric with it.
 
 Beside it, `scripts/android/run_detekt.sh` runs detekt's default rule set, with
 type resolution (`:app:detektMain` and `:app:detektTest`), over the main,
-unit-test, and instrumented-test Kotlin sources. Each
+unit-test, and instrumented-test Kotlin sources. `android/app/detekt.yml` turns
+one more rule on, `ForbiddenMethodCall` on `Class.getDeclaredField`,
+`getDeclaredMethod`, and their plurals: a test reads the app's state through a
+`@VisibleForTesting` member, which the compiler checks and lint's
+`VisibleForTests` keeps out of production code, never by a name that only a run
+checks. A read the public API cannot make suppresses the rule at its site,
+beside its reason; one does, a framework clip with no items. Each
 `android/app/detekt-baseline-<variant>.xml` lists the findings the code carried
 when that task was adopted, size, complexity, and style ones with a few
 exception-handling and unused-parameter ones; a new finding fails, and so does an entry no

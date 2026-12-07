@@ -543,8 +543,9 @@ It:
   `:app:checkLibraryMinSdk` refuse a seeded library that asks for minSdk 26 on
   the release and the instrumented-test classpath, then runs it on the real
   ones ([the minSdk floor](01-build-and-source-layout.md#the-minsdk-floor))
-- runs `scripts/android/run_detekt.sh`: detekt's default rule set, with type
-  resolution, over the main, unit-test, and instrumented-test Kotlin sources
+- runs `scripts/android/run_detekt.sh`: detekt's default rule set and the
+  reflection ban `android/app/detekt.yml` adds, with type resolution, over the
+  main, unit-test, and instrumented-test Kotlin sources
   against the `android/app/detekt-baseline-<variant>.xml` files, failing on a new
   finding and on a baseline entry the code no longer matches
 - verifies that retired app-module native snapshot paths stay absent and that

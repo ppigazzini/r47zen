@@ -1,0 +1,18 @@
+# Built upon detekt's default rule set (buildUponDefaultConfig in build.gradle),
+# with one rule turned on: no Kotlin source reads a member by name through
+# reflection. A test reads the app's state through a @VisibleForTesting member,
+# which the compiler checks and lint keeps out of production code; a name read
+# by reflection is checked only when it runs. A read the public API cannot
+# make, such as a framework field, suppresses the rule at its site with why.
+style:
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - reason: 'Read the member through a @VisibleForTesting declaration, not by name.'
+        value: 'java.lang.Class.getDeclaredField'
+      - reason: 'Read the member through a @VisibleForTesting declaration, not by name.'
+        value: 'java.lang.Class.getDeclaredFields'
+      - reason: 'Call the member through a @VisibleForTesting declaration, not by name.'
+        value: 'java.lang.Class.getDeclaredMethod'
+      - reason: 'Call the member through a @VisibleForTesting declaration, not by name.'
+        value: 'java.lang.Class.getDeclaredMethods'

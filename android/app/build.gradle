@@ -1283,7 +1283,8 @@ tasks.register('generateSourceManifest', GenerateAssets) { task ->
 }
 
 // detekt runs its default rule set over the Kotlin sources, with type resolution
-// in :app:detektMain and :app:detektTest. Each variant's baseline,
+// in :app:detektMain and :app:detektTest, plus the one rule detekt.yml turns on:
+// no source reads a member by name through reflection. Each variant's baseline,
 // detekt-baseline-<variant>.xml beside this file, holds the findings the code
 // carried when that task was adopted; any new finding fails it.
 // scripts/android/run_detekt.sh also fails when a baseline entry no longer
@@ -1292,6 +1293,7 @@ tasks.register('generateSourceManifest', GenerateAssets) { task ->
 // the two typed tasks instead of itself.
 detekt {
     buildUponDefaultConfig = true
+    config.setFrom(file('detekt.yml'))
     baseline = file('detekt-baseline.xml')
 }
 tasks.named('detekt') {

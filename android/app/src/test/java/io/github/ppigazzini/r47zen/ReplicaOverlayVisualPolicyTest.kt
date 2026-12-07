@@ -2,11 +2,9 @@ package io.github.ppigazzini.r47zen
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Bundle
 import android.os.Looper
-import android.text.TextPaint
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.ViewGroup
@@ -23,7 +21,6 @@ import kotlin.math.max
 import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,17 +43,15 @@ class ReplicaOverlayVisualPolicyTest {
 
         render(overlay)
 
-        val layoutCache = readPrivateField<Any?>(overlay, "settingsHintLayoutCache")
-        assertNotNull(layoutCache)
-        val hintLayoutCache = layoutCache ?: error("settings hint layout cache missing")
-        val infoCardRect = readPrivateField<RectF>(hintLayoutCache, "infoCardRect")
-        val infoCornerRadius = readPrivateField<Float>(hintLayoutCache, "infoCornerRadius")
-        val infoGlyphTop = readPrivateField<Float>(hintLayoutCache, "infoGlyphTop")
-        val infoGlyphRight = readPrivateField<Float>(hintLayoutCache, "infoGlyphRight")
-        val infoGlyphTabHeight = readPrivateField<Float>(hintLayoutCache, "infoGlyphTabHeight")
-        val infoGlyphGap = readPrivateField<Float>(hintLayoutCache, "infoGlyphGap")
-        val infoPaddingVertical = readPrivateField<Float>(hintLayoutCache, "infoPaddingVertical")
-        val infoTextTop = readPrivateField<Float>(hintLayoutCache, "infoTextTop")
+        val hintLayoutCache = overlay.settingsHintLayoutCache ?: error("settings hint layout cache missing")
+        val infoCardRect = hintLayoutCache.infoCardRect
+        val infoCornerRadius = hintLayoutCache.infoCornerRadius
+        val infoGlyphTop = hintLayoutCache.infoGlyphTop
+        val infoGlyphRight = hintLayoutCache.infoGlyphRight
+        val infoGlyphTabHeight = hintLayoutCache.infoGlyphTabHeight
+        val infoGlyphGap = hintLayoutCache.infoGlyphGap
+        val infoPaddingVertical = hintLayoutCache.infoPaddingVertical
+        val infoTextTop = hintLayoutCache.infoTextTop
 
         val density = activity.resources.displayMetrics.density
         val onboardingGeometry = SettingsMenuGlyph.ONBOARDING_GEOMETRY
@@ -115,8 +110,8 @@ class ReplicaOverlayVisualPolicyTest {
     fun settingsDiscoveryHintFallbackPalette_usesContractedColorsForUnthemedContexts() {
         val overlay = ReplicaOverlay(ApplicationProvider.getApplicationContext())
 
-        val orangePaint = readPrivateField<Paint>(overlay, "settingsHintMenuOrangePaint")
-        val bluePaint = readPrivateField<Paint>(overlay, "settingsHintMenuBluePaint")
+        val orangePaint = overlay.settingsHintMenuOrangePaint
+        val bluePaint = overlay.settingsHintMenuBluePaint
 
         assertEquals(
             SettingsDiscoveryHintVisualPolicy.MENU_ORANGE_FALLBACK_COLOR_ARGB,
@@ -131,7 +126,7 @@ class ReplicaOverlayVisualPolicyTest {
     @Test
     fun touchZoneDebugPaint_usesContractedStrokePolicy() {
         val overlay = ReplicaOverlay(ApplicationProvider.getApplicationContext())
-        val zonePaint = readPrivateField<Paint>(overlay, "zonePaint")
+        val zonePaint = overlay.zonePaint
         val density = overlay.resources.displayMetrics.density
 
         assertEquals(
@@ -173,10 +168,10 @@ class ReplicaOverlayVisualPolicyTest {
 
         render(overlay)
 
-        val hudPaint = readPrivateField<TextPaint>(overlay, "developerPerformanceTextPaint")
-        val label = readPrivateField<String>(overlay, "developerPerformanceLabel")
-        val lcdDestRect = readPrivateField<RectF>(overlay, "lcdDestRect")
-        val shellRect = readPrivateField<RectF>(overlay, "shellRect")
+        val hudPaint = overlay.developerPerformanceTextPaint
+        val label = overlay.developerPerformanceLabel
+        val lcdDestRect = overlay.lcdDestRect
+        val shellRect = overlay.shellRect
         val expectedTextSize = (
             (lcdDestRect.top - shellRect.top)
                 .coerceAtLeast(dp(activity, DeveloperPerformanceHudVisualPolicy.MIN_AVAILABLE_HEIGHT_DP))
@@ -212,8 +207,8 @@ class ReplicaOverlayVisualPolicyTest {
         }
 
         assertEquals(1, completionCount)
-        assertFalse(readPrivateField(overlay, "showSettingsDiscoveryHint"))
-        assertEquals(null, readPrivateField<Any?>(overlay, "settingsHintLayoutCache"))
+        assertFalse(overlay.showSettingsDiscoveryHint)
+        assertEquals(null, overlay.settingsHintLayoutCache)
     }
 
     private fun buildThemedActivity(): ThemedOverlayHostActivity {
@@ -241,21 +236,6 @@ class ReplicaOverlayVisualPolicyTest {
         )
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun <T> readPrivateField(instance: Any, fieldName: String): T {
-        var currentClass: Class<*>? = instance.javaClass
-        while (currentClass != null) {
-            try {
-                val field = currentClass.getDeclaredField(fieldName)
-                field.isAccessible = true
-                return field.get(instance) as T
-            } catch (_: NoSuchFieldException) {
-                currentClass = currentClass.superclass
-            }
-        }
-
-        error("Missing field $fieldName on ${instance.javaClass.name}")
-    }
 
     private class ThemedOverlayHostActivity : AppCompatActivity() {
         override fun onCreate(savedInstanceState: Bundle?) {

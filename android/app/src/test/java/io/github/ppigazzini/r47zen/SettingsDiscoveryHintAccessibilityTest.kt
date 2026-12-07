@@ -2,7 +2,6 @@ package io.github.ppigazzini.r47zen
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.text.TextPaint
 import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.shell.MainMenuButtonDescription
@@ -96,9 +95,7 @@ class SettingsDiscoveryHintAccessibilityTest {
 
     private fun hintTextSize(fontScale: Float): Float {
         RuntimeEnvironment.setFontScale(fontScale)
-        val overlay = ReplicaOverlay(ApplicationProvider.getApplicationContext())
-        val field = overlay.javaClass.getDeclaredField("settingsHintInfoTextPaint").apply { isAccessible = true }
-        return (field.get(overlay) as TextPaint).textSize
+        return ReplicaOverlay(ApplicationProvider.getApplicationContext()).settingsHintInfoTextPaint.textSize
     }
 
     private fun laidOutOverlay(): ReplicaOverlay {

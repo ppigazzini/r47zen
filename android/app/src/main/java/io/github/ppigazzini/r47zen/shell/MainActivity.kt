@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.edit
@@ -53,7 +54,9 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
     private lateinit var replicaOverlay: ReplicaOverlay
     private lateinit var displayRefreshLoop: DisplayRefreshLoop
     private lateinit var storageAccessCoordinator: StorageAccessCoordinator
-    private lateinit var displayActionController: DisplayActionController
+    @VisibleForTesting
+    internal lateinit var displayActionController: DisplayActionController
+        private set
     private val calculatorAnswers by lazy { CalculatorAnswers(applicationContext, mainHandler) }
     private lateinit var factoryResetController: FactoryResetController
     private lateinit var physicalKeyboardInputController: PhysicalKeyboardInputController

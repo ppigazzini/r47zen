@@ -147,6 +147,8 @@ class DisplayActionControllerTest {
         // clip is not constructible through the public API, so empty mItems on a
         // normally-built clip to reproduce the state.
         val emptyClip = ClipData.newPlainText("paste", "ignored")
+
+        @Suppress("ForbiddenMethodCall")
         val itemsField = ClipData::class.java.getDeclaredField("mItems")
         itemsField.isAccessible = true
         (itemsField.get(emptyClip) as MutableList<*>).clear()
