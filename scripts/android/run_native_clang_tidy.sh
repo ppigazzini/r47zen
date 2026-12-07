@@ -15,7 +15,8 @@
 # write to a guarded variable without its mutex must fail it, and the same write
 # under the mutex must compile. And .clang-tidy's call-site swap check is seen
 # on: a seeded call that passes width and height in each other's places fails.
-# The staged upstream core is not checked: upstream owns it.
+# The staged upstream core is not checked: upstream owns it. glue_compile_db.py,
+# beside this script, reads the databases and compiles the seeds.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
 
@@ -69,17 +70,7 @@ databases=("$scratch/bridge/compile_commands.json" "${databases[@]}")
 
 # One "database-dir<TAB>file" line per glue translation unit.
 mapfile -t units < <(
-    python3 - "${databases[@]}" <<'PY'
-import json, os, sys
-seen = {}
-for database in sys.argv[1:]:
-    for entry in json.load(open(database)):
-        source = entry["file"]
-        if "/cpp/r47zen/" in source and source not in seen:
-            seen[source] = os.path.dirname(database)
-for source, directory in sorted(seen.items()):
-    print(f"{directory}\t{source}")
-PY
+    python3 -I "$SCRIPT_DIR/glue_compile_db.py" units "${databases[@]}"
 )
 [ "${#units[@]}" -gt 0 ] || fail "the compile databases list no native glue file."
 
@@ -110,26 +101,7 @@ mapfile -t glue_headers < <(git ls-files 'android/app/src/main/cpp/r47zen/*.h' |
 [ "${#glue_headers[@]}" -gt 0 ] || fail "found no glue header to compile alone."
 printf 'bool seeded(JNIEnv *env);\n' >"$scratch/seeded.h"
 headers_alone() {
-    python3 - "${databases[0]}" "$@" <<'PY'
-import json, shlex, subprocess, sys
-db = json.load(open(sys.argv[1]))
-unit = next(e for e in db if "/cpp/r47zen/" in e["file"])
-args = shlex.split(unit["command"])
-flags, skip = [], False
-for a in args[1:]:
-    if skip:
-        skip = False
-    elif a in ("-o", "-MT", "-MF"):
-        skip = True
-    elif a not in ("-c", "-MD", unit["file"]):
-        flags.append(a)
-for header in sys.argv[2:]:
-    cmd = [args[0], *flags, "-fsyntax-only", "-x", "c", "-include", header, "/dev/null"]
-    done = subprocess.run(cmd, cwd=unit["directory"], capture_output=True, text=True)
-    if done.returncode != 0:
-        first = next((l for l in done.stderr.splitlines() if "error:" in l), "")
-        print(f"{header}: {first}")
-PY
+    python3 -I "$SCRIPT_DIR/glue_compile_db.py" headers-alone "${databases[0]}" "$@"
 }
 [ -n "$(headers_alone "$scratch/seeded.h")" ] ||
     fail "the header check passed a seeded header that names JNIEnv without <jni.h>."
@@ -140,22 +112,7 @@ not_alone="$(headers_alone "${glue_headers[@]/#/$PROJECT_ROOT/}")"
 thread_safety_seed() {
     local body="$1"
     printf '#include "r47_thread_safety.h"\nstatic r47_mutex_t seededMutex = R47_MUTEX_INITIALIZER;\nstatic int seededCount R47_GUARDED_BY(seededMutex) = 0;\nvoid r47_seeded_write(void);\nvoid r47_seeded_write(void) { %s }\n' "$body" >"$scratch/seeded_thread.c"
-    python3 - "${databases[0]}" "$scratch/seeded_thread.c" <<'PY'
-import json, shlex, subprocess, sys
-db = json.load(open(sys.argv[1]))
-unit = next(e for e in db if "/cpp/r47zen/" in e["file"])
-args = shlex.split(unit["command"])
-flags, skip = [], False
-for a in args[1:]:
-    if skip:
-        skip = False
-    elif a in ("-o", "-MT", "-MF"):
-        skip = True
-    elif a not in ("-c", "-MD", unit["file"]):
-        flags.append(a)
-cmd = [args[0], *flags, "-Wthread-safety", "-Werror=thread-safety", "-fsyntax-only", sys.argv[2]]
-sys.exit(subprocess.run(cmd, cwd=unit["directory"], capture_output=True).returncode)
-PY
+    python3 -I "$SCRIPT_DIR/glue_compile_db.py" thread-safety "${databases[0]}" "$scratch/seeded_thread.c"
 }
 thread_safety_seed 'seededCount = 1;' &&
     fail "-Werror=thread-safety passed a seeded write to a guarded variable without its mutex."

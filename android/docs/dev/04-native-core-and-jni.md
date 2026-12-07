@@ -58,7 +58,8 @@ the pinned NDK's `clang-format`, in CI and as the `native-format` pre-commit
 hook, and `--fix` applies it.
 `scripts/android/run_native_clang_tidy.sh` runs the pinned NDK's `clang-tidy`
 with `r47zen/.clang-tidy`, which enables the static analyzer and the bugprone
-checks and says why it turns each other check off, and fails on any finding.
+checks and says why it turns each other check off, and fails on any finding;
+`glue_compile_db.py` reads the glue's compile databases for it.
 `readability-suspicious-call-argument` is on in place of
 `bugprone-easily-swappable-parameters`: it fails a call that passes two
 arguments under each other's parameter names, where the other flags every
