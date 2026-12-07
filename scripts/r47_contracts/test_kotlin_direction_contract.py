@@ -4,21 +4,22 @@ The shell splits into packages by what each may depend on: `core.model` on
 nothing, `core.geometry` on the model, `render` on the core, `ui` on rendering
 and the core, `storage` on the model, the JNI-bound root on the core and
 storage, and `shell` on everything. Code under `core` imports no Android, so it
-runs on the plain JVM. This reads each main Kotlin file's package and imports
-and fails on an import across packages `DIRECTION` does not allow, and on an
-Android import under `core`. Inside the packages, files join when one names
+runs on the plain JVM. This reads each main Kotlin file's package, its imports,
+and the names its code spells out in full, outside a comment or string, and fails
+on one across packages `DIRECTION` does not allow, and on an Android one under
+`core`. Inside the packages, files join when one names
 another's top-level type or object outside a comment or string; every strongly
 connected part of more than one file must be in `ALLOWED` with its reason, and
 every entry there must still be a cycle. Seeded inputs prove each rule fails
 first.
 
-Limit: a fully qualified name with no import evades the package check, and a
-name a local declaration shadows can join two files that do not depend on each
-other.
+Limit: a name a local declaration shadows can join two files that do not depend
+on each other.
 
-Nothing under `core` imports the generated `R`, `BuildConfig`, or view bindings either.
-The seeds: a new cycle, a stale entry, an upward import, an Android import in `core`,
-and a package the table lacks.
+Nothing under `core` names the generated `R`, `BuildConfig`, or view bindings
+either. The seeds: a new cycle, a stale entry, an upward import, an Android import
+in `core`, the same two spelled out in full with no import, and a package the table
+lacks; and a file naming Android only in a comment and a string passes.
 """
 
 from __future__ import annotations
@@ -44,6 +45,14 @@ _CODE: Final = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*[\s\S
 _PACKAGE: Final = re.compile(r"^package ([\w.]+)$", re.MULTILINE)
 _IMPORT: Final = re.compile(r"^import ([\w.]+)", re.MULTILINE)
 _ANDROID: Final = ("android.", "androidx.", "com.google.android.")
+# The package and import lines, which _IMPORT and _PACKAGE read.
+_HEADER: Final = re.compile(r"^(?:package|import) [^\n]*$", re.MULTILINE)
+# A name spelled out from its root package, such as android.graphics.Rect().
+_QUALIFIED: Final = re.compile(
+    r"(?<![\w.])((?:androidx?|com\.google\.android|"
+    + re.escape(_BASE)
+    + r")(?:\.\w+)+)",
+)
 # What the build generates in the app's namespace: resources, build fields, and
 # view bindings, Android-facing, so outside core only.
 _GENERATED: Final = (f"{_BASE}.R", f"{_BASE}.BuildConfig", f"{_BASE}.databinding.")
@@ -153,8 +162,16 @@ def _subpackage(name: str) -> str | None:
     )
 
 
+def references(text: str) -> list[tuple[str, str]]:
+    """Return each name a file imports, then each its code spells out in full."""
+    named = _QUALIFIED.findall(_HEADER.sub("", _code(text)))
+    return [("imports", n) for n in _IMPORT.findall(text)] + [
+        ("names", n) for n in named
+    ]
+
+
 def direction_problems(texts: Mapping[str, str]) -> list[str]:
-    """Return each import that crosses packages against `DIRECTION`."""
+    """Return each import or name that crosses packages against `DIRECTION`."""
     problems = []
     for file, text in sorted(texts.items()):
         declared = _PACKAGE.search(text)
@@ -164,17 +181,17 @@ def direction_problems(texts: Mapping[str, str]) -> list[str]:
                 f"{file} is in package {mine!r}, which DIRECTION does not name",
             )
             continue
-        for imported in _IMPORT.findall(text):
+        for verb, imported in references(text):
             generated = imported.startswith(_GENERATED)
             if mine.startswith("core") and imported.startswith(
                 (*_ANDROID, *_GENERATED),
             ):
                 problems.append(
-                    f"{file} ({mine}) imports {imported}: core runs without Android",
+                    f"{file} ({mine}) {verb} {imported}: core runs without Android",
                 )
             theirs = None if generated else _subpackage(imported.rpartition(".")[0])
             if theirs is not None and theirs != mine and theirs not in DIRECTION[mine]:
-                problems.append(f"{file} ({mine or 'root'}) imports {imported}")
+                problems.append(f"{file} ({mine or 'root'}) {verb} {imported}")
     return problems
 
 
@@ -193,7 +210,7 @@ class KotlinDirectionContractTest(unittest.TestCase):
     """One import direction between packages, no file cycle but the allowed ones."""
 
     def test_the_checks_refuse_seeded_breaks(self) -> None:
-        """Seeded: a cycle, a stale entry, an upward import, Android in core."""
+        """Seeded: a cycle, a stale entry, an upward name, Android in core."""
         allowed = sorted(next(iter(ALLOWED)))
         ring = {a: {b} for a, b in zip(allowed, allowed[1:] + allowed[:1], strict=True)}
         if not cycle_problems({**ring, "A": {"B"}, "B": {"A"}}) or not cycle_problems(
@@ -208,11 +225,26 @@ class KotlinDirectionContractTest(unittest.TestCase):
             "Up": f"package {_BASE}.core.model\n\nimport {_BASE}.render.Painter\n",
             "Droid": f"package {_BASE}.core.geometry\n\nimport android.graphics.Rect\n",
             "Stray": f"package {_BASE}.misc\n",
+            "UpInFull": (
+                f"package {_BASE}.core.model\n\nval p = {_BASE}.render.Painter()\n"
+            ),
+            "DroidInFull": (
+                f"package {_BASE}.core.geometry\n\nval r = android.graphics.Rect()\n"
+            ),
         }
         for name, text in seeded.items():
             if not direction_problems({name: text}):
                 message = f"the direction check passed seeded file {name}"
                 raise AssertionError(message)
+        quiet = (
+            f"package {_BASE}.core.model\n\n// See android.graphics.Rect.\n"
+            'val action = "android.intent.action.VIEW"\n'
+        )
+        if direction_problems({"Quiet": quiet}):
+            message = (
+                "the direction check refused Android named in a comment and a string"
+            )
+            raise AssertionError(message)
 
     def test_the_main_sources_hold_no_other_cycle(self) -> None:
         """The live file graph's cycles are exactly the allowed ones."""

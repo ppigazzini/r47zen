@@ -47,8 +47,12 @@ points one way and the pure core is testable on the plain JVM:
 | the root | `CalculatorEngine`, the JNI-bound class, its display loop, file gate, and audio | `core.*`, `storage` |
 | `shell` | the activities, settings screens, controllers, and input | everything |
 
-`test_kotlin_direction_contract.py` fails an import against the table, Android
-or a generated class under `core`, and a file cycle outside its allowed table.
+`test_kotlin_direction_contract.py` fails an import, or a name the code spells
+out in full, against the table, Android or a generated class under `core`, and a
+file cycle outside its allowed table. `core` stays in the app module rather than
+a Gradle module of its own: Kotlin's `internal` reaches only its own module, so a
+split would make public each `internal` declaration of `core` the rest of the app
+uses, for a boundary the contract already holds.
 
 ## Kotlin Runtime Flow
 

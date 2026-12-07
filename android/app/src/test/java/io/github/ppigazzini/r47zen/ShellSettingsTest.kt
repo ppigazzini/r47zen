@@ -7,17 +7,14 @@ import io.github.ppigazzini.r47zen.core.model.ShellSettings
 import io.github.ppigazzini.r47zen.core.model.StoredFix
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
-// ShellSettings.read is pure, so a map stands in for SharedPreferences. Robolectric
-// runs it only because the LCD theme's table resolves colors when it loads.
+// ShellSettings.read is pure, so a map stands in for SharedPreferences, and the
+// test runs on the plain JVM.
 //
 // Nothing stored reads every default and stores only the LCD theme; values in range read as stored
 // with no fix; a number out of range reads as its bound and an unknown choice as its default, each
 // with the fix that stores it; a theme stored only under the `lcd_mode` key moves to `lcd_theme`,
 // and an `lcd_mode` beside it is removed; each key has one descriptor.
-@RunWith(RobolectricTestRunner::class)
 class ShellSettingsTest {
     private class MapSource(private val stored: Map<String, Any>) : SettingsSource {
         override fun contains(name: String) = name in stored
