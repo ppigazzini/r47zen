@@ -1,11 +1,11 @@
 """Exercise the live R47 keyboard-layout contract against the current tree.
 
 It holds the `assign.c` layout-truth rules, the `items.c` shift and display vocabulary
-for the audited slice, representative generated `assign.c` semantics, the Android
-single-badge `HOME` or `MyM`, the blank g label, the U+00B7 visible-space placeholder,
-and the formatter assists, among them GTK's AIM cut of `SUP UP` and `SUB DN` to `SUP`
-and `SUB`, and fails on drift between the live payload and
-`r47_keyboard_layout_contract.json`.
+for the audited slice, representative generated `assign.c` semantics, the shift keys'
+hints `HOME` and `CUST`, the name GTK's g caption gives the menu the core calls `MyM`,
+the blank g label, the U+00B7 visible-space placeholder, and the formatter assists,
+among them GTK's AIM cut of `SUP UP` and `SUB DN` to `SUP` and `SUB`, and fails on
+drift between the live payload and `r47_keyboard_layout_contract.json`.
 """
 
 from __future__ import annotations
@@ -171,6 +171,7 @@ class KeyboardLayoutContractTest(unittest.TestCase):
         assert self.android_formatter_assists["space_placeholder"]
         assert self.android_formatter_assists["mode_hash_to_hash"]
         assert self.android_formatter_assists["linpol_to_lin"]
+        assert self.android_formatter_assists["my_menu_to_cust_in_g_and_hint"]
         assert self.android_formatter_assists["slash_to_divide_glyph_in_tam"]
         assert self.android_formatter_assists["sup_up_sub_dn_to_sup_sub_in_aim"]
 
@@ -194,17 +195,13 @@ class KeyboardLayoutContractTest(unittest.TestCase):
         )
         assert self.android_fixture_expectations["default-keypad"]["12"] == {
             "primary_label": "g",
-            "f_label": "MyM",
+            "f_label": "CUST",
             "g_label": "",
             "letter_label": "",
         }
         assert (
             self.android_fixture_expectations["default-keypad"]["12"]["primary_label"]
             == self.core_display_names["ITM_SHIFTg"]
-        )
-        assert (
-            self.android_fixture_expectations["default-keypad"]["12"]["f_label"]
-            == self.core_display_names["MNU_MyMenu"]
         )
         assert (
             self.android_fixture_expectations["shift-f-preview"]["35"]["primary_label"]
@@ -218,9 +215,14 @@ class KeyboardLayoutContractTest(unittest.TestCase):
             self.android_fixture_expectations["default-keypad"]["37"]["letter_label"]
             == "·_·"
         )
+        # The hint shows the faceplate's CUST in every scene, never the core's name
+        # for the menu; run_main_key_parity_contract.sh holds it to GTK's caption.
         for scene_expectations in self.android_fixture_expectations.values():
+            assert scene_expectations["12"]["f_label"] == "CUST"
             for key_expectation in scene_expectations.values():
-                assert key_expectation["f_label"] != "CUST"
+                assert (
+                    key_expectation["f_label"] != self.core_display_names["MNU_MyMenu"]
+                )
 
 
 if __name__ == "__main__":

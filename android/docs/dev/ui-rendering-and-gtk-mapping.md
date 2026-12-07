@@ -321,11 +321,17 @@ primary and `f` faces through upstream's `numlockReplacements`, as GTK's
 off the faces are the key table's.
 
 `projectUtf8MainKeyLabel` in `keypad_scene.c` rewrites a few main-key labels as
-it exports them, and `test_keyboard_layout_contract.py` records each rule. Three
+it exports them, and `test_keyboard_layout_contract.py` records each rule. Four
 follow GTK's simulator: the space placeholder `·_·`, `/` to the division sign in
-TAM, and GTK's AIM caption cut (`labelCaptionAim` in `gtkGui.c`) of `SUP UP` and
-`SUB DN` to `SUP` and `SUB` in the `g` lane. GTK also cuts `CASE UP` and `CASE DN`
-to `CASE` in the `f` lane (`labelCaptionAimFa`); the app keeps them whole, a choice
+TAM, GTK's AIM caption cut (`labelCaptionAim` in `gtkGui.c`) of `SUP UP` and
+`SUB DN` to `SUP` and `SUB` in the `g` lane, and `CUST` for the menu the core
+calls `MyM` or `MyMenu`, which GTK's normal caption (`labelCaptionNormal`) gives
+in a `g` label. `CUST` is the legend the R47 prints above its `g` key, and names
+no core item. GTK sets a shift key's long-press hint in its `g` label, and the
+scene carries it in the `f` label, so `resolveR47StaticSingleHintLabel` renames
+the hint itself; elsewhere an `f` label keeps the core's name, as in GTK. GTK
+also cuts `CASE UP` and `CASE DN` to `CASE` in the `f` lane
+(`labelCaptionAimFa`); the app keeps them whole, a choice
 made with the commit `fix(android-keypad): restore alpha legend parity`, and
 `test_alpha_case_export_contract.py` holds the exported alpha scenes to it. Two
 rules do not follow GTK. `MODE#` to `#` names a label no upstream item has, so it
@@ -348,8 +354,6 @@ classes that a user sees, each a difference from the simulator:
   selects, which GTK never does. The face is GTK's own `f` or `g` text but for
   `BST` and `SST`, whose `f` label GTK and the scene draw as a faceplate glyph,
   and which the face names
-- the `g` key's hint is `MyM`, the name the core gives the menu, where GTK's
-  normal caption renames it `CUST`
 - `CASE UP` and `CASE DN` stay whole in AIM, as above
 - in AIM the app draws the `g` labels of the backspace key and of EXIT, `CLA`
   and `SNAP`, which GTK's AIM view sets and leaves hidden, and no letter under

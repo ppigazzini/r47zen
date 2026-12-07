@@ -361,6 +361,14 @@ static bool_t isLowercaseAlphaSelected(void) {
          (alphaCase == AC_UPPER && shiftF);
 }
 
+// GTK's normal view names the MyMenu menu CUST in a g label, the legend the R47
+// prints above its g key (labelCaptionNormal in gtkGui.c); its AIM and TAM views
+// do not. The scene follows it in the g label and in a shift key's hint, which
+// GTK sets in its g label and the scene carries in its f label.
+static bool_t isMyMenuCaption(const char *text) {
+  return strcmp(text, "MyM") == 0 || strcmp(text, "MyMenu") == 0;
+}
+
 // Keep the first `length` bytes of a label, as GTK's byte cut does. Where that cut
 // would end inside a UTF-8 sequence, which would reach Kotlin as an invalid string,
 // keep the whole label instead; the labels cut today are ASCII.
@@ -397,6 +405,12 @@ projectUtf8MainKeyLabel(const calcKey_t *key, jint labelType,
   if (labelType == KEYPAD_LABEL_G && key && key->keyId == 22 &&
       strcmp(utf8, "MODE#") == 0) {
     setUtf8Label(utf8, utf8Size, "#");
+    return;
+  }
+
+  if (!presentation->showAlphaLabels && !presentation->showTamLabels &&
+      labelType == KEYPAD_LABEL_G && isMyMenuCaption(utf8)) {
+    setUtf8Label(utf8, utf8Size, "CUST");
     return;
   }
 
@@ -1047,7 +1061,8 @@ static keypadMainLabel_t resolveR47StaticSingleHintLabel(const calcKey_t *key) {
     return makeMainLabel("", 0, false);
   }
 
-  return makeMainLabel(indexOfItems[item].itemSoftmenuName, item, false);
+  const char *name = indexOfItems[item].itemSoftmenuName;
+  return makeMainLabel(isMyMenuCaption(name) ? "CUST" : name, item, false);
 }
 
 static bool_t resolveExplicitAndroidMainLabelOverride(

@@ -8,7 +8,7 @@
         "primary_label": "f"
       },
       "12": {
-        "f_label": "MyM",
+        "f_label": "CUST",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
@@ -40,7 +40,7 @@
         "primary_label": "f"
       },
       "12": {
-        "f_label": "MyM",
+        "f_label": "CUST",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
@@ -72,7 +72,7 @@
         "primary_label": "f"
       },
       "12": {
-        "f_label": "MyM",
+        "f_label": "CUST",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
@@ -104,7 +104,7 @@
         "primary_label": "f"
       },
       "12": {
-        "f_label": "MyM",
+        "f_label": "CUST",
         "g_label": "",
         "letter_label": "",
         "primary_label": "g"
@@ -132,6 +132,7 @@
   "android_formatter_assists": {
     "linpol_to_lin": true,
     "mode_hash_to_hash": true,
+    "my_menu_to_cust_in_g_and_hint": true,
     "slash_to_divide_glyph_in_tam": true,
     "space_placeholder": true,
     "sup_up_sub_dn_to_sup_sub_in_aim": true

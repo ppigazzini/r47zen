@@ -77,22 +77,22 @@ class ExportedKeypadFixtureRenderTest {
     }
 
     @Test
-    fun staticSingleShiftPairUsesTheSameCUSTBadgeGray() {
+    fun staticSingleShiftPairDrawsBothHintsInOneGray() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val snapshot = KeypadFixtureResources.load("static-single-scene").snapshot()
 
         val homeView = keyViewFor(activity, 11)
-        val myMenuView = keyViewFor(activity, 12)
+        val custView = keyViewFor(activity, 12)
         homeView.updateLabels(snapshot)
-        myMenuView.updateLabels(snapshot)
+        custView.updateLabels(snapshot)
 
         assertEquals("HOME", homeView.fLabel.text.toString())
         assertEquals(Color.parseColor("#A5A5A5"), homeView.fLabel.currentTextColor)
         assertEquals(View.GONE, homeView.gLabel.visibility)
 
-        assertEquals("MyM", myMenuView.fLabel.text.toString())
-        assertEquals(Color.parseColor("#A5A5A5"), myMenuView.fLabel.currentTextColor)
-        assertEquals(View.GONE, myMenuView.gLabel.visibility)
+        assertEquals("CUST", custView.fLabel.text.toString())
+        assertEquals(Color.parseColor("#A5A5A5"), custView.fLabel.currentTextColor)
+        assertEquals(View.GONE, custView.gLabel.visibility)
     }
 
     private fun expectedSoftkeyContentDescription(keyState: KeypadKeySnapshot): String {

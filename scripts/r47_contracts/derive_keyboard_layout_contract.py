@@ -162,6 +162,15 @@ _ANDROID_FORMATTER_ASSIST_PATTERNS: Final[dict[str, re.Pattern[str]]] = {
     "mode_hash_to_hash": re.compile(
         r"strcmp\(utf8, \"MODE#\"\) == 0",
     ),
+    "my_menu_to_cust_in_g_and_hint": re.compile(
+        r"isMyMenuCaption\(const char \*text\) \{\s*"
+        r"return strcmp\(text, \"MyM\"\) == 0 \|\| "
+        r"strcmp\(text, \"MyMenu\"\) == 0;.*?"
+        r"labelType == KEYPAD_LABEL_G && isMyMenuCaption\(utf8\)\) \{\s*"
+        r"setUtf8Label\(utf8, utf8Size, \"CUST\"\);.*?"
+        r"isMyMenuCaption\(name\) \? \"CUST\" : name",
+        re.DOTALL,
+    ),
     "linpol_to_lin": re.compile(
         r"strcmp\(utf8, \"LINPOL\"\) == 0",
     ),

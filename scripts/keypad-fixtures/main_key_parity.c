@@ -12,12 +12,12 @@
 //
 // The core asks the GUI for a view through calcModeNormalGui, calcModeAimGui,
 // and calcModeTamGui, which the app's HAL leaves empty;
-// run_main_key_parity_contract.sh wraps them at link time, so the lane draws the
-// view the core asked for last, as the simulator would, after the normal view,
-// which the simulator reaches every view from. In each state it compares, per main key, the scene's
-// primary, f, g, and letter labels in label mode ON with the text of the widget
-// the view shows in that place; a widget the view does not show reads as
-// empty.
+// run_main_key_parity_contract.sh wraps them at link time, so the lane draws
+// the view the core asked for last, as the simulator would, after the normal
+// view, which the simulator reaches every view from. In each state it compares,
+// per main key, the scene's primary, f, g, and letter labels in label mode ON
+// with the text of the widget the view shows in that place; a widget the view
+// does not show reads as empty.
 //
 // Each difference falls into a class, CLASS_* below, whose rule says why it is
 // there. An unexplained difference fails the run; the others are counted, each
@@ -95,7 +95,8 @@ void hideAllWidgets(void) {
 void moveLabels(void) {}
 
 // Draw a view from blank widgets, after the normal view, as the simulator draws
-// it: a widget the view shows but does not caption keeps the normal view's text.
+// it: a widget the view shows but does not caption keeps the normal view's
+// text.
 static void draw_view(view_t view) {
   for (size_t index = 0; index < sizeof(WIDGETS) / sizeof(WIDGETS[0]);
        index++) {
@@ -236,16 +237,12 @@ static char labels[R47_KEYPAD_KEY_COUNT * R47_KEYPAD_LABELS_PER_KEY]
 typedef enum {
   CLASS_SAME,
   // The core holds f or g, and the scene previews that layer on the key face:
-  // an app feature GTK lacks. It is held to GTK all the same: the face shows the
-  // text GTK gives the key's f or g label.
+  // an app feature GTK lacks. It is held to GTK all the same: the face shows
+  // the text GTK gives the key's f or g label.
   CLASS_SHIFT_PREVIEW,
   // The same, for a key whose f label GTK draws as a faceplate glyph, a
   // hamburger and an arrow, where the preview shows the function's name.
   CLASS_PREVIEW_GLYPH,
-  // The long-press hint of a shift key, which the app draws alone and the scene
-  // carries in the f label, GTK in its g label: the scene keeps MyM, the name
-  // the core gives the menu, where GTK renames it CUST.
-  CLASS_HINT_NAME,
   // The app keeps CASE UP and CASE DN whole where GTK's AIM cuts them to CASE.
   CLASS_CASE_WHOLE,
   // The view sets a label's text but does not show it, and the scene holds
@@ -261,9 +258,8 @@ typedef enum {
 } difference_class_t;
 
 static const char *const CLASS_NAMES[CLASS_COUNT] = {
-    "same",       "shift-preview", "preview-glyph",      "hint-name",
-    "case-whole", "hidden-letter", "hidden-shift-label", "alpha-letter",
-    "unexplained"};
+    "same",          "shift-preview",      "preview-glyph", "case-whole",
+    "hidden-letter", "hidden-shift-label", "alpha-letter",  "unexplained"};
 
 enum { SLOT_PRIMARY, SLOT_F, SLOT_G, SLOT_LETTER };
 
@@ -310,10 +306,6 @@ static difference_class_t classify(view_t view, int key, int slot,
       *reference = layer;
       return CLASS_PREVIEW_GLYPH;
     }
-  }
-  if (strcmp(gtk, "CUST") == 0 &&
-      (strcmp(scene, "MyM") == 0 || strcmp(scene, "MyMenu") == 0)) {
-    return CLASS_HINT_NAME;
   }
   if (view == VIEW_AIM && slot == SLOT_F && strcmp(gtk, "CASE") == 0 &&
       (strcmp(scene, "CASE UP") == 0 || strcmp(scene, "CASE DN") == 0)) {
