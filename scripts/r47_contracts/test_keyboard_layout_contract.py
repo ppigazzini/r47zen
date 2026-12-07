@@ -14,17 +14,6 @@ from r47_contracts.derive_keyboard_layout_contract import (
 )
 
 
-def _assert_equal(actual: object, expected: object) -> None:
-    if actual != expected:
-        message = f"Expected {expected!r}, got {actual!r}"
-        raise AssertionError(message)
-
-
-def _assert_true(condition: object) -> None:
-    if not condition:
-        raise AssertionError
-
-
 class KeyboardLayoutContractTest(unittest.TestCase):
     """Verify the maintained keyboard-layout contract against live repo sources."""
 
@@ -95,123 +84,87 @@ class KeyboardLayoutContractTest(unittest.TestCase):
 
     def test_canonical_source_points_at_assign_items_and_android_bridge(self) -> None:
         """The maintained keyboard audit is rooted in assign.c, items.c, and JNI."""
-        _assert_equal(self.canonical_source["assign_path"], "src/c47/assign.c")
-        _assert_equal(self.canonical_source["items_path"], "src/c47/items.c")
-        _assert_equal(
-            self.canonical_source["keypad_scene_path"],
-            "android/app/src/main/cpp/r47zen/keypad_scene.c",
+        assert self.canonical_source["assign_path"] == "src/c47/assign.c"
+        assert self.canonical_source["items_path"] == "src/c47/items.c"
+        assert (
+            self.canonical_source["keypad_scene_path"]
+            == "android/app/src/main/cpp/r47zen/keypad_scene.c"
         )
 
     def test_assign_tables_expose_complete_r47_variant_family(self) -> None:
         """Assign tables expose the full four-variant R47 family with 37 keys each."""
         for variant_name in R47_VARIANTS:
-            _assert_equal(
-                self.variant_key_counts[variant_name],
-                EXPECTED_VARIANT_KEY_COUNT,
-            )
+            assert self.variant_key_counts[variant_name] == EXPECTED_VARIANT_KEY_COUNT
 
     def test_items_define_shift_legends_for_the_r47_variant_family(self) -> None:
         """Assign primary items resolve through items.c to the expected shift labels."""
-        _assert_equal(self.core_display_names["ITM_SHIFTf"], "f")
-        _assert_equal(self.core_display_names["ITM_SHIFTg"], "g")
-        _assert_equal(self.core_display_names["KEY_fg"], "f/g")
-        _assert_equal(self.shift_legends["R47"], {"35": "f", "36": "g"})
-        _assert_equal(self.shift_legends["R47bkfg"], {"35": "", "36": "f/g"})
-        _assert_equal(self.shift_legends["R47fgbk"], {"35": "f/g", "36": ""})
-        _assert_equal(self.shift_legends["R47fg_g"], {"35": "f/g", "36": "g"})
+        assert self.core_display_names["ITM_SHIFTf"] == "f"
+        assert self.core_display_names["ITM_SHIFTg"] == "g"
+        assert self.core_display_names["KEY_fg"] == "f/g"
+        assert self.shift_legends["R47"] == {"35": "f", "36": "g"}
+        assert self.shift_legends["R47bkfg"] == {"35": "", "36": "f/g"}
+        assert self.shift_legends["R47fgbk"] == {"35": "f/g", "36": ""}
+        assert self.shift_legends["R47fg_g"] == {"35": "f/g", "36": "g"}
 
     def test_assign_tables_keep_shift_variant_structure(self) -> None:
         """Generated assign tables keep the expected shift-variant structure."""
-        _assert_equal(
-            self.assign_shift_rows["R47"],
-            {"35": "ITM_SHIFTf", "36": "ITM_SHIFTg"},
-        )
-        _assert_equal(
-            self.assign_shift_rows["R47bkfg"],
-            {"35": "ITM_NULL", "36": "KEY_fg"},
-        )
-        _assert_equal(
-            self.assign_shift_rows["R47fgbk"],
-            {"35": "KEY_fg", "36": "ITM_NULL"},
-        )
-        _assert_equal(
-            self.assign_shift_rows["R47fg_g"],
-            {"35": "KEY_fg", "36": "ITM_SHIFTg"},
-        )
+        assert self.assign_shift_rows["R47"] == {"35": "ITM_SHIFTf", "36": "ITM_SHIFTg"}
+        assert self.assign_shift_rows["R47bkfg"] == {"35": "ITM_NULL", "36": "KEY_fg"}
+        assert self.assign_shift_rows["R47fgbk"] == {"35": "KEY_fg", "36": "ITM_NULL"}
+        assert self.assign_shift_rows["R47fg_g"] == {"35": "KEY_fg", "36": "ITM_SHIFTg"}
 
-        _assert_equal(
-            set(self.assign_shift_rows),
-            set(ASSIGN_VARIANT_TABLE_NAMES),
-        )
+        assert set(self.assign_shift_rows) == set(ASSIGN_VARIANT_TABLE_NAMES)
 
     def test_assign_tables_keep_representative_semantic_rows(self) -> None:
         """Generated assign tables keep the representative semantic rows we rely on."""
-        _assert_equal(
-            self.representative_assign_rows["51"],
-            {
-                "primary": "ITM_XEQ",
-                "f_shifted": "ITM_AIM",
-                "g_shifted": "ITM_GTO",
-            },
-        )
-        _assert_equal(
-            self.representative_assign_rows["52"],
-            {
-                "primary": "ITM_7",
-                "f_shifted": "ITM_sin",
-                "g_shifted": "ITM_arcsin",
-            },
-        )
-        _assert_equal(
-            self.representative_assign_rows["61"],
-            {
-                "primary": "ITM_UP1",
-                "f_shifted": "ITM_BST",
-                "g_shifted": "ITM_RBR",
-            },
-        )
-        _assert_equal(
-            self.representative_assign_rows["81"],
-            {
-                "primary": "ITM_EXIT1",
-                "f_shifted": "ITM_OFF",
-                "g_shifted": "-MNU_INFO",
-            },
-        )
-        _assert_equal(
-            self.representative_assign_rows["84"],
-            {
-                "primary": "ITM_RS",
-                "f_shifted": "ITM_PR",
-                "g_shifted": "-MNU_PFN",
-            },
-        )
-        _assert_equal(
-            self.representative_assign_rows["85"],
-            {
-                "primary": "ITM_ADD",
-                "f_shifted": "-MNU_CATALOG",
-                "g_shifted": "-MNU_CONST",
-            },
-        )
+        assert self.representative_assign_rows["51"] == {
+            "primary": "ITM_XEQ",
+            "f_shifted": "ITM_AIM",
+            "g_shifted": "ITM_GTO",
+        }
+        assert self.representative_assign_rows["52"] == {
+            "primary": "ITM_7",
+            "f_shifted": "ITM_sin",
+            "g_shifted": "ITM_arcsin",
+        }
+        assert self.representative_assign_rows["61"] == {
+            "primary": "ITM_UP1",
+            "f_shifted": "ITM_BST",
+            "g_shifted": "ITM_RBR",
+        }
+        assert self.representative_assign_rows["81"] == {
+            "primary": "ITM_EXIT1",
+            "f_shifted": "ITM_OFF",
+            "g_shifted": "-MNU_INFO",
+        }
+        assert self.representative_assign_rows["84"] == {
+            "primary": "ITM_RS",
+            "f_shifted": "ITM_PR",
+            "g_shifted": "-MNU_PFN",
+        }
+        assert self.representative_assign_rows["85"] == {
+            "primary": "ITM_ADD",
+            "f_shifted": "-MNU_CATALOG",
+            "g_shifted": "-MNU_CONST",
+        }
 
     def test_android_static_overrides_stay_limited_to_renderer_specific_exceptions(
         self,
     ) -> None:
         """Key 37 follows the shared visible-space formatter, not a slot literal."""
-        _assert_equal(self.core_display_names["MNU_HOME"], "HOME")
-        _assert_equal(self.core_display_names["MNU_MyMenu"], "MyM")
-        _assert_true("11" not in self.android_static_overrides)
-        _assert_true("12" not in self.android_static_overrides)
-        _assert_true("37" not in self.android_static_overrides)
+        assert self.core_display_names["MNU_HOME"] == "HOME"
+        assert self.core_display_names["MNU_MyMenu"] == "MyM"
+        assert "11" not in self.android_static_overrides
+        assert "12" not in self.android_static_overrides
+        assert "37" not in self.android_static_overrides
 
     def test_android_formatter_assists_stay_explicit(self) -> None:
         """Android label compaction and glyph assists remain explicit code policy."""
-        _assert_true(self.android_formatter_assists["space_placeholder"])
-        _assert_true(self.android_formatter_assists["mode_hash_to_hash"])
-        _assert_true(self.android_formatter_assists["linpol_to_lin"])
-        _assert_true(self.android_formatter_assists["slash_to_divide_glyph_in_tam"])
-        _assert_true(self.android_formatter_assists["sup_up_sub_dn_to_sup_sub_in_aim"])
+        assert self.android_formatter_assists["space_placeholder"]
+        assert self.android_formatter_assists["mode_hash_to_hash"]
+        assert self.android_formatter_assists["linpol_to_lin"]
+        assert self.android_formatter_assists["slash_to_divide_glyph_in_tam"]
+        assert self.android_formatter_assists["sup_up_sub_dn_to_sup_sub_in_aim"]
 
     def test_android_fixture_expectations_capture_representative_app_layouts(
         self,
@@ -221,51 +174,45 @@ class KeyboardLayoutContractTest(unittest.TestCase):
         This keeps the shared JSON resource anchored to current exported app
         states.
         """
-        _assert_equal(
-            self.android_fixture_expectations["default-keypad"]["11"],
-            {
-                "primary_label": "f",
-                "f_label": "HOME",
-                "g_label": "",
-                "letter_label": "",
-            },
+        assert self.android_fixture_expectations["default-keypad"]["11"] == {
+            "primary_label": "f",
+            "f_label": "HOME",
+            "g_label": "",
+            "letter_label": "",
+        }
+        assert (
+            self.android_fixture_expectations["default-keypad"]["11"]["primary_label"]
+            == self.core_display_names["ITM_SHIFTf"]
         )
-        _assert_equal(
-            self.android_fixture_expectations["default-keypad"]["11"]["primary_label"],
-            self.core_display_names["ITM_SHIFTf"],
+        assert self.android_fixture_expectations["default-keypad"]["12"] == {
+            "primary_label": "g",
+            "f_label": "MyM",
+            "g_label": "",
+            "letter_label": "",
+        }
+        assert (
+            self.android_fixture_expectations["default-keypad"]["12"]["primary_label"]
+            == self.core_display_names["ITM_SHIFTg"]
         )
-        _assert_equal(
-            self.android_fixture_expectations["default-keypad"]["12"],
-            {
-                "primary_label": "g",
-                "f_label": "MyM",
-                "g_label": "",
-                "letter_label": "",
-            },
+        assert (
+            self.android_fixture_expectations["default-keypad"]["12"]["f_label"]
+            == self.core_display_names["MNU_MyMenu"]
         )
-        _assert_equal(
-            self.android_fixture_expectations["default-keypad"]["12"]["primary_label"],
-            self.core_display_names["ITM_SHIFTg"],
+        assert (
+            self.android_fixture_expectations["shift-f-preview"]["35"]["primary_label"]
+            == "SHOW"
         )
-        _assert_equal(
-            self.android_fixture_expectations["default-keypad"]["12"]["f_label"],
-            self.core_display_names["MNU_MyMenu"],
+        assert (
+            self.android_fixture_expectations["shift-g-preview"]["35"]["primary_label"]
+            == "a b/c"
         )
-        _assert_equal(
-            self.android_fixture_expectations["shift-f-preview"]["35"]["primary_label"],
-            "SHOW",
-        )
-        _assert_equal(
-            self.android_fixture_expectations["shift-g-preview"]["35"]["primary_label"],
-            "a b/c",
-        )
-        _assert_equal(
-            self.android_fixture_expectations["default-keypad"]["37"]["letter_label"],
-            "·_·",
+        assert (
+            self.android_fixture_expectations["default-keypad"]["37"]["letter_label"]
+            == "·_·"
         )
         for scene_expectations in self.android_fixture_expectations.values():
             for key_expectation in scene_expectations.values():
-                _assert_true(key_expectation["f_label"] != "CUST")
+                assert key_expectation["f_label"] != "CUST"
 
 
 if __name__ == "__main__":

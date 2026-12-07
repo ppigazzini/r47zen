@@ -38,6 +38,7 @@ uv run --locked --group dev python -V
 # Python file under scripts/, so a block moved out of a shell script is checked
 # where it lands.
 uv run --locked --group dev ruff check --no-cache scripts
+uv run --locked --group dev ruff format --check --no-cache scripts
 uv run --locked --group dev ty check scripts
 uv run --locked --group dev python -m r47_contracts.validate_geometry_dataset
 

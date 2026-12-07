@@ -66,18 +66,6 @@ _UPSTREAM_HAL_HEADERS: Final = (
 )
 
 
-def _assert_equal(actual: object, expected: object) -> None:
-    if actual != expected:
-        message = f"Expected {expected!r}, got {actual!r}"
-        raise AssertionError(message)
-
-
-def _assert_refused_naming(refusal: str | None, text: str) -> None:
-    if refusal is None or text not in refusal:
-        message = f"Expected a refusal naming {text!r}, got {refusal!r}"
-        raise AssertionError(message)
-
-
 def _statuses(findings: list[Finding]) -> dict[str, str]:
     return {finding["path"]: finding["status"] for finding in findings}
 
@@ -140,22 +128,22 @@ class UpstreamProvenanceLedgerTest(unittest.TestCase):
 
     def test_schema_is_current(self) -> None:
         """The committed ledger speaks the schema this tool implements."""
-        _assert_equal(self.ledger["schema"], SCHEMA_VERSION)
+        assert self.ledger["schema"] == SCHEMA_VERSION
 
     def test_ledger_covers_every_declared_upstream_input(self) -> None:
         """Every upstream input the suite reads has a ledger entry, and vice versa."""
         recorded = {entry["path"] for entry in self.ledger["inputs"]}
-        _assert_equal(recorded, declared_upstream_inputs())
+        assert recorded == declared_upstream_inputs()
 
     def test_committed_ledger_has_no_coverage_failure(self) -> None:
         """The committed ledger is in sync with the suite, so coverage is clean."""
-        _assert_equal(coverage_failures(evaluate(self.ledger)), [])
+        assert coverage_failures(evaluate(self.ledger)) == []
 
     def test_surface_map_covers_exactly_the_declared_inputs(self) -> None:
         """Every declared input has surfaces listed, in one map, and no other does."""
         suite, hal = set(input_surfaces()), set(hal_surfaces())
-        _assert_equal(suite & hal, set())
-        _assert_equal(suite | hal, declared_upstream_inputs())
+        assert suite & hal == set()
+        assert suite | hal == declared_upstream_inputs()
 
     def test_every_input_names_a_deriver_and_a_contract(self) -> None:
         """No input is listed without the module that reads it and what it feeds."""
@@ -164,7 +152,7 @@ class UpstreamProvenanceLedgerTest(unittest.TestCase):
             for path, (derivers, contracts) in input_surfaces().items()
             if not derivers or not contracts
         )
-        _assert_equal(orphans, [])
+        assert orphans == []
 
     def test_every_listed_surface_exists(self) -> None:
         """A deriver or contract listed against an input is a file in the repo."""
@@ -174,7 +162,7 @@ class UpstreamProvenanceLedgerTest(unittest.TestCase):
             for path in (*derivers, *contracts)
             if not (REPO_ROOT / path).is_file()
         )
-        _assert_equal(missing, [])
+        assert missing == []
 
     def test_every_module_naming_an_input_is_listed_against_it(self) -> None:
         """A module that names an upstream input cannot be missing from its report."""
@@ -191,7 +179,7 @@ class UpstreamProvenanceLedgerTest(unittest.TestCase):
                 relative = str(module.relative_to(REPO_ROOT))
                 if relative not in listed:
                     unlisted.append(f"{relative} names {path}")
-        _assert_equal(unlisted, [])
+        assert unlisted == []
 
     def test_every_input_is_guarded_by_a_test_module(self) -> None:
         """Every input lists a test module, so a move can be proven harmless."""
@@ -200,7 +188,7 @@ class UpstreamProvenanceLedgerTest(unittest.TestCase):
             for path, (_, contracts) in input_surfaces().items()
             if not any(contract.endswith(".py") for contract in contracts)
         )
-        _assert_equal(unguarded, [])
+        assert unguarded == []
 
 
 class HalInputTest(unittest.TestCase):
@@ -213,7 +201,7 @@ class HalInputTest(unittest.TestCase):
     def test_every_upstream_hal_header_is_watched(self) -> None:
         """Each header of upstream's HAL, which every port implements, is listed."""
         headers = {f"src/c47/hal/{name}" for name in _UPSTREAM_HAL_HEADERS}
-        _assert_equal(headers - set(hal_surfaces()), set())
+        assert headers - set(hal_surfaces()) == set()
 
     def test_the_simulator_hals_the_android_hal_follows_are_watched(self) -> None:
         """GTK's and the suite's lcd.c and io.c show a redefinition first."""
@@ -248,7 +236,8 @@ class HalInputTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=_never_called_reason,
         )
-        _assert_refused_naming(refusal, f"{_ANDROID_HAL}lcd.c")
+        assert refusal is not None
+        assert f"{_ANDROID_HAL}lcd.c" in refusal
 
     def test_the_verdict_says_a_hal_move_matters(self) -> None:
         """The job summary's verdict on a moved HAL file asks for a reader."""
@@ -286,8 +275,8 @@ class UpstreamProvenanceEvaluatorTest(unittest.TestCase):
         """An upstream input the suite reads but the ledger omits is a coverage gap."""
         findings = evaluate(_synthetic_ledger([]))
         statuses = set(_statuses(findings).values())
-        _assert_equal(statuses, {"unrecorded"})
-        _assert_equal(len(coverage_failures(findings)), len(declared_upstream_inputs()))
+        assert statuses == {"unrecorded"}
+        assert len(coverage_failures(findings)) == len(declared_upstream_inputs())
 
     def test_unknown_entry_is_stale(self) -> None:
         """A ledger entry nothing reads any more is a coverage gap, not drift."""
@@ -297,8 +286,8 @@ class UpstreamProvenanceEvaluatorTest(unittest.TestCase):
             ],
         )
         findings = evaluate(ledger)
-        _assert_equal(_statuses(findings)["src/c47/retired.c"], "stale-entry")
-        _assert_equal(drift_failures(findings), [])
+        assert _statuses(findings)["src/c47/retired.c"] == "stale-entry"
+        assert drift_failures(findings) == []
 
     def test_wrong_hash_is_drift_not_coverage(self) -> None:
         """A recorded hash that no longer matches is drift, and never a coverage gap."""
@@ -307,11 +296,11 @@ class UpstreamProvenanceEvaluatorTest(unittest.TestCase):
             for path in sorted(declared_upstream_inputs())
         ]
         findings = evaluate(_synthetic_ledger(entries))
-        _assert_equal(coverage_failures(findings), [])
+        assert coverage_failures(findings) == []
         # An unhydrated tree reports `missing`, never a false `moved`.
         for finding in findings:
             expected = "moved" if finding["current_sha256"] else "missing"
-            _assert_equal(finding["status"], expected)
+            assert finding["status"] == expected
 
 
 class RecordIfUnaffectedTest(unittest.TestCase):
@@ -325,7 +314,7 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=_never_called_reason,
         )
-        _assert_equal(refusal, None)
+        assert refusal is None
 
     def test_a_coverage_failure_is_refused(self) -> None:
         """A ledger out of sync with the suite is re-recorded with --record."""
@@ -337,7 +326,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=_never_called_reason,
         )
-        _assert_refused_naming(refusal, "coverage")
+        assert refusal is not None
+        assert "coverage" in refusal
 
     def test_an_unguarded_move_is_refused(self) -> None:
         """A moved input with no test module listed cannot be proven harmless."""
@@ -347,7 +337,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=_never_called_reason,
         )
-        _assert_refused_naming(refusal, "src/c47/assign.c")
+        assert refusal is not None
+        assert "src/c47/assign.c" in refusal
 
     def test_a_golden_that_differs_from_head_is_refused(self) -> None:
         """A golden re-blessed in the working tree is not laundered as unaffected."""
@@ -357,7 +348,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=_never_called_reason,
         )
-        _assert_refused_naming(refusal, _GOLDEN)
+        assert refusal is not None
+        assert _GOLDEN in refusal
 
     def test_a_golden_its_deriver_would_change_is_refused(self) -> None:
         """A move that changes a golden's derivation is not harmless, guard or no guard.
@@ -371,7 +363,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=lambda path: f"{path} differs from its derivation",
         )
-        _assert_refused_naming(refusal, _GOLDEN)
+        assert refusal is not None
+        assert _GOLDEN in refusal
 
     def test_every_golden_names_its_deriver(self) -> None:
         """Each golden the surface map names has a deriver to check it against."""
@@ -381,7 +374,7 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             for contract in contracts
             if contract.endswith(".json")
         }
-        _assert_equal(goldens, set(golden_derivers()))
+        assert goldens == set(golden_derivers())
 
     def test_each_golden_deriver_can_be_called(self) -> None:
         """Each listed deriver names a function its module defines.
@@ -395,7 +388,7 @@ class RecordIfUnaffectedTest(unittest.TestCase):
                 getattr(importlib.import_module(module_name), function_name, None),
             )
         ]
-        _assert_equal(missing, [])
+        assert missing == []
 
     def test_record_refuses_a_golden_that_is_not_its_derivation(self) -> None:
         """`--record` writes nothing while a golden differs from its derivation."""
@@ -409,8 +402,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             mock.patch.object(sys, "stderr"),
         ):
             status = upstream_provenance.main(["--record"])
-        _assert_equal(status, 1)
-        _assert_equal(write.call_count, 0)
+        assert status == 1
+        assert write.call_count == 0
 
     def test_a_failing_contract_is_refused(self) -> None:
         """A move that breaks a guarding test is not harmless."""
@@ -420,7 +413,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=lambda _: False,
             derivation_mismatch=lambda _: None,
         )
-        _assert_refused_naming(refusal, "fails")
+        assert refusal is not None
+        assert "fails" in refusal
 
     def test_a_harmless_move_runs_each_guard_once(self) -> None:
         """Unchanged goldens and passing guards clear the move."""
@@ -440,8 +434,8 @@ class RecordIfUnaffectedTest(unittest.TestCase):
             contracts_pass=record_run,
             derivation_mismatch=lambda _: None,
         )
-        _assert_equal(refusal, None)
-        _assert_equal(ran, [[_GUARD, other_guard]])
+        assert refusal is None
+        assert ran == [[_GUARD, other_guard]]
 
 
 class DriftVerdictTest(unittest.TestCase):
@@ -459,7 +453,7 @@ class DriftVerdictTest(unittest.TestCase):
             contracts_pass=_never_called,
             derivation_mismatch=_never_called_reason,
         )
-        _assert_equal(verdict, "")
+        assert verdict == ""
 
     def test_a_harmless_move_says_the_goldens_are_unaffected(self) -> None:
         """Unchanged goldens and passing guards read as unaffected."""

@@ -66,11 +66,6 @@ ITEMS_PATH = _resolve_contract_source(
 )
 
 
-def _assert_true(condition: object) -> None:
-    if not condition:
-        raise AssertionError
-
-
 class AlphaCaseExportContractTest(unittest.TestCase):
     """Verify repo sources keep the alpha-case export contract intact."""
 
@@ -87,13 +82,13 @@ class AlphaCaseExportContractTest(unittest.TestCase):
 
     def test_alpha_arrows_still_map_to_case_items(self) -> None:
         """Alpha arrows still map to the case items on f and script items on g."""
-        _assert_true(re.search(r"ITM_CASEUP\s*,\s*ITM_SUPUP", self.assign))
-        _assert_true(re.search(r"ITM_CASEDN\s*,\s*ITM_SUBDN", self.assign))
+        assert re.search(r"ITM_CASEUP\s*,\s*ITM_SUPUP", self.assign)
+        assert re.search(r"ITM_CASEDN\s*,\s*ITM_SUBDN", self.assign)
 
     def test_items_define_full_case_labels(self) -> None:
         """Items define full case labels."""
-        _assert_true('"CASE UP"' in self.items)
-        _assert_true('"CASE DN"' in self.items)
+        assert '"CASE UP"' in self.items
+        assert '"CASE DN"' in self.items
 
     def test_exported_alpha_scenes_keep_case_labels_whole(self) -> None:
         """The exported alpha scenes keep CASE UP and CASE DN whole in the f lane.
@@ -107,200 +102,180 @@ class AlphaCaseExportContractTest(unittest.TestCase):
                 (KEYPAD_FIXTURES_ROOT / f"{scene}.json").read_text(encoding="utf-8"),
             )
             labels = payload["labels"]
-            _assert_true(labels[_F_LANE_OF_KEY_23] == "CASE UP")
-            _assert_true(labels[_F_LANE_OF_KEY_28] == "CASE DN")
+            assert labels[_F_LANE_OF_KEY_23] == "CASE UP"
+            assert labels[_F_LANE_OF_KEY_28] == "CASE DN"
 
     def test_jni_uses_core_case_selection_rule(self) -> None:
         """Jni uses core case selection rule."""
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"static bool_t isLowercaseAlphaSelected\(void\) \{"
-                    r"\s*return \(alphaCase == AC_LOWER && !shiftF\) \|\|"
-                    r"\s*\(alphaCase == AC_UPPER && shiftF\);"
-                    r"\s*\}",
-                    re.DOTALL,
-                ),
-                self.keypad_scene,
+        assert re.search(
+            re.compile(
+                r"static bool_t isLowercaseAlphaSelected\(void\) \{"
+                r"\s*return \(alphaCase == AC_LOWER && !shiftF\) \|\|"
+                r"\s*\(alphaCase == AC_UPPER && shiftF\);"
+                r"\s*\}",
+                re.DOTALL,
             ),
+            self.keypad_scene,
         )
 
     def test_jni_matches_upstream_alphabetic_key_gate(self) -> None:
         """Jni matches upstream alphabetic key gate."""
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"static bool_t isAlphaKeyboardActive\(void\) \{\s*"
-                    r"extern bool_t getSystemFlag\(int32_t sf\);\s*"
-                    r"bool_t alphaFlag = getSystemFlag\(FLAG_ALPHA\);\s*"
-                    r"return \(calcMode == CM_AIM\) \|\|\s*"
-                    r"\(catalog && catalog != CATALOG_MVAR &&"
-                    r" calcMode != CM_NIM\) \|\|\s*"
-                    r"\(calcMode == CM_EIM\) \|\| tam\.alpha \|\|\s*"
-                    r"\(calcMode == CM_ASSIGN &&\s*"
-                    r"\(previousCalcMode == CM_AIM \|\|"
-                    r" previousCalcMode == CM_EIM\)\) \|\|\s*"
-                    r"\(calcMode == CM_PEM && alphaFlag\);\s*"
-                    r"\}",
-                    re.DOTALL,
-                ),
-                self.keypad_scene,
+        assert re.search(
+            re.compile(
+                r"static bool_t isAlphaKeyboardActive\(void\) \{\s*"
+                r"extern bool_t getSystemFlag\(int32_t sf\);\s*"
+                r"bool_t alphaFlag = getSystemFlag\(FLAG_ALPHA\);\s*"
+                r"return \(calcMode == CM_AIM\) \|\|\s*"
+                r"\(catalog && catalog != CATALOG_MVAR &&"
+                r" calcMode != CM_NIM\) \|\|\s*"
+                r"\(calcMode == CM_EIM\) \|\| tam\.alpha \|\|\s*"
+                r"\(calcMode == CM_ASSIGN &&\s*"
+                r"\(previousCalcMode == CM_AIM \|\|"
+                r" previousCalcMode == CM_EIM\)\) \|\|\s*"
+                r"\(calcMode == CM_PEM && alphaFlag\);\s*"
+                r"\}",
+                re.DOTALL,
             ),
+            self.keypad_scene,
         )
 
     def test_jni_limits_case_swaps_to_latin_pairs(self) -> None:
         """Jni limits case swaps to latin pairs."""
-        _assert_true("upper[0] >= 'A' && upper[0] <= 'Z'" in self.keypad_scene)
-        _assert_true("lower[0] == (upper[0] - 'A' + 'a')" in self.keypad_scene)
+        assert "upper[0] >= 'A' && upper[0] <= 'Z'" in self.keypad_scene
+        assert "lower[0] == (upper[0] - 'A' + 'a')" in self.keypad_scene
 
     def test_jni_promotes_dynamic_alpha_preview_into_primary_label(self) -> None:
         """Jni promotes dynamic alpha preview into primary label, under NUM as GTK."""
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"case KEYPAD_LABEL_PRIMARY: \{\s*"
-                    r"const int16_t item = previewF\s*\?\s*key->fShiftedAim"
-                    r"\s*:\s*previewG\s*\?\s*key->gShiftedAim"
-                    r"\s*:\s*\(casePair && lowercaseSelected\)\s*\?\s*key->fShiftedAim"
-                    r"\s*:\s*key->primaryAim;"
-                    r"\s*return withNumLock\(item, previewF, previewG\);",
-                    re.DOTALL,
-                ),
-                self.keypad_scene,
+        assert re.search(
+            re.compile(
+                r"case KEYPAD_LABEL_PRIMARY: \{\s*"
+                r"const int16_t item = previewF\s*\?\s*key->fShiftedAim"
+                r"\s*:\s*previewG\s*\?\s*key->gShiftedAim"
+                r"\s*:\s*\(casePair && lowercaseSelected\)\s*\?\s*key->fShiftedAim"
+                r"\s*:\s*key->primaryAim;"
+                r"\s*return withNumLock\(item, previewF, previewG\);",
+                re.DOTALL,
             ),
+            self.keypad_scene,
         )
 
     def test_jni_keeps_static_alpha_second_and_third_slots(self) -> None:
         """Jni keeps static alpha second and third slots, the f one under NUM as GTK."""
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"case KEYPAD_LABEL_F:\s*"
-                    r"return withNumLock\(key->fShiftedAim, true, false\);",
-                    re.DOTALL,
-                ),
-                self.keypad_scene,
+        assert re.search(
+            re.compile(
+                r"case KEYPAD_LABEL_F:\s*"
+                r"return withNumLock\(key->fShiftedAim, true, false\);",
+                re.DOTALL,
             ),
+            self.keypad_scene,
         )
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"case KEYPAD_LABEL_G:\s*return key->gShiftedAim;",
-                    re.DOTALL,
-                ),
-                self.keypad_scene,
+        assert re.search(
+            re.compile(
+                r"case KEYPAD_LABEL_G:\s*return key->gShiftedAim;",
+                re.DOTALL,
             ),
+            self.keypad_scene,
         )
 
     def test_main_key_primary_label_fits_to_button_width(self) -> None:
         """Main key primary label fits to button width."""
-        _assert_true("val primaryMaxWidth: Float" in self.key_frame)
-        _assert_true(
+        assert "val primaryMaxWidth: Float" in self.key_frame
+        assert (
             "textMeasure.fittedSize(mainKeyLabelMirrors.snapshot().primary, "
-            "primarySize, frame.primaryMaxWidth)" in self.key_view,
+            "primarySize, frame.primaryMaxWidth)" in self.key_view
         )
-        _assert_true("C47TextRenderer.fittedTextSize(" in self.key_text_measure)
-        _assert_true(
+        assert "C47TextRenderer.fittedTextSize(" in self.key_text_measure
+        assert (
             "minScale = R47LabelLayoutPolicy.FITTED_TEXT_MIN_SCALE"
-            in self.key_text_measure,
+            in self.key_text_measure
         )
 
     def test_alpha_layout_keeps_letter_spacer_reserved_and_hidden(self) -> None:
         """Alpha layout keeps letter spacer reserved and hidden."""
-        _assert_true(
-            "bodyWidthFraction = (1f - letterRatio).coerceIn(0f, 1f)" in self.key_view,
+        assert (
+            "bodyWidthFraction = (1f - letterRatio).coerceIn(0f, 1f)" in self.key_view
         )
-        _assert_true(
+        assert (
             "keyState.layoutClass == KeypadSceneContract.LAYOUT_CLASS_ALPHA ||"
-            in self.key_view,
+            in self.key_view
         )
-        _assert_true("letterLabel.visibility = View.INVISIBLE" in self.key_view)
+        assert "letterLabel.visibility = View.INVISIBLE" in self.key_view
 
     def test_alpha_layout_refreshes_offsets_without_forcing_lane_reset(self) -> None:
         """Alpha layout refreshes offsets without forcing lane reset."""
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"override fun onSizeChanged\(w: Int, h: Int,"
-                    r" oldw: Int, oldh: Int\) \{\s*"
-                    r"super\.onSizeChanged\(w, h, oldw, oldh\)\s*"
-                    r"updateFontSize\(currentShiftFOn, currentShiftGOn\)\s*"
-                    r"updateFaceplateOffsets\(\)\s*"
-                    r"\}",
-                    re.DOTALL,
-                ),
-                self.key_view,
+        assert re.search(
+            re.compile(
+                r"override fun onSizeChanged\(w: Int, h: Int,"
+                r" oldw: Int, oldh: Int\) \{\s*"
+                r"super\.onSizeChanged\(w, h, oldw, oldh\)\s*"
+                r"updateFontSize\(currentShiftFOn, currentShiftGOn\)\s*"
+                r"updateFaceplateOffsets\(\)\s*"
+                r"\}",
+                re.DOTALL,
             ),
+            self.key_view,
         )
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"override fun onLayout\(changed: Boolean, left: Int,"
-                    r" top: Int, right: Int, bottom: Int\) \{\s*"
-                    r"super\.onLayout\(changed, left, top, right, bottom\)\s*"
-                    r"updateFaceplateOffsets\(\)\s*"
-                    r"\}",
-                    re.DOTALL,
-                ),
-                self.key_view,
+        assert re.search(
+            re.compile(
+                r"override fun onLayout\(changed: Boolean, left: Int,"
+                r" top: Int, right: Int, bottom: Int\) \{\s*"
+                r"super\.onLayout\(changed, left, top, right, bottom\)\s*"
+                r"updateFaceplateOffsets\(\)\s*"
+                r"\}",
+                re.DOTALL,
             ),
+            self.key_view,
         )
-        _assert_true(
+        assert (
             "internal fun applyTopLabelPlacementsAfterLayout(overlay: ReplicaOverlay) {"
-            in self.keypad_layout,
+            in self.keypad_layout
         )
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"mainKeyState = keyState\s*"
-                    r"primaryLabel\.text = keyState\.primaryLabel\s*"
-                    r"fLabel\.text = keyState\.fLabel\s*"
-                    r"gLabel\.text = keyState\.gLabel\s*"
-                    r"letterLabel\.text = keyState\.letterLabel\s*"
-                    r"currentShiftFOn = resolvedShiftFOn\s*"
-                    r"currentShiftGOn = resolvedShiftGOn\s*"
-                    r"applySceneStyling\(keyState\)\s*"
-                    r"applyLabelVisibility\(keyState\)\s*"
-                    r"updateFontSize\(currentShiftFOn, currentShiftGOn\)\s*"
-                    r"refreshMainKeyRenderSpec\(\)\s*"
-                    r"requestLayout\(\)\s*"
-                    r"invalidate\(\)",
-                    re.DOTALL,
-                ),
-                self.key_view,
+        assert re.search(
+            re.compile(
+                r"mainKeyState = keyState\s*"
+                r"primaryLabel\.text = keyState\.primaryLabel\s*"
+                r"fLabel\.text = keyState\.fLabel\s*"
+                r"gLabel\.text = keyState\.gLabel\s*"
+                r"letterLabel\.text = keyState\.letterLabel\s*"
+                r"currentShiftFOn = resolvedShiftFOn\s*"
+                r"currentShiftGOn = resolvedShiftGOn\s*"
+                r"applySceneStyling\(keyState\)\s*"
+                r"applyLabelVisibility\(keyState\)\s*"
+                r"updateFontSize\(currentShiftFOn, currentShiftGOn\)\s*"
+                r"refreshMainKeyRenderSpec\(\)\s*"
+                r"requestLayout\(\)\s*"
+                r"invalidate\(\)",
+                re.DOTALL,
             ),
+            self.key_view,
         )
-        _assert_true(
-            re.search(
-                re.compile(
-                    r"internal fun applyTopLabelPlacement\("
-                    r"placement: TopLabelLanePlacement\?\) \{.*?"
-                    r"val resolvedPlacement = placement"
-                    r" \?: TopLabelLanePlacement\.DEFAULT\s*"
-                    r"if \(topLabelPlacement == resolvedPlacement\) \{\s*return\s*\}\s*"
-                    r"val scaleChanged =\s*"
-                    r"topLabelPlacement\.fScale != resolvedPlacement\.fScale \|\|\s*"
-                    r"topLabelPlacement\.gScale != resolvedPlacement\.gScale\s*"
-                    r"topLabelPlacement = resolvedPlacement\s*"
-                    r"if \(scaleChanged\) \{\s*"
-                    r"updateFontSize\(currentShiftFOn, currentShiftGOn\)\s*"
-                    r"requestLayout\(\)\s*"
-                    r"\} else \{\s*"
-                    r"updateFaceplateOffsets\(\)",
-                    re.DOTALL,
-                ),
-                self.key_view,
+        assert re.search(
+            re.compile(
+                r"internal fun applyTopLabelPlacement\("
+                r"placement: TopLabelLanePlacement\?\) \{.*?"
+                r"val resolvedPlacement = placement"
+                r" \?: TopLabelLanePlacement\.DEFAULT\s*"
+                r"if \(topLabelPlacement == resolvedPlacement\) \{\s*return\s*\}\s*"
+                r"val scaleChanged =\s*"
+                r"topLabelPlacement\.fScale != resolvedPlacement\.fScale \|\|\s*"
+                r"topLabelPlacement\.gScale != resolvedPlacement\.gScale\s*"
+                r"topLabelPlacement = resolvedPlacement\s*"
+                r"if \(scaleChanged\) \{\s*"
+                r"updateFontSize\(currentShiftFOn, currentShiftGOn\)\s*"
+                r"requestLayout\(\)\s*"
+                r"\} else \{\s*"
+                r"updateFaceplateOffsets\(\)",
+                re.DOTALL,
             ),
+            self.key_view,
         )
-        _assert_true(
-            not re.search(
-                re.compile(
-                    r"internal fun updateLabels\(snapshot: KeypadSnapshot\) \{.*?"
-                    r"topLabelPlacement = TopLabelLanePlacement\.DEFAULT",
-                    re.DOTALL,
-                ),
-                self.key_view,
+        assert not re.search(
+            re.compile(
+                r"internal fun updateLabels\(snapshot: KeypadSnapshot\) \{.*?"
+                r"topLabelPlacement = TopLabelLanePlacement\.DEFAULT",
+                re.DOTALL,
             ),
+            self.key_view,
         )
 
 

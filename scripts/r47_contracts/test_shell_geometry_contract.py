@@ -2,6 +2,9 @@
 
 import re
 import unittest
+from typing import Final
+
+import pytest
 
 from r47_contracts._contract_data import load_android_ui_contract
 from r47_contracts._kotlin_consts import (
@@ -17,24 +20,6 @@ _KOTLIN_REPLICA_OVERLAY_PATH = kotlin_sources_declaring("ReplicaOverlay")[0]
 _ARGB_COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{8}$")
 _SIGNED_INT32_THRESHOLD = 0x80000000
 _UINT32_RANGE = 0x100000000
-
-
-def _assert_float_equal(actual: float, expected: float, *, places: int = 6) -> None:
-    tolerance = 10 ** (-places)
-    if abs(actual - expected) > tolerance:
-        message = f"Expected {expected} but saw {actual} within {places} places"
-        raise AssertionError(message)
-
-
-def _assert_equal(actual: object, expected: object) -> None:
-    if actual != expected:
-        message = f"Expected {expected!r} but saw {actual!r}"
-        raise AssertionError(message)
-
-
-def _assert_true(*, condition: bool, message: str) -> None:
-    if not condition:
-        raise AssertionError(message)
 
 
 def _require_string(value: object, *, label: str) -> str:
@@ -86,6 +71,10 @@ def _argb_color_member(mapping: dict[str, object], key: str, *, label: str) -> i
     return parsed
 
 
+# The tolerance every float comparison here allows, absolute and inclusive.
+TOLERANCE: Final = 1e-6
+
+
 class ShellGeometryContractTest(unittest.TestCase):
     """Verify that Kotlin shell constants still match the Python contract payload."""
 
@@ -112,21 +101,25 @@ class ShellGeometryContractTest(unittest.TestCase):
             label="payload",
         )
         source = _mapping_member(self.payload, "source", label="payload")
-        _assert_float_equal(
-            self.kotlin["LOGICAL_CANVAS_WIDTH"],
+        assert self.kotlin["LOGICAL_CANVAS_WIDTH"] == pytest.approx(
             _number_member(logical_canvas, "width", label="logical_canvas"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["LOGICAL_CANVAS_HEIGHT"],
+        assert self.kotlin["LOGICAL_CANVAS_HEIGHT"] == pytest.approx(
             _number_member(logical_canvas, "height", label="logical_canvas"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            _number_member(logical_canvas, "width", label="logical_canvas"),
+        assert _number_member(
+            logical_canvas, "width", label="logical_canvas"
+        ) == pytest.approx(
             _number_member(source, "reference_width", label="source"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            _number_member(logical_canvas, "height", label="logical_canvas"),
+        assert _number_member(
+            logical_canvas, "height", label="logical_canvas"
+        ) == pytest.approx(
             _number_member(source, "reference_height", label="source"),
+            abs=TOLERANCE,
         )
 
     def test_payload_distinguishes_real_r47_lcd_from_android_lcd(self) -> None:
@@ -159,42 +152,36 @@ class ShellGeometryContractTest(unittest.TestCase):
             label="android_app",
         )
 
-        _assert_equal(
+        assert (
             _require_string(
                 real_calculator["coordinate_space"],
                 label="real_calculator.coordinate_space",
-            ),
-            "reference image / logical canvas",
+            )
+            == "reference image / logical canvas"
         )
-        _assert_equal(
+        assert (
             _require_string(
                 android_app["coordinate_space"],
                 label="android_app.coordinate_space",
-            ),
-            "logical canvas",
+            )
+            == "logical canvas"
         )
-        _assert_equal(
-            _mapping_member(real_calculator, "rect", label="real_calculator"),
-            real_measured_lcd,
+        assert (
+            _mapping_member(real_calculator, "rect", label="real_calculator")
+            == real_measured_lcd
         )
-        _assert_equal(sorted(mode_rects), ["native"])
-        _assert_equal(sorted(lcd_windows), ["native"])
-        _assert_equal(
-            _mapping_member(
-                _mapping_member(mode_rects, "native", label="mode_rects"),
-                "rect",
-                label="android_app.mode_rects.native",
-            ),
-            _mapping_member(lcd_windows, "native", label="logical_canvas.lcd_windows"),
-        )
-        _assert_float_equal(
-            _number_member(
-                android_app,
-                "settings_strip_tap_height",
-                label="android_app",
-            ),
-            self.kotlin["TOP_BEZEL_SETTINGS_TAP_HEIGHT"],
-        )
+        assert sorted(mode_rects) == ["native"]
+        assert sorted(lcd_windows) == ["native"]
+        assert _mapping_member(
+            _mapping_member(mode_rects, "native", label="mode_rects"),
+            "rect",
+            label="android_app.mode_rects.native",
+        ) == _mapping_member(lcd_windows, "native", label="logical_canvas.lcd_windows")
+        assert _number_member(
+            android_app,
+            "settings_strip_tap_height",
+            label="android_app",
+        ) == pytest.approx(self.kotlin["TOP_BEZEL_SETTINGS_TAP_HEIGHT"], abs=TOLERANCE)
 
     def test_shell_constants_match_python_contract(self) -> None:
         """Lock the borderless Android shell, trim, and LCD constants to the payload."""
@@ -223,93 +210,90 @@ class ShellGeometryContractTest(unittest.TestCase):
             "main_menu_button",
             label="logical_canvas",
         )
-        _assert_float_equal(
+        assert _number_member(
+            logical_canvas,
+            "native_shell_draw_corner_radius",
+            label="logical_canvas",
+        ) == pytest.approx(0.0, abs=TOLERANCE)
+        assert self.kotlin["NATIVE_SHELL_DRAW_CORNER_RADIUS"] == pytest.approx(
             _number_member(
                 logical_canvas,
                 "native_shell_draw_corner_radius",
                 label="logical_canvas",
             ),
-            0.0,
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["NATIVE_SHELL_DRAW_CORNER_RADIUS"],
-            _number_member(
-                logical_canvas,
-                "native_shell_draw_corner_radius",
-                label="logical_canvas",
-            ),
-        )
-        _assert_float_equal(
-            self.kotlin["SCALED_MODE_FIT_TRIM_LEFT"],
+        assert self.kotlin["SCALED_MODE_FIT_TRIM_LEFT"] == pytest.approx(
             _number_member(
                 scaled_mode_fit_trim,
                 "left",
                 label="scaled_mode_fit_trim",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["SCALED_MODE_FIT_TRIM_TOP"],
+        assert self.kotlin["SCALED_MODE_FIT_TRIM_TOP"] == pytest.approx(
             _number_member(
                 scaled_mode_fit_trim,
                 "top",
                 label="scaled_mode_fit_trim",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["SCALED_MODE_FIT_TRIM_RIGHT"],
+        assert self.kotlin["SCALED_MODE_FIT_TRIM_RIGHT"] == pytest.approx(
             _number_member(
                 scaled_mode_fit_trim,
                 "right",
                 label="scaled_mode_fit_trim",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["SCALED_MODE_FIT_TRIM_BOTTOM"],
+        assert self.kotlin["SCALED_MODE_FIT_TRIM_BOTTOM"] == pytest.approx(
             _number_member(
                 scaled_mode_fit_trim,
                 "bottom",
                 label="scaled_mode_fit_trim",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["TOP_BEZEL_SETTINGS_TAP_HEIGHT"],
+        assert self.kotlin["TOP_BEZEL_SETTINGS_TAP_HEIGHT"] == pytest.approx(
             _number_member(
                 logical_canvas,
                 "top_bezel_settings_tap_height",
                 label="logical_canvas",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["NATIVE_LCD_WINDOW_LEFT"],
+        assert self.kotlin["NATIVE_LCD_WINDOW_LEFT"] == pytest.approx(
             _number_member(native_lcd_window, "left", label="native_lcd_window"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["NATIVE_LCD_WINDOW_TOP"],
+        assert self.kotlin["NATIVE_LCD_WINDOW_TOP"] == pytest.approx(
             _number_member(native_lcd_window, "top", label="native_lcd_window"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["NATIVE_LCD_WINDOW_WIDTH"],
+        assert self.kotlin["NATIVE_LCD_WINDOW_WIDTH"] == pytest.approx(
             _number_member(native_lcd_window, "width", label="native_lcd_window"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["NATIVE_LCD_WINDOW_HEIGHT"],
+        assert self.kotlin["NATIVE_LCD_WINDOW_HEIGHT"] == pytest.approx(
             _number_member(native_lcd_window, "height", label="native_lcd_window"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["MAIN_MENU_BUTTON_LEFT"],
+        assert self.kotlin["MAIN_MENU_BUTTON_LEFT"] == pytest.approx(
             _number_member(main_menu_button, "left", label="main_menu_button"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["MAIN_MENU_BUTTON_TOP"],
+        assert self.kotlin["MAIN_MENU_BUTTON_TOP"] == pytest.approx(
             _number_member(main_menu_button, "top", label="main_menu_button"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["MAIN_MENU_BUTTON_WIDTH"],
+        assert self.kotlin["MAIN_MENU_BUTTON_WIDTH"] == pytest.approx(
             _number_member(main_menu_button, "width", label="main_menu_button"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.kotlin["MAIN_MENU_BUTTON_HEIGHT"],
+        assert self.kotlin["MAIN_MENU_BUTTON_HEIGHT"] == pytest.approx(
             _number_member(main_menu_button, "height", label="main_menu_button"),
+            abs=TOLERANCE,
         )
         for removed_name in (
             "IMAGE_LCD_WINDOW_LEFT",
@@ -317,9 +301,8 @@ class ShellGeometryContractTest(unittest.TestCase):
             "IMAGE_LCD_WINDOW_WIDTH",
             "IMAGE_LCD_WINDOW_HEIGHT",
         ):
-            _assert_true(
-                condition=removed_name not in self.kotlin,
-                message=f"Did not expect {removed_name} in R47Geometry.kt",
+            assert removed_name not in self.kotlin, (
+                f"Did not expect {removed_name} in R47Geometry.kt"
             )
 
     def test_keypad_constants_match_python_contract(self) -> None:
@@ -347,9 +330,9 @@ class ShellGeometryContractTest(unittest.TestCase):
             ("FIRST_LARGE_ROW_TOP", "first_large_row_top"),
             ("NON_SOFTKEY_VIEW_HEIGHT", "non_softkey_view_height"),
         ):
-            _assert_float_equal(
-                self.kotlin[kotlin_name],
+            assert self.kotlin[kotlin_name] == pytest.approx(
                 _number_member(keypad, payload_name, label="keypad"),
+                abs=TOLERANCE,
             )
 
     def test_native_lcd_restores_frame_buffer_aspect_ratio(self) -> None:
@@ -370,30 +353,21 @@ class ShellGeometryContractTest(unittest.TestCase):
             "native",
             label="logical_canvas.lcd_windows",
         )
-        _assert_float_equal(
-            _number_member(
-                checks,
-                "native_lcd_window_vs_frame_buffer_aspect_ratio_delta_pct",
-                label="checks",
-            ),
-            0.0,
-        )
-        _assert_float_equal(
-            _number_member(
-                checks,
-                "native_lcd_window_bottom_delta_vs_softkey_touch_row_top",
-                label="checks",
-            ),
-            0.0,
-        )
-        _assert_float_equal(
-            _number_member(
-                checks,
-                "native_lcd_window_center_x_delta_vs_shell_center",
-                label="checks",
-            ),
-            0.0,
-        )
+        assert _number_member(
+            checks,
+            "native_lcd_window_vs_frame_buffer_aspect_ratio_delta_pct",
+            label="checks",
+        ) == pytest.approx(0.0, abs=TOLERANCE)
+        assert _number_member(
+            checks,
+            "native_lcd_window_bottom_delta_vs_softkey_touch_row_top",
+            label="checks",
+        ) == pytest.approx(0.0, abs=TOLERANCE)
+        assert _number_member(
+            checks,
+            "native_lcd_window_center_x_delta_vs_shell_center",
+            label="checks",
+        ) == pytest.approx(0.0, abs=TOLERANCE)
         native_height = _number_member(
             native_lcd_window,
             "height",
@@ -404,16 +378,14 @@ class ShellGeometryContractTest(unittest.TestCase):
             "width",
             label="native_lcd_window",
         )
-        _assert_float_equal(native_width, 1650.0)
-        _assert_float_equal(native_height, 990.0)
-        _assert_float_equal(
-            _number_member(native_lcd_window, "left", label="native_lcd_window"),
-            85.0,
-        )
-        _assert_float_equal(
-            _number_member(native_lcd_window, "top", label="native_lcd_window"),
-            242.0,
-        )
+        assert native_width == pytest.approx(1650.0, abs=TOLERANCE)
+        assert native_height == pytest.approx(990.0, abs=TOLERANCE)
+        assert _number_member(
+            native_lcd_window, "left", label="native_lcd_window"
+        ) == pytest.approx(85.0, abs=TOLERANCE)
+        assert _number_member(
+            native_lcd_window, "top", label="native_lcd_window"
+        ) == pytest.approx(242.0, abs=TOLERANCE)
         native_bottom_edge = (
             _number_member(
                 native_lcd_window,
@@ -422,20 +394,17 @@ class ShellGeometryContractTest(unittest.TestCase):
             )
             + native_height
         )
-        _assert_float_equal(
-            native_bottom_edge,
-            self.kotlin["SOFTKEY_TOUCH_ROW_TOP"],
+        assert native_bottom_edge == pytest.approx(
+            self.kotlin["SOFTKEY_TOUCH_ROW_TOP"], abs=TOLERANCE
         )
         # The native LCD window must land on whole pixels: a fractional width or
         # height would mean a non-integer frame-buffer mapping. Assert integrality
         # against the value itself so a fractional dimension actually fails here.
-        _assert_true(
-            condition=native_width == float(round(native_width)),
-            message=f"native LCD width must be a whole pixel, saw {native_width}",
+        assert native_width == float(round(native_width)), (
+            f"native LCD width must be a whole pixel, saw {native_width}"
         )
-        _assert_true(
-            condition=native_height == float(round(native_height)),
-            message=f"native LCD height must be a whole pixel, saw {native_height}",
+        assert native_height == float(round(native_height)), (
+            f"native LCD height must be a whole pixel, saw {native_height}"
         )
 
     def test_main_menu_button_stays_top_right_aligned_to_the_lcd(self) -> None:
@@ -462,38 +431,33 @@ class ShellGeometryContractTest(unittest.TestCase):
             label="logical_canvas",
         )
 
-        _assert_float_equal(
-            _number_member(main_menu_button, "top", label="main_menu_button"),
-            0.0,
-        )
-        _assert_float_equal(
-            _number_member(main_menu_button, "height", label="main_menu_button"),
+        assert _number_member(
+            main_menu_button, "top", label="main_menu_button"
+        ) == pytest.approx(0.0, abs=TOLERANCE)
+        assert _number_member(
+            main_menu_button, "height", label="main_menu_button"
+        ) == pytest.approx(
             _number_member(
                 logical_canvas,
                 "top_bezel_settings_tap_height",
                 label="logical_canvas",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            _number_member(
-                checks,
-                "main_menu_button_right_delta_vs_native_lcd_right",
-                label="checks",
-            ),
-            0.0,
-        )
-        _assert_float_equal(
-            _number_member(
-                checks,
-                "main_menu_button_bottom_delta_vs_native_lcd_top",
-                label="checks",
-            ),
-            0.0,
-        )
-        _assert_true(
-            condition=_number_member(main_menu_button, "left", label="main_menu_button")
-            >= _number_member(native_lcd_window, "left", label="native_lcd_window"),
-            message="Expected main_menu_button.left to stay inside the LCD span",
+        assert _number_member(
+            checks,
+            "main_menu_button_right_delta_vs_native_lcd_right",
+            label="checks",
+        ) == pytest.approx(0.0, abs=TOLERANCE)
+        assert _number_member(
+            checks,
+            "main_menu_button_bottom_delta_vs_native_lcd_top",
+            label="checks",
+        ) == pytest.approx(0.0, abs=TOLERANCE)
+        assert _number_member(
+            main_menu_button, "left", label="main_menu_button"
+        ) >= _number_member(native_lcd_window, "left", label="native_lcd_window"), (
+            "Expected main_menu_button.left to stay inside the LCD span"
         )
 
     def test_settings_menu_glyph_policy_matches_contract(self) -> None:
@@ -519,33 +483,32 @@ class ShellGeometryContractTest(unittest.TestCase):
             label="settings_menu_glyph",
         )
 
-        _assert_float_equal(
-            self.visual_kotlin["TAB_WIDTH_TO_HEIGHT_RATIO"],
+        assert self.visual_kotlin["TAB_WIDTH_TO_HEIGHT_RATIO"] == pytest.approx(
             _number_member(
                 settings_menu_glyph,
                 "tab_width_to_height_ratio",
                 label="settings_menu_glyph",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.visual_kotlin["MAIN_MENU_TAB_HEIGHT_DP"],
+        assert self.visual_kotlin["MAIN_MENU_TAB_HEIGHT_DP"] == pytest.approx(
             _number_member(main_menu, "tab_height_dp", label="main_menu"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.visual_kotlin["MAIN_MENU_GAP_DP"],
-            _number_member(main_menu, "gap_dp", label="main_menu"),
+        assert self.visual_kotlin["MAIN_MENU_GAP_DP"] == pytest.approx(
+            _number_member(main_menu, "gap_dp", label="main_menu"), abs=TOLERANCE
         )
-        _assert_float_equal(
-            self.visual_kotlin["MAIN_MENU_BOTTOM_INSET_DP"],
+        assert self.visual_kotlin["MAIN_MENU_BOTTOM_INSET_DP"] == pytest.approx(
             _number_member(main_menu, "bottom_inset_dp", label="main_menu"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.visual_kotlin["ONBOARDING_TAB_HEIGHT_DP"],
+        assert self.visual_kotlin["ONBOARDING_TAB_HEIGHT_DP"] == pytest.approx(
             _number_member(onboarding_hint, "tab_height_dp", label="onboarding_hint"),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.visual_kotlin["ONBOARDING_GAP_DP"],
+        assert self.visual_kotlin["ONBOARDING_GAP_DP"] == pytest.approx(
             _number_member(onboarding_hint, "gap_dp", label="onboarding_hint"),
+            abs=TOLERANCE,
         )
 
     def test_settings_discovery_hint_policy_matches_contract(self) -> None:
@@ -598,13 +561,10 @@ class ShellGeometryContractTest(unittest.TestCase):
             ("MENU_ORANGE_FALLBACK_COLOR_ARGB", "menu_orange_fallback_argb"),
             ("MENU_BLUE_FALLBACK_COLOR_ARGB", "menu_blue_fallback_argb"),
         ):
-            _assert_equal(
-                int(self.visual_kotlin[kotlin_name]),
-                _argb_color_member(
-                    colors,
-                    color_key,
-                    label="settings_discovery_hint.colors",
-                ),
+            assert int(self.visual_kotlin[kotlin_name]) == _argb_color_member(
+                colors,
+                color_key,
+                label="settings_discovery_hint.colors",
             )
 
         for kotlin_name, payload_key in (
@@ -618,9 +578,9 @@ class ShellGeometryContractTest(unittest.TestCase):
             ("CARD_LINE_SPACING_DP", "line_spacing_dp"),
             ("CARD_GLYPH_TEXT_GAP_DP", "glyph_text_gap_dp"),
         ):
-            _assert_float_equal(
-                self.visual_kotlin[kotlin_name],
+            assert self.visual_kotlin[kotlin_name] == pytest.approx(
                 _number_member(card, payload_key, label="settings_discovery_hint.card"),
+                abs=TOLERANCE,
             )
 
         for kotlin_name, payload_key in (
@@ -629,13 +589,13 @@ class ShellGeometryContractTest(unittest.TestCase):
             ("CARD_STROKE_ALPHA_BASE", "alpha_base"),
             ("CARD_STROKE_ALPHA_DELTA", "alpha_delta"),
         ):
-            _assert_float_equal(
-                self.visual_kotlin[kotlin_name],
+            assert self.visual_kotlin[kotlin_name] == pytest.approx(
                 _number_member(
                     stroke,
                     payload_key,
                     label="settings_discovery_hint.stroke",
                 ),
+                abs=TOLERANCE,
             )
 
         for kotlin_name, payload_key, source, source_label in (
@@ -644,9 +604,9 @@ class ShellGeometryContractTest(unittest.TestCase):
             ("FILL_ALPHA_DELTA", "alpha_delta", fill, "settings_discovery_hint.fill"),
             ("PULSE_PERIOD_MS", "period_ms", pulse, "settings_discovery_hint.pulse"),
         ):
-            _assert_float_equal(
-                self.visual_kotlin[kotlin_name],
+            assert self.visual_kotlin[kotlin_name] == pytest.approx(
                 _number_member(source, payload_key, label=source_label),
+                abs=TOLERANCE,
             )
 
     def test_developer_performance_hud_policy_matches_contract(self) -> None:
@@ -683,30 +643,27 @@ class ShellGeometryContractTest(unittest.TestCase):
             ("BASELINE_BOTTOM_INSET_DP", "baseline_bottom_inset_dp"),
             ("LEADING_INSET_DP", "leading_inset_dp"),
         ):
-            _assert_float_equal(
-                self.visual_kotlin[kotlin_name],
+            assert self.visual_kotlin[kotlin_name] == pytest.approx(
                 _number_member(
                     text,
                     payload_key,
                     label="developer_performance_hud.text",
                 ),
+                abs=TOLERANCE,
             )
 
-        _assert_float_equal(
-            self.visual_kotlin["SHADOW_RADIUS_DP"],
+        assert self.visual_kotlin["SHADOW_RADIUS_DP"] == pytest.approx(
             _number_member(
                 shadow,
                 "radius_dp",
                 label="developer_performance_hud.shadow",
             ),
+            abs=TOLERANCE,
         )
-        _assert_equal(
-            int(self.visual_kotlin["SHADOW_COLOR_ARGB"]),
-            _argb_color_member(
-                shadow,
-                "argb",
-                label="developer_performance_hud.shadow",
-            ),
+        assert int(self.visual_kotlin["SHADOW_COLOR_ARGB"]) == _argb_color_member(
+            shadow,
+            "argb",
+            label="developer_performance_hud.shadow",
         )
 
     def test_touch_zone_debug_visual_policy_matches_android_contract(self) -> None:
@@ -722,17 +679,17 @@ class ShellGeometryContractTest(unittest.TestCase):
             label="overlay_visual_policy",
         )
 
-        _assert_float_equal(
-            self.visual_kotlin["ZONE_STROKE_WIDTH_DP"],
+        assert self.visual_kotlin["ZONE_STROKE_WIDTH_DP"] == pytest.approx(
             _number_member(
                 touch_zone_debug,
                 "stroke_width_dp",
                 label="touch_zone_debug",
             ),
+            abs=TOLERANCE,
         )
-        _assert_float_equal(
-            self.visual_kotlin["STROKE_ALPHA"],
+        assert self.visual_kotlin["STROKE_ALPHA"] == pytest.approx(
             _number_member(touch_zone_debug, "stroke_alpha", label="touch_zone_debug"),
+            abs=TOLERANCE,
         )
 
 

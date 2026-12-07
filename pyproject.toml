@@ -49,11 +49,24 @@ src = ["scripts"]
 select = ["ALL"]
 # `select = ["ALL"]` opts every newly stabilized rule in on the next ruff bump,
 # which is deliberate: a new rule should surface as a lint failure to triage,
-# not stay silent. CPY001 is the one standing exception. It wants a per-file
-# copyright header; this repo states its license once in COPYING and carries no
-# per-file headers, so the rule contradicts an existing project convention
-# rather than finding a defect. Stabilized in ruff 0.16.0.
-ignore = ["CPY001"]
+# not stay silent. Only what holds for every file is ignored here.
+ignore = [
+    # Formatter conflicts, per the ruff docs: the formatter owns trailing
+    # commas and string concatenation, and ruff warns on every run otherwise.
+    "COM812",
+    "ISC001",
+    # Docstring style pairs that contradict each other; ruff keeps D211 and
+    # D212 and drops these two with a warning on every run.
+    "D203",
+    "D213",
+    # A per-file copyright header: this repo states its license once, in
+    # COPYING. Stabilized in ruff 0.16.0.
+    "CPY001",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A test asserts; pytest rewrites the assert to show both sides.
+"scripts/r47_contracts/test_*.py" = ["S101"]
 
 [tool.ruff.lint.flake8-type-checking]
 # valgebra reads a TypedDict's annotations at `Validator(...)` time through
@@ -64,3 +77,22 @@ runtime-evaluated-base-classes = ["typing.TypedDict"]
 
 [tool.ty.environment]
 python-version = "3.15"
+
+[tool.ty.rules]
+# The stable rules ty leaves off by default that valgebra raises, which this
+# tree passes; `ty explain rule` gives each rule's default level. The rest that
+# ty leaves off report on the contract readers' JSON and on optional strings
+# tested for truth, and raising each is a change of its own.
+blanket-ignore-comment = "error"
+disjoint-cast = "error"
+division-by-zero = "error"
+dynamic-function-decorator-return = "error"
+invalid-legacy-positional-parameter = "error"
+mismatched-enum-name = "error"
+mismatched-namedtuple-name = "error"
+mismatched-sentinel-name = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+redundant-condition-strict = "error"
+unsupported-dynamic-base = "error"

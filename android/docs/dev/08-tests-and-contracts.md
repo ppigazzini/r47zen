@@ -83,16 +83,21 @@ The maintained entry point is
 That runner uses the repo-managed Python environment through
 `uv run --locked --group dev ...` so `ruff`, `ty`, and the `fontTools`-backed font
 derivation scripts all use the same maintained dependency set. The `dev` group
-includes the `test` group, which holds `hypothesis` for the property tests.
+includes the `test` group, which holds `pytest` and `hypothesis` for the
+property tests.
 The `python-contracts` job in `android-ci.yml` calls that runner, so the
 keyboard-layout audit stays in the standard execution lane.
 `pyproject.toml` owns the `ruff` rule set (`select = ["ALL"]` plus a short
-documented `ignore`), and the runner passes no `--select`: a CLI selector
+documented `ignore`, and `S101` excused for the test files, which assert, as
+pytest expects), and the runner passes no `--select`: a CLI selector
 overrides the configured `select` and discards the configured `ignore` with it,
 so an ignored rule would come back only in that lane. Keeping the selector in
 one file also means a `ruff` bump lands the same new rules in the hook and the
-suite at once. The suite's `ruff` and `ty` read every Python file under
-`scripts/`, not only the contracts: Python a shell script used to carry in a
+suite at once. The runner also runs `ruff format --check`, so a file committed
+without the hooks still fails unformatted, and `ty` with the rules
+`pyproject.toml`'s `[tool.ty.rules]` raises to errors beyond its defaults. The
+suite's `ruff` and `ty` read every Python file under `scripts/`, not only the
+contracts: Python a shell script used to carry in a
 heredoc, such as the sync's tree writer, moves to a `.py` file the script runs
 with `python3 -I`, and is checked where it lands.
 `run_embedded_python_contract.sh` keeps it there: no script, workflow, or
