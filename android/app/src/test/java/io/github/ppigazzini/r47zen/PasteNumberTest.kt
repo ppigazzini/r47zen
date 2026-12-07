@@ -5,6 +5,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+/**
+ * Clip text to tokens: signs after the digits they negate, both imaginary forms, what Copy X
+ * writes, a comma as a radix mark only where it cannot be grouping, space around the number but not
+ * between digits, only ASCII digits, and a refusal of anything that is not one number or is past
+ * the scan limit.
+ */
 class PasteNumberTest {
 
     @Test

@@ -12,6 +12,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
+/**
+ * Locks the shared text-paint flags, fitted-text minimum scale, and the equivalence between the
+ * fitted-label path and a direct label-spec build at the resolved final size.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class C47TextRendererTest {

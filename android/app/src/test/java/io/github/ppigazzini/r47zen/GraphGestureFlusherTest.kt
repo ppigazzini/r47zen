@@ -6,6 +6,11 @@ import io.github.ppigazzini.r47zen.core.model.GraphGestureFlusher
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * With a fake clock and main looper, locks that a first delta flushes at once, that deltas inside
+ * the interval coalesce into one batch, that flushes keep the minimum interval, and that no motion
+ * is lost across flushes.
+ */
 class GraphGestureFlusherTest {
 
     /** A single-threaded stand-in for the main looper. */

@@ -9,6 +9,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Asserts the fixed metadata-lane decode and label fallback behavior of
+ * `KeypadSnapshot.fromNative(...)`.
+ */
 class KeypadSnapshotDecoderTest {
     @Test
     fun fromNativeDecodesKeyboardWideAndPerKeyMetadataLanes() {

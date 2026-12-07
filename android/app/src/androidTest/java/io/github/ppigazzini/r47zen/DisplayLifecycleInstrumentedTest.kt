@@ -13,6 +13,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Locks the lifecycle LCD contract so a background save, a Settings-style pause or resume, and full
+ * `ActivityScenario.recreate()` preserve the visible packed LCD snapshot. The background save is
+ * **display-passive** (`saveCalc()` never touches `packedDisplayBuffer`), so
+ * `backgroundSavePreservesInjectedDisplaySnapshot` injects a non-trivial framebuffer via
+ * `ProgramLoadTestBridge.backgroundSaveKeepsInjectedDisplayBuffer` and asserts the save leaves it
+ * unchanged, all on the calculator thread at rest, with no program run. The main loop keeps
+ * repainting from calculator state, so an injected framebuffer cannot be asserted across a
+ * lifecycle event. Instead `pauseResumePreservesSpiralkGraphSnapshot` and
+ * `activityRecreationPreservesSpiralkGraphSnapshot` both drive a real `SPIRALk` graph -- a
+ * cursor-free, byte-stable display.
+ */
 @RunWith(AndroidJUnit4::class)
 class DisplayLifecycleInstrumentedTest {
     @Test

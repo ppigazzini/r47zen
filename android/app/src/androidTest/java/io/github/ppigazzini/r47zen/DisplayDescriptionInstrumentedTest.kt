@@ -21,6 +21,8 @@ import org.junit.runner.RunWith
 // node MainActivity hands it to. The error is the factorial of a negative long
 // integer, which factLonI refuses whatever the flags; 1/x of 0 is not one, since the
 // R47 profile sets special results and answers Infinity (android-ci 42624857429).
+//
+// With the error, the node is marked as one.
 @RunWith(AndroidJUnit4::class)
 class DisplayDescriptionInstrumentedTest {
     @Test

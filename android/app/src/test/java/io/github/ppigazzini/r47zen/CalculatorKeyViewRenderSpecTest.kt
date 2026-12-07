@@ -17,6 +17,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Locks the spec-layer main-key body bounds, including the left-anchored percent-width body layout,
+ * primary anchor, top-label group bounds, fourth-label anchor, detached mirror-sync bounds, and
+ * accessibility text before pixels are drawn.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "xxhdpi")
 class CalculatorKeyViewRenderSpecTest {

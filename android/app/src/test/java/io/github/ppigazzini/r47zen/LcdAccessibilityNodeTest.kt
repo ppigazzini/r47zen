@@ -26,6 +26,9 @@ import org.robolectric.annotation.Config
 // whose description is the text the calculator sends and whose error is an error it
 // shows; the text is asked once after a burst of frames, and only while an accessibility
 // service runs.
+//
+// The text is asked `DISPLAY_DESCRIPTION_SETTLE_MS` after the burst, and a keypad rebuild keeps the
+// node.
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "xxhdpi")
 class LcdAccessibilityNodeTest {

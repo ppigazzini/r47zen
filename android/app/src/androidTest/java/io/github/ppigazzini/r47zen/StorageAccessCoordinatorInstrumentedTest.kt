@@ -20,6 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Locks a save through a real pipe with no name, a load through a private copy with the provider's
+ * name, and cancellation, on the Android file-descriptor seam.
+ */
 @RunWith(AndroidJUnit4::class)
 class StorageAccessCoordinatorInstrumentedTest {
     @Test

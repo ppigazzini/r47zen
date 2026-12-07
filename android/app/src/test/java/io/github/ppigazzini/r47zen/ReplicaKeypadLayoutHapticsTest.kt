@@ -20,6 +20,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Locks the press-only keypad cadence, a haptic on the press and none on a release or a cancel, and
+ * the overlay's touch routing: a real two-pointer sequence sends one key per touch, in either lift
+ * order; a blank softkey sends its press in normal mode, program entry, and `ASSIGN`; and a softkey
+ * turning blank while held still sends its release.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "xxhdpi")
 class ReplicaKeypadLayoutHapticsTest {

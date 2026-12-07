@@ -11,6 +11,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Asserts that the exported keypad-fixture manifest still matches `KeypadSnapshot` contract values
+ * such as scene version, metadata length, key count, and labels-per-key, that it lists exactly the
+ * scene files beside it, so a scene no test reads cannot hide there, that every label mode the core
+ * resolves reaches a scene, and that the USER scene's assigned labels carry the f and g menu roles
+ * and reach the 7-glyph name the core's `validateName` allows.
+ */
 class KeypadFixtureContractTest {
     @Test
     fun manifestMatchesKotlinSceneContractSurface() {

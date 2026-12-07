@@ -43,6 +43,17 @@ import org.robolectric.shadows.ShadowContentResolver
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
+/**
+ * Locks the saved manual against a fake provider: a read-only grant, the name kept at the pick, a
+ * new pick releasing only the old one, a dismissed picker changing nothing, one tap with no picker
+ * once saved, that tap asking the provider only on the lookup worker, no provider query on opening
+ * Settings, a missing file saying so and staying remembered until replaced, a refused grant opening
+ * once, and a dialog when no PDF app exists that names the file and opens the hosted manual only if
+ * asked. `FactoryResetControllerTest.kt` locks that a reset wipes the files, ends the process, and
+ * releases every grant, that a destroy with no wipe keeps them, that a reset request schedules the
+ * relaunch, finishes the activity, and runs once however often it is asked, and that an intent from
+ * another app does not reset. Handing a persisted grant to a real PDF app needs a device.
+ */
 private const val AUTHORITY = "io.github.ppigazzini.r47zen.test.documents"
 
 /** A document provider that knows the names it is given and can fail on request. */

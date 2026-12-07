@@ -8,6 +8,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Launches `MainActivity`, waits for runtime readiness, runs extreme native graph-touch stress
+ * iterations through `ProgramLoadTestBridge.runExtremeGraphTouchStress(...)` to prove graph-bounds
+ * stability under repeated very large pan and pinch deltas, and separately verifies the restore
+ * path sanitizes injected invalid graph bounds before refresh.
+ */
 @RunWith(AndroidJUnit4::class)
 class GraphTouchStressInstrumentedTest {
     @Test

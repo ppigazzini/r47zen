@@ -4,6 +4,10 @@ import io.github.ppigazzini.r47zen.core.model.HeldWarnings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/**
+ * Locks that a warning that came with no host waits for the next one, is shown once, and that only
+ * the latest few wait.
+ */
 class HeldWarningsTest {
     private val held = HeldWarnings(capacity = 3)
     private val shown = mutableListOf<String>()

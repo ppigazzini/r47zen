@@ -27,6 +27,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
+// The key labels drawn from the font's pixels. The in-memory raster of every printable ASCII
+// character and of the key labels with thin strokes (the imaginary units' tails, the roots, the
+// arrows) is whole pixels only and equals the oracle below out to ten cells past the raster on
+// every side, so no pixel is lost, none to the raster's frame, and none is added; every printable
+// ASCII character, and each of those labels, has its baseline on the same raster row; scaled to
+// 1.9x, 2.4x, and 3.4x, every source pixel peaks at half coverage or more and the label's ink stays
+// within 3% of the source's; the scaled label's ink lands within one source pixel of the vector
+// label's for each alignment and a narrowed label; a label is rasterized once and scaled once; and
+// only a font set with Smooth Labels on and a standard face draws a label as a bitmap. It runs on
+// the host's renderer, not a device's.
+//
 // The oracle for a native raster is the same font drawn as antialiased vector
 // text at eight times the native size and sampled at each cell's center. Every
 // outline edge of the pixel font lies on a cell boundary, four pixels from any

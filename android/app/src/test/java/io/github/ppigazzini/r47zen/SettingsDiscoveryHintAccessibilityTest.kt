@@ -22,6 +22,11 @@ import org.robolectric.shadows.ShadowSystemClock
 // system font size, its pulse stops when the system turns animations off, and
 // while it shows, the overlay says so, for the menu button to tell a TalkBack
 // user what the painted card says.
+//
+// The hint's text is at least half again as large at font scale 2 as at 1; with animations off two
+// draws a quarter pulse apart are the same and request no frame, and with them on they differ and
+// request one each; the overlay reports the hint shown and then dismissed by a touch; and the menu
+// button's description carries the welcome only while the hint shows, naming no color.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SettingsDiscoveryHintAccessibilityTest {

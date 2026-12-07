@@ -22,7 +22,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Every softkey label upstream draws ([SoftkeyLabelCorpus]), drawn as the keypad draws it. */
+/**
+ * Every softkey label upstream draws ([SoftkeyLabelCorpus]), drawn as the keypad draws it.
+ *
+ * It requires that the standard font holds every glyph, and that every label, at the reference key
+ * size, stays inside the key's side insets, give or take the pixel a condensed label can still
+ * measure over.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xxhdpi")

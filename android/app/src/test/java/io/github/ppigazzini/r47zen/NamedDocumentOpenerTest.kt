@@ -10,6 +10,10 @@ import org.robolectric.RobolectricTestRunner
 
 // A running program's READP and IMPORTr reach the work directory here, with no picker:
 // whatever goes wrong, native gets -1, which the core reports as a file it cannot read.
+//
+// The file a running program names answers its copy's descriptor, and -1 when the folder lacks the
+// name, when the work directory cannot be read, and when the copy fails, copying nothing in the
+// first two.
 @RunWith(RobolectricTestRunner::class)
 class NamedDocumentOpenerTest {
     private companion object {

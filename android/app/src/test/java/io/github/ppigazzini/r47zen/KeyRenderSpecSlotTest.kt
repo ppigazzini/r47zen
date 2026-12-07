@@ -19,6 +19,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks the typed Kotlin label-slot and adornment- slot accessors while preserving the stable
+ * serialized `id` strings consumed by the Python and JSON-backed contract surfaces.
+ */
 @RunWith(RobolectricTestRunner::class)
 class KeyRenderSpecSlotTest {
     @Test

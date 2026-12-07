@@ -27,6 +27,8 @@ import org.junit.Test
 // fixed seed, so a failure reproduces, and shrinks a failing input to the
 // smallest one that still fails before reporting it. Pure Kotlin, so this runs
 // on the plain JVM with no Robolectric.
+//
+// Its input space holds non-finite values as well as finite ones.
 class GraphGestureAccumulatorPropertyTest {
     @Test
     fun pan_clampsEveryAppliedStepAndKeepsBoundedTotalForArbitraryFiniteInput() {

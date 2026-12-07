@@ -26,6 +26,16 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
+/**
+ * Runs `WorkDirectory` through the document calls the app makes on a device against a provider that
+ * answers as a tree provider does: a tree is accessible only with a write grant and children it can
+ * list, a file type's folder is found by its name, and a missing one is created, unless the caller
+ * makes none, as a load does; a print reaches the DATA folder as a new `application/octet-stream`
+ * document written whole, replaces one already there, and with no writable work directory has no
+ * folder at all; the file a running program names is found by its whole name whatever its case, the
+ * one of exactly that case first, a name two documents match finds neither, and no PROGRAMS folder
+ * is made to look for it.
+ */
 private const val TREE_AUTHORITY = "io.github.ppigazzini.r47zen.test.tree"
 
 /** A tree document provider: lists the children it holds and creates a document on request. */

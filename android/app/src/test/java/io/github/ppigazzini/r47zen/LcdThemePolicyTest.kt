@@ -13,6 +13,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Locks unknown theme fallback to the default display theme and keeps every shipped normal and
+ * inverse LCD palette above its declared contrast floor and WCAG's 4.5:1 at every value of the
+ * luminance slider, measured with `WcagContrast`'s own formula, not the `ColorUtils` call the
+ * policy uses; and holds the luminance the slider sets, the background's in the normal palette and
+ * the text's in the inverse one, on the line between its two ends at every value, so a slider stuck
+ * at one end in between fails.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class LcdThemePolicyTest {

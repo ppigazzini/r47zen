@@ -11,6 +11,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Loads the shared `r47_keyboard_layout_contract.json` classpath resource, keeps representative
+ * exported keypad scenes aligned with that shared payload, and proves `CalculatorKeyView` still
+ * renders the contract-owned primary, shifted, and static single-label states for keys `11`, `12`,
+ * `35`, `36`, and `37`.
+ */
 @RunWith(RobolectricTestRunner::class)
 class KeyboardLayoutContractRenderTest {
     @Test

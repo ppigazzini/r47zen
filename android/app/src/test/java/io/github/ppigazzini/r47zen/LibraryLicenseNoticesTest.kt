@@ -22,6 +22,11 @@ import org.robolectric.annotation.Config
 // generate<Variant>LibraryLicenseAssets, and the app shows them on its own
 // notice screens. These tests read the assets the build merged, so a variant
 // whose index is missing or empty fails here, not on a device.
+//
+// An entry whose text is only a link fails too, and the release variant, which CI's JVM lane runs,
+// lists every Maven library. It also requires a repo notice under the declared license of every
+// component the shipped SPDX inventory names outside Maven, every copyright that inventory states
+// in a notice, and the Apache 2.0 terms with an Apache component.
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class LibraryLicenseNoticesTest {

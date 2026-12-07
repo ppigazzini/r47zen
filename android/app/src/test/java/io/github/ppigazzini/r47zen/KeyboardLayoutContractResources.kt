@@ -2,6 +2,10 @@ package io.github.ppigazzini.r47zen
 
 import kotlinx.serialization.json.jsonObject
 
+/**
+ * Loads `r47_keyboard_layout_contract.json`, the keyboard-layout contract the Python derivers
+ * write, as each exported fixture's expected primary, f, g, and letter labels by key code.
+ */
 internal data class KeyboardLayoutKeyExpectation(
     val primaryLabel: String,
     val fLabel: String,

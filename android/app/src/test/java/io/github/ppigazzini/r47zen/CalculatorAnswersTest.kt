@@ -21,6 +21,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
+/**
+ * Locks that a core warning shows every line in a dialog, and that the text of a copy reaches the
+ * clipboard with its confirmation before Android 13 and none from 13, where the system confirms it,
+ * that text the core copies reaches it with none, that a copy the clipboard refuses, or an empty
+ * one the calculator could not build, says so and leaves the clipboard and the app as they were,
+ * and that only a refused paste shows a toast.
+ */
 @RunWith(RobolectricTestRunner::class)
 class CalculatorAnswersTest {
     private val context: Context = ApplicationProvider.getApplicationContext()

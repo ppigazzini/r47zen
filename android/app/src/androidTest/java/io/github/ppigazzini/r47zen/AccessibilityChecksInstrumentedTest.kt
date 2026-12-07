@@ -32,6 +32,13 @@ import org.junit.runner.RunWith
 // preferences as the Settings screen writes them, and again after a key press. A
 // finding of type ERROR fails, as in Espresso's AccessibilityChecks; a warning or
 // an info does not. One finding is excused, with its reason, in excused().
+//
+// It calls the framework's `AccessibilityValidator` from the root view itself, because Espresso's
+// hook runs only on Espresso view actions, which these tests do not use. The excused finding is the
+// touch-target size of a key view: the replica draws the R47's keys to scale, and a finger's touch
+// goes by the larger zone around each key. A second test seeds a 10 dp button with no label and
+// requires both a touch-target and a speakable-text error on it, so the checks are shown to run on
+// the device and the excuse to stop at key views.
 @RunWith(AndroidJUnit4::class)
 class AccessibilityChecksInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

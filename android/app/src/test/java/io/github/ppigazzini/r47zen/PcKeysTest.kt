@@ -12,6 +12,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+// Locks the Android key event to X11 translation: a letter and its shift, Ctrl's and the left Alt's
+// bits with the keysym kept, the right Alt's AltGr character, and the plain key on a layout with
+// none, the special and function keys, the keypad with and without NumLock, Shift turning either
+// way, a modifier's own bit on its release only, the Unicode and dead keysyms, keys left to
+// Android, and that the controller sends each press and release. Robolectric's key character map
+// reads only Shift, so the modifier cases pass `translate` a lookup shaped like AOSP's
+// `Generic.kcm`, where a letter has no character under Ctrl, Alt, or Meta: with the platform's,
+// deleting the Ctrl strip passes.
+//
 // Each expected keysym and state is what X11 gives GTK for the same key, from keysymdef.h.
 @RunWith(RobolectricTestRunner::class)
 class PcKeysTest {

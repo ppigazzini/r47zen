@@ -20,6 +20,9 @@ import org.robolectric.annotation.GraphicsMode
 // the decorated SVG path carries after the plain one. It runs in the platform's
 // default typeface and in the C47 standard font the keypad draws its f and g
 // labels in, whose own underline metrics put the line elsewhere.
+//
+// It holds them at each text alignment, within the one pixel antialiasing blurs an edge into, and
+// covers the decorations only, not the glyph outlines or the other shapes.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SvgRecordingCanvasTest {

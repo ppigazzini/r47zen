@@ -23,6 +23,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/**
+ * Locks the settings-owned dark surface theme contract, the explicit checked switch tint mapping of
+ * orange track plus blue thumb, and the wide-window `layout-w600dp` host layout that centers the
+ * preferences inside a bounded Material panel.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class SettingsActivityThemeTest {

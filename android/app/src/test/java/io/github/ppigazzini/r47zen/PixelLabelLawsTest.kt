@@ -26,6 +26,8 @@ import org.junit.Test
 // total ink and treats what lies past the edge as paper. Kotest runs each from
 // a fixed seed and shrinks a failure to its smallest input. Pure Kotlin, so
 // this runs on the plain JVM.
+//
+// `mutation_spot_check.sh` holds a mutant to the mirror law and one to byte rounding.
 class PixelLabelLawsTest {
     @Test
     fun magnify_isFourTimesEachSide_andInventsNoLevel() {

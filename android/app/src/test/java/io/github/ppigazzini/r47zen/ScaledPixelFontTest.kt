@@ -27,6 +27,8 @@ import org.robolectric.annotation.GraphicsMode
 // or more, put no ink more than one font pixel from its pixels, keep a
 // one-pixel gap between two of them under half ink, and keep its weight within
 // WEIGHT_TOLERANCE.
+//
+// Without the pinned pixel centers or the paper gaps of `DesignPixelGuards.kt` its gap check fails.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScaledPixelFontTest {

@@ -27,6 +27,11 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
+/**
+ * Locks that an unchanged snapshot does not reset a rendered key, alpha-layout behavior,
+ * layout-class-sensitive keypad rendering, render-spec stability for rejected snapshots, and
+ * controller-owned same-snapshot replay after a scaling change and after PiP exit.
+ */
 @RunWith(RobolectricTestRunner::class)
 class MainKeySnapshotRenderTest {
     @Test

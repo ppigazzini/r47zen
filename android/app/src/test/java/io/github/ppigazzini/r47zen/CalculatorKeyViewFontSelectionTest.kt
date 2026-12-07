@@ -13,6 +13,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks the Android-local standard-first policy so primary, top-label, and fourth-label text stay
+ * on the standard calculator font and only fall back to the tiny font when the standard face is
+ * unavailable; the Python font-policy contract keeps the shipped font data, lane fallback chains,
+ * and keypad corpus in sync with that JVM proof surface. It also holds a font-set swap on a key
+ * already set: the next label update gives every label the new standard typeface.
+ */
 @RunWith(RobolectricTestRunner::class)
 class CalculatorKeyViewFontSelectionTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

@@ -30,6 +30,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/**
+ * Locks shell-owned keyboard focus, including `FOCUS_BLOCK_DESCENDANTS`, so the first DPAD event is
+ * routed to the calculator instead of Android focus search.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xxhdpi")

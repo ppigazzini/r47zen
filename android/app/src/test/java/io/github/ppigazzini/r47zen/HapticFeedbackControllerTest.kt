@@ -19,6 +19,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowVibrator
 
+/**
+ * Locks the keypad haptic settings: the `haptic_enabled` gate, the `haptic_use_android_default`
+ * toggle, the `haptic_keypress_duration_ms` `0..100` clamp, and the split between them, the
+ * view-based `HapticFeedbackConstants.VIRTUAL_KEY` press by default, nothing when the default
+ * path's view declines, the app's short one-shot pulse for a custom keypress duration, and none
+ * when custom mode is set to `0 ms`.
+ */
 @RunWith(RobolectricTestRunner::class)
 class HapticFeedbackControllerTest {
 

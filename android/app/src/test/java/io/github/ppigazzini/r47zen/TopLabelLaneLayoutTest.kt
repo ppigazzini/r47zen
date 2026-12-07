@@ -24,6 +24,13 @@ import org.junit.Test
 // the plain JVM: it is pure Kotlin. These are its only tests of placement
 // rules; the keypad-level tests in MainKeySnapshotRenderTest check that the
 // layout applies what it solves.
+//
+// The rules: spacing, corridor, screen edge, and scale, including which escalation step resolves a
+// row, and two Kotest sweeps over dense rows. Two more sweeps hold the width a label's marker adds
+// without scaling: it places a group exactly as the same width of text does while nothing scales,
+// and a dense row keeps every rule on bounds that count it whole. A sweep of labels whose glyph
+// advances round to whole units at each scale, as hinted text does, keeps every rule on the widths
+// the labels draw.
 class TopLabelLaneLayoutTest {
     @Test
     fun outerGroupsStayInsideTheScreenEdges() {

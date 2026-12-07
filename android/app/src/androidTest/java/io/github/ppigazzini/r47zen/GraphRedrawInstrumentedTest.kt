@@ -9,6 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Locks the redraw-gate contract behind `ProgramLoadTestBridge.forceRefresh()`, which runs
+ * `r47_force_refresh()`.
+ */
 @RunWith(AndroidJUnit4::class)
 class GraphRedrawInstrumentedTest {
     @Test

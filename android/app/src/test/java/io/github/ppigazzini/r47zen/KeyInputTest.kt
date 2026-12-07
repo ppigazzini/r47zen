@@ -9,6 +9,10 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Every keypad slot's code is a valid `KeyCode` and no two slots share one; `KeyCode` refuses 0,
+ * -1, and `Int.MIN_VALUE`; and no press equals a release or a cancel, which are not keys.
+ */
 class KeyInputTest {
     @Test
     fun everyKeypadSlotIsADistinctKey() {

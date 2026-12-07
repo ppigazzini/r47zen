@@ -1,5 +1,14 @@
 package io.github.ppigazzini.r47zen
 
+/**
+ * Exposes the instrumentation-only native bridge for runtime readiness, function and key sequences
+ * that return at once, redraw flags, seeding helpers, `pressRunStopKey()`, and state snapshots,
+ * including a visible-LCD snapshot hash that ignores transport dirty flags, plus an extreme
+ * graph-touch stress hook that proves oversized pan and pinch inputs are rejected without mutating
+ * graph bounds under repeated extremes, plus a restore-sanitization hook that injects invalid graph
+ * bounds and verifies the restore path repairs them before refresh. Its native half runs everything
+ * that touches core state on the calculator thread at rest, through `r47_run_at_rest`.
+ */
 data class ProgramLoadState(
     val lastErrorCode: Int,
     val temporaryInformation: Int,

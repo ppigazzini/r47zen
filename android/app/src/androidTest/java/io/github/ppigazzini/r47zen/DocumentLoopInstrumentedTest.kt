@@ -27,6 +27,11 @@ import org.junit.runner.RunWith
 // waits in requestAndroidFile until the answer comes. No descriptor is handed in
 // through the test bridge. The failure Toast is not observed.
 // ActivityMonitor's onStartActivity, which answers the picker, is API 26.
+//
+// SAVEST and LOADST ask for the file. A save must open the provider with "wt" only and replace a
+// longer stale document whole, the provider truncating only when the mode asks; LOADST of that
+// document must give X back, and STATE# then the name `RecordingDocumentProvider` shows for it; and
+// a document the provider refuses must cancel the request, so LOADST returns to rest.
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 26)
 class DocumentLoopInstrumentedTest {

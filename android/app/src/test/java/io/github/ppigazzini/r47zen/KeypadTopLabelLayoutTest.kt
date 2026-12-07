@@ -30,6 +30,14 @@ import org.robolectric.annotation.GraphicsMode
 
 // The keypad applies the top-label lane solver's placements to its key views.
 // TopLabelLaneLayoutTest holds the solver's own rules.
+//
+// The keypad applies the placements the lane solver returns, keeps outer labels inside the overlay
+// and a scaled label's glyph bottom on its siblings', and, with the shipped fonts, lays out every
+// exported scene of printed legends unscaled at three phone sizes under every menu marker, and
+// centered under every marker that takes no width; the exported USER scene, `user-menus-scene`,
+// must reach the solver's scaling there with the inter-group gap, the screen edges, and the
+// one-step f and g scale rule holding in every lane, measured on the label bounds the keys draw
+// rather than on the solver's model of their widths.
 @RunWith(RobolectricTestRunner::class)
 class KeypadTopLabelLayoutTest {
     @Test

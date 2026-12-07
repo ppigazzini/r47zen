@@ -31,6 +31,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/**
+ * Locks the softkey render spec and the pixels it draws: the spec cache and its overlay center; the
+ * gray-32 empty-slot versus gray-64 populated-slot fill split, with the dotted-row and
+ * preview-target decorations on a native empty slot, and an empty slot that shows its press and
+ * keeps its fill under ASSIGN's rivets; the reverse-fill preview, the check box, radio, and
+ * menu-badge overlays, and the strike-out slash from lower left to upper right; upstream's tick,
+ * hatch, rivets, and pair divider at their LCD places in em of the label, scaling with the key and
+ * absent without their flag; and a mark in the key's background ink drawn in its fill.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xxhdpi")

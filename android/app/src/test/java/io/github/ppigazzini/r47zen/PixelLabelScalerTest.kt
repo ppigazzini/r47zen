@@ -9,6 +9,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// The label scaler's four steps together, at scale 4 unless a test says otherwise. A lone pixel
+// becomes an octagon, its 4x block less the corners; a one-pixel diagonal stays one edge-connected
+// stroke; a 1:1 staircase is the same one pixel along the diagonal, so straight; a
+// two-rows-per-step staircase, as in the 7, is beveled while the inner four pixels of every ink
+// pixel stay ink; a solid block keeps its weight within 3% at 1.9x, 2.4x, and 3.4x; a one-pixel
+// stroke at every phase of the device grid keeps its darkest pixel at 0.9 or more at those scales;
+// no ink appears more than one source pixel from the glyph; and a lone pixel and a diagonal keep
+// half coverage for every source pixel at those scales. Without the octagon the lone-pixel tests
+// fail, and with bilinear doublings the diagonal and staircase tests fail.
+//
 // Sources are rows of '#' (ink) and '.' (paper). At scale 4 the reduction
 // averages one 4x pixel per device pixel, so the result is the 4x image itself:
 // source pixel (i, j) owns device pixels [4i, 4i + 4) on each axis.

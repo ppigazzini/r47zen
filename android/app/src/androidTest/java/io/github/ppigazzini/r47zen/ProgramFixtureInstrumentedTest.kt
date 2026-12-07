@@ -13,6 +13,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Stages canonical `PROGRAMS` fixtures and exposes one Android test method per required fixture so
+ * the hosted emulator lane can batch the host workload set, the fixtures
+ * `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists, inside the grouped
+ * `ProgramFixtureInstrumentation` selection while still reporting fixture-local progress through
+ * the instrumentation stream. It seeds `NQueens` with `host_workload_regression.c`'s `N = 8` and
+ * holds the integers in X to that harness's answer, `8 4 1 3 6 2 7 5`, a valid 8-queens solution.
+ * The other four show only that they ran: `BinetV4` and `GudrmPL` end on a plot, which only the
+ * host harness pins, `MANSLV2` is stopped mid-solve, and `SPIRALk` leaves in X its own loop limit,
+ * not a result.
+ */
 @RunWith(AndroidJUnit4::class)
 class ProgramFixtureInstrumentedTest {
     @Test

@@ -8,6 +8,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Locks the Android-owned graph-touch queue accumulator so non-finite pan input is dropped, queued
+ * pinch scale stays clamped to `0.4f..2.5f`, and oversized queued pan is split into bounded
+ * per-apply chunks before JNI apply.
+ */
 class GraphGestureAccumulatorTest {
     @Test
     fun drainBatch_splitsLargePanIntoBoundedStepsWithoutDroppingDistance() {

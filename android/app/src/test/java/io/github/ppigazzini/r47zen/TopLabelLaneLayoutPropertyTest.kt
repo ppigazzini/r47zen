@@ -29,6 +29,9 @@ import org.junit.Test
 // required gap. The shift budget is not
 // a law: once the budget phase fails, the solver may shift past it. Kotest
 // runs each from a fixed seed and shrinks a failure to its smallest row.
+//
+// `mutation_spot_check.sh` holds a mutant to the first two: one placement per key, and every scale
+// in [0, 1].
 class TopLabelLaneLayoutPropertyTest {
     @Test
     fun solve_placesEveryKeyOnce() {

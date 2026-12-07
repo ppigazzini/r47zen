@@ -10,6 +10,12 @@ import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import kotlin.math.ceil
 
 // What the view and pixel tests share, so each fact here has one spelling.
+//
+// It holds `layOut`, which measures a view at an exact size and lays it out at the origin; the
+// FHD+, HD+, and QHD+ phone screens the keypad tests lay out on; the font set in which no face
+// loaded; a key view for one key code; the standard face, loaded from the asset path `KeypadFonts`
+// owns; and the device pixels a scaled source pixel covers. A test that needs one of these calls it
+// here instead of keeping a copy.
 
 // FHD+, HD+, and QHD+ portrait phones, the screens the keypad layout tests
 // lay out on.

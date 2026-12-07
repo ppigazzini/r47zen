@@ -26,6 +26,10 @@ import org.junit.runner.RunWith
  * Proves on a device that no screen draws under the system bars. The window is
  * edge to edge on every API level, so the insets here are the real bar and
  * cutout sizes; a root that ignored them would put its bounds inside them.
+ *
+ * With fullscreen off, the main calculator view and the Settings toolbar and list must lie inside
+ * the real system-bar and cutout insets, and the status-bar inset must be non-zero, so the check
+ * cannot pass on a window without bars.
  */
 @RunWith(AndroidJUnit4::class)
 class SystemBarInsetsInstrumentedTest {

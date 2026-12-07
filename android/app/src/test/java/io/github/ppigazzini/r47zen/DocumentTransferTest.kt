@@ -22,6 +22,17 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks that a load hands native a private copy and the name the provider shows, loads under no
+ * name when the provider gives none or its query throws, reports and cancels when the provider
+ * fails or the document is past the limit, and that a save opens the provider only once all the
+ * data exists, closes the provider's stream after the last byte, saves to a document that cannot
+ * sync, leaves the document alone when native wrote nothing, and leaves no temp file behind. A load
+ * by name, `loadNow`, copies on the worker after the transfers queued before it, answers nothing
+ * and shows nothing when the provider fails, and waits for its copy through an interrupt, which it
+ * restores. A real pipe needs a device: `StorageAccessCoordinatorInstrumentedTest.kt` covers it,
+ * and `DocumentLoopInstrumentedTest.kt` the whole loop through the core.
+ */
 @RunWith(RobolectricTestRunner::class)
 class DocumentTransferTest {
     @get:Rule

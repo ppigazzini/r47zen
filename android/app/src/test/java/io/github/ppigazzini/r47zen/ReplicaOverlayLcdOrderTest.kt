@@ -26,6 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 // would. After each step the test checks, the raster shows exactly the frame in the
 // palette, and a step that repaints the whole raster requests a redraw. A redraw
 // names no rectangle, so it covers the whole view.
+//
+// The test sees a redraw request by swapping `ReplicaOverlay.requestLcdRedraw`.
+// `mutation_spot_check.sh` holds it to two raster mutants `PackedLcdRasterTest` passes: a first
+// frame decoded whole only when it flags no row, and a palette change that marks a frame received.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReplicaOverlayLcdOrderTest {

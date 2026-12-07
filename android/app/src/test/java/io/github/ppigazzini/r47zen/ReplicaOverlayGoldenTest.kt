@@ -23,6 +23,25 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/**
+ * Keeps the native shell rendering stable. The LCD raster's composition into the frame is locked by
+ * a structural color oracle (`nativeChrome_compositesLcdRasterColors`), and the overlay requests
+ * one redraw for each frame that changes a row, a first frame that flags none included, and none
+ * for a frame that changes nothing
+ * (`packedLcd_requestsOneRedrawPerChangedFrame_andNoneForAnUnchangedOne`). Native-only chrome draws
+ * no shell, so outside the LCD window every pixel is the overlay's black background, which
+ * `nativeChrome_isTheBlackBackgroundOutsideTheLcdWindow` holds exactly. Where the LCD window sits
+ * and the coarse shape of the frame in it are locked by `lcdWindow_matchesTextGolden`, a
+ * **code-only** ASCII-luminance downsample of the render of a packed sample frame, held in
+ * `LCD_WINDOW_TEXT_GOLDEN`. Its ramp maps every luminance up to 28 to one blank, so it cannot tell
+ * black from a dark gray; the exact test can. A text golden is deliberate here: its `assertEquals`
+ * diff shows the visual change as a grid a reviewer can confirm, where a SHA hash only says
+ * "differs" and invites a blind re-bless, and it adds no binary reference image to the repository.
+ * It also locks the absence of full-width top-bezel interception, covers developer-performance HUD
+ * visibility when the setting is enabled, and verifies LCD graph-touch setting gating,
+ * accumulated-slop pan start, post-start jitter deadband, plus multi-touch pointer replacement
+ * continuity after primary-pointer release.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xxhdpi")

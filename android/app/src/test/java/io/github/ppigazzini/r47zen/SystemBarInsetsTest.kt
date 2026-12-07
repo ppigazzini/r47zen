@@ -22,6 +22,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/**
+ * Dispatches synthetic bar and cutout insets and locks the safe-area padding: added to the declared
+ * padding, replaced rather than accumulated on a second pass, dropped while disabled but for a
+ * caption bar, which a desktop window keeps in fullscreen, consumed so no descendant pads again,
+ * and applied to the content root of `SettingsActivity`, `RepoNoticeIndexActivity`, and
+ * `NoticeAssetActivity`.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class SystemBarInsetsTest {

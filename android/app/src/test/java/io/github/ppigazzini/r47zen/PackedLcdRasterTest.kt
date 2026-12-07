@@ -16,6 +16,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
+// Locks the LCD raster pixel for pixel: a new raster paints every pixel the background for each
+// theme and polarity at the minimum, default, and maximum luminance; a host's first frame decodes
+// every row, flagged or not; a later frame decodes only its flagged rows; and a palette change,
+// even to the same palette, repaints the held frame.
+//
 // The frames and expected pixels come from LcdTestFrames: a pixel is the text color
 // exactly where the test lit it, never what a second row decoder says.
 @RunWith(RobolectricTestRunner::class)

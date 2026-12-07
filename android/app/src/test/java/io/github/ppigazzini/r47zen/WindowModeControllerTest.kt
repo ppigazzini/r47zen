@@ -19,6 +19,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/**
+ * Locks the PiP entry flag, and that the main screen pads by the safe area with fullscreen off,
+ * under light bar icons, and keeps the whole window with fullscreen on, given a phone's bars, which
+ * have no caption bar.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class WindowModeControllerTest {

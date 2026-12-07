@@ -22,6 +22,14 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Locks persisted `beeper_volume` normalization against the XML-declared `0..100` range, plus
+ * `lcd_theme` fallback to the supported display-theme set, legacy `lcd_mode` migration,
+ * `lcd_luminance` clamp to `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`, `lcd_negative` dispatch,
+ * `show_developer_performance_hud` dispatch, `menu_label_marker` normalization of an unknown value
+ * to the default and its dispatch, `smooth_labels` dispatch, and deferred overlay apply and
+ * preference-change dispatch.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class MainActivityPreferenceControllerTest {

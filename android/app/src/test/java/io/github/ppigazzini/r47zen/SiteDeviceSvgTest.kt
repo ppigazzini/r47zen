@@ -30,6 +30,8 @@ import org.robolectric.annotation.GraphicsMode
 // calculator the Pages site shows. The LCD window stays empty, an svg element of
 // class lcd at the window the overlay draws its bitmap in, for
 // scripts/site-screens/compose_device_svg.sh to fill with a rendered screen.
+//
+// It holds the LCD window it records to the place `ReplicaChromeLayout` projects it, at scale 1.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xxhdpi")

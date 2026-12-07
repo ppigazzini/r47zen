@@ -6,6 +6,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// The refresh gate skips an unchanged snapshot until it is reset, and lets every snapshot through
+// when disabled.
+//
 // KeypadSnapshotRefreshGate is pure Kotlin, so this runs on the plain JVM.
 class KeypadSnapshotRefreshGateTest {
     @Test

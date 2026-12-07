@@ -15,6 +15,13 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks that a print is copied whole and an unchanged one not again, that one which grew is copied
+ * again whole, that a failed copy is made at the next stop, that a print goes to DATA and an
+ * unnamed capture to SCREENS, that with no work directory the user is told once for each new print
+ * and the files wait for one, that a work directory that cannot be reached is tried again with no
+ * notice, and that with nothing printed no provider is asked.
+ */
 @RunWith(RobolectricTestRunner::class)
 class DataFolderMirrorTest {
     @get:Rule

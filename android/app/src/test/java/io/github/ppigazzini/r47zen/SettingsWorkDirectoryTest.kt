@@ -22,6 +22,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
+/**
+ * Locks that Settings shows the stored Work Directory before any provider answers, the check
+ * waiting on `ProviderLookup`'s worker, and the summary turning to the folder being gone only with
+ * that answer; with none stored it says so and asks nothing.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class SettingsWorkDirectoryTest {

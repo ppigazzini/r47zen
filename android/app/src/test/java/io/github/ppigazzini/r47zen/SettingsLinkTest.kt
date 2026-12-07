@@ -15,6 +15,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
+/**
+ * Locks that the external links in Settings show a toast instead of crashing when no app can open
+ * them.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class SettingsLinkTest {

@@ -26,6 +26,10 @@ import org.robolectric.annotation.GraphicsMode
 // run's first draws also pay the JVM's one-time costs, class loading and
 // Robolectric's method-handle linking, for dozens of draws while the JIT
 // compiles them, longer on a slower host: one overlay settles them first.
+//
+// The paths: every key of every exported keypad fixture draws, and the overlay redraws, with Smooth
+// Labels off and on, and a refresh frame whose LCD changed. The cleanest of three batches counts,
+// and the settling overlay draws until three batches in a row allocate nothing.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class HotPathAllocationTest {

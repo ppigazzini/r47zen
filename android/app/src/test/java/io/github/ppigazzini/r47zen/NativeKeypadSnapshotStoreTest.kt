@@ -9,6 +9,10 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Locks the keypad snapshot cache: a copy on first sight, reuse while the generation holds, a
+ * recopy when it advances, the prior snapshot kept when a copy fails, and one cache per label mode.
+ */
 class NativeKeypadSnapshotStoreTest {
     @Test
     fun refresh_copiesFromNativeOnFirstObservation() {

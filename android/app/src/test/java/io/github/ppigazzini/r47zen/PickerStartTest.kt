@@ -9,6 +9,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks where a picker starts: a save in its file type's folder, made if missing, a load in it with
+ * none made, the work directory itself with no such folder, and no folder asked of a work directory
+ * the app cannot use or of none.
+ */
 @RunWith(RobolectricTestRunner::class)
 class PickerStartTest {
     private val tree = "content://io.github.ppigazzini.r47zen.documents/tree/root"

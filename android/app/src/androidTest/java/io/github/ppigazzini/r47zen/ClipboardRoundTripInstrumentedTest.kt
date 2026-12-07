@@ -27,6 +27,10 @@ import org.junit.runner.RunWith
 // alike. On CI's emulator the test saw no copy in 15 s while a SystemUI window held
 // the focus. So the test reads, and lets the app read, with the shell's
 // READ_CLIPBOARD_IN_BACKGROUND, for its own run only.
+//
+// X's text must reach the system clipboard; after X is overwritten, Paste Number opens number entry
+// with it, and a touched ENTER must leave it in X. The class carries `@SdkSuppress(minSdkVersion =
+// 29)`, so the minSdk row skips it.
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class ClipboardRoundTripInstrumentedTest {

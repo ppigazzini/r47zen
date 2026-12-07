@@ -18,6 +18,9 @@ import org.junit.runner.RunWith
 // The real MainActivity from a touch to the core: each touch runs the key view's
 // listener, the dispatch MainActivity wires to CalculatorEngine, JNI, the key buffer,
 // and the core.
+//
+// It injects a press and a release at the center of the key views for 1, 2, ENTER, 3, and +, and
+// requires X = 15; `KeypadTouches.kt` holds the touch helper.
 @RunWith(AndroidJUnit4::class)
 class KeypadTouchInstrumentedTest {
     @Test

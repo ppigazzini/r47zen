@@ -9,6 +9,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks what a softkey says to a screen reader: its content description is its label, and a blank
+ * softkey is spoken as "blank".
+ */
 @RunWith(RobolectricTestRunner::class)
 class CalculatorSoftkeyPainterContractTest {
     @Test

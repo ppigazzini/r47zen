@@ -23,6 +23,11 @@ import org.robolectric.annotation.Config
 // A screen reader names every key in words: no label of any exported keypad
 // scene leaves a character a speech engine would read by its code point, every key a
 // scene enables with labels has a name, every key is a button, and Zen keeps the names.
+//
+// Words means printable ASCII: the R47 glyphs are named by function (`x\u2162` is "x squared"), and
+// so is every softkey label in `upstream-labels.txt`, a glyph with no word of its own by its
+// `fonts.h` define (`\u0378` is "x BAR"). A rendered f or g label is named a menu ("f DISP menu")
+// exactly when its scene role says it opens one.
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "xxhdpi")
 class KeySpeechTest {

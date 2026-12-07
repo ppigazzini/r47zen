@@ -56,6 +56,20 @@ import org.robolectric.annotation.GraphicsMode
 // lines either side, so the run's edges are straight there. A stroke's center
 // is measured where coverage crosses one half on each edge: a change of weight,
 // such as the platform's contrast, moves both crossings, not the center.
+//
+// On, every label in the standard face is a bitmap and any other label the same text call,
+// softkeys' included. Every text call's paint is linear, and its outline, laid out from its pen,
+// spans the label's measured ink span to 0.001 px. Every label's ink, drawn, is centered on that
+// span, a primary label's on its key, and a boxed f or g label's in its box, the same room either
+// side: as text, within 0.4 px; as a bitmap, within the half pixel its snap costs, plus half the
+// difference between its design width and its measured span, itself under 0.1 px. Text is measured
+// only where a design pixel is two device pixels or more. Without the pen offset, or with a
+// smoothed label aligned by its advance, the test fails. On, every stroke of every smoothed label
+// lies within 0.1 px of the design scaled by the label's size, and the bitmap within half a pixel
+// of where the design's ink, aligned on the label's anchor, puts it. Off, every stroke lies within
+// half a pixel of where the platform's own advances put it, and of where the design puts it: every
+// key paint is linear, so the advances are the font's own. It runs on the host's renderer, whose
+// advances can differ from a device's.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SmoothLabelsKeypadTest {

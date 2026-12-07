@@ -25,6 +25,10 @@ import org.robolectric.annotation.Config
 // A mouse on the replica, as Android's large-screen input guidance tests it: a
 // right click presses no key and asks for the menu, a left click presses as a tap does,
 // the wheel over the LCD zooms the graph as a pinch does, and every key shows the hand.
+//
+// One wheel notch scales by `WHEEL_NOTCH_SCALE`, up in and down out, and does nothing off the LCD
+// or with the graph switch off. Robolectric routes a synthetic mouse event to no child of a
+// ViewGroup, so the left click reaches the key's touch zone directly.
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "xxhdpi")
 class ReplicaOverlayPointerInputTest {

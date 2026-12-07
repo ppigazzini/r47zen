@@ -12,6 +12,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks the native file request's picker: an intent that starts in the folder it is given and one
+ * with none left where the picker was, register data saved as a binary document, and the request
+ * canceled by a launcher that throws, a dismissed picker, or a document that cannot be read, which
+ * also marks the transfer.
+ */
 @RunWith(RobolectricTestRunner::class)
 class StorageAccessCoordinatorTest {
     // The start folder comes found: building the intent asks no provider.

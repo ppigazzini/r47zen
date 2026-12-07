@@ -7,6 +7,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Locks that the Activity last started speaks for the calculator: a second instance finishing
+ * leaves the first as host, does not own the first one's picker; a window closed beside another
+ * parks nothing and leaves the other as host, and only the last window to stop leaves none in
+ * front; a destroyed host falls back to the last started, else the last live; a recreated Activity,
+ * which keeps its predecessor's id, keeps the picker even when another window started first; and a
+ * finished or destroyed Activity owns no picker and is never current again, so the calculator,
+ * which outlives it, keeps no reference to it.
+ */
 class CalculatorHostSlotTest {
     // An Activity, and the id it keeps across a recreation.
     private class Host(val id: String)

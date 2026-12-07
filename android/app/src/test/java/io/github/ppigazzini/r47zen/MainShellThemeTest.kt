@@ -36,6 +36,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/**
+ * Locks the `WindowModeController` PiP request to the native LCD `400 x 240` aspect ratio, the
+ * fixed shell-menu copy, and the retained dark settings-discovery hint surfaces in light system
+ * mode.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "notnight")

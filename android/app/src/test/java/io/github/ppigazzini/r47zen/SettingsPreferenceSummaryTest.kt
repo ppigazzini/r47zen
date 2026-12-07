@@ -27,6 +27,19 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Locks fixed settings copy, including the developer performance HUD summary and sample-window
+ * slider range, without depending on runtime on/off state, and holds the `lcd_luminance` range and
+ * the `lcd_luminance`, `lcd_theme`, and `lcd_negative` defaults in `root_preferences.xml` to the
+ * `MainActivityPreferenceController` constants
+ * (`lcdPreferences_declareTheControllerLimitsAndDefaults`). It also walks every preference that
+ * holds a value and holds the value Settings shows with nothing stored to the default the shell
+ * reads, from `ShellSettings.ALL` and `HapticFeedbackController.SETTING_DEFAULTS`, both ways: a
+ * preference with no descriptor and a descriptor with no preference each fail
+ * (`everySetting_showsTheDefaultTheShellReads`). Menu Labels offers every `MenuLabelMarkerStyle` by
+ * its storage value, the default first and the rest by name, starts on the default, and is disabled
+ * under Zen, which blanks the labels it would mark.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class SettingsPreferenceSummaryTest {

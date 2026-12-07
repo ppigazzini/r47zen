@@ -56,6 +56,34 @@ import org.robolectric.annotation.GraphicsMode
 // font's post table, and drawText draws it, so a marker that matches it pixel
 // for pixel draws what the font defines, wherever the solver put and scaled
 // the label.
+//
+// It holds the menu-label marker to the platform's own underline. `BAR_TOP_EM` and
+// `BAR_THICKNESS_EM` equal the standard font's underline metrics as `Paint` reads them at the
+// target SDK; every unscaled marked label of every exported scene, laid out at FHD+, draws pixel
+// for pixel what one `drawText` with the paint's underline draws across the label's ink span, the
+// platform's underline running on under the trailing letter gap; a Kotest sweep over label scales
+// 0.3 to 1.0 holds the bar to the unscaled weight and distance under the line-box bottom, and on
+// the USER scene at three phone sizes every bar of a lane has one top and one weight, within the
+// third-decimal rounding of whole-pixel key views; a marker exists exactly where the scene's f or g
+// role says the label opens a menu, read from the roles and not through the code under test; a key
+// draws its marker as a rect at the spec's bounds and draws no bitmap; and with Smooth Labels on, a
+// key draws its labels as bitmaps and every style's marker as a vector shape.
+//
+// For the two boxes: `CAP_HEIGHT_EM` equals the ink height of "H" as `Paint.getTextBounds` measures
+// it; on the default and USER scenes every box holds its label's ink above the baseline and its ink
+// span, centers on the caps as the ink of "H" at the label's size places them, stays above its key
+// body, and carries the same stroke at every label scale; at FHD+, HD+, and QHD+ the boxes keep the
+// intragap between f and g and twice it between keys, measured on the drawn boxes; the outline and
+// the filled box reach 3:1 on the shell's black and reverse video's black text 4.5:1 on its box, by
+// `WcagContrast`; reverse video draws its box before its label; and a change to a box lays the
+// keypad out again, moving labels, while a change back restores every placement.
+//
+// For the tab: a Kotest sweep over scales, sizes, and label widths, shrinking off so a failure
+// reports the in-range case, keeps it on the bar's center line, centered under the label, and
+// `TAB_WIDTH_EM` of the unscaled size; on every exported scene at FHD+, HD+, and QHD+ every tab
+// fits inside its label and all tabs share one length, within what one pixel of key width carries,
+// solver-shrunk USER labels included; it moves no label and asks for no layout on the USER scene;
+// and every style's marker reaches 3:1 on the shell's black.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MenuLabelMarkerTest {

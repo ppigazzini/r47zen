@@ -24,6 +24,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
+/**
+ * The main and Copy menus carry upstream's copy items and the dark popup theme; each copy kind asks
+ * the calculator for its text; a refused copy says so in a toast and a queued one says nothing; a
+ * menu item the controller does not know is left to Android; Settings and Picture in Picture route;
+ * Paste Number tolerates an empty clip, sends the whole number as one request, refuses a clip that
+ * is not one number without touching the core, and says so when the request is refused.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
 class DisplayActionControllerTest {

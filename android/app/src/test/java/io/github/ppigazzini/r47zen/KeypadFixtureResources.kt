@@ -5,6 +5,10 @@ import io.github.ppigazzini.r47zen.core.model.MainKeyDynamicMode
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
+/**
+ * Loads the exported keypad fixtures: the manifest, with its upstream commit and wire sizes, and
+ * each scene's metadata and labels with the label mode the core resolved it in.
+ */
 internal data class KeypadFixtureManifestEntry(
     val name: String,
     val fileName: String,

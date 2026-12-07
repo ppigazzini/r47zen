@@ -11,6 +11,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks packed-display generation gating, unchanged-frame skip behavior, keypad-generation
+ * retry-after-busy-copy, cached-snapshot reuse, no-synthetic-empty refresh behavior, that a copy
+ * which changed no row is consumed without counting an LCD update, and the default `500 ms` plus
+ * configurable `100..1000 ms` developer-performance HUD window semantics on the UI observer loop.
+ */
 @RunWith(RobolectricTestRunner::class)
 class NativeDisplayRefreshLoopTest {
     @Test

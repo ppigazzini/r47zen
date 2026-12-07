@@ -12,6 +12,9 @@ import org.robolectric.RobolectricTestRunner
 // The app's two keyboard entries beside the PC keys GTK has: Ctrl+V pastes and
 // still reaches the calculator, which marks Ctrl as used; the Menu key opens the main
 // menu and reaches nothing else. A Shift or Ctrl up Android cancels goes as a cancel.
+//
+// Ctrl+V pastes once per press, not on a repeat or with Shift or Alt; the Menu key opens the menu
+// on its release; and any other up Android cancels goes as a release.
 @RunWith(RobolectricTestRunner::class)
 class PhysicalKeyboardInputControllerTest {
     private val sent = mutableListOf<Triple<Int, Int, Boolean>>()

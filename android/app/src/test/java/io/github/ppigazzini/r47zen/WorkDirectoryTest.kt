@@ -17,6 +17,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+/**
+ * Locks the work directory: its accessibility check, which needs a tree that parses and a persisted
+ * write permission; its stored tree and display path; and its subfolder rules, an existing folder
+ * reused, a missing one created, register data kept in a folder of its own, and no folder for an
+ * unknown file type or a create that fails.
+ */
 @RunWith(RobolectricTestRunner::class)
 class WorkDirectoryTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

@@ -9,6 +9,8 @@ import org.robolectric.RobolectricTestRunner
 
 // Android's core app quality bar asks 4.5:1 of small text. Each text color a softkey
 // draws is held to every fill it is drawn on, by WCAG 2's contrast ratio.
+//
+// It covers the normal, pressed, and reverse fills.
 @RunWith(RobolectricTestRunner::class)
 class SoftkeyTextContrastTest {
     @Test
