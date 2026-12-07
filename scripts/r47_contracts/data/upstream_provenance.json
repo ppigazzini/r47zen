@@ -26,7 +26,7 @@
     },
     {
       "path": "src/c47/assign.c",
-      "sha256": "6c069614d320cb4d820610cdcf4293aa639708539bcadcace6546948618a3cab"
+      "sha256": "0262b53e16fabf8ede98601e9908f7896058e48a85c4aeae2bdffda33038ed44"
     },
     {
       "path": "src/c47/hal/audio.h",
@@ -66,8 +66,8 @@
     }
   ],
   "recorded": {
-    "recorded_on": "2026-12-02",
-    "upstream_commit": "3a53f7e14b86609f0d7a76c3e9c67aa602056978",
+    "recorded_on": "2026-12-07",
+    "upstream_commit": "d03cdbc570eb129f634564d62b66de0940df5ee7",
     "upstream_url": "https://gitlab.com/rpncalculators/c43.git"
   },
   "schema": 2
