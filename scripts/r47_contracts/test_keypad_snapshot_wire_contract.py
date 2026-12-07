@@ -17,6 +17,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +37,9 @@ from r47_contracts._repo_paths import KEYPAD_FIXTURES_ROOT, REPO_ROOT
 _KOTLIN_SNAPSHOT: Final = kotlin_sources_declaring("KeypadSceneContract")[0]
 _KOTLIN_LABEL_MODES: Final = kotlin_sources_declaring("MainKeyDynamicMode")[0]
 _FIXTURE_MANIFEST: Final = KEYPAD_FIXTURES_ROOT / "manifest.json"
+_DRIFT_REPORT: Final = (
+    REPO_ROOT / "scripts" / "keypad-fixtures" / "report_keypad_fixture_drift.py"
+)
 
 _KOTLIN_CONST: Final = re.compile(r"const val (?P<name>\w+)\s*=\s*(?P<expr>.+)")
 _LABEL_SLOT_NAMES: Final = (
@@ -353,6 +359,56 @@ class KeypadSnapshotWireContractTest(unittest.TestCase):
         ]
         if wrong:
             raise AssertionError("\n".join(wrong))
+
+    def test_the_drift_report_fails_only_drift_this_repo_made(self) -> None:
+        """A seeded label fails under the same upstream commit and passes a new one."""
+        with tempfile.TemporaryDirectory() as scratch:
+            exported = Path(scratch) / "exported"
+            shutil.copytree(KEYPAD_FIXTURES_ROOT, exported)
+            verdicts = {"unchanged": _drift_report(exported)}
+            manifest = json.loads(_FIXTURE_MANIFEST.read_text(encoding="utf-8"))
+            scene = exported / manifest["scenarios"][0]["file"]
+            data = json.loads(scene.read_text(encoding="utf-8"))
+            data["labels"][5] = "::warning::seeded"
+            scene.write_text(json.dumps(data), encoding="utf-8")
+            verdicts["a label, same upstream"] = _drift_report(exported)
+            manifest["upstreamCommit"] = "0" * 40
+            (exported / "manifest.json").write_text(
+                json.dumps(manifest),
+                encoding="utf-8",
+            )
+            verdicts["a label, upstream moved"] = _drift_report(exported)
+        wrong = [
+            f"{case}: exit {status}, expected {want}; it printed:\n{report}"
+            for case, want, (status, report) in (
+                ("unchanged", 0, verdicts["unchanged"]),
+                ("a label, same upstream", 1, verdicts["a label, same upstream"]),
+                ("a label, upstream moved", 0, verdicts["a label, upstream moved"]),
+            )
+            if status != want
+            or (case != "unchanged") != ('"::warning::seeded"' in report)
+            or any(line.startswith("::") for line in report.splitlines())
+        ]
+        if wrong:
+            raise AssertionError("\n".join(wrong))
+
+
+def _drift_report(exported: Path) -> tuple[int, str]:
+    """Run the drift report on the tracked scenes and an exported copy."""
+    # Fixed arguments: this interpreter, a tracked script, and two directories.
+    result = subprocess.run(  # noqa: S603
+        [
+            sys.executable,
+            "-I",
+            str(_DRIFT_REPORT),
+            str(KEYPAD_FIXTURES_ROOT),
+            str(exported),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode, result.stdout + result.stderr
 
 
 if __name__ == "__main__":
