@@ -2638,6 +2638,301 @@ static void caseAColdStartKeepsTheBoundsAndX(void) {
   execSelfInChild("--relaunch-expect-bounds-and-matrix");
 }
 
+// A draw from the window, fnEqSolvGraph(EQ_PLOT_LU), does not plot here. The
+// object-size check of UndefinedBehaviorSanitizer halts on a read in upstream's
+// decNumber division, decDivideOp's read of its accumulator after an exact quotient,
+// and a plot reaches it through exp and through graph_eqn's gradient check. A draw
+// from the window records what it was asked to draw, LX and UX as it reads them and
+// PLOT_ZMY, and sets x_min and x_max from LX and UX, as fnEqSolvGraph does before it
+// plots, so the next gesture starts from the window drawn. The calculator thread
+// writes the record; the cases read it at rest.
+typedef struct {
+  int count;
+  double lx;
+  double ux;
+  int zoomMode;
+} drawn_t;
+
+static drawn_t drawn;
+
+extern void __real_fnEqSolvGraph(uint16_t func);
+
+static double real34Value(calcRegister_t regist) {
+  real_t value;
+  double result;
+  real34ToReal(REGISTER_REAL34_DATA(regist), &value);
+  realToDouble(&value, &result);
+  return result;
+}
+
+void __wrap_fnEqSolvGraph(uint16_t func) {
+  if (func != EQ_PLOT_LU) {
+    __real_fnEqSolvGraph(func);
+    return;
+  }
+  drawn.count++;
+  drawn.lx = real34Value(RESERVED_VARIABLE_LX);
+  drawn.ux = real34Value(RESERVED_VARIABLE_UX);
+  drawn.zoomMode = PLOT_ZMY;
+  real34ToReal(REGISTER_REAL34_DATA(RESERVED_VARIABLE_LX), x_min);
+  real34ToReal(REGISTER_REAL34_DATA(RESERVED_VARIABLE_UX), x_max);
+}
+
+// A function drawn from a window in the graph with PLOT_FUNC over GRAPHS, as DRAW
+// leaves it, its Y range as such a draw leaves it. EXIT pops both menus there; a
+// normal screen that shows either formats LX on a softkey, which halts in the same
+// division. Two windows: LY and UY 0 with the Y zoom automatic, and a fixed Y range,
+// which a double tap visibly resets.
+typedef struct {
+  double bounds[4];
+  int zoomMode;
+} plotWindow_t;
+
+static const plotWindow_t autoY = {{-10.0, 10.0, 0.0, 0.0}, 0};
+static const plotWindow_t fixedY = {{-10.0, 10.0, -2.0, 2.0}, zoomOverride};
+
+static void openFunctionPlotAtRest(void *arg) {
+  const plotWindow_t *start = arg;
+  fnEqNew(NOPARAM);
+  setEquation(currentFormula, "exp(x)");
+  currentSolverStatus = (currentSolverStatus & ~SOLVER_STATUS_EQUATION_MODE) |
+                        SOLVER_STATUS_EQUATION_GRAPHER;
+  parseEquation(currentFormula, EQUATION_PARSER_MVAR, aimBuffer, tmpString);
+  currentSolverVariable = findOrAllocateNamedVariable(
+      (char *)getNthString((uint8_t *)tmpString, 0));
+  graphVariabl1 = currentSolverVariable;
+  for (int i = 0; i < 4; i++) {
+    convertDoubleToReal34Register(start->bounds[i], boundVariables[i]);
+  }
+  PLOT_ZMY = (int8_t)start->zoomMode;
+  r47_graph_bound_from_float(-1.0f, y_min);
+  r47_graph_bound_from_float(1.0f, y_max);
+  showSoftmenu(-MNU_GRAPHS);
+  showSoftmenu(-MNU_PLOT_FUNC);
+  calcMode = CM_GRAPH;
+  fnEqSolvGraph(EQ_PLOT_LU);
+}
+
+typedef struct {
+  plotWindow_t window;
+  int calcMode;
+  drawn_t drawn;
+} graphState_t;
+
+static void readGraphStateAtRest(void *arg) {
+  graphState_t *out = arg;
+  for (int i = 0; i < 4; i++) {
+    out->window.bounds[i] = real34Value(boundVariables[i]);
+  }
+  out->window.zoomMode = PLOT_ZMY;
+  out->calcMode = calcMode;
+  out->drawn = drawn;
+}
+
+static graphState_t readGraphState(void) {
+  graphState_t state = {0};
+  r47_run_at_rest(readGraphStateAtRest, &state);
+  return state;
+}
+
+static bool sameWindow(const plotWindow_t *a, const plotWindow_t *b) {
+  for (int i = 0; i < 4; i++) {
+    if (a->bounds[i] != b->bounds[i]) {
+      return false;
+    }
+  }
+  return a->zoomMode == b->zoomMode;
+}
+
+static void checkWindow(const plotWindow_t *window, const plotWindow_t *want,
+                        const char *when) {
+  CHECK(sameWindow(window, want),
+        "%s, the window is LX %g, UX %g, LY %g, UY %g, PLOT_ZMY %d, not LX %g, "
+        "UX %g, LY %g, UY %g, PLOT_ZMY %d",
+        when, window->bounds[0], window->bounds[1], window->bounds[2],
+        window->bounds[3], window->zoomMode, want->bounds[0], want->bounds[1],
+        want->bounds[2], want->bounds[3], want->zoomMode);
+}
+
+static void checkGraphWindow(const plotWindow_t *want, const char *when) {
+  const graphState_t state = readGraphState();
+  checkWindow(&state.window, want, when);
+}
+
+static void checkDrawnFrom(const graphState_t *state, const plotWindow_t *want,
+                           const char *what) {
+  CHECK(state->drawn.lx == want->bounds[0] &&
+            state->drawn.ux == want->bounds[1] &&
+            state->drawn.zoomMode == want->zoomMode,
+        "%s drew LX %g, UX %g, PLOT_ZMY %d", what, state->drawn.lx,
+        state->drawn.ux, state->drawn.zoomMode);
+}
+
+static graphState_t openPlot(const plotWindow_t *start) {
+  startCalculator();
+  r47_run_at_rest(openFunctionPlotAtRest, (void *)start);
+  return readGraphState();
+}
+
+// A drag and a pinch that doubles the zoom, as one batch of touch.
+static void zoomGraphAtRest(void *arg) {
+  (void)arg;
+  r47_apply_graph_gesture(0.1f, 0.0f, 2.0f);
+}
+
+static graphState_t zoomedPlot(void) {
+  openPlot(&autoY);
+  r47_run_at_rest(zoomGraphAtRest, NULL);
+  const graphState_t zoomed = readGraphState();
+  CHECK(zoomed.window.bounds[0] > autoY.bounds[0] &&
+            zoomed.window.bounds[1] < autoY.bounds[1] &&
+            zoomed.window.zoomMode == zoomOverride,
+        "the pinch left LX %g, UX %g, PLOT_ZMY %d", zoomed.window.bounds[0],
+        zoomed.window.bounds[1], zoomed.window.zoomMode);
+  return zoomed;
+}
+
+static void caseTouchZoomEndsWithTheGraph(void) {
+  zoomedPlot();
+  tap(KEY_EXIT);
+  const graphState_t after = readGraphState();
+  CHECK(after.calcMode != CM_GRAPH, "EXIT left calcMode %d", after.calcMode);
+  checkWindow(&after.window, &autoY, "after EXIT");
+}
+
+static void caseATwoFingerTapDrawsTheStart(void) {
+  const graphState_t zoomed = zoomedPlot();
+  r47_service_graph_reset_to_start();
+  const graphState_t after = readGraphState();
+  CHECK(after.calcMode == CM_GRAPH, "the reset left calcMode %d",
+        after.calcMode);
+  checkWindow(&after.window, &autoY, "after the reset");
+  CHECK(after.drawn.count == zoomed.drawn.count + 1, "%d draws, not 1",
+        after.drawn.count - zoomed.drawn.count);
+  checkDrawnFrom(&after, &autoY, "the reset");
+}
+
+// A gesture still waiting when the reset arrives, as the jitter of a two-finger tap
+// can be. Both land while the calculator is busy, and the calculator runs a waiting
+// gesture after the queued requests, so it would move the window put back.
+static void jitterAndResetAtRest(void *arg) {
+  (void)arg;
+  r47_service_graph_gesture(0.0f, 0.0f, 1.25f);
+  r47_service_graph_reset_to_start();
+}
+
+static void caseATwoFingerTapDropsTheWaitingGesture(void) {
+  zoomedPlot();
+  r47_run_at_rest(jitterAndResetAtRest, NULL);
+  const graphState_t after = readGraphState();
+  checkWindow(&after.window, &autoY, "after the reset");
+}
+
+static void storeLxAtRest(void *arg) {
+  convertDoubleToReal34Register(*(const double *)arg, RESERVED_VARIABLE_LX);
+}
+
+static void caseAValueStoredAfterTheTouchStands(void) {
+  zoomedPlot();
+  double stored = 3.0;
+  r47_run_at_rest(storeLxAtRest, &stored);
+  tap(KEY_EXIT);
+  plotWindow_t want = autoY;
+  want.bounds[0] = stored;
+  checkGraphWindow(&want, "after EXIT");
+}
+
+static void closeGraphAtRest(void *arg) {
+  (void)arg;
+  calcMode = CM_NORMAL;
+}
+
+static void caseAGraphClosedByNoKeySettlesOnTheNextPass(void) {
+  zoomedPlot();
+  r47_run_at_rest(closeGraphAtRest, NULL);
+  checkGraphWindow(&autoY, "on the next pass");
+}
+
+// EXIT and DRAW_LU, on key 1 in USER mode, land together, so the calculator does
+// not rest between them.
+static void exitAndDrawAtRest(void *arg) {
+  (void)arg;
+  setSystemFlag(FLAG_USER);
+  kbd_usr[0].primary = ITM_DRAW_LU;
+  r47_key_push(KEY_EXIT);
+  r47_key_push(0);
+  r47_key_push(1);
+  r47_key_push(0);
+}
+
+static void caseAKeyBehindTheClosingKeyDrawsTheStart(void) {
+  const graphState_t zoomed = zoomedPlot();
+  r47_run_at_rest(exitAndDrawAtRest, NULL);
+  const graphState_t after = readGraphState();
+  CHECK(after.drawn.count == zoomed.drawn.count + 1,
+        "%d draws behind EXIT, not 1", after.drawn.count - zoomed.drawn.count);
+  checkDrawnFrom(&after, &autoY, "the key behind EXIT");
+}
+
+// A double tap, upstream's graph_reset(), zeroes LY and UY and makes the Y zoom
+// automatic. The window it leaves is the touch's, like a pinch's.
+static graphState_t doubleTappedPlot(void) {
+  openPlot(&fixedY);
+  r47_service_graph_reset();
+  const graphState_t tapped = readGraphState();
+  const plotWindow_t reset = {{fixedY.bounds[0], fixedY.bounds[1], 0.0, 0.0},
+                              0};
+  checkWindow(&tapped.window, &reset, "after the double tap");
+  return tapped;
+}
+
+static void caseADoubleTapEndsWithTheGraph(void) {
+  doubleTappedPlot();
+  tap(KEY_EXIT);
+  checkGraphWindow(&fixedY, "after EXIT");
+}
+
+static void caseATwoFingerTapUndoesADoubleTap(void) {
+  doubleTappedPlot();
+  r47_service_graph_reset_to_start();
+  const graphState_t after = readGraphState();
+  checkWindow(&after.window, &fixedY, "after the two-finger tap");
+  checkDrawnFrom(&after, &fixedY, "the two-finger tap");
+}
+
+// The window each saveCalc wrote, as it read LX, UX, LY, UY, and PLOT_ZMY. A
+// relaunch cannot read it back: restoreCalc redraws the GRAPHS menu, whose softkeys
+// halt in the division above. The calculator thread writes it; the cases read it at
+// rest.
+static plotWindow_t savedWindow;
+
+extern void __real_saveCalc(void);
+
+void __wrap_saveCalc(void) {
+  for (int i = 0; i < 4; i++) {
+    savedWindow.bounds[i] = real34Value(boundVariables[i]);
+  }
+  savedWindow.zoomMode = PLOT_ZMY;
+  __real_saveCalc();
+}
+
+static void readSavedWindowAtRest(void *arg) {
+  *(plotWindow_t *)arg = savedWindow;
+}
+
+// The file gets the start, so a process that dies zoomed does not make the touch
+// zoom the user's; the open graph keeps the zoom, and its session goes on.
+static void caseASaveKeepsTheStartingWindow(void) {
+  const graphState_t zoomed = zoomedPlot();
+  saveOnceIdle();
+  plotWindow_t saved = {{0}, -1};
+  r47_run_at_rest(readSavedWindowAtRest, &saved);
+  checkWindow(&saved, &autoY, "in the file");
+  checkGraphWindow(&zoomed.window, "after the save");
+  tap(KEY_EXIT);
+  checkGraphWindow(&autoY, "after EXIT");
+}
+
 static void writeRestoreMarker(const char *count) {
   char marker[1100];
   snprintf(marker, sizeof(marker), "%s/backupR47.cfg.restoring", workDir);
@@ -3174,6 +3469,19 @@ static const testCase_t cases[] = {
     {"the stand-ins agree with GMP", caseTheStandInsAgreeWithGmp},
     {"an exit aborts with a log", caseAnExitAborts},
     {"a cold start keeps the bounds and X", caseAColdStartKeepsTheBoundsAndX},
+    {"touch zoom ends with the graph", caseTouchZoomEndsWithTheGraph},
+    {"a two-finger tap draws the start", caseATwoFingerTapDrawsTheStart},
+    {"a two-finger tap drops the waiting gesture",
+     caseATwoFingerTapDropsTheWaitingGesture},
+    {"a value stored after the touch stands",
+     caseAValueStoredAfterTheTouchStands},
+    {"a graph closed by no key settles on the next pass",
+     caseAGraphClosedByNoKeySettlesOnTheNextPass},
+    {"a key behind the closing key draws the start",
+     caseAKeyBehindTheClosingKeyDrawsTheStart},
+    {"a double tap ends with the graph", caseADoubleTapEndsWithTheGraph},
+    {"a two-finger tap undoes a double tap", caseATwoFingerTapUndoesADoubleTap},
+    {"a save keeps the starting window", caseASaveKeepsTheStartingWindow},
     {"a file that crashed two starts is set aside",
      caseAFileThatCrashedTwoStartsIsSetAside},
     {"DELBkup removes both saves", caseDeleteBackupRemovesBothSaves},

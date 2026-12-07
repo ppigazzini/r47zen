@@ -333,10 +333,30 @@ APK whose dex lacks one. The entries cover:
   the autosave setting
 - key pushes: a press or a release, a cancel, a release if a key is down, and a PC
   key's press or release
-- service requests: paste, graph gesture and reset, register copy, and save
+- service requests: paste, graph gesture, the graph's two resets, register
+  copy, and save
 - LCD graph-touch dispatch for drag-pan and pinch-zoom, gated to the proven
   graph-active path (`CM_GRAPH` with menus `-MNU_PLOT_FUNC` and
   `-MNU_GRAPHS`) and defined as a no-op outside supported graph screens
+- a graph touch session, from the first drag, pinch, wheel notch, or double tap
+  that reaches a supported graph until `calcMode` leaves `CM_GRAPH`. That
+  gesture records LX, UX, LY, UY, and `PLOT_ZMY`. `resetGraphNative`, a double
+  tap, runs upstream's `graph_reset()`, which keeps LX and UX, zeroes LY and UY,
+  makes the Y zoom automatic, and clears the plot decorations; the decorations
+  are no part of the window and stay cleared. `resetGraphToStartNative`, a
+  two-finger tap, puts the five back and draws from them; its request drops the
+  gesture still waiting, which the calculator would run after the queued
+  requests. Once the graph has closed, `keyPopForMainLoop` ends the session at
+  rest, on the main loop's next pass and before its next key: each of the five
+  that still holds, bit for bit, what the touch last left gets its start value
+  back, and one stored since stands, so a touch zoom reaches no later plot.
+  `r47_save_settled()` saves the start under the same rule and gives the open
+  graph its window back, so a process that dies zoomed does not keep the zoom.
+  Nine cases of `calculator_thread_harness.c` hold the session. They record each
+  draw from the window and each `saveCalc()` instead of plotting or reading the
+  file back, since the harness's UndefinedBehaviorSanitizer halts in upstream's
+  decNumber division, which a plot reaches and so does a redraw of the GRAPHS
+  menu's values
 - native-owned graph-touch sensitivity calibration for pan and pinch, with
   Kotlin forwarding normalized deltas and scale factors through
   `GraphGestureFlusher`, where `GraphGestureAccumulator` splits queued pan into
@@ -641,7 +661,7 @@ and requires the keys after them to compute and each copy to be refused.
 | `lastAnswerUs`, `waitingForHost` | `hal/keys.c`, atomic | `key_empty`, `sys_sleep`, and `wait_for_key_release` (calculator) | `r47_keys_unanswered_ms`, through `unansweredMsNative` (main) | polled once a second by `CalculatorWatchdog` |
 | `calculatorThread`, `calculatorThreadKnown`, debug builds only | `hal/keys.c`; the flag atomic, release and acquire | `r47_keys_init` (calculator); a host tool's `r47_keys_claim_calculator_thread` | `r47_assert_calculator_thread` (any) | the flag's release store |
 | `queue`, `queueHead`, `queueCount` | `host_services.c`, under `serviceMutex` | `enqueue` (any); `r47_services_run` (calculator) | `r47_services_run`, `r47_services_pending` (calculator) | `r47_keys_wake` |
-| merged gesture | `host_services.c`, under `serviceMutex` | `r47_service_graph_gesture` (any); `r47_services_run` (calculator) | `r47_services_run` (calculator) | `r47_keys_wake` |
+| merged gesture | `host_services.c`, under `serviceMutex` | `r47_service_graph_gesture` and `r47_service_graph_reset_to_start`, which drops it (any); `r47_services_run` (calculator) | `r47_services_run` (calculator) | `r47_keys_wake` |
 | `savesRequested`, `savesDone`, `savedUpTo` | `host_services.c`, under `serviceMutex` | `r47_service_save_and_wait` (main); `completeSaves` (calculator) | both | `r47_keys_wake`, `saveCond` |
 | `saveInProgress` | `host_services.c`, under `serviceMutex` | `saveMarked` (calculator) | `r47_service_save_and_wait` (main); `r47_services_save_pending` (calculator) | polled through the grace period |
 | `inputSinceSave`, `lastInputMs`, `lastSaveMs` | `host_services.c` | `r47_services_note_input`, `r47_services_note_saved` (calculator) | `r47_services_checkpoint_due_ms`; `lastInputMs` also `r47_keypad_publish_at_rest`, through `r47_services_last_input_ms` (calculator) | none; `sys_sleep` waits for the deadline |
@@ -652,7 +672,7 @@ and requires the keys after them to compute and each copy to be refused.
 A full FIFO drops the key, as DMCP does, and a full queue refuses the request and logs
 it. Kotlin sees that refusal only where a native returns it: `pasteNumberNative` and
 `copyRegistersNative` return it, and `DisplayActionController` says so in a toast for
-each; `resetGraphNative` does not. A display description takes no slot: a screen
+each; `resetGraphNative` and `resetGraphToStartNative` do not. A display description takes no slot: a screen
 reader asks after each settled frame, so `describeDisplayNative` only marks one
 pending, as a gesture merges into the pending one, and `r47_services_run` answers it
 once, after the queue and the gesture, so it tells what they left on screen.

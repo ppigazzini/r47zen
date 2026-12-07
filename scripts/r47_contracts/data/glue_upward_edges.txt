@@ -23,6 +23,11 @@ hal/keys.c:sys_sleep -> keypad_scene.c:r47_keypad_publish_at_rest
 hal/keys.c:popKey -> host_services.c:r47_services_note_input
 hal/keys.c:popKey -> keypad_scene.c:r47_keypad_mark_dirty
 
+# Before the main loop runs a key at rest, a graph the last key closed ends its
+# touch session, so the key cannot plot from the window the touch left in LX
+# and UX.
+hal/keys.c:keyPopForMainLoop -> jni_input.c:r47_graph_touch_settle
+
 # A stopped host or a pause saves the state through the pending save, once
 # the runtime is ready.
 hal/keys.c:saveIfHostStopped -> host_services.c:r47_services_save_pending

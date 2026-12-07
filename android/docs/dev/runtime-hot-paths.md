@@ -194,6 +194,10 @@ thread is doing:
   would never see its key, and the ring's `R/S` would start the program again later. For
   the same reason the ring holds one key at a time: the second of two quick taps stays in
   the FIFO, where a program the first one starts can see it.
+- At rest, `keyPopForMainLoop()` first ends the touch session of a graph that has
+  closed, through `r47_graph_touch_settle()`. The main loop calls it on each pass,
+  before the next key, so a key typed behind the one that closed the graph reads the
+  window the graph started with. With no session open the call tests one flag.
 - The FIFO holds `KEY_BUFFER_SIZE` entries, and a full one drops the key, as DMCP does.
 - A service request is not a key, so these wipes cannot reach it. A paste during a
   computation enters when it ends.

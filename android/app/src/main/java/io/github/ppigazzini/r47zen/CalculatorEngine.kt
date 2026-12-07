@@ -221,6 +221,7 @@ internal object CalculatorEngine {
     @JvmStatic external fun cancelPcKeyNative(keysym: Int)
     @JvmStatic external fun graphGestureNative(dxNorm: Float, dyNorm: Float, scale: Float)
     @JvmStatic external fun resetGraphNative()
+    @JvmStatic external fun resetGraphToStartNative()
     @JvmStatic external fun pasteNumberNative(tokens: String): Boolean
     @JvmStatic private external fun saveStateNative(timeoutMs: Int): Boolean
     @JvmStatic external fun copyRegistersNative(what: Int): Boolean

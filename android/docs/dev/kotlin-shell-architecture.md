@@ -135,13 +135,17 @@ Main flow:
    a pure state machine in `core.model` whose phase is idle, tracking, panning,
    or scaling; it starts a pan only after the `ViewConfiguration` touch slop,
    keeps a smaller continuation deadband so stationary finger jitter does not
-   turn into endless micro-pan updates, and reads a double tap only from two
-   clean single-finger taps, while the platform's scale detector keeps the
-   pinch's factor; `GraphGestureAccumulator` caps pending
-   pan to a small recent range, slices it into bounded per-apply chunks, and
-   clamps pinch scale before JNI, and `GraphGestureFlusher` spaces flushes at
-   least 16 ms apart and pushes one batch per flush, which native merges while
-   the calculator is busy.
+   turn into endless micro-pan updates, reads a double tap only from two
+   clean single-finger taps, and reads a two-finger tap only from exactly two
+   fingers that both land on the LCD, lift within the double-tap window, and
+   never move past the pan's start slop, while the platform's scale detector
+   keeps the pinch's factor; `MainActivity` sends a two-finger tap as
+   `resetGraphToStartNative` once `GraphGestureFlusher` has dropped the batch
+   it holds, so the tap's jitter does not follow it; `GraphGestureAccumulator`
+   caps pending pan to a small recent range, slices it into bounded per-apply
+   chunks, and clamps pinch scale before JNI, and `GraphGestureFlusher` spaces
+   flushes at least 16 ms apart and pushes one batch per flush, which native
+   merges while the calculator is busy.
 3. `CalculatorEngine.start()` starts the calculator thread once per process,
    with a stack of `THREAD_STACK_BYTES`. A later Activity's call returns at
    once. The thread reaches its host only through the `CalculatorHost` the

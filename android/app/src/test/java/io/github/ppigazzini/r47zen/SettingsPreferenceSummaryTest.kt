@@ -311,7 +311,8 @@ class SettingsPreferenceSummaryTest {
         val preference = launchSettingsAndFindSwitch("lcd_graph_touch_enabled")
 
         assertEquals(
-            "Drag and pinch gestures on graph screens.",
+            "Drag to pan and pinch to zoom a graph. Double tap fits its height; " +
+                "a two-finger tap restores its starting view.",
             preference.summary?.toString(),
         )
     }

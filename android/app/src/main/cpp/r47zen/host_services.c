@@ -28,6 +28,7 @@ static pthread_cond_t scriptCond = PTHREAD_COND_INITIALIZER;
 typedef enum {
   servicePaste,
   serviceGraphReset,
+  serviceGraphResetToStart,
   serviceCopy,
   serviceKeypadMode,
   serviceHostScript
@@ -116,6 +117,18 @@ bool r47_service_paste(const char *tokens) {
 
 bool r47_service_graph_reset(void) {
   return enqueue(serviceGraphReset, 0, NULL);
+}
+
+// The gesture still pending goes with it: the jitter of a two-finger tap must not
+// move the window after it is put back.
+bool r47_service_graph_reset_to_start(void) {
+  r47_lock(&serviceMutex);
+  gesturePending = false;
+  gestureDx = 0.0f;
+  gestureDy = 0.0f;
+  gestureScale = 1.0f;
+  r47_unlock(&serviceMutex);
+  return enqueue(serviceGraphResetToStart, 0, NULL);
 }
 
 bool r47_service_copy(int what) { return enqueue(serviceCopy, what, NULL); }
@@ -364,6 +377,9 @@ static void runService(const service_t *service) {
     break;
   case serviceGraphReset:
     r47_reset_graph();
+    break;
+  case serviceGraphResetToStart:
+    r47_reset_graph_to_start();
     break;
   case serviceCopy: {
     // An empty text tells the host the copy could not be built.

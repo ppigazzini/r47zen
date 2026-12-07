@@ -466,13 +466,23 @@ static int popKey(void) {
   return key;
 }
 
+static bool calculatorAtRest(void);
+
 // What the main loop and every redraw move to the ring buffer. A running program polls
 // only this buffer, so a stop key or a KEY? answer in the ring would never be seen, and
 // the ring's R/S would start the program again after the next stop. So a redraw inside a
 // program moves nothing, and the ring holds one key at a time: the second of two quick
 // taps stays here, where a program the first one starts can see it.
+//
+// The main loop calls this on each pass, before it runs the next key, and so does a
+// redraw. At rest it first ends the touch session of a graph that has closed, so a key
+// typed behind the one that closed it reads the window the graph started with, though
+// the calculator does not sleep between the two.
 int keyPopForMainLoop(void) {
   R47_CALCULATOR_THREAD_ONLY();
+  if (calculatorAtRest()) {
+    r47_graph_touch_settle();
+  }
   if (programRunStop == PGM_RUNNING || !emptyKeyBuffer()) {
     return -1;
   }

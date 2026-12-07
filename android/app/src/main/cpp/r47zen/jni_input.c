@@ -5,6 +5,7 @@
 #include <math.h>
 #include <stdatomic.h>
 #include <stdio.h>
+#include <string.h>
 
 // Keep sensitivity calibration in one layer (native) for deterministic tuning.
 static const float r47_graph_pan_gain = 1.00f;
@@ -69,6 +70,110 @@ static void r47_draw_graph_from_lu(void) {
   lcd_refresh();
 }
 
+// A touch session: from the first drag, pinch, wheel notch, or double tap that reaches
+// a function plot until calcMode leaves CM_GRAPH. A gesture's draw needs its window in
+// LX, UX, LY, and UY, which Draw-LU reads, and in PLOT_ZMY, which makes the draw honor
+// LY and UY; a double tap zeroes LY and UY and sets PLOT_ZMY automatic. So the session
+// keeps what the five held before it, to put back, and what the touch last left in
+// them, to tell a value the user or a program stored since. Draw-LU writes none of them.
+enum { TOUCH_WINDOW_VARIABLES = 4 };
+
+static const calcRegister_t touchWindowVariables[TOUCH_WINDOW_VARIABLES] = {
+    RESERVED_VARIABLE_LX, RESERVED_VARIABLE_UX, RESERVED_VARIABLE_LY,
+    RESERVED_VARIABLE_UY};
+
+typedef struct {
+  real34_t variables[TOUCH_WINDOW_VARIABLES];
+  int8_t zoomMode;
+} touchWindow_t;
+
+static bool touchSessionOpen = false;
+static touchWindow_t touchSessionStart;
+static touchWindow_t touchSessionLeft;
+// The open graph's window while a save writes the start in its place.
+static touchWindow_t touchSessionDuringSave;
+static bool touchSessionSaving = false;
+
+// STO converts what it stores in these four to a real, so each holds a real34.
+static void readTouchWindow(touchWindow_t *window) {
+  for (int i = 0; i < TOUCH_WINDOW_VARIABLES; i++) {
+    real34Copy(REGISTER_REAL34_DATA(touchWindowVariables[i]),
+               &window->variables[i]);
+  }
+  window->zoomMode = PLOT_ZMY;
+}
+
+static void writeTouchWindow(const touchWindow_t *window) {
+  for (int i = 0; i < TOUCH_WINDOW_VARIABLES; i++) {
+    real34Copy(&window->variables[i],
+               REGISTER_REAL34_DATA(touchWindowVariables[i]));
+  }
+  PLOT_ZMY = window->zoomMode;
+}
+
+static void openTouchSession(void) {
+  if (!touchSessionOpen) {
+    readTouchWindow(&touchSessionStart);
+    touchSessionOpen = true;
+  }
+}
+
+// Each of the five that still holds, bit for bit, what the touch left gets its start
+// value back; one stored since stands.
+static void putBackWhatTheTouchLeft(void) {
+  for (int i = 0; i < TOUCH_WINDOW_VARIABLES; i++) {
+    real34_t *const value = REGISTER_REAL34_DATA(touchWindowVariables[i]);
+    if (memcmp(value, &touchSessionLeft.variables[i], sizeof(real34_t)) == 0) {
+      real34Copy(&touchSessionStart.variables[i], value);
+    }
+  }
+  if (PLOT_ZMY == touchSessionLeft.zoomMode) {
+    PLOT_ZMY = touchSessionStart.zoomMode;
+  }
+}
+
+// The calculator thread, at rest. Once the graph has closed, the next plot, of this
+// formula or another, starts from the window the user or a program set.
+void r47_graph_touch_settle(void) {
+  if (!touchSessionOpen || calcMode == CM_GRAPH) {
+    return;
+  }
+  putBackWhatTheTouchLeft();
+  touchSessionOpen = false;
+}
+
+// A save writes the window the session started from, under the settle's rule, so a
+// process that dies with the graph open does not make the touch zoom the user's. The
+// open graph gets its window back once the save is written.
+void r47_graph_touch_save_begin(void) {
+  touchSessionSaving = touchSessionOpen;
+  if (touchSessionSaving) {
+    readTouchWindow(&touchSessionDuringSave);
+    putBackWhatTheTouchLeft();
+  }
+}
+
+void r47_graph_touch_save_end(void) {
+  if (touchSessionSaving) {
+    writeTouchWindow(&touchSessionDuringSave);
+    touchSessionSaving = false;
+  }
+}
+
+// Two-finger tap: puts back the window the session started from, whatever changed
+// since, and draws it. The session stays open, so leaving the graph still settles.
+bool r47_reset_graph_to_start(void) {
+  if (!touchSessionOpen || !r47_graph_touch_supported()) {
+    return false;
+  }
+  writeTouchWindow(&touchSessionStart);
+  readTouchWindow(&touchSessionLeft);
+  fnEqSolvGraph(EQ_PLOT_LU);
+  refreshLcd();
+  lcd_refresh();
+  return true;
+}
+
 // Double-tap graph reset for function (EQN) plots only. It is a gesture
 // shortcut for the PLTRST menu key on the same surface as pinch/pan
 // (r47_graph_touch_supported): graph_reset() restores auto Y-scaling and
@@ -76,14 +181,17 @@ static void r47_draw_graph_from_lu(void) {
 // preserved, matching PLTRST - then the standard Draw-LU solve re-renders.
 // Statistical and program-drawn (.p47) plots are deliberately excluded: their
 // stat redraw does not transport to the Android display from this JNI context
-// so reset there stays on the softkey.
+// so reset there stays on the softkey. Its window joins the touch session; the
+// decorations it clears are no part of the window and stay cleared.
 bool r47_reset_graph(void) {
   if (!r47_graph_touch_supported()) {
     return false;
   }
 
+  openTouchSession();
   graph_reset();
   fnEqSolvGraph(EQ_PLOT_LU);
+  readTouchWindow(&touchSessionLeft);
   refreshLcd();
   lcd_refresh();
   return true;
@@ -393,6 +501,10 @@ static float r47_clamp_float(float value, float low, float high) {
 // share one bounds commit and one re-solve. Batches merge while the calculator is busy,
 // and a merged one can pass the limits the bounds code refuses whole, so it is clamped.
 void r47_apply_graph_gesture(float dxNorm, float dyNorm, float scale) {
+  if (!r47_graph_touch_supported()) {
+    return;
+  }
+  openTouchSession();
   dxNorm = r47_clamp_float(dxNorm, -r47_graph_pan_input_limit,
                            r47_graph_pan_input_limit);
   dyNorm = r47_clamp_float(dyNorm, -r47_graph_pan_input_limit,
@@ -409,6 +521,7 @@ void r47_apply_graph_gesture(float dxNorm, float dyNorm, float scale) {
   } else if (hasScale) {
     r47_apply_graph_pinch_zoom(scale);
   }
+  readTouchWindow(&touchSessionLeft);
 }
 
 _Static_assert(ITM_9 == ITM_0 + 9, "the paste tokens assume contiguous digits");
@@ -599,6 +712,14 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_resetGraphNative(
   (void)env;
   (void)clazz;
   r47_service_graph_reset();
+}
+
+JNIEXPORT void JNICALL
+Java_io_github_ppigazzini_r47zen_CalculatorEngine_resetGraphToStartNative(
+    JNIEnv *env, jclass clazz) {
+  (void)env;
+  (void)clazz;
+  r47_service_graph_reset_to_start();
 }
 
 // A true return means queued: the answer comes through onPasteResult.

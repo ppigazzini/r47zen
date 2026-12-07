@@ -64,6 +64,9 @@ int register_calculator_engine_natives(JNIEnv *env) {
       {"resetGraphNative", "()V",
        (void *)
            Java_io_github_ppigazzini_r47zen_CalculatorEngine_resetGraphNative},
+      {"resetGraphToStartNative", "()V",
+       (void *)
+           Java_io_github_ppigazzini_r47zen_CalculatorEngine_resetGraphToStartNative},
       {"pasteNumberNative", "(Ljava/lang/String;)Z",
        (void *)
            Java_io_github_ppigazzini_r47zen_CalculatorEngine_pasteNumberNative},

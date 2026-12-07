@@ -74,6 +74,13 @@ internal class GraphGestureAccumulator(
         )
     }
 
+    /** Drops what is pending, as a reset that puts the window back asks. */
+    fun discard() {
+        pendingPanDxNorm = 0f
+        pendingPanDyNorm = 0f
+        pendingScaleFactor = 1f
+    }
+
     fun hasPending(): Boolean {
         return abs(pendingPanDxNorm) > panFlushEpsilon ||
             abs(pendingPanDyNorm) > panFlushEpsilon ||

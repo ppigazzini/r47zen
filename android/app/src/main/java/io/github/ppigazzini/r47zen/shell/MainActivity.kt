@@ -195,6 +195,13 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         CalculatorEngine.graphGestureNative(batch.panDxNorm, batch.panDyNorm, batch.scaleFactor)
     }
 
+    // The tap's jitter, still in the flusher, must not move the window once it is back;
+    // the native side drops what already reached it.
+    private fun resetGraphToStart() {
+        graphGestureFlusher.discardPending()
+        CalculatorEngine.resetGraphToStartNative()
+    }
+
     private fun configureActivityShell() {
         volumeControlStream = AudioManager.STREAM_MUSIC
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -296,6 +303,7 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
         replicaOverlay.onLcdPanListener = graphGestureFlusher::addPan
         replicaOverlay.onLcdPinchListener = graphGestureFlusher::addScale
         replicaOverlay.onLcdResetListener = CalculatorEngine::resetGraphNative
+        replicaOverlay.onLcdResetToStartListener = ::resetGraphToStart
         replicaOverlay.onSecondaryClick = ::openMainMenu
         replicaOverlay.onDisplayDescriptionWanted = { CalculatorEngine.describeDisplayNative() }
         keypadSnapshotStore = createKeypadSnapshotStore()

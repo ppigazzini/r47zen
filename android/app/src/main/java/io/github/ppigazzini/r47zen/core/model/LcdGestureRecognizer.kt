@@ -8,8 +8,8 @@ internal enum class LcdTouchAction { MOVE, POINTER_DOWN, POINTER_UP, UP, CANCEL 
 
 /**
  * One touch event, free of Android's MotionEvent: its action, every pointer in
- * index order, the pointer the action names, its times, and the slops the
- * platform gives for it.
+ * index order, the pointer the action names, its times, the slops the platform
+ * gives for it, and whether the pointer the action names is on the LCD.
  */
 internal data class LcdTouch(
     val action: LcdTouchAction,
@@ -19,6 +19,7 @@ internal data class LcdTouch(
     val downTime: Long = 0L,
     val panStartSlopPx: Float = 0f,
     val panContinuationSlopPx: Float = 0f,
+    val actionPointerInLcd: Boolean = true,
 )
 
 /** What a touch on the LCD asks of the graph. */
@@ -28,16 +29,24 @@ internal sealed interface LcdGesture {
 
     /** Two clean taps: reset the graph's view. */
     data object Reset : LcdGesture
+
+    /** A two-finger tap: put back the window the graph had before the first touch. */
+    data object ResetToStart : LcdGesture
 }
 
 /**
- * The LCD's graph gestures, a pan, a pinch's phase, and a double tap, as a pure
- * state machine. The overlay feeds it the touches it intercepted and the scale
- * detector's begin and end; the pinch's scale factor stays the detector's.
+ * The LCD's graph gestures, a pan, a pinch's phase, a double tap, and a
+ * two-finger tap, as a pure state machine. The overlay feeds it the touches it
+ * intercepted and the scale detector's begin and end; the pinch's scale factor
+ * stays the detector's.
  *
  * A double tap is two clean single-finger taps inside the LCD within the
  * platform's double-tap window and slop; a second pointer or a pan disqualifies
- * the episode, so a pinch is never read as a tap.
+ * the episode, so a pinch is never read as a tap. A two-finger tap is an episode
+ * of exactly two fingers, both landing in the LCD, neither moving past the pan's
+ * start slop from where it landed, from the first down to the last up within the
+ * double-tap window. The scale detector reads its two fingers as a pinch's start,
+ * and the jitter it reports moves the window by a hair; the reset puts it back.
  */
 internal class LcdGestureRecognizer(
     private val doubleTapTimeoutMs: Long,
@@ -73,6 +82,7 @@ internal class LcdGestureRecognizer(
 
     private var anchor: Anchor? = null
     private var tapEpisodeClean = false
+    private val twoFingerTap = TwoFingerTap()
     private var lastTapUpTimeMs = 0L
     private var lastTapX = 0f
     private var lastTapY = 0f
@@ -88,6 +98,7 @@ internal class LcdGestureRecognizer(
     fun begin(inLcd: Boolean, pointer: LcdPointer) {
         phase = if (inLcd) Phase.Tracking else Phase.Idle
         tapEpisodeClean = inLcd
+        twoFingerTap.firstFinger(pointer)
         anchorAt(pointer)
     }
 
@@ -95,6 +106,7 @@ internal class LcdGestureRecognizer(
     fun end() {
         phase = Phase.Idle
         anchor = null
+        twoFingerTap.ruleOut()
     }
 
     /** The scale detector began a pinch; returns whether the pinch is the LCD's. */
@@ -119,7 +131,10 @@ internal class LcdGestureRecognizer(
         LcdTouchAction.MOVE -> onMove(touch, lcdWidth, lcdHeight)
         LcdTouchAction.POINTER_DOWN, LcdTouchAction.POINTER_UP -> onPointerChange(touch).let { null }
         LcdTouchAction.UP -> {
-            val gesture = tapEnded(touch)
+            // A two-finger episode is never a clean tap, so tapEnded also breaks a
+            // double tap the two-finger tap falls between.
+            val tap = tapEnded(touch)
+            val gesture = if (twoFingerTap.endsIn(touch, doubleTapTimeoutMs)) LcdGesture.ResetToStart else tap
             end()
             gesture
         }
@@ -131,6 +146,7 @@ internal class LcdGestureRecognizer(
     }
 
     private fun onMove(touch: LcdTouch, lcdWidth: Float, lcdHeight: Float): LcdGesture? {
+        twoFingerTap.followMove(touch)
         val held = anchor
         val current = held?.let { anchored -> touch.pointers.firstOrNull { it.id == anchored.id } }
         return when {
@@ -178,8 +194,12 @@ internal class LcdGestureRecognizer(
     private fun onPointerChange(touch: LcdTouch) {
         val index = touch.actionIndex
         if (touch.action == LcdTouchAction.POINTER_DOWN) {
-            // A second finger means a pinch, never a tap.
+            // A second finger means a pinch or a two-finger tap, never a single tap.
             tapEpisodeClean = false
+            twoFingerTap.nextFinger(
+                touch.pointers[index],
+                touch.actionPointerInLcd && touch.pointers.size == 2 && phase != Phase.Panning,
+            )
             if (anchor == null) {
                 anchorAt(touch.pointers[index])
             } else if (phase == Phase.Panning) {
@@ -238,3 +258,56 @@ internal class LcdGestureRecognizer(
 }
 
 private fun exceedsSlop(dx: Float, dy: Float, slop: Float): Boolean = dx * dx + dy * dy >= slop * slop
+
+/**
+ * The fingers of a possible two-finger tap and where each landed. A third finger,
+ * a finger lifted and put back, a second finger off the LCD or after a pan, a
+ * finger with an id it did not see land, and a move past the pan's start slop
+ * from where a finger landed each rule the tap out for the rest of the episode.
+ */
+private class TwoFingerTap {
+    private val ids = IntArray(2)
+    private val landedX = FloatArray(2)
+    private val landedY = FloatArray(2)
+    private var fingersDown = 0
+    private var possible = false
+
+    fun firstFinger(pointer: LcdPointer) {
+        fingersDown = 1
+        possible = false
+        land(0, pointer)
+    }
+
+    fun nextFinger(pointer: LcdPointer, qualifies: Boolean) {
+        fingersDown++
+        possible = fingersDown == 2 && qualifies
+        if (possible) {
+            land(1, pointer)
+        }
+    }
+
+    fun followMove(touch: LcdTouch) {
+        if (possible && moved(touch)) {
+            possible = false
+        }
+    }
+
+    fun ruleOut() {
+        possible = false
+    }
+
+    /** The last finger lifts: whether the episode was a two-finger tap. */
+    fun endsIn(touch: LcdTouch, timeoutMs: Long): Boolean =
+        possible && !moved(touch) && touch.eventTime - touch.downTime <= timeoutMs
+
+    private fun land(slot: Int, pointer: LcdPointer) {
+        ids[slot] = pointer.id
+        landedX[slot] = pointer.x
+        landedY[slot] = pointer.y
+    }
+
+    private fun moved(touch: LcdTouch): Boolean = touch.pointers.any { pointer ->
+        val slot = ids.indexOf(pointer.id)
+        slot < 0 || exceedsSlop(pointer.x - landedX[slot], pointer.y - landedY[slot], touch.panStartSlopPx)
+    }
+}

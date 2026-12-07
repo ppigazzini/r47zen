@@ -159,6 +159,14 @@ int register_calculator_engine_natives(JNIEnv *env);
 // The calculator thread's work behind the service queue.
 void r47_apply_graph_gesture(float dxNorm, float dyNorm, float scale);
 bool r47_reset_graph(void);
+bool r47_reset_graph_to_start(void);
+// The calculator thread, at rest: ends a graph touch session once the graph has
+// closed. keyPopForMainLoop calls it on each pass of the main loop.
+void r47_graph_touch_settle(void);
+// The calculator thread, around saveCalc: the file gets the window a graph's touch
+// session started from, and the open graph keeps its own.
+void r47_graph_touch_save_begin(void);
+void r47_graph_touch_save_end(void);
 
 // The calculator thread: a Copy menu text, which the caller frees, or NULL.
 char *r47_clipboard_text(int what);
@@ -213,6 +221,9 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_graphGestureNative(
     JNIEnv *env, jclass clazz, jfloat dxNorm, jfloat dyNorm, jfloat scale);
 JNIEXPORT void JNICALL
 Java_io_github_ppigazzini_r47zen_CalculatorEngine_resetGraphNative(
+    JNIEnv *env, jclass clazz);
+JNIEXPORT void JNICALL
+Java_io_github_ppigazzini_r47zen_CalculatorEngine_resetGraphToStartNative(
     JNIEnv *env, jclass clazz);
 JNIEXPORT jboolean JNICALL
 Java_io_github_ppigazzini_r47zen_CalculatorEngine_pasteNumberNative(

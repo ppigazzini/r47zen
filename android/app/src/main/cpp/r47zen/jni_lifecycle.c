@@ -191,6 +191,8 @@ Java_io_github_ppigazzini_r47zen_CalculatorEngine_saveStateNative(
 
 // saveCalc is written for a calculator that is shutting down: it resets the graph
 // variable and dismisses a confirmation. This one keeps running, so both come back.
+// A graph's touch zoom is a view: the file gets the window the graph started with,
+// and the open graph keeps the one it shows.
 bool r47_save_settled(void) {
   R47_CALCULATOR_THREAD_ONLY();
   if (atomic_load(&g_r47_stop_without_save)) {
@@ -212,7 +214,9 @@ bool r47_save_settled(void) {
     fnStopTimerApp();
   }
   r47_io_take_write_failure(); // a failed export before this is not this save's
+  r47_graph_touch_save_begin();
   saveCalc();
+  r47_graph_touch_save_end();
   const bool saved = !r47_io_take_write_failure();
   if (stopwatchRunning) {
     timerStartTime = startTime;

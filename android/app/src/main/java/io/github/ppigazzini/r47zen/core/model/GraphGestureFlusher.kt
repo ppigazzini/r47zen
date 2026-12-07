@@ -33,6 +33,11 @@ internal class GraphGestureFlusher(
         scheduleFlush()
     }
 
+    /** Drops the deltas no flush has sent; a flush already queued then sends nothing. */
+    fun discardPending() {
+        synchronized(lock) { accumulator.discard() }
+    }
+
     private fun scheduleFlush() {
         val shouldEnqueue = synchronized(lock) {
             if (flushQueued) {

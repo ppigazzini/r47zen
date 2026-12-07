@@ -70,6 +70,7 @@ void r47_keys_set_poll_hook(void (*hook)(void));
 // Any thread. A false return means the queue is full and the request was refused.
 bool r47_service_paste(const char *tokens);
 bool r47_service_graph_reset(void);
+bool r47_service_graph_reset_to_start(void);
 bool r47_service_copy(int what);
 bool r47_service_keypad_mode(int mode);
 // Any thread. A screen reader asks after each settled frame, so requests that come

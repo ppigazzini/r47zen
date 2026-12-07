@@ -233,6 +233,7 @@ class ReplicaOverlay @JvmOverloads constructor(
     var onLcdPanListener: ((Float, Float) -> Unit)? = null
     var onLcdPinchListener: ((Float) -> Unit)? = null
     var onLcdResetListener: (() -> Unit)? = null
+    var onLcdResetToStartListener: (() -> Unit)? = null
 
     // The LCD is a bitmap, so a screen reader finds the display through this view laid
     // over it: its description is the display's text, a polite live region
@@ -599,6 +600,7 @@ class ReplicaOverlay @JvmOverloads constructor(
         when (val gesture = lcdGestures.onTouch(lcdTouch(event, action), lcdDestRect.width(), lcdDestRect.height())) {
             is LcdGesture.Pan -> onLcdPanListener?.invoke(gesture.dxFraction, gesture.dyFraction)
             LcdGesture.Reset -> onLcdResetListener?.invoke()
+            LcdGesture.ResetToStart -> onLcdResetToStartListener?.invoke()
             null -> Unit
         }
         return true
@@ -612,6 +614,8 @@ class ReplicaOverlay @JvmOverloads constructor(
         downTime = event.downTime,
         panStartSlopPx = effectivePanStartSlopPx(event),
         panContinuationSlopPx = effectivePanContinuationSlopPx(event),
+        actionPointerInLcd = action != LcdTouchAction.POINTER_DOWN ||
+            isPointInLcd(event.getX(event.actionIndex), event.getY(event.actionIndex)),
     )
 
     class LayoutParams(

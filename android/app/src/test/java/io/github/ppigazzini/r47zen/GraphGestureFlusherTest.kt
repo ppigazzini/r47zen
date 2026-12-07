@@ -8,8 +8,8 @@ import org.junit.Test
 
 /**
  * With a fake clock and main looper, locks that a first delta flushes at once, that deltas inside
- * the interval coalesce into one batch, that flushes keep the minimum interval, and that no motion
- * is lost across flushes.
+ * the interval coalesce into one batch, that a discard leaves the waiting flush nothing to send,
+ * that flushes keep the minimum interval, and that no motion is lost across flushes.
  */
 class GraphGestureFlusherTest {
 
@@ -81,6 +81,25 @@ class GraphGestureFlusherTest {
         assertEquals(2, h.applied.size)
         assertEquals(0.3f, h.applied[1].panDxNorm, 1e-6f)
         assertEquals(1.5f, h.applied[1].scaleFactor, 1e-6f)
+    }
+
+    @Test
+    fun aDiscard_leavesTheWaitingFlushNothingToSend() {
+        val h = Harness()
+        h.flusher.addPan(0.01f, 0f)
+        h.now += 5
+        h.flusher.addPan(0.1f, 0f)
+        h.flusher.addScale(1.5f)
+
+        h.flusher.discardPending()
+        h.runNextDelayedTask()
+
+        assertEquals("only the first delta was sent", 1, h.applied.size)
+        h.flusher.addPan(0.2f, 0f)
+        h.runNextDelayedTask()
+        assertEquals("a later delta still flushes", 2, h.applied.size)
+        assertEquals(0.2f, h.applied[1].panDxNorm, 1e-6f)
+        assertEquals(1f, h.applied[1].scaleFactor, 1e-6f)
     }
 
     @Test

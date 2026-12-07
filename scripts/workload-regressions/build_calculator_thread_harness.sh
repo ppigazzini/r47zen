@@ -11,7 +11,9 @@
 # (android/docs/dev/native-core-and-jni.md#direction), and fails on a definition in
 # hal/ that no object refers to but those USED_OUTSIDE_THIS_HARNESS names; each check
 # is proven on a seed first. The link wraps the up-calls, the disk calls, and the
-# waits the cases control (the --wrap list below), so no JVM is involved.
+# waits the cases control (the --wrap list below), so no JVM is involved, a draw from
+# the graph window, which the graph-touch cases record instead of plotting, and the
+# save, which records the graph window it writes.
 # UndefinedBehaviorSanitizer does not recover, so undefined behavior in the glue or
 # the core fails a case. linux-ci.yml's host-workload-regressions runs the --coverage
 # build. It proves nothing about ART, bionic, or arm64.
@@ -256,6 +258,8 @@ fi
     -Wl,--wrap=r47_upcall_warning \
     -Wl,--wrap=r47_upcall_display_text \
     -Wl,--wrap=fsync \
+    -Wl,--wrap=fnEqSolvGraph \
+    -Wl,--wrap=saveCalc \
     -Wl,--wrap=fwrite \
     -Wl,--wrap=pthread_cond_timedwait \
     -Wl,--wrap=r47_tones_at_rest \
