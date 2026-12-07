@@ -406,7 +406,11 @@ header of each script a step runs, say how a job does it and why;
 `test_ci_page_jobs_contract.py` holds each table to the workflow's `jobs:`, both
 ways, and each graph on this page to the jobs' `needs:`. A local rerun of `-`
 means the job needs what only CI holds: a secret, an environment, an arm64
-runner, or another job's artifact.
+runner, or another job's artifact. A job that stages, generates, or hydrates
+reruns through `build_android.sh`, not Gradle alone, and a rerun of one Gradle
+step takes the `-P` properties that step passes in the workflow, which holds
+them. [08](08-tests-and-contracts.md#which-lane-to-run-first) says which lane to
+run first for a change.
 
 ### `android-ci.yml`
 
@@ -423,9 +427,9 @@ workflow on this page reports and none blocks a push.
 | `python-contracts` | the Python contract suite and the host CI contracts, the run that gates; the provenance drift report in the summary ([08](08-tests-and-contracts.md)) | `bash scripts/r47_contracts/run_contract_suite.sh`, `bash scripts/android/run_workflow_contracts.sh` |
 | `collect-pgo-profile` | the host-core PGO profile, through `collect-pgo-profile.yml` | `./scripts/android/build_android.sh --pgo-profile-only` |
 | `android-build-test-package` | the unsigned dev APK and bundle built with that profile; the format, hardening, clang-tidy, lint, minSdk, and detekt gates; upstream's suite on the app's configuration; the keypad fixture drift report | `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh` |
-| `upstream-suite-arm64` | upstream's suite built for the app's arm64 target, run on an arm64 runner: the one job that runs the arm64 code the app ships | - |
+| `upstream-suite-arm64` | upstream's suite built for the app's arm64 target, run on an arm64 runner: the one job that runs the arm64 code the app ships | on an arm64 Linux machine, `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`, as its header says |
 | `sign-dev-prerelease` | signs that APK on a runner that runs no upstream code, collects its packaging evidence, and holds the signer to the prerelease pin off a pull request | - |
-| `android-tests` | the JVM tests, the coverage gate, both mutation spot checks, the instrumented tests, and the shipped-build smoke on an emulator, on the code the dev APK ships; the 16 KB and minSdk rows on a publishing run | `cd android && ./gradlew :app:testReleaseUnitTest`, then `bash scripts/android/run_connected_android_tests.sh` on an emulator |
+| `android-tests` | the JVM tests, the coverage gate, both mutation spot checks, the instrumented tests, and the shipped-build smoke on an emulator, on the code the dev APK ships; the 16 KB and minSdk rows on a publishing run | the Gradle command its JVM-test step runs, then `bash scripts/android/run_connected_android_tests.sh` on an emulator, with the environment its header lists |
 | `publish-main-snapshot` | publishes the pair's `-dev` prerelease from `main`, after the build, the device tests, and the simulator sanity lane | - |
 | `ci-required` | the aggregate verdict: every job succeeded, or the gate said there is nothing to test | - |
 
@@ -1037,62 +1041,6 @@ ship the synced core without the Android overlay.
 The build lane also records packaging metadata such as expected ABIs and source
 provenance. Packaging-sensitive doc changes should stay aligned with those
 artifacts, not only with the Gradle or CMake text.
-
-## Local Reproduction Map
-
-Use the smallest local lane that matches the failure surface;
-[08](08-tests-and-contracts.md#which-lane-to-run-first) maps a change, rather
-than a red lane, to the lane to run first:
-
-- shared core or Meson drift in a hydrated checkout: `make test`
-- diagnostic host wait or progress regression:
-  `scripts/workload-regressions/run_workload_regressions.sh`
-- full Android dev-prerelease build and staged-input refresh:
-  `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh --run-sim-tests`
-- CI-matching Android build, the APK and bundle built with the host-core PGO
-  profile the same run collects:
-  `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh --collect-host-pgo`
-- upstream's suite on the app's configuration, after that release build:
-  `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`;
-  for the arm64 target, `R47_SUITE_TARGET=app` before it builds the tar, and on
-  an arm64 Linux machine, after unpacking it in the project root,
-  `R47_SUITE_RUN=android/build/upstream-suite-app-target/testSuite` before it
-  runs the suite
-- CI-matching Android pre-emulator build plus JVM slice:
-  `cd android && ./gradlew :app:assembleRelease :app:assembleReleaseAndroidTest :app:testReleaseUnitTest -Pr47.releaseChannel=dev -Pr47.releaseChannelBuildToken=<token> -Pr47.testBuildType=release -Pr47.includeInstrumentationHost=true -Pr47.includeProgramLoadTestBridge=true -Pr47.releaseMinify=false -Pr47.releaseShrinkResources=false`
-- Android lint-only regression with current staged inputs:
-  `cd android && ./gradlew lint`
-- Android JVM tests with current staged inputs:
-  `cd android && ./gradlew :app:testReleaseUnitTest -Pr47.releaseChannel=dev -Pr47.releaseChannelBuildToken=<token> -Pr47.testBuildType=release -Pr47.releaseMinify=false -Pr47.releaseShrinkResources=false`
-- release-path instrumentation packaging with current staged inputs:
-  `cd android && ./gradlew :app:assembleReleaseAndroidTest -Pr47.releaseChannel=dev -Pr47.releaseChannelBuildToken=<token> -Pr47.testBuildType=release -Pr47.includeInstrumentationHost=true -Pr47.releaseMinify=false -Pr47.releaseShrinkResources=false`
-- release-path connected instrumentation with current staged inputs:
-  use the same `R47_CONNECTED_ANDROID_TEST_*` and signing environment block as
-  the hosted lane, then run
-  `cd android && bash --noprofile --norc ../scripts/android/run_connected_android_tests.sh`
-- protected-release parity with a collected host profile:
-  `R47_RELEASE_CHANNEL=prod R47_PGO_OUTPUT_DIR=<abs dir> ./scripts/android/build_android.sh --run-sim-tests --collect-host-pgo`,
-  then, with `R47_PGO_PROFILE_PATH=<abs dir>/r47-host-core.profdata` exported,
-  `cd android && ./gradlew lint :app:assembleRelease :app:assembleReleaseAndroidTest :app:testReleaseUnitTest -Pr47.testBuildType=release -Pr47.includeInstrumentationHost=true -Pr47.releaseMinify=false -Pr47.releaseShrinkResources=false`, then
-  rerun `scripts/android/run_connected_android_tests.sh` with the same
-  `R47_CONNECTED_ANDROID_TEST_*` environment and a throwaway `R47_RELEASE_*`
-  keystore, as `verify-production-release` does, then build and sign as in the
-  next item
-- CI-matching signed production APK and bundle:
-  `R47_RELEASE_CHANNEL=prod ./scripts/android/build_android.sh --collect-host-pgo`
-  with explicit `R47_VERSION_CODE` and `R47_VERSION_NAME` and no
-  `R47_RELEASE_*` in the environment, then sign
-  `app/build/outputs/apk/release/app-release-unsigned.apk` and
-  `app/build/outputs/bundle/release/app-release.aab` with
-  `scripts/android/sign_android_artifacts.sh`, passwords in
-  `R47_SIGNING_STORE_PASSWORD` and `R47_SIGNING_KEY_PASSWORD`. The four
-  `r47.releaseStore*` / `r47.releaseKey*` inputs still make Gradle sign in one
-  step; the shipped bytes never take that path, and in CI only
-  `verify-production-release` does, with a throwaway keystore, for its test
-  installs
-
-If the task touches staging, generated inputs, or upstream hydration, prefer
-the full build script over isolated Gradle invocations.
 
 ## Symbolizing a crash
 

@@ -73,7 +73,7 @@ flowchart TD
 | tones: a note's length, the queue, and the audio thread's start | `AudioEngine.kt` | `AudioEngineTest.kt`, `AudioEngineStartTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | no allocation on a key draw, an overlay redraw, or a refresh frame | `CalculatorKeyView.kt`, `ReplicaOverlay.kt`, `NativeDisplayRefreshLoop.kt` | `HotPathAllocationTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.HotPathAllocationTest` |
 | the device SVG the Pages site shows | the replica's own drawing, recorded by the test-side `SvgRecordingCanvas.kt`; `scripts/site-screens/compose_device_svg.sh` fills its LCD | `SiteDeviceSvgTest.kt`, `SvgRecordingCanvasTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.SiteDeviceSvgTest` |
-| the library and repo license notices the app shows | `NoticeAssetActivity.kt`, `RepoNoticeIndexActivity.kt`, the oss-licenses plugin's merged assets | `LibraryLicenseNoticesTest.kt` | `:app:testReleaseUnitTest` on the release path, as [07's map](07-ci-and-release-workflow.md#local-reproduction-map) gives it |
+| the library and repo license notices the app shows | `NoticeAssetActivity.kt`, `RepoNoticeIndexActivity.kt`, the oss-licenses plugin's merged assets | `LibraryLicenseNoticesTest.kt` | `:app:testReleaseUnitTest` on the release path, as `android-tests` runs it ([07](07-ci-and-release-workflow.md#android-ciyml)) |
 | upstream sync restore boundary | `scripts/upstream-sync/upstream.sh` | `scripts/upstream-sync/upstream.sh verify-restore-boundary` | `bash ./scripts/upstream-sync/upstream.sh verify-restore-boundary` |
 | which upstream bytes the derived goldens came from | `scripts/r47_contracts/data/upstream_provenance.json`, `scripts/r47_contracts/upstream_provenance.py`, the `UPSTREAM_R47_*_PATH` constants in `scripts/r47_contracts/_repo_paths.py` | `scripts/r47_contracts/test_upstream_provenance_contract.py` | grouped `scripts/r47_contracts` validation lane; coverage fails there, drift only reports |
 
@@ -670,9 +670,7 @@ when one of them guards something that matters.
 ## Which Lane To Run First
 
 The smallest lane that covers a change, by what the change touches.
-[07](07-ci-and-release-workflow.md#local-reproduction-map) maps a red CI lane
-to the local command that reproduces it, with the release-path Gradle
-properties.
+[07](07-ci-and-release-workflow.md#jobs) names each CI job's local rerun.
 
 - host or cache trouble before a build: run
   `./scripts/android/build_android.sh --doctor`
