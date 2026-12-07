@@ -2,7 +2,7 @@
 # Fail unless an unpacked APK or AAB carries every compliance asset the build
 # packages, and copy them into the evidence directory.
 #
-# preBuild packages four files into every variant's assets: COPYING (the GPL),
+# The build packages four files into every variant's assets: COPYING (the GPL),
 # LICENSE.txt (xlsxio's license), SOURCE (where the source of these bytes is),
 # and THIRD-PARTY.spdx.json. An artifact that lost one ships without its
 # license notice or its source pointer, so the evidence must say so and stop,

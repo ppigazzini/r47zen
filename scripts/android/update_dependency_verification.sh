@@ -15,7 +15,7 @@
 # is started empty, so versions a bump retired drop out. Review the diff: Gradle
 # records whatever the repositories serve at this moment.
 #
-# generateThirdPartySpdx, which every build's preBuild runs, reads this file for
+# generateThirdPartySpdx, which every build that merges assets runs, reads this file for
 # each runtime module's SHA-256, and Gradle writes the file only when a build
 # ends; the release unit tests read the inventory that task packages. A seed run
 # therefore builds the release APK without that task, which resolves every

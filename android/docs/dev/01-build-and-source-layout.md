@@ -738,9 +738,27 @@ Build-safety rule:
   `-DOS64BIT` from `ANDROID_ABI`, and builds the `r47zen` shared library from
   the build-only staged core, explicit decNumberICU sources, generated files,
   Android bridge files, and mini-gmp without using recursive globs.
-6. Gradle packages the debug APK as
+6. Gradle adds the generated files below to every variant through
+  `androidComponents`' `addGeneratedSourceDirectory`. Each task writes a
+  directory of its own, so whatever reads a file depends on its task through
+  that output, with no `preBuild` hook to carry the order. One task class,
+  `GenerateAssets`, writes the six asset generators' files: copies of the files
+  named and text the build computes.
+
+  | task | writes | from |
+  |---|---|---|
+  | `copyGplLicense` | asset `COPYING` | the root `COPYING` |
+  | `generateRuntimeFontAssets` | assets `fonts/` | the three fonts in `res/fonts`, hydrated from upstream |
+  | `generateRepoNoticeAssets` | assets `repo-notices/`, with `NOTICE-INDEX.json` | `android/compliance/repo-notices/components.json` and the files it names |
+  | `generateXlsxioLicense` | asset `LICENSE.txt` | `android/compliance/repo-notices/source-texts/xlsxio-mit.txt` |
+  | `generateThirdPartySpdx` | asset `THIRD-PARTY.spdx.json` | the runtime modules and the verification metadata; see [07](07-ci-and-release-workflow.md#spdx-inventory) |
+  | `generateSourceManifest` | asset `SOURCE` | the Android, upstream, and xlsxio repositories and commits |
+  | `generate<Variant>LibraryLicenseAssets` | assets `library-licenses/` | the OSS licenses plugin's output for the variant |
+  | `generateUpstreamGlyphNames` | Kotlin `UpstreamGlyphNames.kt` | the glyph defines in upstream's `src/c47/fonts.h` |
+  | `stageProgramFixtureAssets` | device-test assets `program-fixtures/` | upstream's `PROGRAMS` fixtures |
+7. Gradle packages the debug APK as
   `android/app/build/outputs/apk/debug/app-debug.apk`.
-7. When the caller requests packaging verification, the repo-owned helper
+8. When the caller requests packaging verification, the repo-owned helper
   `scripts/android/collect_packaging_evidence.sh` copies that APK to the
   published Android debug artifact name
   `r47zen-<upstream short>-<android short>-debug.apk` and writes ABI,

@@ -355,8 +355,8 @@ tools) only while their tasks run. It skips the native build, which resolves
 nothing from a repository, and runs in an empty Gradle user home, as a fresh
 runner starts: a warm cache made Gradle take a platform's `.pom` where a clean
 one fetches its `.module`, and the release lane, which restores no cache, refused
-the file a warm run had written. `generateThirdPartySpdx`, which every build's
-`preBuild` runs, reads the file for each runtime module's SHA-256
+the file a warm run had written. `generateThirdPartySpdx`, which every build
+that merges assets runs, reads the file for each runtime module's SHA-256
 ([SPDX inventory](#spdx-inventory)), and Gradle writes it only when a build
 ends, so a seed run first builds the release APK without that task; the runs
 after it start from the seeded file, run the task, and add what they resolve.

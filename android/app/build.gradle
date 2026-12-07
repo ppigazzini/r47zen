@@ -33,9 +33,7 @@ if (!xlsxioLicenseSourceFile.isFile()) {
     throw new GradleException("Missing xlsxio license source file: ${xlsxioLicenseSourceFile}")
 }
 
-def canonicalRuntimeFontDir = new File(repositoryRootDir, 'res/fonts')
-def generatedRuntimeFontDir = layout.buildDirectory.dir('generated/assets/runtime/fonts').get().asFile
-def runtimeFontSourceDir = canonicalRuntimeFontDir.isDirectory() ? canonicalRuntimeFontDir : generatedRuntimeFontDir
+def runtimeFontSourceDir = new File(repositoryRootDir, 'res/fonts')
 def runtimeFontAssetNames = [
     'C47__StandardFont.ttf',
     'C47__NumericFont.ttf',
@@ -43,7 +41,7 @@ def runtimeFontAssetNames = [
 ]
 
 if (!runtimeFontSourceDir.isDirectory()) {
-    throw new GradleException("Missing runtime font directory. Checked ${canonicalRuntimeFontDir} and ${generatedRuntimeFontDir}")
+    throw new GradleException("Missing runtime font directory ${runtimeFontSourceDir}: sync the upstream core.")
 }
 
 runtimeFontAssetNames.each { fontName ->
@@ -163,8 +161,6 @@ def upstreamSourceRepositoryUrl = normalizeRepositoryUrl(readOptionalProperty('r
 def upstreamSourceCommit = readOptionalProperty('r47.upstreamSourceCommit')?.toString()?.trim()
 def xlsxioSourceRepositoryUrl = normalizeRepositoryUrl((readOptionalProperty('r47.xlsxioSourceRepositoryUrl') ?: System.getenv('R47_XLSXIO_URL') ?: System.getenv('XLSXIO_URL') ?: readDefaultValue('R47_DEFAULT_XLSXIO_URL')).toString())
 def xlsxioSourceCommit = (readOptionalProperty('r47.xlsxioSourceCommit') ?: System.getenv('R47_XLSXIO_COMMIT') ?: System.getenv('XLSXIO_COMMIT') ?: readDefaultValue('R47_DEFAULT_XLSXIO_COMMIT')).toString()
-def generatedComplianceAssetsDir = layout.buildDirectory.dir('generated/assets/compliance').get().asFile.path
-def generatedRuntimeAssetsDir = layout.buildDirectory.dir('generated/assets/runtime').get().asFile.path
 def stagedNativeCppDir = rootProject.file('.staged-native/cpp').absolutePath
 def nativePrepScript = rootProject.file('../scripts/android/prepare_native_build_inputs.sh').absolutePath
 // Read through providers.fileContents so the configuration cache records the
@@ -485,10 +481,6 @@ android {
     }
 
     sourceSets {
-        main {
-            assets.srcDir generatedComplianceAssetsDir
-            assets.srcDir generatedRuntimeAssetsDir
-        }
         test {
             resources.srcDir "${repositoryRootDir}/scripts/r47_contracts/data"
         }
@@ -637,31 +629,68 @@ tasks.configureEach { task ->
     }
 }
 
-tasks.register('copyGplLicense', Copy) {
-    from rootProject.file('../COPYING')
-    into generatedComplianceAssetsDir
+// Writes the asset files one generator owns into a directory of its own, which
+// androidComponents below adds to every variant's assets, so each consumer depends
+// on the task through its output. copies maps an asset path to the file copied
+// there, whose content copySources tracks; texts maps an asset path to its text.
+abstract class GenerateAssets extends DefaultTask {
+    @Input
+    abstract MapProperty<String, String> getCopies()
+
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    abstract ConfigurableFileCollection getCopySources()
+
+    @Input
+    abstract MapProperty<String, String> getTexts()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @TaskAction
+    void generate() {
+        def root = outputDir.get().asFile
+        root.deleteDir()
+        copies.get().each { assetPath, sourcePath ->
+            def source = new File(sourcePath)
+            if (!source.isFile()) {
+                throw new GradleException("Missing asset source ${source} for ${assetPath}")
+            }
+            def target = new File(root, assetPath)
+            target.parentFile.mkdirs()
+            target.bytes = source.bytes
+        }
+        texts.get().each { assetPath, text ->
+            def target = new File(root, assetPath)
+            target.parentFile.mkdirs()
+            target.text = text
+        }
+        root.mkdirs()
+    }
 }
 
-tasks.register('generateRuntimeFontAssets') {
+def copyAsset = { GenerateAssets task, String assetPath, File source ->
+    task.copies.put(assetPath, source.absolutePath)
+    task.copySources.from(source)
+}
+
+// The generators androidComponents adds to every variant's assets.
+def assetGeneratorNames = [
+    'copyGplLicense',
+    'generateRuntimeFontAssets',
+    'generateRepoNoticeAssets',
+    'generateXlsxioLicense',
+    'generateThirdPartySpdx',
+    'generateSourceManifest'
+]
+
+tasks.register('copyGplLicense', GenerateAssets) { task ->
+    copyAsset(task, 'COPYING', rootProject.file('../COPYING'))
+}
+
+tasks.register('generateRuntimeFontAssets', GenerateAssets) { task ->
     runtimeFontAssetNames.each { fontName ->
-        inputs.file(new File(runtimeFontSourceDir, fontName))
-    }
-    outputs.dir(generatedRuntimeAssetsDir)
-
-    def generatedAssetsDir = file(generatedRuntimeAssetsDir)
-    doLast {
-        def fontsDir = new File(generatedAssetsDir, 'fonts')
-        if (runtimeFontSourceDir.canonicalFile == fontsDir.canonicalFile) {
-            return
-        }
-        fontsDir.deleteDir()
-        fontsDir.mkdirs()
-
-        runtimeFontAssetNames.each { fontName ->
-            def sourceFile = new File(runtimeFontSourceDir, fontName)
-            def targetFile = new File(fontsDir, fontName)
-            targetFile.bytes = sourceFile.bytes
-        }
+        copyAsset(task, "fonts/${fontName}", new File(runtimeFontSourceDir, fontName))
     }
 }
 
@@ -955,6 +984,9 @@ androidComponents {
         }
         variant.sources.assets?.addGeneratedSourceDirectory(libraryLicenseAssets) { it.outputDir }
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateUpstreamGlyphNames) { it.outputDir }
+        assetGeneratorNames.each { name ->
+            variant.sources.assets?.addGeneratedSourceDirectory(tasks.named(name, GenerateAssets)) { it.outputDir }
+        }
 
         variant.deviceTests.values().each { deviceTest ->
             deviceTest.sources.assets?.addGeneratedSourceDirectory(stageProgramFixtureAssets) { it.outputDir }
@@ -962,66 +994,33 @@ androidComponents {
     }
 }
 
-tasks.register('generateRepoNoticeAssets') {
-    inputs.file(repoNoticeInventoryFile)
-    repoNoticeInventory.components.each { component ->
-        inputs.file(resolveRepoNoticeSourceFile(component as Map))
-    }
-    outputs.dir("${generatedComplianceAssetsDir}/repo-notices")
-
-    def generatedAssetsDir = file(generatedComplianceAssetsDir)
-    doLast {
-        def repoAssetsDir = new File(generatedAssetsDir, 'repo-notices')
-        repoAssetsDir.deleteDir()
-        repoAssetsDir.mkdirs()
-
-        def indexEntries = []
-        repoNoticeInventory.components.each { rawComponent ->
-            def component = rawComponent as Map
-            def sourceFile = resolveRepoNoticeSourceFile(component)
-            if (!sourceFile.isFile()) {
-                throw new GradleException("Missing repo notice source file: ${sourceFile}")
-            }
-
-            def assetPath = component.assetPath?.toString()?.trim()
-            if (!assetPath) {
-                throw new GradleException("Repo notice component is missing assetPath: ${component}")
-            }
-
-            def targetFile = new File(generatedAssetsDir, assetPath)
-            targetFile.parentFile.mkdirs()
-            targetFile.bytes = sourceFile.bytes
-
-            indexEntries << [
-                id              : component.id,
-                title           : component.title,
-                summary         : component.summary,
-                assetPath       : assetPath,
-                contentType     : component.contentType ?: 'text/plain',
-                declaredLicense : component.declaredLicense ?: 'NOASSERTION'
-            ]
+tasks.register('generateRepoNoticeAssets', GenerateAssets) { task ->
+    def indexEntries = []
+    repoNoticeInventory.components.each { rawComponent ->
+        def component = rawComponent as Map
+        def assetPath = component.assetPath?.toString()?.trim()
+        if (!assetPath) {
+            throw new GradleException("Repo notice component is missing assetPath: ${component}")
         }
-
-        def indexFile = new File(repoAssetsDir, 'NOTICE-INDEX.json')
-        indexFile.text = JsonOutput.prettyPrint(JsonOutput.toJson([
-            schemaVersion : repoNoticeInventory.schemaVersion ?: 1,
-            title         : repoNoticeInventory.title ?: 'R47 repo-owned notices',
-            entries       : indexEntries
-        ])) + '\n'
+        copyAsset(task, assetPath, resolveRepoNoticeSourceFile(component))
+        indexEntries << [
+            id              : component.id,
+            title           : component.title,
+            summary         : component.summary,
+            assetPath       : assetPath,
+            contentType     : component.contentType ?: 'text/plain',
+            declaredLicense : component.declaredLicense ?: 'NOASSERTION'
+        ]
     }
+    task.texts.put('repo-notices/NOTICE-INDEX.json', JsonOutput.prettyPrint(JsonOutput.toJson([
+        schemaVersion : repoNoticeInventory.schemaVersion ?: 1,
+        title         : repoNoticeInventory.title ?: 'R47 repo-owned notices',
+        entries       : indexEntries
+    ])) + '\n')
 }
 
-tasks.register('generateXlsxioLicense') {
-    inputs.file(xlsxioLicenseSourceFile)
-    inputs.property('xlsxioSourceRepositoryUrl', xlsxioSourceRepositoryUrl ?: '')
-    inputs.property('xlsxioSourceCommit', xlsxioSourceCommit ?: '')
-    outputs.file("${generatedComplianceAssetsDir}/LICENSE.txt")
-
-    def generatedAssetsDir = file(generatedComplianceAssetsDir)
-    doLast {
-        generatedAssetsDir.mkdirs()
-        new File(generatedAssetsDir, 'LICENSE.txt').bytes = xlsxioLicenseSourceFile.bytes
-    }
+tasks.register('generateXlsxioLicense', GenerateAssets) { task ->
+    copyAsset(task, 'LICENSE.txt', xlsxioLicenseSourceFile)
 }
 
 // Each runtime module's repository, by the group list settings.gradle filters
@@ -1249,33 +1248,10 @@ def spdxCreatedEpochSeconds = (System.getenv('SOURCE_DATE_EPOCH')
     ?: readGitOutput(['show', '-s', '--format=%ct', androidSourceCommit])
     ?: '0').toLong()
 
-tasks.register('generateThirdPartySpdx') {
-    inputs.file(repoNoticeInventoryFile)
-    repoNoticeInventory.components.each { component ->
-        inputs.file(resolveRepoNoticeSourceFile(component as Map))
-    }
-    inputs.property('androidSourceRepositoryUrl', androidSourceRepositoryUrl ?: '')
-    inputs.property('androidSourceCommit', androidSourceCommit ?: '')
-    inputs.property('upstreamSourceRepositoryUrl', upstreamSourceRepositoryUrl ?: '')
-    inputs.property('upstreamSourceCommit', upstreamSourceCommit ?: '')
-    inputs.property('xlsxioSourceRepositoryUrl', xlsxioSourceRepositoryUrl ?: '')
-    inputs.property('xlsxioSourceCommit', xlsxioSourceCommit ?: '')
-
-    def spdxAssetsDir = file(generatedComplianceAssetsDir)
-    def spdxOutputFile = new File(spdxAssetsDir, 'THIRD-PARTY.spdx.json')
-    outputs.file(spdxOutputFile)
-
-    inputs.property('spdxInventory', spdxRuntimeInventory)
-    inputs.property('spdxCreatedEpochSeconds', spdxCreatedEpochSeconds)
-
+tasks.register('generateThirdPartySpdx', GenerateAssets) { task ->
     def documentSourceCommit = androidSourceCommit
-    def documentInventory = spdxRuntimeInventory
     def documentCreated = new Date(spdxCreatedEpochSeconds * 1000L).format("yyyy-MM-dd'T'HH:mm:ss'Z'", TimeZone.getTimeZone('UTC'))
-
-    doLast {
-        spdxAssetsDir.mkdirs()
-        def inventory = documentInventory.get()
-
+    task.texts.put('THIRD-PARTY.spdx.json', spdxRuntimeInventory.map { inventory ->
         def spdxDocument = [
             spdxVersion      : 'SPDX-2.3',
             dataLicense      : 'CC0-1.0',
@@ -1289,46 +1265,21 @@ tasks.register('generateThirdPartySpdx') {
             packages         : inventory.packages,
             relationships    : inventory.relationships
         ]
-
-        spdxOutputFile.text = JsonOutput.prettyPrint(JsonOutput.toJson(spdxDocument)) + '\n'
-    }
+        JsonOutput.prettyPrint(JsonOutput.toJson(spdxDocument)) + '\n'
+    })
 }
 
-tasks.register('generateSourceManifest') {
-    inputs.property('androidSourceRepositoryUrl', androidSourceRepositoryUrl ?: '')
-    inputs.property('androidSourceCommit', androidSourceCommit ?: '')
-    inputs.property('upstreamSourceRepositoryUrl', upstreamSourceRepositoryUrl ?: '')
-    inputs.property('upstreamSourceCommit', upstreamSourceCommit ?: '')
-    inputs.property('xlsxioSourceRepositoryUrl', xlsxioSourceRepositoryUrl ?: '')
-    inputs.property('xlsxioSourceCommit', xlsxioSourceCommit ?: '')
-    outputs.file("${generatedComplianceAssetsDir}/SOURCE")
-
-    def generatedAssetsDir = file(generatedComplianceAssetsDir)
-    doLast {
-        generatedAssetsDir.mkdirs()
-        def sourceLines = []
-
-        if (upstreamSourceRepositoryUrl && upstreamSourceCommit) {
-            sourceLines << "upstream_url=${upstreamSourceRepositoryUrl}"
-            sourceLines << "upstream_commit=${upstreamSourceCommit}"
-        }
-
-        sourceLines << "android_source_repository_url=${androidSourceRepositoryUrl}"
-        sourceLines << "android_source_commit=${androidSourceCommit}"
-        sourceLines << "xlsxio_url=${xlsxioSourceRepositoryUrl}"
-        sourceLines << "xlsxio_commit=${xlsxioSourceCommit}"
-
-        new File(generatedAssetsDir, 'SOURCE').text = sourceLines.join('\n') + '\n'
+tasks.register('generateSourceManifest', GenerateAssets) { task ->
+    def sourceLines = []
+    if (upstreamSourceRepositoryUrl && upstreamSourceCommit) {
+        sourceLines << "upstream_url=${upstreamSourceRepositoryUrl}"
+        sourceLines << "upstream_commit=${upstreamSourceCommit}"
     }
-}
-
-tasks.named('preBuild').configure {
-    dependsOn tasks.named('copyGplLicense')
-    dependsOn tasks.named('generateRuntimeFontAssets')
-    dependsOn tasks.named('generateRepoNoticeAssets')
-    dependsOn tasks.named('generateThirdPartySpdx')
-    dependsOn tasks.named('generateXlsxioLicense')
-    dependsOn tasks.named('generateSourceManifest')
+    sourceLines << "android_source_repository_url=${androidSourceRepositoryUrl}"
+    sourceLines << "android_source_commit=${androidSourceCommit}"
+    sourceLines << "xlsxio_url=${xlsxioSourceRepositoryUrl}"
+    sourceLines << "xlsxio_commit=${xlsxioSourceCommit}"
+    task.texts.put('SOURCE', sourceLines.join('\n') + '\n')
 }
 
 // detekt runs its default rule set over the Kotlin sources, with type resolution
