@@ -24,19 +24,4 @@ fi
 assets_json="$2"
 shift 2
 
-python3 - "$assets_json" "$@" <<'EOF'
-import json
-import sys
-
-assets = [a["name"] for a in json.load(open(sys.argv[1])).get("assets") or []]
-uploaded = set(sys.argv[2:])
-missing = uploaded - set(assets)
-if missing:
-    sys.stderr.write(
-        "The release lacks uploaded files " + ", ".join(sorted(missing)) + "; deleting nothing.\n"
-    )
-    sys.exit(1)
-for name in assets:
-    if name not in uploaded:
-        print(name)
-EOF
+python3 -I "$(dirname "${BASH_SOURCE[0]}")/release_assets.py" stale "$assets_json" -- "$@"

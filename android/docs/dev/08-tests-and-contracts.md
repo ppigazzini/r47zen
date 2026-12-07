@@ -370,6 +370,14 @@ runs. What each one locks:
   that step, run on planted results, passes when every job succeeded or the
   release gate skipped the lane, fails when any needed job failed, was skipped,
   or was canceled, and exits 2 on an empty context
+- `test_sparse_checkout_contract.py`: every job that checks out only some
+  files lists each repository script its steps run, with `bash`, `sh`,
+  `python3`, or `source` or as a command, and each file beside a listed script
+  that the script names outside its comments, or a Python one in a string or
+  an import, to a fixed point. The release's publish job runs only on
+  dispatch, so a list one file short would fail there first. Seeded first: a
+  script that calls an unlisted neighbor, which calls a third, beside a comment,
+  a docstring, and heredoc prose that name files and count for nothing
 - `test_kotlin_direction_contract.py`: each main Kotlin file's imports cross
   packages only as its `DIRECTION` table allows, `core.model` importing no other
   package and `shell` any, and nothing under `core` imports Android or the

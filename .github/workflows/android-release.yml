@@ -1207,14 +1207,16 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      # read_build_metadata.sh alone: the build job's metadata is untrusted input, and
-      # this job reads it through that reader. No other repository file is needed here.
+      # The metadata reader and the stale-asset selector alone: the build job's
+      # metadata is untrusted input, and this job reads it through that reader.
+      # test_sparse_checkout_contract.py holds this list to what the job runs.
       - name: Check out the metadata reader
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
             scripts/android/read_build_metadata.sh
+            scripts/android/release_assets.py
             scripts/android/stale_release_assets.sh
           sparse-checkout-cone-mode: false
       - name: Download release AAB artifact

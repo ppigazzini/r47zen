@@ -1178,7 +1178,9 @@ This workflow job:
   unless its one top directory is `c47-<commit>` for the commit
   `resolve-upstream-core` resolved
 - reads every `BUILD-METADATA.txt` value through `read_build_metadata.sh`, one of
-  its two checked-out files, beside `stale_release_assets.sh`. The build job that wrote the metadata compiled and ran upstream
+  its three checked-out files, beside `stale_release_assets.sh` and the
+  `release_assets.py` it runs; `test_sparse_checkout_contract.py` fails a
+  partial checkout that leaves out a file its job runs. The build job that wrote the metadata compiled and ran upstream
   code, so a value of the wrong shape for its kind is refused, not used: bash
   arithmetic on a crafted version would run a command in this job. The release summary takes
   the version from `resolve-release-inputs`, which read it from this repository, and

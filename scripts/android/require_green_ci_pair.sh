@@ -60,11 +60,7 @@ tag="$R47_ANDROID_DEV_RELEASE_TAG"
 
 apks=0
 if [[ -s "$release_json" ]]; then
-    apks="$(python3 -c '
-import json, sys
-assets = json.load(open(sys.argv[1])).get("assets") or []
-print(sum(1 for a in assets if str(a.get("name", "")).endswith(".apk")))
-' "$release_json")"
+    apks="$(python3 -I "$SCRIPT_DIR/release_assets.py" apk-count "$release_json")"
 fi
 
 if [[ "$apks" -ge 1 ]]; then
