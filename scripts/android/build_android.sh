@@ -34,6 +34,8 @@
 #     check.
 #   * --pgo-profile-only stops after the collection, before Gradle: the CI
 #     job that collects the profile for both its build and its test job.
+#   * A release build fails unless its ART profile holds rules for the app's
+#     own classes and ProfileInstaller ships to install it: check_art_profile.py.
 #
 # Environment, each optional:
 #
@@ -835,6 +837,10 @@ run_gradle_build() {
         esac
         [ -f "$BUNDLE_PATH" ] || fail "Missing $ANDROID_PROJECT_DIR/$BUNDLE_PATH after bundleRelease."
         echo "SUCCESS: bundle created at: $ANDROID_PROJECT_DIR/$BUNDLE_PATH"
+        python3 -I "$ANDROID_SCRIPTS_DIR/check_art_profile.py" \
+            --build-dir "$ANDROID_PROJECT_DIR/app/build" \
+            --package "$R47_DEFAULT_ANDROID_APPLICATION_ID" ||
+            fail "The release build's ART profile does not cover the app's own code (see above)."
         if [ -n "$PGO_PROFILE_FOR_BUILD" ]; then
             ensure_release_native_used_profile "$PGO_PROFILE_FOR_BUILD"
         fi

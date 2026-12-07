@@ -896,6 +896,17 @@ names, and release gating.
   supplies them, with a throwaway keystore, for its test installs.
 - Release builds default `minifyEnabled` and `shrinkResources` to `true` and
   request `ndk.debugSymbolLevel "FULL"`.
+- `android/app/src/main/baseline-prof.txt` is the app's baseline profile: two
+  wildcard rules over its own package, so ART compiles the app's code ahead of
+  time from the first launch, on a phone that installed the APK outside Play
+  too, through ProfileInstaller. AGP expands the rules and follows R8's renames
+  into the APK's and the bundle's `baseline.prof`, beside the rules the
+  libraries ship. It is written by hand, not generated: a generator needs a
+  device to run the app on, and the whole package is small enough to compile
+  whole. `test_art_profile_contract.py` holds the file to the package, and
+  `build_android.sh` runs `scripts/android/check_art_profile.py` after every
+  release build, which fails unless the compiled profile holds rules for the
+  app's classes and ProfileInstaller ships.
 - `bundleRelease` is the canonical AAB command. `assembleRelease` remains
   available when an APK is required for local inspection or GitHub distribution.
 - `scripts/android/collect_packaging_evidence.sh` is the canonical provenance
