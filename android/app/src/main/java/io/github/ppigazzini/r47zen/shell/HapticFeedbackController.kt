@@ -124,6 +124,10 @@ internal class HapticFeedbackController(
         )
     }
 
+    // The one press pulse the app vibrates itself, at the length the user set: the
+    // view's feedback constants carry no length. It vibrates with the system's touch
+    // feedback off too, which is what setting a length here means. API 24 and 25
+    // lack VibrationEffect, so they take the duration call API 26 deprecated.
     private fun performCustomPulse(durationMs: Long): Boolean {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
