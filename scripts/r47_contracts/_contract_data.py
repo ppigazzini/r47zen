@@ -111,135 +111,308 @@ class PhysicalGeometry(TypedDict, closed=True):
 
 PHYSICAL_GEOMETRY: Final = Validator(PhysicalGeometry)
 
-# The UI contract is written as valgebra's own closed dict-literal spelling
-# rather than a TypedDict: every reader takes it apart with the `*_member`
-# accessors below, so a static record type would buy nothing, and the literal
-# reads like the JSON it governs. A dict literal admits no key it does not name.
-_RECT: Final = {"left": Number, "top": Number, "width": Number, "height": Number}
-_LEGEND_ANCHORS: Final = {"horizontal_anchor": Name, "vertical_anchor": Name}
-_TOP_LEGEND: Final = {
-    **_LEGEND_ANCHORS,
-    "text_size": Number,
-    "horizontal_gap": Number,
-    "vertical_lift": Number,
-}
-ANDROID_UI_CONTRACT: Final = Validator(
-    {
-        "dataset": Name,
-        "version": Positive,
-        "description": str,
-        "coordinate_space": Name,
-        "based_on": {"physical_dataset": Name, "physical_version": Positive},
-        "logical_canvas": {"width": Number, "height": Number},
-        "chrome": {
-            "native_shell_draw_corner_radius": Number,
-            "scaled_mode_fit_trim": {
-                "left": Number,
-                "top": Number,
-                "right": Number,
-                "bottom": Number,
-            },
-            "settings_strip_tap_height": Number,
-            "main_menu_button": _RECT,
-            "lcd_windows": {"native": _RECT},
-            "lcd_frame_buffer": {"pixel_width": Number, "pixel_height": Number},
-            "non_softkey_view_height": Number,
-        },
-        "overlay_visual_policy": {
-            "settings_menu_glyph": {
-                "tab_width_to_height_ratio": Number,
-                "main_menu": {
-                    "tab_height_dp": Number,
-                    "gap_dp": Number,
-                    "bottom_inset_dp": Number,
-                },
-                "onboarding_hint": {"tab_height_dp": Number, "gap_dp": Number},
-            },
-            "settings_discovery_hint": {
-                "colors": {
-                    "surface_argb": Argb,
-                    "on_surface_argb": Argb,
-                    "stroke_argb": Argb,
-                    "menu_orange_fallback_argb": Argb,
-                    "menu_blue_fallback_argb": Argb,
-                },
-                "card": {
-                    "outer_margin_dp": Number,
-                    "min_width_dp": Number,
-                    "max_width_dp": Number,
-                    "width_ratio": Number,
-                    "horizontal_padding_dp": Number,
-                    "vertical_padding_dp": Number,
-                    "corner_radius_dp": Number,
-                    "line_spacing_dp": Number,
-                    "glyph_text_gap_dp": Number,
-                },
-                "stroke": {
-                    "width_dp": Number,
-                    "extra_width_dp": Number,
-                    "alpha_base": Number,
-                    "alpha_delta": Number,
-                },
-                "text": {"size_sp": Number},
-                "fill": {"alpha_base": Number, "alpha_delta": Number},
-                "pulse": {"period_ms": Number},
-            },
-            "developer_performance_hud": {
-                "text": {
-                    "size_dp": Number,
-                    "min_available_height_dp": Number,
-                    "height_ratio": Number,
-                    "min_size_dp": Number,
-                    "max_size_dp": Number,
-                    "min_label_width_dp": Number,
-                    "max_label_horizontal_margin_dp": Number,
-                    "baseline_bottom_inset_dp": Number,
-                    "leading_inset_dp": Number,
-                },
-                "shadow": {"radius_dp": Number, "argb": Argb},
-            },
-            "touch_zone_debug": {"stroke_width_dp": Number, "stroke_alpha": Number},
-        },
-        "key_surface": {
-            "main_key": {
-                "draw_corner_radius": Number,
-                "painted_body_width_bonus": Number,
-                "painted_body_height": Number,
-                "slot_horizontal_bias": Number,
-                "slot_vertical_bias": Number,
-            },
-            "softkey": {
-                "draw_corner_radius": Number,
-                "preview_line_side_inset": Number,
-                "preview_line_bottom_inset": Number,
-                "overlay_center_right_inset": Number,
-                "overlay_center_bottom_inset": Number,
-            },
-            "standard_key": {"right_strip_width": Number},
-            "matrix_key": {"right_strip_width": Number},
-        },
-        "label_layout": {
-            "primary_legend": {
-                **_LEGEND_ANCHORS,
-                "horizontal_padding": Number,
-                "text_sizes": {"default": Number, "numeric": Number, "shifted": Number},
-            },
-            "top_f_legend": _TOP_LEGEND,
-            "top_g_legend": _TOP_LEGEND,
-            "right_side_letter_legend": {
-                **_LEGEND_ANCHORS,
-                "text_size": Number,
-                "x_offset_from_main_key_body_right": Number,
-                "y_offset_from_main_key_body_top": Number,
-            },
-        },
-        "top_label_solver": {
-            "max_shift_fraction": Number,
-            "min_scale": Number,
-            "scale_step": Number,
-        },
-    },
-)
+# A measurement the contract forbids at zero or below, a share of a whole, and
+# a color channel. These hold the single-field rules; a rule across fields,
+# such as a minimum not above its maximum, stays a check in
+# `validate_geometry_dataset`, since a type cannot spell it.
+type PositiveNumber = Annotated[int | float, at.Gt(0), _NOT_BOOL]
+type Ratio = Annotated[int | float, at.Gt(0), at.Le(1), _NOT_BOOL]
+type Alpha = Annotated[int | float, at.Ge(0), at.Le(255), _NOT_BOOL]
+
+
+class Rect(TypedDict, closed=True):
+    """A rectangle on the logical canvas."""
+
+    left: Number
+    top: Number
+    width: PositiveNumber
+    height: PositiveNumber
+
+
+class BasedOn(TypedDict, closed=True):
+    """The physical dataset version the contract was derived against."""
+
+    physical_dataset: Name
+    physical_version: Positive
+
+
+class LogicalCanvas(TypedDict, closed=True):
+    """The canvas every contract length is measured on."""
+
+    width: PositiveNumber
+    height: PositiveNumber
+
+
+class Edges(TypedDict, closed=True):
+    """A trim on each side of the scaled shell."""
+
+    left: Number
+    top: Number
+    right: Number
+    bottom: Number
+
+
+class LcdWindows(TypedDict, closed=True):
+    """Where the LCD sits in each window mode."""
+
+    native: Rect
+
+
+class LcdFrameBuffer(TypedDict, closed=True):
+    """The core's LCD frame buffer, in its own pixels."""
+
+    pixel_width: Number
+    pixel_height: Number
+
+
+class Chrome(TypedDict, closed=True):
+    """The shell around the keypad: corners, trims, the menu button, the LCD."""
+
+    native_shell_draw_corner_radius: Number
+    scaled_mode_fit_trim: Edges
+    settings_strip_tap_height: Number
+    main_menu_button: Rect
+    lcd_windows: LcdWindows
+    lcd_frame_buffer: LcdFrameBuffer
+    non_softkey_view_height: Number
+
+
+class MainMenuGlyph(TypedDict, closed=True):
+    """The settings glyph drawn on the main-menu button."""
+
+    tab_height_dp: PositiveNumber
+    gap_dp: PositiveNumber
+    bottom_inset_dp: PositiveNumber
+
+
+class OnboardingGlyph(TypedDict, closed=True):
+    """The settings glyph drawn in the onboarding hint."""
+
+    tab_height_dp: PositiveNumber
+    gap_dp: PositiveNumber
+
+
+class SettingsMenuGlyph(TypedDict, closed=True):
+    """The settings glyph's two sizes and their shared tab proportion."""
+
+    tab_width_to_height_ratio: PositiveNumber
+    main_menu: MainMenuGlyph
+    onboarding_hint: OnboardingGlyph
+
+
+class HintColors(TypedDict, closed=True):
+    """The discovery hint's colors."""
+
+    surface_argb: Argb
+    on_surface_argb: Argb
+    stroke_argb: Argb
+    menu_orange_fallback_argb: Argb
+    menu_blue_fallback_argb: Argb
+
+
+class HintCard(TypedDict, closed=True):
+    """The discovery hint card's size and spacing."""
+
+    outer_margin_dp: PositiveNumber
+    min_width_dp: PositiveNumber
+    max_width_dp: PositiveNumber
+    width_ratio: Ratio
+    horizontal_padding_dp: PositiveNumber
+    vertical_padding_dp: PositiveNumber
+    corner_radius_dp: PositiveNumber
+    line_spacing_dp: PositiveNumber
+    glyph_text_gap_dp: PositiveNumber
+
+
+class HintStroke(TypedDict, closed=True):
+    """The discovery hint card's pulsing stroke."""
+
+    width_dp: PositiveNumber
+    extra_width_dp: PositiveNumber
+    alpha_base: Alpha
+    alpha_delta: Alpha
+
+
+class HintText(TypedDict, closed=True):
+    """The discovery hint's text size."""
+
+    size_sp: PositiveNumber
+
+
+class HintFill(TypedDict, closed=True):
+    """The discovery hint card's pulsing fill."""
+
+    alpha_base: Alpha
+    alpha_delta: Alpha
+
+
+class HintPulse(TypedDict, closed=True):
+    """The discovery hint's pulse period."""
+
+    period_ms: PositiveNumber
+
+
+class DiscoveryHint(TypedDict, closed=True):
+    """The settings discovery hint."""
+
+    colors: HintColors
+    card: HintCard
+    stroke: HintStroke
+    text: HintText
+    fill: HintFill
+    pulse: HintPulse
+
+
+class HudText(TypedDict, closed=True):
+    """The developer performance HUD's text sizing."""
+
+    size_dp: PositiveNumber
+    min_available_height_dp: PositiveNumber
+    height_ratio: PositiveNumber
+    min_size_dp: PositiveNumber
+    max_size_dp: PositiveNumber
+    min_label_width_dp: PositiveNumber
+    max_label_horizontal_margin_dp: PositiveNumber
+    baseline_bottom_inset_dp: PositiveNumber
+    leading_inset_dp: PositiveNumber
+
+
+class HudShadow(TypedDict, closed=True):
+    """The developer performance HUD's text shadow."""
+
+    radius_dp: PositiveNumber
+    argb: Argb
+
+
+class PerformanceHud(TypedDict, closed=True):
+    """The developer performance HUD."""
+
+    text: HudText
+    shadow: HudShadow
+
+
+class TouchZoneDebug(TypedDict, closed=True):
+    """The touch-zone debug outline."""
+
+    stroke_width_dp: PositiveNumber
+    stroke_alpha: Alpha
+
+
+class OverlayVisualPolicy(TypedDict, closed=True):
+    """What the overlays draw over the keypad."""
+
+    settings_menu_glyph: SettingsMenuGlyph
+    settings_discovery_hint: DiscoveryHint
+    developer_performance_hud: PerformanceHud
+    touch_zone_debug: TouchZoneDebug
+
+
+class MainKeySurface(TypedDict, closed=True):
+    """How a main key's body is painted in its slot."""
+
+    draw_corner_radius: Number
+    painted_body_width_bonus: Number
+    painted_body_height: Number
+    slot_horizontal_bias: Number
+    slot_vertical_bias: Number
+
+
+class SoftkeySurface(TypedDict, closed=True):
+    """How a softkey and its preview line are painted."""
+
+    draw_corner_radius: Number
+    preview_line_side_inset: Number
+    preview_line_bottom_inset: Number
+    overlay_center_right_inset: Number
+    overlay_center_bottom_inset: Number
+
+
+class KeyStrip(TypedDict, closed=True):
+    """The strip a key keeps on its right."""
+
+    right_strip_width: Number
+
+
+class KeySurface(TypedDict, closed=True):
+    """The painted key surfaces."""
+
+    main_key: MainKeySurface
+    softkey: SoftkeySurface
+    standard_key: KeyStrip
+    matrix_key: KeyStrip
+
+
+class TextSizes(TypedDict, closed=True):
+    """The primary legend's text sizes."""
+
+    default: Number
+    numeric: Number
+    shifted: Number
+
+
+class PrimaryLegend(TypedDict, closed=True):
+    """A key's primary legend."""
+
+    horizontal_anchor: Name
+    vertical_anchor: Name
+    horizontal_padding: Number
+    text_sizes: TextSizes
+
+
+class TopLegend(TypedDict, closed=True):
+    """The f or g legend above a key."""
+
+    horizontal_anchor: Name
+    vertical_anchor: Name
+    text_size: Number
+    horizontal_gap: Number
+    vertical_lift: Number
+
+
+class LetterLegend(TypedDict, closed=True):
+    """The letter legend at a key's right side."""
+
+    horizontal_anchor: Name
+    vertical_anchor: Name
+    text_size: Number
+    x_offset_from_main_key_body_right: Number
+    y_offset_from_main_key_body_top: Number
+
+
+class LabelLayout(TypedDict, closed=True):
+    """Where each legend sits on a key."""
+
+    primary_legend: PrimaryLegend
+    top_f_legend: TopLegend
+    top_g_legend: TopLegend
+    right_side_letter_legend: LetterLegend
+
+
+class TopLabelSolver(TypedDict, closed=True):
+    """How far the top-label solver may shift and shrink a label."""
+
+    max_shift_fraction: Number
+    min_scale: Number
+    scale_step: Number
+
+
+class AndroidUiContract(TypedDict, closed=True):
+    """The shape of `data/r47zen_ui_contract.json`."""
+
+    dataset: Name
+    version: Positive
+    description: str
+    coordinate_space: Literal["logical_canvas"]
+    based_on: BasedOn
+    logical_canvas: LogicalCanvas
+    chrome: Chrome
+    overlay_visual_policy: OverlayVisualPolicy
+    key_surface: KeySurface
+    label_layout: LabelLayout
+    top_label_solver: TopLabelSolver
+
+
+ANDROID_UI_CONTRACT: Final = Validator(AndroidUiContract)
 
 
 def _load[T](schema: Validator[T], path: Path) -> T:
@@ -259,9 +432,9 @@ def load_physical_geometry(
 
 def load_android_ui_contract(
     path: Path = R47_ANDROID_UI_CONTRACT_PATH,
-) -> dict[str, object]:
+) -> AndroidUiContract:
     """Load the Android UI geometry and policy document, checked against its schema."""
-    return require_mapping(_load(ANDROID_UI_CONTRACT, path), label="contract document")
+    return _load(ANDROID_UI_CONTRACT, path)
 
 
 def index_geometry_tables(

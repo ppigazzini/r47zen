@@ -153,19 +153,23 @@ visual-policy derivers read, hydrated `res/fonts` first, then the app's assets.
 
 The two hand-maintained inputs have a declared shape, and the loader is the
 gate. `scripts/r47_contracts/_contract_data.py` owns a valgebra schema for each:
-`PhysicalGeometry`, a closed `TypedDict` the geometry derivers read with static
-types, and `ANDROID_UI_CONTRACT`, a closed dict literal the UI-contract readers
-take apart with the `*_member` accessors. `load_physical_geometry` and
+`PhysicalGeometry` and `AndroidUiContract`, each a tree of closed `TypedDict`s
+its readers index with static types. `load_physical_geometry` and
 `load_android_ui_contract` validate the file as they read it, so a missing or
 unknown key, a wrong type, a JSON `true` where a number belongs, or a malformed
 `#AARRGGBB` color fails once with its path as a `ContractDataError`, before any
-deriver runs. `load_contract_document` stays schema-free for the validator CLI,
+deriver runs. So does a value a field's own rule forbids, which the UI
+contract's types state as refinements: a size at zero or below
+(`PositiveNumber`), a share outside (0, 1] (`Ratio`), a color channel outside
+0..255 (`Alpha`), and a coordinate space other than `logical_canvas`. A rule
+across fields, such as a minimum not above its maximum or two alphas summed,
+stays a check in `validate_geometry_dataset.py`, since a type cannot spell it. `load_contract_document` stays schema-free for the validator CLI,
 which accepts foreign dataset paths. The derived goldens are not shape-checked
 on purpose: the whole-document re-derivation their tests perform is the
 stronger claim. The geometry and UI-contract derivers and their tests read
 through these loaders, so `run_contract_suite.sh` exercises the gate on every
-run. The schema catches shape and nothing else: a value of the right type with
-the wrong number is still the numeric contracts' job.
+run. The schema catches shape and those field rules: a value of the right type
+and range with the wrong number is still the numeric contracts' job.
 
 A checked-in contract JSON is verified at two layers so it is not a
 self-blessing snapshot. A `*_payload_matches_contract_json` test is only a
@@ -336,7 +340,9 @@ runs. What each one locks:
 - `test_contract_schemas.py`: both hand-maintained inputs pass their schemas
   as tracked, and mutated copies are refused at load: an unknown key, a
   missing key, JSON `true` for a measurement, a family outside `Family`, a
-  non-hex color; `validate_geometry_dataset.analyze` finds nothing in the
+  non-hex color, and a value each UI-contract field rule forbids, such as a
+  negative width, a ratio of 7 or 0, an alpha of 256 or -1, or a zero
+  period; `validate_geometry_dataset.analyze` finds nothing in the
   canonical dataset and refuses a dataset with no entry, a matrix key moved
   7 px under a misspelled family, and a dataset with no `enter` entry
 - `test_deriver_laws_contract.py`: hypothesis properties, run derandomized

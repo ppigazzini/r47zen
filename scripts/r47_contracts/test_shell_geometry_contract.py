@@ -1,18 +1,23 @@
 """Lock the Kotlin shell geometry constants to the Python shell contract."""
 
+from __future__ import annotations
+
 import re
 import unittest
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from r47_contracts._contract_data import load_android_ui_contract
+from r47_contracts._contract_data import AndroidUiContract, load_android_ui_contract
 from r47_contracts._kotlin_consts import (
     parse_kotlin_const_values,
     parse_kotlin_const_values_from_paths,
 )
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
 from r47_contracts.derive_shell_geometry import build_shell_geometry_payload
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 _KOTLIN_GEOMETRY_PATH = kotlin_sources_declaring("R47ReferenceGeometry")[0]
 _KOTLIN_SETTINGS_MENU_GLYPH_PATH = kotlin_sources_declaring("SettingsMenuGlyph")[0]
@@ -47,7 +52,7 @@ def _require_number(value: object, *, label: str) -> float:
 
 
 def _mapping_member(
-    mapping: dict[str, object],
+    mapping: Mapping[str, object],
     key: str,
     *,
     label: str,
@@ -82,7 +87,7 @@ class ShellGeometryContractTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         """Load the shared Python payload and Kotlin constants once for the module."""
         cls.payload: dict[str, object] = build_shell_geometry_payload()
-        cls.android_contract: dict[str, object] = load_android_ui_contract()
+        cls.android_contract: AndroidUiContract = load_android_ui_contract()
         cls.kotlin: dict[str, float] = parse_kotlin_const_values(
             _KOTLIN_GEOMETRY_PATH,
         )

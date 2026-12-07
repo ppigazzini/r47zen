@@ -5,9 +5,10 @@ schema as it loads, and `validate_geometry_dataset.analyze` is the one check on
 the measured dataset that is not another hand copy. Each is held here on the
 canonical inputs and on mutated copies of them: an unknown key, a missing key,
 JSON `true` for a measurement, a misspelled family, and a bad color are
-refused at load, and `analyze` refuses a dataset with no entry, an entry of an
-unknown family, and a dataset missing a family it analyzes, which it would
-otherwise skip and pass.
+refused at load, and so is a value each single-field rule of the UI contract
+forbids, such as a width at zero or below or a ratio above 1. `analyze`
+refuses a dataset with no entry, an entry of an unknown family, and a dataset
+missing a family it analyzes, which it would otherwise skip and pass.
 """
 
 from __future__ import annotations
@@ -118,6 +119,47 @@ class ContractSchemasTest(unittest.TestCase):
         if ANDROID_UI_CONTRACT.is_valid(document):
             message = "the UI contract schema admits a non-hex color"
             raise AssertionError(message)
+
+    def test_the_ui_contract_schema_refuses_each_single_field_rule(self) -> None:
+        """A value one field's rule forbids is refused at load, with its path."""
+        canonical = R47_ANDROID_UI_CONTRACT_PATH.read_text(encoding="utf-8")
+        assert ANDROID_UI_CONTRACT.is_valid(json.loads(canonical))
+        overlay = ("overlay_visual_policy",)
+        hint = (*overlay, "settings_discovery_hint")
+        seeds = [
+            (("chrome", "lcd_windows", "native", "width"), -5),
+            (("chrome", "main_menu_button", "height"), 0),
+            (("logical_canvas", "width"), -1),
+            ((*hint, "card", "width_ratio"), 7),
+            ((*hint, "card", "width_ratio"), 0),
+            ((*hint, "card", "corner_radius_dp"), 0),
+            ((*hint, "fill", "alpha_base"), 256),
+            ((*hint, "stroke", "alpha_delta"), -1),
+            ((*hint, "pulse", "period_ms"), 0),
+            ((*overlay, "touch_zone_debug", "stroke_alpha"), 300),
+            ((*overlay, "settings_menu_glyph", "main_menu", "gap_dp"), 0),
+            ((*overlay, "developer_performance_hud", "text", "height_ratio"), 0),
+            (("coordinate_space",), "physical_canvas"),
+            (("key_surface", "main_key", "draw_corner_radius"), True),
+        ]
+        admitted = []
+        for path, value in seeds:
+            document = json.loads(canonical)
+            owner = document
+            for key in path[:-1]:
+                owner = owner[key]
+            owner[path[-1]] = value
+            if ANDROID_UI_CONTRACT.is_valid(document):
+                admitted.append(f"{'.'.join(path)} = {value!r}")
+        assert not admitted, f"the UI contract schema admits {admitted}"
+        unknown = json.loads(canonical)
+        unknown["chrome"]["lcd_windows"]["scaled"] = unknown["chrome"][
+            "main_menu_button"
+        ]
+        missing = json.loads(canonical)
+        del missing["label_layout"]["top_g_legend"]["vertical_lift"]
+        assert not ANDROID_UI_CONTRACT.is_valid(unknown), "an unknown key is admitted"
+        assert not ANDROID_UI_CONTRACT.is_valid(missing), "a missing key is admitted"
 
     def test_analyze_refuses_an_empty_dataset(self) -> None:
         """A dataset with no entry was analyzed for nothing."""

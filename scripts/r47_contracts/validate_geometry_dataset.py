@@ -36,6 +36,8 @@ from r47_contracts.derive_touch_grid import build_touch_grid_payload
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
+    from r47_contracts._contract_data import AndroidUiContract
+
 _MIN_SEQUENCE_LENGTH = 2
 _SINGLETON_SEQUENCE_LENGTH = 1
 _MATRIX_VISIBLE_COLUMN_COUNT = 4
@@ -89,7 +91,7 @@ class _FamilyAnalysisContext:
 @dataclass(frozen=True)
 class _SplitAndroidUiContractContext:
     physical_root: dict[str, object]
-    android_contract: dict[str, object]
+    android_contract: AndroidUiContract
     reference_width: float
     reference_height: float
     based_on: dict[str, object]
@@ -216,19 +218,6 @@ def _argb_color_member(mapping: dict[str, object], key: str, *, label: str) -> i
 
 def _policy_error(label: str, message: str) -> str:
     return f"ERROR [{label}] {message}"
-
-
-def _positive_field_errors(
-    mapping: dict[str, object],
-    keys: tuple[str, ...],
-    *,
-    label: str,
-) -> list[str]:
-    return [
-        _policy_error(label, f"{key} must be positive")
-        for key in keys
-        if contract_number_member(mapping, key, label=label) <= 0
-    ]
 
 
 def load_raw_entries(data_path: Path) -> list[RawEntry]:
@@ -691,7 +680,7 @@ def _family_metrics(
 
 def _build_split_android_ui_contract_context(
     physical_root: dict[str, object],
-    android_contract: dict[str, object],
+    android_contract: AndroidUiContract,
     entries: list[RawEntry],
 ) -> _SplitAndroidUiContractContext:
     reference_frame = contract_mapping_member(
@@ -916,18 +905,6 @@ def _split_android_ui_metadata_errors(
                 "ERROR [android_ui_contract.based_on] physical_version must "
                 "match the physical dataset version"
             ),
-        )
-
-    if (
-        contract_string_member(
-            context.android_contract,
-            "coordinate_space",
-            label="android_ui_contract",
-        )
-        != "logical_canvas"
-    ):
-        errors.append(
-            "ERROR [android_ui_contract] coordinate_space must be logical_canvas",
         )
 
     if (
@@ -1281,383 +1258,46 @@ def _main_menu_button_layout_errors(
     return errors
 
 
-def _split_android_ui_visual_policy_errors(  # noqa: C901, PLR0912, PLR0915
+def _split_android_ui_visual_policy_errors(
     context: _SplitAndroidUiContractContext,
 ) -> list[str]:
+    """Check the overlay rules that span fields; the schema holds each field's own."""
+    label = "android_ui_contract.overlay_visual_policy"
+    overlay = context.android_contract["overlay_visual_policy"]
+    glyph = overlay["settings_menu_glyph"]
+    hint = overlay["settings_discovery_hint"]
+    card = hint["card"]
+    hud_text = overlay["developer_performance_hud"]["text"]
     errors: list[str] = []
-
-    overlay_label = "android_ui_contract.overlay_visual_policy"
-    settings_menu_glyph_label = f"{overlay_label}.settings_menu_glyph"
-    main_menu_label = f"{settings_menu_glyph_label}.main_menu"
-    onboarding_hint_label = f"{settings_menu_glyph_label}.onboarding_hint"
-    settings_discovery_hint_label = f"{overlay_label}.settings_discovery_hint"
-    settings_discovery_hint_colors_label = f"{settings_discovery_hint_label}.colors"
-    settings_discovery_hint_card_label = f"{settings_discovery_hint_label}.card"
-    settings_discovery_hint_stroke_label = f"{settings_discovery_hint_label}.stroke"
-    settings_discovery_hint_text_label = f"{settings_discovery_hint_label}.text"
-    settings_discovery_hint_fill_label = f"{settings_discovery_hint_label}.fill"
-    settings_discovery_hint_pulse_label = f"{settings_discovery_hint_label}.pulse"
-    developer_performance_hud_label = f"{overlay_label}.developer_performance_hud"
-    developer_performance_hud_text_label = f"{developer_performance_hud_label}.text"
-    developer_performance_hud_shadow_label = f"{developer_performance_hud_label}.shadow"
-    touch_zone_debug_label = f"{overlay_label}.touch_zone_debug"
-
-    settings_menu_glyph = context.settings_menu_glyph_policy
-    main_menu = contract_mapping_member(
-        settings_menu_glyph,
-        "main_menu",
-        label=settings_menu_glyph_label,
-    )
-    onboarding_hint = contract_mapping_member(
-        settings_menu_glyph,
-        "onboarding_hint",
-        label=settings_menu_glyph_label,
-    )
-
-    tab_width_ratio = contract_number_member(
-        settings_menu_glyph,
-        "tab_width_to_height_ratio",
-        label=settings_menu_glyph_label,
-    )
-    if tab_width_ratio <= 0:
+    if glyph["onboarding_hint"]["tab_height_dp"] <= glyph["main_menu"]["tab_height_dp"]:
         errors.append(
             _policy_error(
-                settings_menu_glyph_label,
-                "tab_width_to_height_ratio must be positive",
-            ),
-        )
-
-    main_menu_tab_height = contract_number_member(
-        main_menu,
-        "tab_height_dp",
-        label=main_menu_label,
-    )
-    main_menu_gap = contract_number_member(
-        main_menu,
-        "gap_dp",
-        label=main_menu_label,
-    )
-    main_menu_bottom_inset = contract_number_member(
-        main_menu,
-        "bottom_inset_dp",
-        label=main_menu_label,
-    )
-    onboarding_tab_height = contract_number_member(
-        onboarding_hint,
-        "tab_height_dp",
-        label=onboarding_hint_label,
-    )
-    onboarding_gap = contract_number_member(
-        onboarding_hint,
-        "gap_dp",
-        label=onboarding_hint_label,
-    )
-    if (
-        min(
-            main_menu_tab_height,
-            main_menu_gap,
-            main_menu_bottom_inset,
-            onboarding_tab_height,
-            onboarding_gap,
-        )
-        <= 0
-    ):
-        errors.append(
-            _policy_error(
-                settings_menu_glyph_label,
-                "main-menu and onboarding glyph dimensions must be positive",
-            ),
-        )
-    if onboarding_tab_height <= main_menu_tab_height:
-        errors.append(
-            _policy_error(
-                onboarding_hint_label,
+                f"{label}.settings_menu_glyph.onboarding_hint",
                 "tab_height_dp must exceed the main-menu glyph height",
             ),
         )
-
-    settings_discovery_hint = context.settings_discovery_hint_policy
-    settings_discovery_hint_colors = contract_mapping_member(
-        settings_discovery_hint,
-        "colors",
-        label=settings_discovery_hint_label,
-    )
-    settings_discovery_hint_card = contract_mapping_member(
-        settings_discovery_hint,
-        "card",
-        label=settings_discovery_hint_label,
-    )
-    settings_discovery_hint_stroke = contract_mapping_member(
-        settings_discovery_hint,
-        "stroke",
-        label=settings_discovery_hint_label,
-    )
-    settings_discovery_hint_text = contract_mapping_member(
-        settings_discovery_hint,
-        "text",
-        label=settings_discovery_hint_label,
-    )
-    settings_discovery_hint_fill = contract_mapping_member(
-        settings_discovery_hint,
-        "fill",
-        label=settings_discovery_hint_label,
-    )
-    settings_discovery_hint_pulse = contract_mapping_member(
-        settings_discovery_hint,
-        "pulse",
-        label=settings_discovery_hint_label,
-    )
-
-    for color_key in (
-        "surface_argb",
-        "on_surface_argb",
-        "stroke_argb",
-        "menu_orange_fallback_argb",
-        "menu_blue_fallback_argb",
-    ):
-        _argb_color_member(
-            settings_discovery_hint_colors,
-            color_key,
-            label=settings_discovery_hint_colors_label,
-        )
-
-    card_min_width = contract_number_member(
-        settings_discovery_hint_card,
-        "min_width_dp",
-        label=settings_discovery_hint_card_label,
-    )
-    card_max_width = contract_number_member(
-        settings_discovery_hint_card,
-        "max_width_dp",
-        label=settings_discovery_hint_card_label,
-    )
-    card_width_ratio = contract_number_member(
-        settings_discovery_hint_card,
-        "width_ratio",
-        label=settings_discovery_hint_card_label,
-    )
-    if card_min_width <= 0 or card_max_width <= 0:
+    if card["min_width_dp"] > card["max_width_dp"]:
         errors.append(
             _policy_error(
-                settings_discovery_hint_card_label,
-                "min_width_dp and max_width_dp must be positive",
-            ),
-        )
-    if card_min_width > card_max_width:
-        errors.append(
-            _policy_error(
-                settings_discovery_hint_card_label,
+                f"{label}.settings_discovery_hint.card",
                 "min_width_dp must not exceed max_width_dp",
             ),
         )
-    if card_width_ratio <= 0 or card_width_ratio > 1:
+    for part, alpha in (("fill", hint["fill"]), ("stroke", hint["stroke"])):
+        if alpha["alpha_base"] + alpha["alpha_delta"] > _ALPHA_MAX:
+            errors.append(
+                _policy_error(
+                    f"{label}.settings_discovery_hint.{part}",
+                    f"alpha_base + alpha_delta must not exceed {_ALPHA_MAX}",
+                ),
+            )
+    if hud_text["min_size_dp"] > hud_text["max_size_dp"]:
         errors.append(
             _policy_error(
-                settings_discovery_hint_card_label,
-                "width_ratio must stay in (0, 1]",
-            ),
-        )
-
-    errors.extend(
-        _positive_field_errors(
-            settings_discovery_hint_card,
-            (
-                "outer_margin_dp",
-                "horizontal_padding_dp",
-                "vertical_padding_dp",
-                "corner_radius_dp",
-                "line_spacing_dp",
-                "glyph_text_gap_dp",
-            ),
-            label=settings_discovery_hint_card_label,
-        ),
-    )
-    errors.extend(
-        _positive_field_errors(
-            settings_discovery_hint_stroke,
-            ("width_dp", "extra_width_dp"),
-            label=settings_discovery_hint_stroke_label,
-        ),
-    )
-
-    fill_alpha_base = contract_number_member(
-        settings_discovery_hint_fill,
-        "alpha_base",
-        label=settings_discovery_hint_fill_label,
-    )
-    fill_alpha_delta = contract_number_member(
-        settings_discovery_hint_fill,
-        "alpha_delta",
-        label=settings_discovery_hint_fill_label,
-    )
-    stroke_alpha_base = contract_number_member(
-        settings_discovery_hint_stroke,
-        "alpha_base",
-        label=settings_discovery_hint_stroke_label,
-    )
-    stroke_alpha_delta = contract_number_member(
-        settings_discovery_hint_stroke,
-        "alpha_delta",
-        label=settings_discovery_hint_stroke_label,
-    )
-    if (
-        min(
-            fill_alpha_base,
-            fill_alpha_delta,
-            stroke_alpha_base,
-            stroke_alpha_delta,
-        )
-        < 0
-    ):
-        errors.append(
-            _policy_error(
-                settings_discovery_hint_label,
-                "alpha values must be non-negative",
-            ),
-        )
-    if fill_alpha_base + fill_alpha_delta > _ALPHA_MAX:
-        errors.append(
-            _policy_error(
-                settings_discovery_hint_fill_label,
-                f"alpha_base + alpha_delta must not exceed {_ALPHA_MAX}",
-            ),
-        )
-    if stroke_alpha_base + stroke_alpha_delta > _ALPHA_MAX:
-        errors.append(
-            _policy_error(
-                settings_discovery_hint_stroke_label,
-                f"alpha_base + alpha_delta must not exceed {_ALPHA_MAX}",
-            ),
-        )
-
-    if (
-        contract_number_member(
-            settings_discovery_hint_text,
-            "size_sp",
-            label=settings_discovery_hint_text_label,
-        )
-        <= 0
-    ):
-        errors.append(
-            _policy_error(
-                settings_discovery_hint_text_label,
-                "size_sp must be positive",
-            ),
-        )
-    if (
-        contract_number_member(
-            settings_discovery_hint_pulse,
-            "period_ms",
-            label=settings_discovery_hint_pulse_label,
-        )
-        <= 0
-    ):
-        errors.append(
-            _policy_error(
-                settings_discovery_hint_pulse_label,
-                "period_ms must be positive",
-            ),
-        )
-
-    developer_performance_hud = context.developer_performance_hud_policy
-    developer_performance_hud_text = contract_mapping_member(
-        developer_performance_hud,
-        "text",
-        label=developer_performance_hud_label,
-    )
-    developer_performance_hud_shadow = contract_mapping_member(
-        developer_performance_hud,
-        "shadow",
-        label=developer_performance_hud_label,
-    )
-    hud_min_text_size = contract_number_member(
-        developer_performance_hud_text,
-        "min_size_dp",
-        label=developer_performance_hud_text_label,
-    )
-    hud_max_text_size = contract_number_member(
-        developer_performance_hud_text,
-        "max_size_dp",
-        label=developer_performance_hud_text_label,
-    )
-    if hud_min_text_size <= 0 or hud_max_text_size <= 0:
-        errors.append(
-            _policy_error(
-                developer_performance_hud_text_label,
-                "min_size_dp and max_size_dp must be positive",
-            ),
-        )
-    if hud_min_text_size > hud_max_text_size:
-        errors.append(
-            _policy_error(
-                developer_performance_hud_text_label,
+                f"{label}.developer_performance_hud.text",
                 "min_size_dp must not exceed max_size_dp",
             ),
         )
-    errors.extend(
-        _positive_field_errors(
-            developer_performance_hud_text,
-            (
-                "size_dp",
-                "min_available_height_dp",
-                "height_ratio",
-                "min_label_width_dp",
-                "max_label_horizontal_margin_dp",
-                "baseline_bottom_inset_dp",
-                "leading_inset_dp",
-            ),
-            label=developer_performance_hud_text_label,
-        ),
-    )
-
-    if (
-        contract_number_member(
-            developer_performance_hud_shadow,
-            "radius_dp",
-            label=developer_performance_hud_shadow_label,
-        )
-        <= 0
-    ):
-        errors.append(
-            _policy_error(
-                developer_performance_hud_shadow_label,
-                "radius_dp must be positive",
-            ),
-        )
-    _argb_color_member(
-        developer_performance_hud_shadow,
-        "argb",
-        label=developer_performance_hud_shadow_label,
-    )
-
-    touch_zone_debug = context.touch_zone_debug_policy
-    if (
-        contract_number_member(
-            touch_zone_debug,
-            "stroke_width_dp",
-            label=touch_zone_debug_label,
-        )
-        <= 0
-    ):
-        errors.append(
-            _policy_error(
-                touch_zone_debug_label,
-                "stroke_width_dp must be positive",
-            ),
-        )
-    touch_zone_stroke_alpha = contract_number_member(
-        touch_zone_debug,
-        "stroke_alpha",
-        label=touch_zone_debug_label,
-    )
-    if touch_zone_stroke_alpha < 0 or touch_zone_stroke_alpha > _ALPHA_MAX:
-        errors.append(
-            _policy_error(
-                touch_zone_debug_label,
-                f"stroke_alpha must stay within 0..{_ALPHA_MAX}",
-            ),
-        )
-
     return errors
 
 
@@ -2348,7 +1988,7 @@ def _split_android_ui_constant_errors(
 
 def _split_android_ui_contract_errors(
     physical_root: dict[str, object],
-    android_contract: dict[str, object],
+    android_contract: AndroidUiContract,
     entries: list[RawEntry],
 ) -> list[str]:
     context = _build_split_android_ui_contract_context(
