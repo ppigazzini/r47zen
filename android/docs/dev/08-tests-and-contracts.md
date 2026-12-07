@@ -1781,7 +1781,10 @@ Android compatibility layer.
   make `run_hal_io_contract.sh` or `run_keypad_generation_contract.sh` print a
   FAIL line. A survivor, or a mutant that does not compile, fails the run. The
   `android-tests` job runs it after the Kotlin spot check; `jni_input.c`, which
-  only the ASan clipboard harness holds, has no mutant.
+  only the ASan clipboard harness holds, has no mutant. Both spot-checks apply
+  a mutant, and the Kotlin one scores its JUnit XML, through
+  `mutation_tools.py`, whose replace step refuses a text found twice or not
+  at all.
 - `scripts/android/run_test_integrity_contract.sh` runs, rather than reads, the
   scripts that decide whether a lane can pass having tested nothing. It
   sources `run_workload_regressions.sh` (its `main` guard builds nothing) and
@@ -1793,7 +1796,9 @@ Android compatibility layer.
   (`R47_MUTATION_ANDROID_DIR`): every mutant must be compiled before it is
   scored, a surviving mutant, a zero-test class, missing results XML, and a
   non-compiling mutant must each fail the run, and the seam sources must come
-  back unchanged. It also checks `count_androidtest_cases`, the connected
+  back unchanged; the shared replace step must apply a text found once, one
+  that starts with a dash included, and refuse one found twice or not at all.
+  It also checks `count_androidtest_cases`, the connected
   lane's zero-test guard, against JUnit XML in AGP's shape (a `<testsuites>`
   wrapper and suite names with digits of their own), and runs
   `run_connected_android_tests.sh` against a sandbox with a fake `gradlew`

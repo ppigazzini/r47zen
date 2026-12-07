@@ -22,7 +22,9 @@
 #    sources and a fake gradlew. It must kill every mutant when the tests fail,
 #    fail when a mutant survives, when a test class runs zero tests, when no
 #    results XML appears, and when a mutant does not compile; it must compile
-#    each mutant before scoring it, and must restore every seam source.
+#    each mutant before scoring it, and must restore every seam source. The
+#    replace step both spot-checks share applies a text found once and refuses
+#    one found twice or not at all.
 # 4. The connected-test runner's guards are run, not read: the contract runs
 #    run_connected_android_tests.sh against a sandbox with a fake gradlew and
 #    adb that write AGP-shaped result XML and, like connectedReleaseAndroidTest,
@@ -278,6 +280,21 @@ expect_mutation_failure "a surviving mutant" "survived" survive
 expect_mutation_failure "a zero-test run" "executed zero tests" notests
 expect_mutation_failure "a run with no results XML" "no JUnit results" noxml
 expect_mutation_failure "a mutant that does not compile" "did not compile" kill 1
+
+# Both spot-checks apply a mutant through mutation_tools.py replace-once: a text
+# found once is replaced, even one that starts with a dash, and a text found
+# twice or not at all is refused with the file untouched.
+TOOLS="$PROJECT_ROOT/scripts/android/mutation_tools.py"
+printf 'a = -1;\nb = 2;\nb = 2;\n' >"$tmp/mutant.c"
+python3 -I "$TOOLS" replace-once -- "$tmp/mutant.c" '-1;' '-2;' &&
+    [ "$(head -n 1 "$tmp/mutant.c")" = "a = -2;" ] ||
+    fail "replace-once did not apply a mutant whose text occurs once."
+for text in 'b = 2;' 'c = 3;'; do
+    cp "$tmp/mutant.c" "$tmp/mutant.before"
+    ! python3 -I "$TOOLS" replace-once -- "$tmp/mutant.c" "$text" 'x' 2>/dev/null ||
+        fail "replace-once applied a mutant whose text '$text' does not occur exactly once."
+    cmp -s "$tmp/mutant.c" "$tmp/mutant.before" || fail "replace-once changed the file it refused."
+done
 
 # --- 4. connected-test selections, run against a sandbox and a fake gradlew --
 [ -f "$CONNECTED" ] || fail "missing $CONNECTED"

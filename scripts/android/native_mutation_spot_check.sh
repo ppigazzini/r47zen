@@ -70,16 +70,7 @@ for index in "${!MUT_FILES[@]}"; do
     file="${MUT_FILES[$index]}"
     description="${MUT_DESC[$index]}"
     echo "--- mutant: $description"
-    python3 - "$file" "${MUT_OLD[$index]}" "${MUT_NEW[$index]}" <<'PY'
-import sys
-
-path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
-text = open(path, encoding="utf-8").read()
-count = text.count(old)
-if count != 1:
-    sys.exit(f"the mutant's text occurs {count} times in {path}, not once")
-open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
-PY
+    python3 -I "$SCRIPT_DIR/mutation_tools.py" replace-once -- "$file" "${MUT_OLD[$index]}" "${MUT_NEW[$index]}"
     if bash "${MUT_CONTRACTS[$index]}" >"$log" 2>&1; then
         echo "survived: $description"
     elif grep -q ': error:' "$log"; then

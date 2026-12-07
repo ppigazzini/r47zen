@@ -289,19 +289,7 @@ score_mutant() {
         fail "no JUnit results for $test_class (the test class did not run -- renamed or deleted?); the mutant cannot be scored"
     fi
 
-    python3 - "$results_file" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-
-root = ET.parse(sys.argv[1]).getroot()
-tests = int(root.get("tests", "0"))
-failures = int(root.get("failures", "0"))
-errors = int(root.get("errors", "0"))
-if tests == 0:
-    print("NOTESTS")
-else:
-    print("KILLED" if (failures + errors) > 0 else "SURVIVED")
-PY
+    python3 -I "$SCRIPT_DIR/mutation_tools.py" junit-verdict "$results_file"
 }
 
 restore_backups() {
@@ -317,16 +305,7 @@ apply_mutation() {
     local old="$2"
     local new="$3"
 
-    python3 - "$file" "$old" "$new" <<'PY'
-import sys
-
-path, old, new = sys.argv[1], sys.argv[2], sys.argv[3]
-text = open(path, encoding="utf-8").read()
-count = text.count(old)
-if count != 1:
-    sys.exit(f"mutation target appears {count} times (need exactly 1) in {path}: {old}")
-open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
-PY
+    python3 -I "$SCRIPT_DIR/mutation_tools.py" replace-once -- "$file" "$old" "$new"
 }
 
 trap restore_backups EXIT
