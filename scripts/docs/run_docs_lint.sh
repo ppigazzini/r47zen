@@ -310,7 +310,7 @@ inventory "$DEV/08-tests-and-contracts.md" "host CI contract" \
 inventory "$DEV/08-tests-and-contracts.md" "contract suite module" \
     "$({
         array_entries scripts/r47_contracts/run_contract_suite.sh DERIVE_MODULES
-        array_entries scripts/r47_contracts/run_contract_suite.sh TEST_MODULES
+        git ls-files 'scripts/r47_contracts/test_*.py' | sed 's|.*/||; s|\.py$||'
     } | sed 's/^r47_contracts\.//')"
 inventory "$DEV/08-tests-and-contracts.md" "Kotlin test source" \
     "$(git ls-files 'android/app/src/test/*.kt' 'android/app/src/androidTest/*.kt' |

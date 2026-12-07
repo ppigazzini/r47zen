@@ -117,10 +117,13 @@ alphabetically.
 The same JSON keeps `numeric` in `font_assets` and lane `font_coverage` as a
 measured font alias for coverage evidence, but `numeric` is not part of the
 runtime fallback arrays.
-`run_contract_suite.sh` runs the test modules through
-`scripts/r47_contracts/_strict_unittest.py`, which fails the run on a skip its
-`EXCUSED_SKIPS` table does not name with a reason, since a skipped test proved
-nothing, and exits 2 when it was given no test to run.
+`run_contract_suite.sh` runs the suite with pytest, which runs every
+`scripts/r47_contracts/test_*.py`, so no list decides what runs, and fails a
+run that collects no test. `scripts/r47_contracts/conftest.py` fails the run on
+a skip, of a test or of a module, its `EXCUSED_SKIPS` table does not name with
+a reason, since a skipped test proved nothing. `pyproject.toml`'s
+`[tool.pytest]` turns on pytest's `strict` mode, so an unknown key or marker
+and an xfail that passes fail too.
 
 To check an external GIMP export, pass its JSON path to
 `validate_geometry_dataset.py`; no GIMP dataset is tracked in this repository.
@@ -346,10 +349,8 @@ runs. What each one locks:
   `.pre-commit-config.yaml`, or a script a lane runs, or is named in its
   `EXCUSED` table with a reason; an excuse for a script a lane runs is stale;
   every `scripts/**/*.sh` a lane names exists; and every
-  `STAGED_TREE_CONTRACTS` member is a `linux-ci.yml` step; every `test_*.py` of
-  the Python suite is in `run_contract_suite.sh`'s `TEST_MODULES` and every
-  listed module is on disk. A seeded walk shows a comment reaches nothing, and a
-  seeded listing shows both directions reported
+  `STAGED_TREE_CONTRACTS` member is a `linux-ci.yml` step. A seeded walk shows
+  a comment reaches nothing
 - `test_workflow_model_contract.py`: every tracked workflow loads with its
   triggers under `on`, and no job needs an undefined job or reads the result or
   output of a job it does not need, or an output that job does not declare, over

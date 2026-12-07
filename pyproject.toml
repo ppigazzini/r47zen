@@ -4,10 +4,12 @@ version = "0.0.0"
 requires-python = ">=3.15"
 
 [dependency-groups]
-# Property tests: hypothesis generates the inputs the contract derivers' laws
-# are checked over. dev includes it, so the runner's --group dev has it.
+# pytest runs the suite; hypothesis generates the inputs the contract
+# derivers' laws are checked over. dev includes both, so the runner's --group
+# dev has them.
 test = [
     "hypothesis>=6.170.17",
+    "pytest>=9.2.0",
 ]
 dev = [
     {include-group = "test"},
@@ -27,6 +29,17 @@ dev = [
     # which loads them with PyYAML rather than matching their text.
     "pyyaml>=6.0.4",
 ]
+
+[tool.pytest]
+minversion = "9.2"
+# Every test_*.py here runs: no list decides it, so a new module cannot be left
+# out. conftest.py fails the run on a skip it does not excuse.
+testpaths = ["scripts/r47_contracts"]
+# -p no:cacheprovider: a run writes no .pytest_cache into the tree.
+addopts = ["-ra", "-p", "no:cacheprovider"]
+# Unknown keys and markers, an xfail that passes, and duplicate parametrize ids
+# fail the run.
+strict = true
 
 [tool.ruff]
 target-version = "py315"
