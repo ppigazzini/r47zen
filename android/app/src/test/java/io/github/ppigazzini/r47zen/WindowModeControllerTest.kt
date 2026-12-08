@@ -1,6 +1,5 @@
 package io.github.ppigazzini.r47zen
 
-import android.os.Handler
 import android.os.Looper
 import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
@@ -20,9 +19,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * Locks the PiP entry flag, and that the main screen pads by the safe area with fullscreen off,
- * under light bar icons, and keeps the whole window with fullscreen on, given a phone's bars, which
- * have no caption bar.
+ * Locks the PiP entry flag; that a PiP mode change reaches the overlay inside the platform's
+ * callback, before any frame the resize has scheduled can draw the keypad at the PiP size; and that
+ * the main screen pads by the safe area with fullscreen off, under light bar icons, and keeps the
+ * whole window with fullscreen on, given a phone's bars, which have no caption bar.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")
@@ -30,14 +30,14 @@ class WindowModeControllerTest {
 
     private fun buildController(
         enterPipMode: (android.app.PictureInPictureParams) -> Boolean,
+        onPiPModeChanged: (Boolean) -> Unit = {},
     ): WindowModeController {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java)
             .create()
             .get()
         return WindowModeController(
             activity = activity,
-            mainHandler = Handler(Looper.getMainLooper()),
-            onPiPModeChanged = {},
+            onPiPModeChanged = onPiPModeChanged,
             enterPipMode = enterPipMode,
         )
     }
@@ -87,6 +87,20 @@ class WindowModeControllerTest {
         )
     }
 
+    // The main looper is paused, so a message posted from the callback would
+    // still be queued here, as on a device it waits behind the sync barrier of
+    // a traversal the window's resize has scheduled.
+    @Test
+    fun pipModeChange_reachesTheOverlayInsideTheCallback() {
+        val modes = mutableListOf<Boolean>()
+        val controller = buildController(enterPipMode = { true }, onPiPModeChanged = { modes += it })
+
+        controller.handlePictureInPictureModeChanged(true)
+        assertEquals("entering PiP", listOf(true), modes)
+        controller.handlePictureInPictureModeChanged(false)
+        assertEquals("leaving PiP", listOf(true, false), modes)
+    }
+
     @Test
     fun fullscreenOff_padsContentToTheSafeAreaUnderLightBarIcons() {
         val (activity, controller, root) = buildFittedShell()
@@ -122,7 +136,6 @@ class WindowModeControllerTest {
         activity.setContentView(root)
         val controller = WindowModeController(
             activity = activity,
-            mainHandler = Handler(Looper.getMainLooper()),
             onPiPModeChanged = {},
         )
         controller.fitContentToSafeArea(root)

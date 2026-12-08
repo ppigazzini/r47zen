@@ -1,8 +1,6 @@
 package io.github.ppigazzini.r47zen
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
 import io.github.ppigazzini.r47zen.core.model.AppPreferences
@@ -433,7 +431,6 @@ class MainActivityPreferenceControllerTest {
             hapticFeedbackController = HapticFeedbackController(activity),
             windowModeController = WindowModeController(
                 activity = activity,
-                mainHandler = Handler(Looper.getMainLooper()),
                 onPiPModeChanged = {},
             ),
             syncAudioSettings = { enabled, volume -> audioSettingsCalls += enabled to volume },

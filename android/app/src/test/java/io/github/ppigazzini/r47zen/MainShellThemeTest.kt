@@ -7,8 +7,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -56,7 +54,6 @@ class MainShellThemeTest {
             .get()
         val controller = WindowModeController(
             activity = activity,
-            mainHandler = Handler(Looper.getMainLooper()),
             onPiPModeChanged = {},
         )
 

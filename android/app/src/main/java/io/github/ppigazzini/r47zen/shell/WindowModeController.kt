@@ -2,7 +2,6 @@ package io.github.ppigazzini.r47zen.shell
 
 import android.app.PictureInPictureParams
 import android.os.Build
-import android.os.Handler
 import android.util.Log
 import android.util.Rational
 import android.view.View
@@ -14,7 +13,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 internal class WindowModeController(
     private val activity: AppCompatActivity,
-    private val mainHandler: Handler,
     private val onPiPModeChanged: (Boolean) -> Unit,
     private val enterPipMode: (PictureInPictureParams) -> Boolean = { params ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -90,9 +88,11 @@ internal class WindowModeController(
     fun handlePictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
         Log.i(TAG, "onPictureInPictureModeChanged: isInPictureInPictureMode=$isInPictureInPictureMode")
         isMovingToPiP = false
-        mainHandler.post {
-            onPiPModeChanged(isInPictureInPictureMode)
-        }
+        // Switch the overlay in the callback itself: a traversal the window's
+        // resize has already scheduled holds plain messages behind its sync
+        // barrier, so a posted switch would let it lay the whole keypad out,
+        // and draw it, at the PiP size first.
+        onPiPModeChanged(isInPictureInPictureMode)
     }
 
     fun isEnteringPictureInPicture(): Boolean {

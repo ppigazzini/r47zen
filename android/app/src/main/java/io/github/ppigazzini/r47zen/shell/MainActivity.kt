@@ -220,7 +220,6 @@ class MainActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenceCh
     private fun createWindowModeController(): WindowModeController {
         return WindowModeController(
             activity = this,
-            mainHandler = mainHandler,
             onPiPModeChanged = ::handleOverlayPictureInPictureModeChanged,
         )
     }

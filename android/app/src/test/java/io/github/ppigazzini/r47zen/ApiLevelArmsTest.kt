@@ -4,8 +4,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.os.Vibrator
 import android.provider.DocumentsContract
@@ -208,7 +206,6 @@ class ApiLevelArmsTest {
     private fun windowController(enterPipMode: (android.app.PictureInPictureParams) -> Boolean) =
         WindowModeController(
             activity = Robolectric.buildActivity(AppCompatActivity::class.java).create().get(),
-            mainHandler = Handler(Looper.getMainLooper()),
             onPiPModeChanged = {},
             enterPipMode = enterPipMode,
         )

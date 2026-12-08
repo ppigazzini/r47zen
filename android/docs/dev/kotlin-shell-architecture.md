@@ -280,6 +280,12 @@ up-calls.
   `ReplicaOverlayController`, which switches the overlay between normal shell
   mode and PiP mode and treats PiP exit as a geometry-replay boundary for the
   current keypad snapshot.
+  `WindowModeController.handlePictureInPictureModeChanged()` hands the change
+  over inside the callback, not in a posted message: a traversal the window's
+  resize has already scheduled holds plain messages behind its sync barrier, so
+  a posted switch would let it lay the whole keypad out, and draw it, at the
+  PiP size first. `WindowModeControllerTest` holds the handover inside the
+  callback.
 - `WindowModeController.enterPictureInPicture()` is the PiP entry seam. It
   always builds `PictureInPictureParams` with the LCD's fixed `400 x 240`
   width-over-height ratio instead of the portrait shell bounds, so Android PiP
