@@ -121,8 +121,15 @@ internal object ScaledPixelText {
         )
     }
 
+    // The scaled bitmap is the label's size times its horizontal scale, so a
+    // label at no positive, finite size or scale has no pixels to scale: it
+    // draws nothing, as vector text at a zero scale does, rather than ask for a
+    // bitmap of no width or of an unbounded one.
     private fun isDrawable(label: LabelSpec, nativeEm: Float): Boolean =
-        nativeEm > 0f && label.textSize > 0f && label.text.isNotBlank()
+        nativeEm > 0f && isPositiveFinite(label.textSize) && isPositiveFinite(label.textScaleX) &&
+            label.text.isNotBlank()
+
+    private fun isPositiveFinite(value: Float): Boolean = value > 0f && value.isFinite()
 
     internal fun raster(label: LabelSpec, typeface: Typeface, nativeEm: Float): Raster {
         rasterProbe.text = label.text

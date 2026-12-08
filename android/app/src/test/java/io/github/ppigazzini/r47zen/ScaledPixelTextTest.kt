@@ -34,9 +34,10 @@ import org.robolectric.annotation.GraphicsMode
 // ASCII character, and each of those labels, has its baseline on the same raster row; scaled to
 // 1.9x, 2.4x, and 3.4x, every source pixel peaks at half coverage or more and the label's ink stays
 // within 3% of the source's; the scaled label's ink lands within one source pixel of the vector
-// label's for each alignment and a narrowed label; a label is rasterized once and scaled once; and
-// only a font set with Smooth Labels on and a standard face draws a label as a bitmap. It runs on
-// the host's renderer, not a device's.
+// label's for each alignment and a narrowed label; a label is rasterized once and scaled once; only
+// a font set with Smooth Labels on and a standard face draws a label as a bitmap; and a label at no
+// positive, finite size or horizontal scale draws nothing and throws nothing, as vector text at a
+// zero scale leaves no ink. It runs on the host's renderer, not a device's.
 //
 // The oracle for a native raster is the same font drawn as antialiased vector
 // text at eight times the native size and sampled at each cell's center. Every
@@ -187,6 +188,32 @@ class ScaledPixelTextTest {
             listOf("text"),
             recordedDraws { KeyRenderPainter.drawLabel(it, spec, Paint(), smooth, scaledPixels = false) },
         )
+    }
+
+    @Test
+    fun aLabelAtNoPositiveFiniteSizeOrScale_drawsNothing() {
+        val vector = KeypadFontSet(standard = standard, numeric = null, tiny = null)
+        val smooth = vector.copy(smoothLabels = true)
+        val unscalable = listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)
+        val labels = unscalable.map { label("SIN", textScaleX = it) } +
+            unscalable.map { label("SIN").copy(textSize = it) }
+        labels.forEach { spec ->
+            assertEquals(
+                "size ${spec.textSize}, horizontal scale ${spec.textScaleX}",
+                emptyList<String>(),
+                recordedDraws { KeyRenderPainter.drawLabel(it, spec, Paint(), smooth) },
+            )
+        }
+        assertTrue(inkedPixels { KeyRenderPainter.drawLabel(it, label("SIN"), Paint(), vector) } > 0)
+        assertEquals(0, inkedPixels { KeyRenderPainter.drawLabel(it, label("SIN", textScaleX = 0f), Paint(), vector) })
+    }
+
+    private fun inkedPixels(draw: (Canvas) -> Unit): Int {
+        val bitmap = createBitmap(CANVAS_WIDTH, CANVAS_HEIGHT, Bitmap.Config.ARGB_8888)
+        draw(Canvas(bitmap))
+        val pixels = IntArray(CANVAS_WIDTH * CANVAS_HEIGHT)
+        bitmap.getPixels(pixels, 0, CANVAS_WIDTH, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
+        return pixels.count { it ushr ALPHA_SHIFT != 0 }
     }
 
     private fun label(

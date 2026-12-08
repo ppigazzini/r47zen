@@ -225,13 +225,18 @@ internal class CalculatorSoftkeyPainter(
             )?.let { adornments += it }
         }
 
-        if (keyState.primaryLabel.isNotBlank()) {
+        // A key too narrow to leave its label any room between the side inset
+        // and the right reserve, as a window too small for the keypad lays a
+        // softkey out, draws no label, as upstream trims a label to the room
+        // it has. With room, every condense pass below narrows the label.
+        val reservedRight = if (showOverlay) {
+            KeyVisualPolicy.SOFTKEY_PRIMARY_RIGHT_RESERVE_WITH_OVERLAY
+        } else {
+            KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+        }
+        val primaryMaxWidth = softkeyBounds.width - reservedRight - KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+        if (keyState.primaryLabel.isNotBlank() && primaryMaxWidth > 0f) {
             val primaryCenterY = softkeyBounds.centerY
-            val reservedRight = if (showOverlay) {
-                KeyVisualPolicy.SOFTKEY_PRIMARY_RIGHT_RESERVE_WITH_OVERLAY
-            } else {
-                KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
-            }
             // Upstream draws a conversion pair as one key over two slots, its halves
             // meeting at the divider; on two keys each half sits against the edge
             // they share, so "kg ->" and "<- lbs" still read as one pair.
@@ -240,7 +245,6 @@ internal class CalculatorSoftkeyPainter(
                 keyState.hasSceneFlag(KeypadSceneContract.SCENE_FLAG_PAIR_RIGHT) -> TextAlign.LEFT
                 else -> TextAlign.CENTER
             }
-            val primaryMaxWidth = softkeyBounds.width - reservedRight - KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
             val primaryX = when (primaryAlign) {
                 TextAlign.RIGHT -> softkeyBounds.right - reservedRight
                 TextAlign.LEFT -> softkeyBounds.left + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET

@@ -26,7 +26,7 @@ internal class WindowModeController(
 ) {
     companion object {
         private const val TAG = "R47WindowMode"
-        private val PIP_ASPECT_RATIO = Rational(400, 240)
+        internal val PIP_ASPECT_RATIO = Rational(400, 240)
     }
 
     private var isMovingToPiP = false

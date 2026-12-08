@@ -12,6 +12,7 @@ import io.github.ppigazzini.r47zen.core.model.MainKeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.MenuLabelMarkerStyle
 import io.github.ppigazzini.r47zen.render.C47TextRenderer
 import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
 import io.github.ppigazzini.r47zen.render.KeypadFonts
 import io.github.ppigazzini.r47zen.core.geometry.LabelSpec
 import io.github.ppigazzini.r47zen.core.geometry.MainKeyAdornmentSlot
@@ -25,6 +26,7 @@ import io.github.ppigazzini.r47zen.core.geometry.SoftkeyOverlayAdornmentSpec
 import io.github.ppigazzini.r47zen.core.geometry.TextAlign
 import io.github.ppigazzini.r47zen.core.geometry.adornment
 import io.github.ppigazzini.r47zen.render.toTextAlign
+import io.github.ppigazzini.r47zen.shell.WindowModeController
 import io.github.ppigazzini.r47zen.ui.CalculatorKeyView
 import io.github.ppigazzini.r47zen.ui.ReplicaKeypadLayout
 import io.github.ppigazzini.r47zen.ui.ReplicaOverlay
@@ -68,8 +70,10 @@ import org.robolectric.annotation.GraphicsMode
 // lies within 0.1 px of the design scaled by the label's size, and the bitmap within half a pixel
 // of where the design's ink, aligned on the label's anchor, puts it. Off, every stroke lies within
 // half a pixel of where the platform's own advances put it, and of where the design puts it: every
-// key paint is linear, so the advances are the font's own. It runs on the host's renderer, whose
-// advances can differ from a device's.
+// key paint is linear, so the advances are the font's own. In every window of the PiP shape from 60
+// to 480 px high, as a PiP window lays the keypad out until the overlay switches to the LCD alone,
+// either option draws every key, and a labeled softkey is laid out with no room for its label. It
+// runs on the host's renderer, whose advances can differ from a device's.
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SmoothLabelsKeypadTest {
@@ -157,11 +161,56 @@ class SmoothLabelsKeypadTest {
         )
     }
 
+    // A PiP window lays the whole keypad out at its size until the overlay
+    // switches to the LCD alone, and fitted to a window that low, a softkey is
+    // a few pixels wide. In every window of the PiP shape, either option draws
+    // every key, a softkey with no room for its label among them.
+    @Test
+    fun eachOption_drawsEveryKey_inEveryWindowOfThePipShape() {
+        val fixture = KeypadFixtureResources.loadAll().first { it.name == PIP_SCENE }
+        val overlay = ReplicaOverlay(activity)
+        overlay.onGeometryLaidOut = { ReplicaKeypadLayout.applyTopLabelPlacementsAfterLayout(overlay) }
+        ReplicaKeypadLayout.rebuild(activity, overlay, {}, {}, fixture::snapshot)
+        val shape = WindowModeController.PIP_ASPECT_RATIO
+        val noRoom = 2 * (KeyVisualPolicy.SOFTKEY_OUTER_INSET + KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET)
+        val failures = mutableListOf<String>()
+        var labeledWithNoRoom = 0
+        for (smoothLabels in SMOOTH_LABELS) {
+            ReplicaKeypadLayout.applyFonts(activity, overlay, smoothLabels)
+            ReplicaKeypadLayout.updateDynamicKeys(overlay, fixture.snapshot())
+            for (height in PIP_HEIGHTS) {
+                val width = height * shape.numerator / shape.denominator
+                overlay.layOut(width, height)
+                (0 until overlay.childCount).map(overlay::getChildAt).filterIsInstance<CalculatorKeyView>()
+                    .filter { it.width > 0 && it.height > 0 }
+                    .forEach { key ->
+                        val labeled = fixture.snapshot().keyStateFor(key.keyCode).primaryLabel.isNotBlank()
+                        if (key.currentSoftkeyRenderSpecForTest() != null && labeled && key.width.toFloat() == noRoom) {
+                            labeledWithNoRoom++
+                        }
+                        try {
+                            key.draw(Canvas(Bitmap.createBitmap(key.width, key.height, Bitmap.Config.ARGB_8888)))
+                        } catch (error: RuntimeException) {
+                            failures += "Smooth Labels $smoothLabels, ${width}x$height, key ${key.keyCode} " +
+                                "${key.width} px wide: $error"
+                        }
+                    }
+            }
+        }
+        assertTrue("no labeled softkey laid out $noRoom px wide", labeledWithNoRoom > 0)
+        assertTrue(report(failures), failures.isEmpty())
+    }
+
     private fun report(failures: List<String>): String =
         "${failures.size} failures:\n" + failures.take(REPORTED).joinToString("\n")
 
     private companion object {
         val SMOOTH_LABELS = listOf(false, true)
+        const val PIP_SCENE = "default-keypad"
+
+        // From 60 px high to 480, the softkeys run from a few pixels wide to as
+        // wide as a key whose mark leaves its label no room.
+        val PIP_HEIGHTS = 60..480
 
         // Floors that catch a sweep which lost its scenes or its strokes: it
         // draws some 4,500 labels and measures over 5,000 strokes per option.

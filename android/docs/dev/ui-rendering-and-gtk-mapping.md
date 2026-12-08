@@ -637,7 +637,13 @@ proportioned otherwise, so some labels, a long conversion unit such as
 label horizontally at that size until it fits, rather than let it run over the
 key's edge. Only a label more than a pixel over is condensed, a pixel the key's
 side inset holds, and a condensed label's ink span is measured from its own
-outline rather than from its glyphs' cached ink.
+outline rather than from its glyphs' cached ink. A key too narrow to leave its
+label any room between the side inset and the right reserve, as a window too
+small for the keypad lays a softkey out, draws no label, as upstream trims a
+label to the room it has; with room, every pass narrows the label, so its
+horizontal scale is positive and at most one.
+`CalculatorSoftkeyPainterCanvasTest` holds both at every width from one pixel
+to a full key's, with a mark and without.
 
 The native snapshot also preserves top-line, bottom-line, menu, and dotted-row
 flags. The current `CalculatorKeyView` softkey renderer does not draw those
@@ -725,6 +731,9 @@ hardcoding one text style for all keys. In practice that means:
   (`LINEAR_TEXT_FLAG`, below): the two options measure every label alike, at the
   width it draws, and a switch moves no label. Rasters are cached by text, face,
   and size, and scaled bitmaps also by the label's size and horizontal scale.
+  A label at no positive, finite size or horizontal scale has no pixels to
+  scale: `ScaledPixelText.draw` draws nothing for it, before any allocation, as
+  vector text at a zero scale leaves no ink.
   The raster covers the label's ink, with its top at the line box's, so every
   label of one face and size has its baseline on one raster row. A menu label's
   marker is not in it: `KeyRenderPainter.drawMenuLabelMarker` draws the marker
@@ -734,10 +743,12 @@ hardcoding one text style for all keys. In practice that means:
   `ReplicaOverlayController` swaps the new font set into the existing key views
   with no keypad rebuild, and puts it back on the vector keys a rebuild makes.
   `PixelLabelScalerTest` holds the scaler's properties, `ScaledPixelTextTest`
-  holds the raster to the font's design pixels and the placement to the vector
-  path's, `SmoothLabelsKeypadTest` measures both options on the assembled
-  keypad, and `scripts/r47_contracts/derive_key_font_policy.py` holds the native
-  size to the hydrated font
+  holds the raster to the font's design pixels, the placement to the vector
+  path's, and a label it cannot scale to drawing nothing,
+  `SmoothLabelsKeypadTest` measures both options on the assembled keypad and
+  draws every key with either in every window of the PiP shape, and
+  `scripts/r47_contracts/derive_key_font_policy.py` holds the native size to
+  the hydrated font
 - all shipped keypad-label lanes fall back to the staged tiny calculator font
   only when the standard font is unavailable
 - numeric and softkey roles can diverge without changing geometry ownership
@@ -847,7 +858,8 @@ The verification surface for this text-rendering split is:
   same render before the lane is given that color must not hold
 - `CalculatorSoftkeyPainterCanvasTest.kt` and
   `CalculatorSoftkeyPainterContractTest.kt` for softkey text, chrome output,
-  and the empty-versus-populated capsule split
+  the empty-versus-populated capsule split, and a label only where the key
+  leaves it room
 - `SoftkeyTextContrastTest.kt` for the 4.5:1 of each softkey text color on
   each fill it is drawn on, by WCAG 2's contrast ratio
 - `scripts/r47_contracts/test_key_label_geometry_contract.py` and
@@ -875,6 +887,14 @@ every touch on it for its own controls
 ([PiP](https://developer.android.com/develop/ui/views/picture-in-picture):
 "Users cannot interact with your app's UI elements when the app is in PiP
 mode"), and the app adds no PiP actions.
+
+The PiP guide has `onPictureInPictureModeChanged` arrive when the enter
+animation completes, and orders it against no resize of the window, so until
+that callback switches the overlay, the whole keypad can be laid out, and
+drawn, at the PiP size: fitted to a window that low, a softkey is a few pixels
+wide. Every key therefore draws at any size; `SmoothLabelsKeypadTest` draws
+every key, with either Smooth Labels option, in every window of the PiP shape
+from 60 to 480 px high.
 
 PiP exit is part of the rendering contract: the raw visual mode switch
 stays in `ReplicaOverlay`, but `ReplicaOverlayController` replays the current

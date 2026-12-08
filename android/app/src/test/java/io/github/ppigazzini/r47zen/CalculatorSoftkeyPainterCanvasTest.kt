@@ -10,6 +10,7 @@ import io.github.ppigazzini.r47zen.core.model.SoftkeyLabelSlot
 import io.github.ppigazzini.r47zen.core.model.SoftkeyMark
 import io.github.ppigazzini.r47zen.render.CalculatorSoftkeyPainter
 import io.github.ppigazzini.r47zen.core.geometry.DotsAdornmentSpec
+import io.github.ppigazzini.r47zen.core.geometry.KeyVisualPolicy
 import io.github.ppigazzini.r47zen.core.geometry.KeyRenderSpec
 import io.github.ppigazzini.r47zen.core.geometry.LineAdornmentSpec
 import io.github.ppigazzini.r47zen.core.geometry.LinesAdornmentSpec
@@ -32,13 +33,15 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Locks the softkey render spec and the pixels it draws: the spec cache and its overlay center; the
- * gray-32 empty-slot versus gray-64 populated-slot fill split, with the dotted-row and
- * preview-target decorations on a native empty slot, and an empty slot that shows its press and
- * keeps its fill under ASSIGN's rivets; the reverse-fill preview, the check box, radio, and
- * menu-badge overlays, and the strike-out slash from lower left to upper right; upstream's tick,
- * hatch, rivets, and pair divider at their LCD places in em of the label, scaling with the key and
- * absent without their flag; and a mark in the key's background ink drawn in its fill.
+ * Locks the softkey render spec and the pixels it draws: the spec cache and its overlay center; a
+ * primary label only on a key that leaves it room, at every width from one pixel to the full key's,
+ * with and without a mark, and at a positive horizontal scale of at most one; the gray-32
+ * empty-slot versus gray-64 populated-slot fill split, with the dotted-row and preview-target
+ * decorations on a native empty slot, and an empty slot that shows its press and keeps its fill
+ * under ASSIGN's rivets; the reverse-fill preview, the check box, radio, and menu-badge overlays,
+ * and the strike-out slash from lower left to upper right; upstream's tick, hatch, rivets, and pair
+ * divider at their LCD places in em of the label, scaling with the key and absent without their
+ * flag; and a mark in the key's background ink drawn in its fill.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -98,6 +101,42 @@ class CalculatorSoftkeyPainterCanvasTest {
 
         assertEquals(180f, overlayCenter.x, 0.01f)
         assertEquals(130f, overlayCenter.y, 0.01f)
+    }
+
+    // A window too small for the keypad lays a softkey out a few pixels wide.
+    @Test
+    fun primaryLabel_isDrawnOnlyWithRoom_andCondensesOnlyNarrower() {
+        val painter = softkeyPainter()
+        val failures = mutableListOf<String>()
+        for (text in listOf("FILE", "survey ft")) {
+            for (mark in listOf(null, SoftkeyMark.CHECK_TRUE)) {
+                val reserve = if (mark == null) {
+                    KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET
+                } else {
+                    KeyVisualPolicy.SOFTKEY_PRIMARY_RIGHT_RESERVE_WITH_OVERLAY
+                }
+                val keyState = KeypadKeySnapshot.EMPTY.copy(
+                    primaryLabel = text,
+                    sceneFlags = KeypadSceneContract.SCENE_FLAG_SOFTKEY or
+                        (if (mark == null) 0 else KeypadSceneContract.SCENE_FLAG_SHOW_CB),
+                    mark = mark,
+                )
+                for (width in 1..WIDTH) {
+                    val room = width - 2 * KeyVisualPolicy.SOFTKEY_OUTER_INSET -
+                        KeyVisualPolicy.SOFTKEY_PRIMARY_SIDE_INSET - reserve
+                    val label = painter.buildRenderSpec(keyState, NO_FONTS, width, HEIGHT, isPressed = false)
+                        .label(SoftkeyLabelSlot.PRIMARY)
+                    val where = "'$text' with mark $mark at $width px, room $room px"
+                    when {
+                        label == null && room > 0f -> failures += "$where: no label"
+                        label != null && room <= 0f -> failures += "$where: a label"
+                        label != null && !(label.textScaleX > 0f && label.textScaleX <= 1f) ->
+                            failures += "$where: horizontal scale ${label.textScaleX}"
+                    }
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test
