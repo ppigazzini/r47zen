@@ -51,14 +51,17 @@ resolve jobs runs only on `main`, except in a dry run, which publishes nothing.
    ([`upload-to-play`](ci-and-release-workflow.md#release-environments-and-google-play)).
 
 4. **Write the Play notes** for any track but `none`, in a file: what a user
-   sees changed since the previous release, one item a line, each line
-   starting `- ` and ending in a line break, 500 characters in all. The
+   sees changed since the last release that reached them on that track, one
+   item a line, each line starting `- ` and ending in a line break, 500
+   characters in all. A release stopped in review, or published only to a
+   track its users are not on, never reached them, so its changes go in these
+   notes too, and a fix for a bug only such a release had earns no item. The
    app-code commits say what changed; the core earns an item only when
-   upstream changed `src/`, `res/`, or `dep/` since the previous release's
-   `upstream_commit`.
+   upstream changed `src/`, `res/`, or `dep/` since the `upstream_commit` of
+   the release they have, which its GitHub release names.
 
    ```sh
-   git log --oneline r47zen-v<previous version>..main -- android/app/src/main/
+   git log --oneline r47zen-v<version they have>..main -- android/app/src/main/
    notes="$(cat play-notes.txt)"; echo "${#notes}"
    ```
 
