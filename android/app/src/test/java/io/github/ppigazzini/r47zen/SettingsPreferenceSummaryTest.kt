@@ -311,8 +311,8 @@ class SettingsPreferenceSummaryTest {
         val preference = launchSettingsAndFindSwitch("lcd_graph_touch_enabled")
 
         assertEquals(
-            "Drag to pan and pinch to zoom a graph. Double tap fits its height; " +
-                "a two-finger tap restores its starting view.",
+            "Drag to pan, pinch to zoom, double tap to fit the height, " +
+                "two-finger tap to restore the starting view.",
             preference.summary?.toString(),
         )
     }
