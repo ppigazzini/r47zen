@@ -738,11 +738,12 @@ hold the workflow to the four.
 The site also holds the developer docs, `android/docs/dev/` built by zensical
 from `android/mkdocs.yml`, at `https://ppigazzini.github.io/r47zen/docs/`, with
 `llms.txt` and `llms-full.txt` there; the [writing page](writing.md#doc-pages)
-says how the pages and the site's nav stay in one order. The `build` job builds
-them with `--strict` after the home page, so a docs build that fails holds back
-the deploy, policy page included, and `docs-lint` builds them the same way on
-every push, so a branch meets the failure first. The theme loads no font from
-another origin; a page holding a diagram loads Mermaid from `unpkg.com`.
+says how the pages and the site's nav keep one set of sections in one order. The
+`build` job builds them with `--strict` after the home page, so a docs build
+that fails holds back the deploy, policy page included, and `docs-lint` builds
+them the same way on every push, so a branch meets the failure first. The theme
+loads no font from another origin; a page holding a diagram loads Mermaid from
+`unpkg.com`.
 
 The manual is built here, not fetched from upstream's releases: GitLab offers no
 fixed URL for the latest PDF, and its job artifacts are closed to anonymous readers

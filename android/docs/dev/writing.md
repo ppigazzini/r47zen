@@ -100,22 +100,28 @@ thoroughness; it is where rot hides.
 
 `README.md` is the index; GitHub renders it for the folder and the site serves
 it as its home page, so it is what a reader lands on either way. Its "Read In
-Order" list goes by **reading order**, not importance: a contributor works down
-from the project boundary into the build, out through the shell and the native
-core into the runtime, CI, and tests. A page's file name is its subject, with no
-ordinal, so a page added between two others renames none. Prose names a page by
-its subject, "the CI page", or links it; renaming a page means updating every
-inbound link in the same commit.
+Order" list goes by **reading order**, not importance, in the sections the
+site's nav shows, a `###` heading over each: a contributor works down from the
+project boundary into the build, through the app, its shell and native core, to
+the runtime, then CI and the tests, the maintenance procedures, and the
+references. A page goes in the section a reader looking for its subject opens. A
+page's file name is its subject, with no ordinal, and the files sit flat in
+`android/docs/dev/`, so a page added between two others renames none, and a page
+moves to another section without a rename. Prose names a page by its subject,
+"the CI page", or links it; renaming a page means updating every inbound link in
+the same commit.
 
 The pages are also a site, <https://ppigazzini.github.io/r47zen/docs/>, which
-zensical builds from `android/mkdocs.yml`: a flat nav in the README's order, and
-`llms.txt` and `llms-full.txt` for a language model. `test_docs_site_contract.py`
-holds the nav and the `llms.txt` lines to the README's list, so a page added
-edits all three in one commit. The Docs Lint lane builds the site with
-`--strict` on every push, which fails a link or an anchor that leads nowhere, a
-page the nav leaves out, and a link out of `android/docs/dev/`, which the site
-cannot follow: a page links a file elsewhere in the repository by its GitHub
-URL, or names its path in a code span.
+zensical builds from `android/mkdocs.yml`: a nav in the README's sections and
+order, and `llms.txt` and `llms-full.txt` for a language model.
+`test_docs_site_contract.py` holds the nav and the `llms.txt` sections to the
+README's list, section for section, page for page, and description for
+description, after an `llms.txt` section "Start here" that holds the README, so
+a page or a section added, moved, or renamed edits all three in one commit. The
+Docs Lint lane builds the site with `--strict` on every push, which fails a link
+or an anchor that leads nowhere, a page the nav leaves out, and a link out of
+`android/docs/dev/`, which the site cannot follow: a page links a file elsewhere
+in the repository by its GitHub URL, or names its path in a code span.
 
 This repo has two documentation audiences and they do not mix on one page.
 `android/docs/dev/` is maintainer-facing. `README.md` and the in-app strings
@@ -174,7 +180,7 @@ better than the person who broke it. A source file's page is the one the
 
 | page | owns | temperature |
 |---|---|---|
-| [README.md](README.md) | the page index and the reading order | cold - only a page added, removed, or retitled edits it, and check 11 holds it to the pages |
+| [README.md](README.md) | the page index, its sections, and the reading order | cold - only a page added, removed, retitled, or moved to another section edits it, and check 11 holds it to the pages |
 | [project-and-upstream.md](project-and-upstream.md) | what this repo owns, what upstream owns, where the overlay boundary sits, where new work goes | warm - tracks upstream; a file added outside a directory row, or moved, edits its zone table |
 | [build-and-source-layout.md](build-and-source-layout.md) | build entry points, ownership boundaries, staged inputs, compile flow | hot - each build, staging, and sync script it names |
 | [kotlin-shell-architecture.md](kotlin-shell-architecture.md) | lifecycle, helper ownership, storage, settings, and input flow | hot - each controller, screen, setting, and package rule it names |

@@ -186,7 +186,7 @@ from the entry's.
 - [Developer docs](https://ppigazzini.github.io/r47zen/docs/): the maintainer
   reference, `android/docs/dev/` as a site, with
   [`android/docs/dev/README.md`](android/docs/dev/README.md) as its index: the
-  pages in reading order, by task, and by symptom.
+  pages by section in reading order, by task, and by symptom.
 - [`llms.txt`](https://ppigazzini.github.io/r47zen/docs/llms.txt), a manifest
   of those pages, and
   [`llms-full.txt`](https://ppigazzini.github.io/r47zen/docs/llms-full.txt),

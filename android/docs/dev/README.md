@@ -16,19 +16,29 @@ where the overlay boundary sits.
 
 ```mermaid
 flowchart TD
-  A[project and upstream]
-  B[build and source layout]
-  C[Kotlin shell architecture]
-  D[upstream interface surfaces]
-  E[native core and JNI]
-  F[UI rendering and GTK mapping]
-  G[runtime hot paths]
-  H[CI and release workflow]
-  I[tests and contracts]
-  J[official references]
-  K[writing]
-  L[reviewing a change]
-  M[cutting a release]
+  subgraph S1 [Project and build]
+    A[project and upstream]
+    B[build and source layout]
+  end
+  subgraph S2 [The app]
+    C[Kotlin shell architecture]
+    D[upstream interface surfaces]
+    E[native core and JNI]
+    F[UI rendering and GTK mapping]
+    G[runtime hot paths]
+  end
+  subgraph S3 [CI and verification]
+    H[CI and release workflow]
+    I[tests and contracts]
+  end
+  subgraph S4 [Maintenance]
+    K[writing]
+    L[reviewing a change]
+    M[cutting a release]
+  end
+  subgraph S5 [Reference]
+    J[official references]
+  end
 
   A --> B
   B --> C
@@ -52,12 +62,20 @@ comment, or a commit, and the second before you review one.
 
 ## Read In Order
 
+The sections are the site's nav sections, and the order within and across
+them is the order to read in.
+
+### Project and build
+
 - [project-and-upstream.md](project-and-upstream.md): what this repo is,
   what the upstream C47 project is, what this repo owns, and how the Android
   overlay interfaces with upstream-owned sources and runtime behavior.
 - [build-and-source-layout.md](build-and-source-layout.md): build
   entry points, ownership boundaries, staged inputs, compile flow, and
   checkout-sensitive root surfaces.
+
+### The app
+
 - [kotlin-shell-architecture.md](kotlin-shell-architecture.md): Android
   lifecycle, helper ownership, storage, settings, and input flow.
 - [upstream-interface-surfaces.md](upstream-interface-surfaces.md): the
@@ -69,13 +87,17 @@ comment, or a commit, and the second before you review one.
   logical canvas, LCD projection, keypad geometry, and renderer rules.
 - [runtime-hot-paths.md](runtime-hot-paths.md): the calculator thread and
   its rule, the main hot loops, and redraw paths.
+
+### CI and verification
+
 - [ci-and-release-workflow.md](ci-and-release-workflow.md): GitHub
   Actions lane split, release gating, artifacts, and local reproduction.
 - [tests-and-contracts.md](tests-and-contracts.md): the maintainer map
   of verification surfaces, contract owners, focused test suites, and first
   rerun lanes.
-- [official-references.md](official-references.md): official Android,
-  NDK, Gradle, Kotlin, GitHub Actions, and upstream reference surfaces.
+
+### Maintenance
+
 - [writing.md](writing.md): the rules for the doc pages, the code
   comments, and the commit messages, plus which pages run hot.
 - [reviewing-a-change.md](reviewing-a-change.md): the four checks for a
@@ -84,6 +106,11 @@ comment, or a commit, and the second before you review one.
 - [cutting-a-release.md](cutting-a-release.md): the ordered release
   procedure, what each refusal means and how to recover, and re-releasing a
   past build.
+
+### Reference
+
+- [official-references.md](official-references.md): official Android,
+  NDK, Gradle, Kotlin, GitHub Actions, and upstream reference surfaces.
 
 ## By Task
 

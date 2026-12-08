@@ -545,10 +545,12 @@ n=0
 DEV_DIR=android/docs/dev
 INDEX_PAGE=$DEV_DIR/README.md
 HEAT_PAGE=$DEV_DIR/writing.md
-# Print the page each item of the README's "Read In Order" list links first.
+# Print the page each item of the README's "Read In Order" list links first,
+# across the ### section headings the list comes in; the next # or ## heading
+# ends it.
 index_rows() {
     awk '
-        /^#+ / { inside = ($0 == "## Read In Order"); next }
+        /^##? / { inside = ($0 == "## Read In Order"); next }
         inside && /^- / {
             if (match($0, /\]\([^)#]+\)/)) print substr($0, RSTART + 2, RLENGTH - 3)
             else print "?"

@@ -118,6 +118,11 @@ expect_caught "check 9, an audit row ID" "PRIVATE-ID" \
 heat=android/docs/dev/writing.md
 expect_caught "check 11, a page the index leaves out" "UNINDEXED" \
     "sed -i '/^- \\[ui-rendering/d' $page"
+# The index's last section sits under the fifth ### heading, so a reader that
+# stops at a ### heading reads no page there and reports an empty set instead.
+expect_caught "check 11, a page the index's last section leaves out" \
+    "UNINDEXED     android/docs/dev/official-references.md" \
+    "sed -i '/^- \\[official-references/d' $page"
 expect_caught "check 11, a new page with no temperature" "NO HEAT" \
     "printf '# New\n' >android/docs/dev/new-page.md"
 expect_caught "check 11, a row for a page that does not exist" "INDEX DEAD" \
