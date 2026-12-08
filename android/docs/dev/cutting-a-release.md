@@ -50,6 +50,18 @@ resolve jobs runs only on `main`, except in a dry run, which publishes nothing.
    closed testing track, and `production` the production track
    ([`upload-to-play`](ci-and-release-workflow.md#release-environments-and-google-play)).
 
+4. **Write the Play notes** for any track but `none`, in a file: what a user
+   sees changed since the previous release, one item a line, each line
+   starting `- ` and ending in a line break, 500 characters in all. The
+   app-code commits say what changed; the core earns an item only when
+   upstream changed `src/`, `res/`, or `dep/` since the previous release's
+   `upstream_commit`.
+
+   ```sh
+   git log --oneline r47zen-v<previous version>..main -- android/app/src/main/
+   notes="$(cat play-notes.txt)"; echo "${#notes}"
+   ```
+
 ## Dry run
 
 A dry run of the same dispatch, on any branch, builds, signs with a key it makes,
@@ -70,13 +82,15 @@ release.
 
 ## Dispatch
 
-Type the two numbers from step 2 as confirmations:
+Type the two numbers from step 2 as confirmations, and pass the notes of
+step 4 from their file:
 
 ```sh
 gh workflow run android-release.yml --ref main \
   -f confirm_version_code=<R47_DEFAULT_ANDROID_VERSION_CODE> \
   -f confirm_version=<R47_DEFAULT_ANDROID_VERSION_NAME> \
-  -f play_track=alpha
+  -f play_track=alpha \
+  -f play_release_notes="$(cat play-notes.txt)"
 gh run watch "$(gh run list --workflow android-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
@@ -84,7 +98,9 @@ gh run watch "$(gh run list --workflow android-release.yml --limit 1 --json data
 they repeat the About line: the version and its code, the Android commit, and
 the core, `C47 custom build <commit>` unless the core commit is upstream's tag
 of the release its `VERSION1` names. In the GitHub UI: Actions ->
-Android Release -> Run workflow, with the same inputs.
+Android Release -> Run workflow, with the same inputs; its notes field is one
+line, so it joins the items into one paragraph, and `gh` is the way to keep
+them apart.
 
 The jobs run in this order; a job starts when every job above it that it
 needs has passed:
