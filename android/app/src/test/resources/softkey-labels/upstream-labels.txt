@@ -5,6 +5,9 @@
 $
 %
 %+MG
+%AER
+%HPR
+%MG
 %MRR
 %T
 %Σ
