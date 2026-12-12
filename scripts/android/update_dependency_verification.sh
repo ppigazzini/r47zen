@@ -15,8 +15,8 @@
 # tasks (configureCMakeRelWithDebInfo[arm64-v8a] and the rest) still run: the
 # tree must be staged first, by prepare_native_build_inputs.sh or a build, and
 # the NDK installed. The file is started empty, so versions a bump retired drop
-# out. Review the diff: Gradle
-# records whatever the repositories serve at this moment.
+# out. Review the diff: Gradle records whatever the repositories serve at this
+# moment.
 #
 # generateThirdPartySpdx, which every build that merges assets runs, reads this file for
 # each runtime module's SHA-256, and Gradle writes the file only when a build
@@ -30,7 +30,15 @@
 # It runs in an empty Gradle user home, as a fresh runner starts: a warm local
 # cache made Gradle resolve a platform's .pom where a clean one fetches its
 # .module, and the release lane, which restores no cache, failed on the file a
-# warm generation had left out.
+# warm generation had left out. The home is one fixed directory in /tmp, not a
+# mktemp one: the EXIT trap cannot run in a run that is SIGKILLed or whose VM
+# dies, and where /tmp is a tmpfs, as on WSL, each such run left its own 1.7 GB
+# home in RAM, until a few of them took WSL down. Each run now removes what the
+# last one left before it starts, so at most one home exists, and a reboot
+# clears it. It stays in /tmp: on WSL the home directory is a virtual disk that
+# grows with what is written to it and does not shrink when it is deleted. Two
+# runs cannot share it at once; two runs in one checkout already could not,
+# since both write the same metadata file.
 #
 # aapt2 is resolved per host OS. This file holds the Linux one, which every lane
 # and this repo's maintainer use; a build on macOS or Windows needs
@@ -49,17 +57,19 @@ skip_native=(
     -x configureCMakeDebug -x configureCMakeRelWithDebInfo
 )
 
-GRADLE_USER_HOME="$(mktemp -d)"
+GRADLE_USER_HOME="/tmp/r47zen-dependency-verification-gradle-home-$(id -u)"
 export GRADLE_USER_HOME
 # The daemon a run starts outlives it and writes into this home, and --stop
 # returns before the daemon has exited. A home a failed rm left held one file,
 # caches/modules-2/gc.properties, written while rm ran, and the regeneration
 # exited 1 on a clean run. Each daemon's log is named after its pid, so wait for
-# every one to exit, for up to 30 s, before the rm.
+# every one to exit, for up to 30 s, before the rm. A home a killed run left can
+# hold a wrapper distribution unpacked only in part, so a failed --stop must not
+# end the script before the rm.
 remove_gradle_home() {
     local log pid tries
     if [ -d "$GRADLE_USER_HOME/daemon" ]; then
-        "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" --stop >/dev/null
+        "$ANDROID_DIR/gradlew" -p "$ANDROID_DIR" --stop >/dev/null || true
         for log in "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log; do
             [ -e "$log" ] || continue
             pid="${log##*/daemon-}"
@@ -73,6 +83,9 @@ remove_gradle_home() {
     fi
     rm -rf "$GRADLE_USER_HOME"
 }
+remove_gradle_home
+# Without -p: a path something made again after the rm stops the run here.
+mkdir -m 700 "$GRADLE_USER_HOME"
 trap remove_gradle_home EXIT
 
 release_properties=(

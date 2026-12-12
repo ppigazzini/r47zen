@@ -354,10 +354,13 @@ because AGP resolves some configurations (lint, aapt2, the kover and detekt
 tools) only while their tasks run. It excludes the native build's top-level
 tasks, since it resolves nothing from a repository, but AGP's per-ABI CMake
 tasks still run, so it needs a staged tree and the NDK; it runs in an empty
-Gradle user home, as a fresh
-runner starts: a warm cache made Gradle take a platform's `.pom` where a clean
-one fetches its `.module`, and the release lane, which restores no cache, refused
-the file a warm run had written. `generateThirdPartySpdx`, which every build
+Gradle user home, as a fresh runner starts: a warm cache made Gradle take a
+platform's `.pom` where a clean one fetches its `.module`, and the release
+lane, which restores no cache, refused the file a warm run had written. That
+home is one fixed directory in `/tmp`, emptied as each run starts and ends, not
+a new temporary one per run: on WSL `/tmp` is held in RAM, and each run killed
+before its exit trap kept its own 1.7 GB home there. It stays out of the home
+directory, which on WSL is a virtual disk that does not shrink. `generateThirdPartySpdx`, which every build
 that merges assets runs, reads the file for each runtime module's SHA-256
 ([SPDX inventory](#spdx-inventory)), and Gradle writes it only when a build
 ends, so a seed run first builds the release APK with that task skipped: it
@@ -371,8 +374,9 @@ Gradle dependency surface changes, uploads the file it writes as the
 `verification-metadata` artifact, and fails while the committed file differs.
 Dependabot's Gradle pull requests do not write the file, so each needs that
 artifact pushed on top; so does a bump made on a host whose downloads Maven
-Central rate-limits, since the script fetches every dependency again. aapt2 is resolved per host OS and the file holds the Linux one; a build on
-another OS needs `--dependency-verification lenient`.
+Central rate-limits, since the script fetches every dependency again. aapt2 is
+resolved per host OS and the file holds the Linux one; a build on another OS
+needs `--dependency-verification lenient`.
 `scripts/android/run_dependency_verification_contract.sh` holds the file strict:
 present, verifying metadata, SHA-256, and loosened by no property, workflow, or
 script. Robolectric's `android-all` jars are fetched by Robolectric at test
