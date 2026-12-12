@@ -32,10 +32,11 @@ from r47_contracts._workflows import (
 
 
 def _workflow(text: str) -> dict[str, object]:
-    """Load `text` as a workflow file."""
-    path = Path(tempfile.mkdtemp()) / "seeded.yml"
-    path.write_text(text, encoding="utf-8")
-    return read_workflow(path)
+    """Load `text` as a workflow file, from a directory removed once it is read."""
+    with tempfile.TemporaryDirectory() as scratch:
+        path = Path(scratch) / "seeded.yml"
+        path.write_text(text, encoding="utf-8")
+        return read_workflow(path)
 
 
 _SOUND: str = """

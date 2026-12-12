@@ -20,9 +20,11 @@ from pathlib import Path
 from r47_contracts._kotlin_sources import kotlin_sources_declaring
 
 
-def _tree(files: dict[str, str]) -> Path:
-    """Write `files` under a fresh directory and return it."""
-    root = Path(tempfile.mkdtemp())
+def _tree(test: unittest.TestCase, files: dict[str, str]) -> Path:
+    """Write `files` under a fresh directory that `test` removes, and return it."""
+    scratch = tempfile.TemporaryDirectory()
+    test.addCleanup(scratch.cleanup)
+    root = Path(scratch.name)
     for relative, text in files.items():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -35,7 +37,10 @@ class KotlinSourcesContractTest(unittest.TestCase):
 
     def test_a_declaration_is_found_in_a_package_directory(self) -> None:
         """A file moved into a package keeps its contract."""
-        root = _tree({"core/geometry/Shapes.kt": "internal object R47Geometry {\n}\n"})
+        root = _tree(
+            self,
+            {"core/geometry/Shapes.kt": "internal object R47Geometry {\n}\n"},
+        )
         found = kotlin_sources_declaring("R47Geometry", root=root)
         if found != [root / "core/geometry/Shapes.kt"]:
             message = f"expected the package file, found {found}"
@@ -44,6 +49,7 @@ class KotlinSourcesContractTest(unittest.TestCase):
     def test_files_come_once_each_in_the_order_of_their_names(self) -> None:
         """Names in one file return that file once, ahead of a later file."""
         root = _tree(
+            self,
             {
                 "A.kt": "object First {\n}\nprivate object Second {\n}\n",
                 "B.kt": "internal data class Third(val x: Int)\n",
@@ -57,6 +63,7 @@ class KotlinSourcesContractTest(unittest.TestCase):
     def test_a_name_declared_twice_fails(self) -> None:
         """Two top-level declarations of one name leave the contract ambiguous."""
         root = _tree(
+            self,
             {
                 "A.kt": "object Twice {\n}\n",
                 "pkg/B.kt": "internal class Twice\n",
@@ -71,7 +78,7 @@ class KotlinSourcesContractTest(unittest.TestCase):
 
     def test_a_name_declared_nowhere_fails(self) -> None:
         """A contract must not read nothing and pass."""
-        root = _tree({"A.kt": "object Present {\n}\n"})
+        root = _tree(self, {"A.kt": "object Present {\n}\n"})
         try:
             found = kotlin_sources_declaring("Absent", root=root)
         except LookupError:
@@ -82,6 +89,7 @@ class KotlinSourcesContractTest(unittest.TestCase):
     def test_a_nested_or_prefixed_name_is_not_a_declaration(self) -> None:
         """Only a top-level declaration of exactly that name counts."""
         root = _tree(
+            self,
             {
                 "A.kt": "object Outer {\n    object Inner {\n    }\n}\n",
                 "B.kt": "object InnerPolicy {\n}\n",
