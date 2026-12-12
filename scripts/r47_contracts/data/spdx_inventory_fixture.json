@@ -79,7 +79,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MIT",
       "copyrightText": "NOASSERTION",
-      "versionInfo": "a8b74053127033fcd4788c1a3e651e47c79aa21d",
+      "versionInfo": "d77c49842d94fa14bc7040618505140dfcb5049f",
       "summary": "Host tool (xlsxio_xlsx2csv) the build runs for upstream's font generation; none of its code ships in the app.",
       "sourceInfo": "Version and source URL come from the shared Android defaults or explicit build properties."
     },

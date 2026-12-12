@@ -35,7 +35,7 @@ SITE_URL="${R47_MANUAL_SITE_URL:-https://ppigazzini.github.io/r47zen}"
 # Upstream's docs-manual job builds on texlive/texlive:latest. Pin what this lane
 # ran, and take the newest by hand: the digest is part of the fingerprint below, so
 # a bump rebuilds the PDF.
-TEX_IMAGE="texlive/texlive@sha256:07e8062637249c4f780ca59f42cc2ed592bc2dc1db4320769406aee3f98aa70e"
+TEX_IMAGE="texlive/texlive@sha256:eab4fd9417b9cbbdf2bc4e74cba339b8430c74efe35232ec95eb648119ca5064"
 
 PDF_NAME="C47_R47_calc_Crop.pdf"
 BUILT_PDF="docs/manual/$PDF_NAME"

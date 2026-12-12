@@ -316,8 +316,8 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: '0.13.13'
-          checksum: 'f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9'
+          version: '0.13.15'
+          checksum: '0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab'
           enable-cache: true
           cache-dependency-glob: uv.lock
 
@@ -506,7 +506,7 @@ jobs:
       # the basic one hashes gradle/*.versions.toml at the root, never the
       # catalog in android/gradle/. Leave the cache to the steps around it.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: external
 
@@ -1220,7 +1220,7 @@ jobs:
       # the basic one hashes gradle/*.versions.toml at the root, never the
       # catalog in android/gradle/. Leave the cache to the steps around it.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: external
 
