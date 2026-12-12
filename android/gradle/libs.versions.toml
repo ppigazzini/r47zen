@@ -7,7 +7,7 @@ kotlin = "2.5.0"
 # 2.0 alpha: detekt 1.23.8, the stable line, cannot run on the build JDK 25
 # (its Kotlin rejects the JVM target, and its compiler cannot parse the JDK
 # version string).
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 # Google's Accessibility Test Framework. espresso-accessibility 3.7.0 brings
 # 3.1.2, which lacks TextSizeCheck and UnexposedTextCheck, and only wraps the
 # validator this version's integrations.espresso package holds.
