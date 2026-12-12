@@ -426,7 +426,9 @@ supplies only `g_get_monotonic_time()` and `g_get_real_time()`, in
 - `key_empty()`, `key_push()`, `key_tail()`, `key_pop()`, `key_pop_all()`: the
   FIFO, where a full buffer drops the key as DMCP does. `key_pop_all()` keeps `EXIT`
   and `R/S` and a release behind them, because upstream calls it after a poll found
-  no stop key, and one pushed in between would otherwise be lost.
+  no stop key, and one pushed in between would otherwise be lost. It keeps a host
+  event for the same reason: the poll translated every one it found, so one still
+  there came after it, and a PC `Escape` dropped there let `FACTORS` run to its end.
 - `keyPopForMainLoop()`, `keyIsHostEvent()`, `keyDispatchHostEvent()`: the host
   events, key codes from `KEY_HOST_EVENT_FIRST` up, for an input the keyboard does
   not have. `hostEventKind_t` in `hal/keys.c` lists them.

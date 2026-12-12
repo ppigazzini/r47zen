@@ -10,8 +10,9 @@
 # and runs jni_core_reach.py over it, for the reach and the direction checks
 # (android/docs/dev/native-core-and-jni.md#direction), and fails on a definition in
 # hal/ that no object refers to but those USED_OUTSIDE_THIS_HARNESS names; each check
-# is proven on a seed first. The link wraps the up-calls, the disk calls, and the
-# waits the cases control (the --wrap list below), so no JVM is involved, a draw from
+# is proven on a seed first. The link wraps the up-calls, the disk calls, the
+# waits the cases control, and a poll's key_pop_all, which a case pushes a key just
+# ahead of (the --wrap list below), so no JVM is involved, a draw from
 # the graph window, which the graph-touch cases record instead of plotting, and the
 # save, which records the graph window it writes.
 # UndefinedBehaviorSanitizer does not recover, so undefined behavior in the glue or
@@ -258,6 +259,7 @@ fi
     -Wl,--wrap=r47_upcall_warning \
     -Wl,--wrap=r47_upcall_display_text \
     -Wl,--wrap=fsync \
+    -Wl,--wrap=key_pop_all \
     -Wl,--wrap=fnEqSolvGraph \
     -Wl,--wrap=saveCalc \
     -Wl,--wrap=fwrite \

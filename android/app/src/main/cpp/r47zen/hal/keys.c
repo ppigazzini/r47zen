@@ -508,6 +508,9 @@ int key_pop(void) {
 
 // Upstream calls this after a poll found no stop key, so an EXIT or R/S pushed between
 // the poll and this call would be lost: those two survive, with a release behind them.
+// So does a host event, a PC key or a quit, since the poll translated every one it
+// found: one here came after it, and the next poll reads it. A PC Escape dropped here
+// let FACTORS run to its end.
 void key_pop_all(void) {
   R47_CALCULATOR_THREAD_ONLY();
   r47_lock(&keyMutex);
@@ -517,7 +520,7 @@ void key_pop_all(void) {
     const bool afterStop =
         key == 0 && kept > 0 &&
         (keyBuffer[kept - 1] == 33 || keyBuffer[kept - 1] == 36);
-    if (key == 33 || key == 36 || afterStop) {
+    if (key == 33 || key == 36 || afterStop || keyIsHostEvent(key)) {
       keyBuffer[kept++] = key;
     }
   }

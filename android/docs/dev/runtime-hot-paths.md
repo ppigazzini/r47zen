@@ -171,7 +171,7 @@ thread is doing:
 | the calculator thread is | who takes the key | `R/S` or `EXIT` | any other key |
 |---|---|---|---|
 | at rest | `mainLoop`, through `keyBuffer_pop()` and `processKeyCode()` | runs as that key | runs as that key |
-| in a long operation (`FACTORS`, the solver, the grapher) | its `exitKeyWaiting()` poll | stops the operation | wipes the FIFO and upstream's ring buffer (`key_pop_all()`, `clearKeyBuffer()`), so the key does nothing; `key_pop_all()` keeps `R/S` and `EXIT`, and a release behind them |
+| in a long operation (`FACTORS`, the solver, the grapher) | its `exitKeyWaiting()` poll | stops the operation | wipes the FIFO and upstream's ring buffer (`key_pop_all()`, `clearKeyBuffer()`), so the key does nothing; `key_pop_all()` keeps `R/S` and `EXIT`, a release behind them, and a host event, such as a PC key, that came after the poll read the FIFO |
 | in a running program | the outermost `runProgram`, when `getUptimeMs() >> 7` changes | sets `PGM_WAITING` and stops | taken, and recorded with `setLastKeyCode()` |
 | in a program's `PSE` | `fnPause`, through `key_pop()` | stops a running program | ends the pause, except the `f` key |
 | parked in a file request, waiting for a running program's read by name, or in a core loop with no poll | nothing yet | waits in the FIFO | waits in the FIFO |

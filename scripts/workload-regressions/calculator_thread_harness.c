@@ -761,6 +761,18 @@ static void resetAtRest(void *arg) {
 #define PC_CONTROL_L 0xffe3u
 #define PC_CONTROL_MASK 0x4u
 
+// Set, the next key_pop_all a poll calls has a PC Escape pushed first: what another
+// thread may do after the poll found no stop key and before key_pop_all runs.
+static atomic_bool escapeBeforePopAll = false;
+extern void __real_key_pop_all(void);
+void __wrap_key_pop_all(void) {
+  if (atomic_exchange(&escapeBeforePopAll, false)) {
+    r47_key_push_pc(PC_ESCAPE, 0, true);
+    r47_key_push_pc(PC_ESCAPE, 0, false);
+  }
+  __real_key_pop_all();
+}
+
 static void pcTap(uint32_t keyval) {
   r47_key_push_pc(keyval, 0, true);
   r47_key_push_pc(keyval, 0, false);
@@ -3389,6 +3401,25 @@ static void casePcSoftkeyReleasedDuringAComputationEndsItsWait(void) {
         "the calculator still waits for a PC softkey's release");
 }
 
+// A PC key pushed after a poll found no stop key, before the key_pop_all that poll
+// calls: a host event no poll has read yet. Escape there still stops the computation;
+// one key_pop_all drops lost it, and FACTORS ran on, as a slow runner once let the
+// softkey case above's Escape land.
+static void casePcEscapeBeforeKeyPopAllStopsAComputation(void) {
+  startCalculator();
+  startSlowFactors();
+  atomic_store(&escapeBeforePopAll, true);
+  for (int i = 0; i < 300 && atomic_load(&escapeBeforePopAll); i++) {
+    sleepMs(10);
+  }
+  CHECK(!atomic_load(&escapeBeforePopAll), "no poll called key_pop_all");
+  const int64_t start = nowMs();
+  state_t s = readState();
+  CHECK(nowMs() - start < 2000, "the PC Escape took %d ms to stop FACTORS",
+        (int)(nowMs() - start));
+  checkFactorsStopped(&s, "a PC Escape pushed before key_pop_all");
+}
+
 // The wait for that release is the softkey's own: another PC key let go meanwhile, a
 // Shift, does not end it, and Escape, queued behind it, stops the computation only
 // once F1 comes up.
@@ -3517,6 +3548,8 @@ static const testCase_t cases[] = {
      casePcSoftkeyReleasedDuringAComputationEndsItsWait},
     {"a PC softkey's wait holds through another key's release",
      casePcSoftkeyWaitHoldsThroughAnotherKeysRelease},
+    {"a PC Escape pushed before key_pop_all stops a computation",
+     casePcEscapeBeforeKeyPopAllStopsAComputation},
     {"AIM faces follow NUM", caseAimFacesFollowNumLock},
     {"the VOL softkeys show no value", caseVolumeSoftkeysShowNoValue},
     {"the display text is what the screen shows",
