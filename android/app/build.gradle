@@ -1248,7 +1248,20 @@ def spdxCreatedEpochSeconds = (System.getenv('SOURCE_DATE_EPOCH')
     ?: readGitOutput(['show', '-s', '--format=%ct', androidSourceCommit])
     ?: '0').toLong()
 
+// The inventory reads each module's SHA-256 from the verification metadata, so a
+// run that writes that file from nothing, update_dependency_verification.sh's
+// seed, has none to read: there the task skips, and its output stays out of the
+// merged assets. Any other run without the file fails in the task.
+// The seed cannot exclude the task with -x instead: writing the metadata turns
+// the configuration cache off, and then mergeAssets refuses to read the output
+// of a task that never ran.
+def verificationMetadataFile = rootProject.layout.projectDirectory.file('gradle/verification-metadata.xml').asFile
+def seedsVerificationMetadata = !gradle.startParameter.writeDependencyVerifications.isEmpty()
+
 tasks.register('generateThirdPartySpdx', GenerateAssets) { task ->
+    task.onlyIf('a run that seeds the verification metadata has none to read') {
+        !seedsVerificationMetadata || verificationMetadataFile.exists()
+    }
     def documentSourceCommit = androidSourceCommit
     def documentCreated = new Date(spdxCreatedEpochSeconds * 1000L).format("yyyy-MM-dd'T'HH:mm:ss'Z'", TimeZone.getTimeZone('UTC'))
     task.texts.put('THIRD-PARTY.spdx.json', spdxRuntimeInventory.map { inventory ->

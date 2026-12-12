@@ -358,8 +358,10 @@ one fetches its `.module`, and the release lane, which restores no cache, refuse
 the file a warm run had written. `generateThirdPartySpdx`, which every build
 that merges assets runs, reads the file for each runtime module's SHA-256
 ([SPDX inventory](#spdx-inventory)), and Gradle writes it only when a build
-ends, so a seed run first builds the release APK without that task; the runs
-after it start from the seeded file, run the task, and add what they resolve.
+ends, so a seed run first builds the release APK with that task skipped: it
+skips itself in a run that writes the file from nothing, and fails in any other
+run without the file. The runs after the seed start from the seeded file, run the
+task, and add what they resolve.
 Commit its diff with the bump, after reading it:
 Gradle records whatever the repositories serve at that moment. Dependabot's
 Gradle pull requests do not write the file, so each needs that run pushed on

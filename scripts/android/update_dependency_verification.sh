@@ -18,9 +18,11 @@
 # generateThirdPartySpdx, which every build that merges assets runs, reads this file for
 # each runtime module's SHA-256, and Gradle writes the file only when a build
 # ends; the release unit tests read the inventory that task packages. A seed run
-# therefore builds the release APK without that task, which resolves every
+# therefore builds the release APK with that task skipped, which resolves every
 # runtime module, and the two runs after it start from the file it wrote, run
-# the task, and add what they resolve to that file.
+# the task, and add what they resolve to that file. The task skips itself in a
+# run that writes this file from nothing; app/build.gradle says why -x cannot
+# exclude it.
 #
 # It runs in an empty Gradle user home, as a fresh runner starts: a warm local
 # cache made Gradle resolve a platform's .pom where a clean one fetches its
@@ -80,7 +82,7 @@ cd "$ANDROID_DIR"
 rm -f "$METADATA"
 ./gradlew --console=plain --write-verification-metadata sha256 \
     "${release_properties[@]}" \
-    :app:assembleRelease -x :app:generateThirdPartySpdx \
+    :app:assembleRelease \
     "${skip_native[@]}"
 ./gradlew --console=plain --write-verification-metadata sha256 \
     "${release_properties[@]}" \
