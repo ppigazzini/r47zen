@@ -18,8 +18,6 @@ internal interface DisplayRefreshLoop {
 // a () -> Int or () -> Long returns its value boxed, which allocates on every
 // frame once a generation passes the small-integer cache.
 internal class NativeDisplayRefreshLoop(
-    // detekt 2.0.0-alpha.7 calls this unused; frameCallback's doFrame reads it.
-    @Suppress("UnusedPrivateProperty")
     private val isAppRunning: () -> Boolean,
     private val isNativeInitialized: () -> Boolean,
     private val isPerformanceSnapshotEnabled: () -> Boolean = { true },
