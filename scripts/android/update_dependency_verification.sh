@@ -11,8 +11,11 @@
 # AGP resolves some configurations (lint, aapt2, the kover and detekt tools) only
 # while their tasks run, so the file is written by running the tasks CI runs, in
 # both test build types, not by `help`. The native build resolves nothing from a
-# repository and is skipped, so no staged tree or NDK compile is needed. The file
-# is started empty, so versions a bump retired drop out. Review the diff: Gradle
+# repository, so the runs exclude its top-level tasks, but AGP's per-ABI CMake
+# tasks (configureCMakeRelWithDebInfo[arm64-v8a] and the rest) still run: the
+# tree must be staged first, by prepare_native_build_inputs.sh or a build, and
+# the NDK installed. The file is started empty, so versions a bump retired drop
+# out. Review the diff: Gradle
 # records whatever the repositories serve at this moment.
 #
 # generateThirdPartySpdx, which every build that merges assets runs, reads this file for

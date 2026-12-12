@@ -1,0 +1,177 @@
+name: Dependency verification metadata
+
+# Regenerate android/gradle/verification-metadata.xml on a clean runner with
+# scripts/android/update_dependency_verification.sh, the script a Gradle bump
+# runs, upload the file it writes, and fail when that differs from the committed
+# one. A bump, or a Dependabot Gradle pull request, which does not write the
+# file, commits the uploaded artifact. The script downloads every dependency
+# into an empty Gradle home, so a host Maven Central rate-limits cannot finish
+# it, and this runner can. A separate workflow, so it is not a required check,
+# and it runs only when a Gradle dependency surface changes.
+
+on:
+  push:
+    branches:
+      - github_ci
+      - main
+    paths:
+      - android/build.gradle
+      - android/settings.gradle
+      - android/gradle.properties
+      - android/app/build.gradle
+      - android/gradle/libs.versions.toml
+      - android/gradle/verification-metadata.xml
+      - android/gradle/wrapper/gradle-wrapper.properties
+      - scripts/android/update_dependency_verification.sh
+      - .github/workflows/dependency-verification.yml
+  pull_request:
+    paths:
+      - android/build.gradle
+      - android/settings.gradle
+      - android/gradle.properties
+      - android/app/build.gradle
+      - android/gradle/libs.versions.toml
+      - android/gradle/verification-metadata.xml
+      - android/gradle/wrapper/gradle-wrapper.properties
+      - scripts/android/update_dependency_verification.sh
+      - .github/workflows/dependency-verification.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve-upstream-core:
+    name: Resolve authoritative upstream core revision
+    uses: ./.github/workflows/resolve-upstream-core.yml
+    with:
+      mode: latest
+
+  regenerate-verification-metadata:
+    name: Regenerate the Gradle verification metadata
+    needs: resolve-upstream-core
+    runs-on: ubuntu-26.04
+    # Three Gradle builds, lint and both unit-test build types among them, from
+    # an empty Gradle home; bound the job instead of the 360-minute default.
+    timeout-minutes: 90
+    steps:
+      - name: Configure Git init defaults
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global init.defaultBranch main
+          git config --global advice.defaultBranchName false
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load shared Android defaults
+        id: defaults
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          bash ./scripts/android/project_defaults.sh >> "$GITHUB_OUTPUT"
+
+          echo "jobs=$(nproc)" >> "$GITHUB_OUTPUT"
+
+      - name: Install Linux build dependencies
+        shell: bash
+        run: bash ./scripts/android/install_linux_build_deps.sh
+
+      - name: Set up the pinned build JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.defaults.outputs.android_build_jdk_version }}
+
+      # Never run: they record in actions.lock the actions setup-android-sdk and
+      # setup-xlsxio-toolchain run, since gh-actions-lock does not follow a ./
+      # action; actionlint refuses if: false.
+      - name: Lock the action the SDK composite runs
+        if: github.event_name == 'never'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+
+      - name: Lock the cache restore the SDK composite runs
+        if: github.event_name == 'never'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: never
+          key: never
+
+      - name: Lock the cache save the SDK composite runs
+        if: github.event_name == 'never'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: never
+          key: never
+
+      - name: Set up Android SDK
+        uses: ./.github/actions/setup-android-sdk
+        with:
+          compile-sdk: ${{ steps.defaults.outputs.android_compile_sdk }}
+          compile-sdk-minor: ${{ steps.defaults.outputs.android_compile_sdk_minor }}
+          build-tools-version: ${{ steps.defaults.outputs.android_build_tools_version }}
+          cmake-version: ${{ steps.defaults.outputs.android_cmake_version }}
+          ndk-version: ${{ steps.defaults.outputs.android_ndk_version }}
+
+      - name: Set up xlsxio toolchain
+        uses: ./.github/actions/setup-xlsxio-toolchain
+        with:
+          url: ${{ steps.defaults.outputs.xlsxio_url }}
+          commit: ${{ steps.defaults.outputs.xlsxio_commit }}
+          prefix: ${{ steps.defaults.outputs.xlsxio_prefix }}
+          jobs: ${{ steps.defaults.outputs.jobs }}
+
+      # The build reads the hydrated res/fonts and src/c47/fonts.h, and AGP's
+      # per-ABI CMake tasks, which the script's -x leaves, need the staged tree.
+      - name: Sync and stage the authoritative upstream core
+        shell: bash
+        env:
+          UPSTREAM_URL: ${{ needs.resolve-upstream-core.outputs.upstream_url }}
+          UPSTREAM_COMMIT: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
+        run: |
+          set -euo pipefail
+          bash ./scripts/upstream-sync/upstream.sh sync --auto --write-lock \
+            --url "$UPSTREAM_URL" --commit "$UPSTREAM_COMMIT"
+          bash ./scripts/upstream-sync/hydrate_submodules.sh "$UPSTREAM_COMMIT" "$UPSTREAM_URL"
+          bash ./scripts/android/prepare_native_build_inputs.sh
+
+      - name: Regenerate the verification metadata
+        shell: bash
+        run: bash ./scripts/android/update_dependency_verification.sh
+
+      - name: Upload the regenerated metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-metadata
+          path: android/gradle/verification-metadata.xml
+          if-no-files-found: error
+
+      - name: Compare with the committed metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          file=android/gradle/verification-metadata.xml
+          if git diff --quiet -- "$file"; then
+            echo "The committed $file is what the script writes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "The committed $file differs from what the script writes;"
+            echo "commit the verification-metadata artifact."
+            echo
+            echo '```'
+            git diff --stat -- "$file"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1

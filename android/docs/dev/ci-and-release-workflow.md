@@ -351,8 +351,10 @@ sign it. Signatures are not checked: SHA-256 only, as decided.
 The cost is a regeneration per bump: `scripts/android/update_dependency_verification.sh`
 starts the file empty and runs the tasks CI runs, in both test build types,
 because AGP resolves some configurations (lint, aapt2, the kover and detekt
-tools) only while their tasks run. It skips the native build, which resolves
-nothing from a repository, and runs in an empty Gradle user home, as a fresh
+tools) only while their tasks run. It excludes the native build's top-level
+tasks, since it resolves nothing from a repository, but AGP's per-ABI CMake
+tasks still run, so it needs a staged tree and the NDK; it runs in an empty
+Gradle user home, as a fresh
 runner starts: a warm cache made Gradle take a platform's `.pom` where a clean
 one fetches its `.module`, and the release lane, which restores no cache, refused
 the file a warm run had written. `generateThirdPartySpdx`, which every build
@@ -363,9 +365,13 @@ skips itself in a run that writes the file from nothing, and fails in any other
 run without the file. The runs after the seed start from the seeded file, run the
 task, and add what they resolve.
 Commit its diff with the bump, after reading it:
-Gradle records whatever the repositories serve at that moment. Dependabot's
-Gradle pull requests do not write the file, so each needs that run pushed on
-top. aapt2 is resolved per host OS and the file holds the Linux one; a build on
+Gradle records whatever the repositories serve at that moment.
+`dependency-verification.yml` runs the script on a clean runner whenever a
+Gradle dependency surface changes, uploads the file it writes as the
+`verification-metadata` artifact, and fails while the committed file differs.
+Dependabot's Gradle pull requests do not write the file, so each needs that
+artifact pushed on top; so does a bump made on a host whose downloads Maven
+Central rate-limits, since the script fetches every dependency again. aapt2 is resolved per host OS and the file holds the Linux one; a build on
 another OS needs `--dependency-verification lenient`.
 `scripts/android/run_dependency_verification_contract.sh` holds the file strict:
 present, verifying metadata, SHA-256, and loosened by no property, workflow, or
@@ -616,6 +622,18 @@ Runs on a push or pull request that touches the host toolchain installers.
 | job | what it does or proves | local rerun |
 |---|---|---|
 | `toolchain-smoke` | the host toolchain installers on a clean runner | `bash scripts/android/smoke_host_toolchain.sh` |
+
+### `dependency-verification.yml`
+
+Runs on a push to `main` or `github_ci` or a pull request that touches a Gradle
+dependency surface (the build scripts, `gradle.properties`, the version
+catalog, the wrapper properties, the metadata file, or the script), and on a
+dispatch. Nothing requires it; it reports.
+
+| job | what it does or proves | local rerun |
+|---|---|---|
+| `resolve-upstream-core` | calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
+| `regenerate-verification-metadata` | regenerates `verification-metadata.xml` on a clean runner, from a staged tree, uploads it as the `verification-metadata` artifact, and fails when it differs from the committed file ([Dependency verification](#dependency-verification)) | `bash scripts/android/prepare_native_build_inputs.sh`, then `bash scripts/android/update_dependency_verification.sh` |
 
 ### `prune-dev-releases.yml`
 
