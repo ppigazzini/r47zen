@@ -11,6 +11,12 @@ run the calculator on Android devices. The calculator core itself comes from
 the upstream C47 project, `https://gitlab.com/rpncalculators/c43.git`; the
 GitLab path keeps the older `c43` name.
 
+The core's long integers run on GMP, the GNU multiple precision library, built
+whole from the release `android/r47-defaults.properties` pins. Upstream's
+SwissMicros firmware builds GMP 6.2.1 cut down for size, since the calculator's
+flash is small; a phone has no such limit, so the app takes the whole library
+and its fast algorithms.
+
 ## Get the app
 
 Download the APK from the
@@ -113,7 +119,8 @@ The CI workflow refuses to publish a pre-release that carries any other
 signer, and each pre-release's notes repeat the value.
 
 Every production release's APK, AAB, and packaging-evidence archives also
-carry a build provenance attestation from the release workflow. Releases after
+carry a build provenance attestation from the release workflow, and so do the
+core source archive, from 0.3.0, and the GMP tarball, from 0.6.2. Releases after
 0.2.0 add an attestation of the SPDX inventory the APK and the AAB ship, which
 names the upstream core commit and every library with its SHA-256. With the
 GitHub CLI:
