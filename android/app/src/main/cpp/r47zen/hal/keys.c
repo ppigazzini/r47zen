@@ -51,6 +51,9 @@ static hostEvent_t hostEvents[HOST_EVENT_SLOTS] R47_GUARDED_BY(keyMutex);
 static int nextHostEvent R47_GUARDED_BY(keyMutex) = 0;
 // A press was pushed and its release not yet.
 static bool pushedKeyDown R47_GUARDED_BY(keyMutex) = false;
+// That press's key, which sys_last_scan gives while it is down; 0 for a host event,
+// which is no key of the keyboard.
+static int pressedKey R47_GUARDED_BY(keyMutex) = 0;
 // That press came from a PC key while busy.
 static bool pcPressPushed R47_GUARDED_BY(keyMutex) = false;
 // And that key's keysym.
@@ -212,6 +215,7 @@ void r47_key_push(int code) {
   r47_lock(&keyMutex);
   pushLocked(code);
   pushedKeyDown = code > 0;
+  pressedKey = keyIsHostEvent(code) ? 0 : code;
   pcPressPushed = false;
   r47_unlock(&keyMutex);
 }
@@ -260,8 +264,10 @@ void r47_key_push_key(const char *data, bool press, int button) {
   } else if (press && button == 3) {
     pushHostLocked(hostShiftG, 0, 0);
   }
-  pushLocked(press ? r47_key_code_of(data) : 0);
+  const int code = press ? r47_key_code_of(data) : 0;
+  pushLocked(code);
   pushedKeyDown = press;
+  pressedKey = code;
   pcPressPushed = press;
   pcPressKeysym = press ? handledPcKeysym : 0;
   r47_unlock(&keyMutex);
@@ -439,6 +445,17 @@ int key_empty(void) {
 int key_push(int k1) {
   r47_key_push(k1);
   return 1;
+}
+
+// Any thread, since upstream's simulator reads it on the GTK thread, for the serial
+// console's key reports, which this build does not compile. The key of the press
+// while it is down, else 0, and 0 in k2: this HAL, like upstream's simulator,
+// follows one press.
+void sys_last_scan(int *k1, int *k2) {
+  r47_lock(&keyMutex);
+  *k1 = pushedKeyDown ? pressedKey : 0;
+  r47_unlock(&keyMutex);
+  *k2 = 0;
 }
 
 int key_tail(void) {

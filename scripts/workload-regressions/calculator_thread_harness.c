@@ -1092,13 +1092,39 @@ static void casePcSoftkeyReleasedAtRestLeavesNoKeyDown(void) {
   startSlowFactors();
   r47_key_push_pc(PC_F1, 0, true);
   readState();
+  int k1 = -1;
+  int k2 = -1;
+  sys_last_scan(&k1, &k2);
+  CHECK(k1 == r47_key_code_of("1") && k2 == 0,
+        "the busy press scanned %d and %d", k1, k2);
   r47_key_push_pc(PC_F1, 0, false);
   readState();
+  sys_last_scan(&k1, &k2);
+  CHECK(k1 == 0, "the release scanned %d", k1);
   atomic_store(&releaseWaitEnded, false);
   r47_run_at_rest_async(waitForReleaseAtRest, NULL);
   sleepMs(500);
   CHECK(atomic_load(&releaseWaitEnded),
         "the calculator waits for a release no key will send");
+}
+
+// sys_last_scan, which upstream's simulator reads for its serial console's key
+// reports, gives the key of a press while it is down, and 0 once a release or a
+// cancel ends it.
+static void caseTheLastScanIsTheKeyDown(void) {
+  startCalculator();
+  int k1 = -1;
+  int k2 = -1;
+  press(K_FIVE);
+  sys_last_scan(&k1, &k2);
+  CHECK(k1 == K_FIVE && k2 == 0, "a press scanned %d and %d", k1, k2);
+  release();
+  sys_last_scan(&k1, &k2);
+  CHECK(k1 == 0 && k2 == 0, "a release scanned %d and %d", k1, k2);
+  press(K_FIVE);
+  r47_key_cancel();
+  sys_last_scan(&k1, &k2);
+  CHECK(k1 == 0, "a canceled press scanned %d", k1);
 }
 
 static void caseKeySequencesGiveWhatTheKeysSay(void) {
@@ -3530,6 +3556,7 @@ static const testCase_t cases[] = {
     {"EXIT stops a loop that never yields", caseExitStopsALoopThatNeverYields},
     {"a tone takes its time", caseToneTakesItsTime},
     {"cancel takes back a key", caseCancelTakesBackAKey},
+    {"the last scan is the key down", caseTheLastScanIsTheKeyDown},
     {"cancel of a single step leaves no run state",
      caseCancelOfASingleStepLeavesNoRunState},
     {"cancel does not assign", caseCancelDoesNotAssign},

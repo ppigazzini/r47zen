@@ -434,6 +434,9 @@ supplies only `g_get_monotonic_time()` and `g_get_real_time()`, in
   not have. `hostEventKind_t` in `hal/keys.c` lists them.
 - `wait_for_key_release()`, which holds the calculator thread until no pushed key
   is down.
+- `sys_last_scan()`, the key of a press while it is down, as upstream's simulator
+  gives it. Upstream reads it only in the serial console's `usbcon.c`, which only
+  the GTK build compiles.
 - `sys_sleep()`, the one place the calculator thread waits for work, and the one
   place service requests run
   ([runtime hot paths](runtime-hot-paths.md#calculator-thread)).
@@ -448,7 +451,13 @@ supplies only `g_get_monotonic_time()` and `g_get_real_time()`, in
 
 `hal/keys.h` declares `keyPushPcEvent(const GdkEventKey *, ...)` for every non-DMCP
 build, so `android_mocks.h` keeps a `GdkEventKey` typedef. `run_upstream_hal_contract.sh`
-holds the one assumption the signatures cannot: who calls `sys_sleep`.
+holds what the signatures cannot: who calls `sys_sleep`, and, by hash, the upstream
+text the copy follows.
+
+Upstream's serial console needs `SERCON_SIM` or `SERCON_DMCP5`, and this build
+defines neither, so `OPTION_SERCON` brings the USB menu and no port: `S.CON` sets a
+flag that does nothing, `S.SEND` and `S.RCV` show an I/O error, and the main loop's
+request poll returns at once.
 
 These are active runtime behavior, not placeholders. Changes here can break the
 host workload-regression lane and Android long-running program behavior even
