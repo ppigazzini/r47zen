@@ -666,8 +666,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # llvm-18 brings the symbolizer, so a crash's stack names its functions.
-          bash ./scripts/android/install_linux_build_deps.sh clang-18 libclang-rt-18-dev llvm-18
+          # clang-21 is the runner's Ubuntu release's own default, the major its
+          # clang package depends on; llvm-21 brings the symbolizer, so a crash's
+          # stack names its functions.
+          bash ./scripts/android/install_linux_build_deps.sh clang-21 libclang-rt-21-dev llvm-21
 
       - name: Set up xlsxio toolchain
         uses: ./.github/actions/setup-xlsxio-toolchain
@@ -692,9 +694,9 @@ jobs:
       - name: Fuzz each reader for 15 minutes
         shell: bash
         env:
-          CC: clang-18
+          CC: clang-21
           R47_FUZZ_SECONDS: '900'
-          ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-18/bin/llvm-symbolizer
+          ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-21/bin/llvm-symbolizer
         run: |
           set -euo pipefail
           # A crash fails the job with its sanitizer report, stack included, in this
