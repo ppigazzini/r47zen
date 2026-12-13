@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build the pinned GMP into a prefix: a static, position-independent
-# lib/libgmp.a and its include/gmp.h, in C alone.
+# Build the pinned GMP: a static, position-independent lib/libgmp.a and its
+# include/gmp.h, in C alone.
 #
 # fetch_gmp_source.sh supplies the tarball, verified. The configure options
 # are this file's, so every build of GMP here takes the same ones:
@@ -18,34 +18,41 @@
 # - -std=gnu17 after the caller's flags: GMP 6.3.0's configure fails under C23,
 #   in which `void g(){}` declares no parameters.
 #
-# The caller names the compiler, its flags, and the target triple, so the
-# compiler and flags that build the core build GMP too. A stamp in the prefix
-# records the tarball's SHA-256, this file's, the options, the compiler's
-# version line and default target, the flags, and the SHA-256 of each profile a -fprofile-use flag
-# names. A prefix whose stamp matches is left as it is; any other is built
-# again from an empty directory. A prefix that holds files but no stamp or log
-# of this script is refused, so a wrong --prefix never deletes a directory.
-# --check runs GMP's own tests before installing; the host must run what the
-# compiler emits. Each run writes configure's and make's output to
-# <prefix>/r47-gmp.log, and prints its end when the build fails.
+# The caller names the compiler, which may carry arguments ("clang
+# --target=..."), its compile and link flags, and the target triple, so the
+# compiler and flags that build the core build GMP too. A build goes into
+# <out-root>/<key>, the key a hash of its stamp: the tarball's SHA-256, this
+# file's, the options, the compiler's version line and default target, the
+# flags, and the SHA-256 of each profile a -fprofile-use flag names. A
+# directory of a key that exists is used as it is, so builds that share every
+# input share one GMP, and a moved input gives a new key, never a stale build.
+# Nothing removes a key no build names any more; each holds a few megabytes.
+# A build runs in a temporary directory and takes the key's name only once
+# installed; a profile an instrumented configure test or make check writes
+# stays there, since it is not the caller's program. The stamp stays in the
+# directory as r47-gmp.stamp, for a reader that wants the flags GMP was built
+# with. --check runs GMP's own tests before installing; the host must run what
+# the compiler emits. The script prints the directory, and on a failed build
+# the end of configure's and make's output.
 #
-# Usage: build_gmp.sh --cc <compiler> --cflags <flags> --prefix <dir>
-#            --jobs <n> [--host <triple>] [--ar <ar>] [--ranlib <ranlib>]
-#            [--nm <nm>] [--check]
+# Usage: build_gmp.sh --cc <compiler> --cflags <flags> --out-root <dir>
+#            --jobs <n> [--ldflags <flags>] [--host <triple>] [--ar <ar>]
+#            [--ranlib <ranlib>] [--nm <nm>] [--check]
 
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() {
-    echo "Usage: build_gmp.sh --cc <compiler> --cflags <flags> --prefix <dir> --jobs <n> [--host <triple>] [--ar <ar>] [--ranlib <ranlib>] [--nm <nm>] [--check]" >&2
+    echo "Usage: build_gmp.sh --cc <compiler> --cflags <flags> --out-root <dir> --jobs <n> [--ldflags <flags>] [--host <triple>] [--ar <ar>] [--ranlib <ranlib>] [--nm <nm>] [--check]" >&2
     exit 2
 }
 
 cc=""
 cflags=""
 cflags_given=0
-prefix=""
+ldflags=""
+out_root=""
 jobs=""
 host=""
 ar=""
@@ -54,7 +61,7 @@ nm=""
 check=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --cc | --cflags | --prefix | --jobs | --host | --ar | --ranlib | --nm)
+        --cc | --cflags | --ldflags | --out-root | --jobs | --host | --ar | --ranlib | --nm)
             [ $# -ge 2 ] || usage
             case "$1" in
                 --cc) cc="$2" ;;
@@ -62,7 +69,8 @@ while [ $# -gt 0 ]; do
                     cflags="$2"
                     cflags_given=1
                     ;;
-                --prefix) prefix="$2" ;;
+                --ldflags) ldflags="$2" ;;
+                --out-root) out_root="$2" ;;
                 --jobs) jobs="$2" ;;
                 --host) host="$2" ;;
                 --ar) ar="$2" ;;
@@ -78,23 +86,10 @@ while [ $# -gt 0 ]; do
         *) usage ;;
     esac
 done
-if [ -z "$cc" ] || [ "$cflags_given" -eq 0 ] || [ -z "$prefix" ] || [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+if [ -z "$cc" ] || [ "$cflags_given" -eq 0 ] || [ -z "$out_root" ] || [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
     usage
 fi
-case "$prefix" in
-    /*) ;;
-    *) prefix="$PWD/$prefix" ;;
-esac
-prefix="${prefix%/}"
-[ -n "$prefix" ] || usage
-
-stamp_file="$prefix/r47-gmp.stamp"
-log_file="$prefix/r47-gmp.log"
-if [ -d "$prefix" ] && [ ! -f "$stamp_file" ] && [ ! -f "$log_file" ] &&
-    [ -n "$(find "$prefix" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
-    echo "$prefix holds files and no stamp of build_gmp.sh; refusing to replace it." >&2
-    exit 2
-fi
+read -r -a cc_words <<<"$cc"
 
 tarball="$("$SCRIPT_DIR/fetch_gmp_source.sh")"
 
@@ -104,8 +99,8 @@ sha256_of() {
 
 options=(--disable-shared --enable-static --with-pic --disable-cxx --disable-assembly)
 build_cflags="${cflags:+$cflags }-std=gnu17"
-cc_version="$("$cc" --version 2>/dev/null | head -n 1 || true)"
-cc_target="$("$cc" -dumpmachine 2>/dev/null || true)"
+cc_version="$("${cc_words[@]}" --version 2>/dev/null | head -n 1 || true)"
+cc_target="$("${cc_words[@]}" -dumpmachine 2>/dev/null || true)"
 [ -n "$cc_version" ] && [ -n "$cc_target" ] || {
     echo "$cc does not answer --version and -dumpmachine; is it a compiler?" >&2
     exit 2
@@ -118,6 +113,7 @@ cc=$cc
 cc_version=$cc_version
 cc_target=$cc_target
 cflags=$build_cflags
+ldflags=$ldflags
 ar=$ar
 ranlib=$ranlib
 nm=$nm
@@ -135,23 +131,19 @@ for flag in $cflags; do
     esac
 done
 
-if [ -f "$stamp_file" ] && [ "$(cat "$stamp_file")" = "$stamp" ] &&
-    [ -f "$prefix/lib/libgmp.a" ] && [ -f "$prefix/include/gmp.h" ]; then
-    echo "GMP in $prefix is up to date."
+mkdir -p "$out_root"
+out_root="$(cd "$out_root" && pwd)"
+key="$(printf '%s\n' "$stamp" | sha256sum | cut -c 1-16)"
+prefix="$out_root/$key"
+if [ -f "$prefix/r47-gmp.stamp" ] && [ -f "$prefix/lib/libgmp.a" ] && [ -f "$prefix/include/gmp.h" ]; then
+    printf '%s\n' "$prefix"
     exit 0
 fi
 
-work="$(mktemp -d)"
+work="$(mktemp -d "$out_root/.building-$key.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
-rm -rf "$prefix"
-mkdir -p "$prefix"
-: >"$log_file"
-
-fail_with_log() {
-    echo "Building GMP into $prefix failed; the end of $log_file:" >&2
-    tail -n 40 "$log_file" >&2
-    exit 1
-}
+staging="$work/prefix"
+log_file="$work/r47-gmp.log"
 
 tar -xJf "$tarball" -C "$work" --no-same-owner --no-same-permissions
 src="$(find "$work" -mindepth 1 -maxdepth 1 -type d -name 'gmp-*' -print -quit)"
@@ -165,18 +157,33 @@ build="$(sh "$src/configfsf.guess")"
 host="${host:-$build}"
 mkdir -p "$work/build"
 tools=(CC="$cc" CFLAGS="$build_cflags")
+[ -z "$ldflags" ] || tools+=(LDFLAGS="$ldflags")
 [ -z "$ar" ] || tools+=(AR="$ar")
 [ -z "$ranlib" ] || tools+=(RANLIB="$ranlib")
 [ -z "$nm" ] || tools+=(NM="$nm")
-(
+if ! (
     cd "$work/build"
-    "$src/configure" --prefix="$prefix" --build="$build" --host="$host" \
+    export LLVM_PROFILE_FILE="$work/conftest-%p.profraw"
+    "$src/configure" --prefix="$staging" --build="$build" --host="$host" \
         "${options[@]}" "${tools[@]}"
     make -j"$jobs"
     if [ "$check" -eq 1 ]; then
         make -j"$jobs" check
     fi
     make install
-) >>"$log_file" 2>&1 || fail_with_log
-printf '%s\n' "$stamp" >"$stamp_file"
-echo "GMP built into $prefix."
+) >"$log_file" 2>&1; then
+    echo "Building GMP for key $key failed; the end of its log:" >&2
+    tail -n 40 "$log_file" >&2
+    exit 1
+fi
+# libtool's .la and pkg-config's .pc name the temporary prefix, and no build
+# here reads them.
+rm -rf "$staging/lib/libgmp.la" "$staging/lib/pkgconfig"
+cp "$log_file" "$staging/r47-gmp.log"
+printf '%s\n' "$stamp" >"$staging/r47-gmp.stamp"
+# Another build of the same key may have finished first; its result is the same.
+mv -T "$staging" "$prefix" 2>/dev/null || [ -f "$prefix/r47-gmp.stamp" ] || {
+    echo "Could not move the GMP build to $prefix." >&2
+    exit 1
+}
+printf '%s\n' "$prefix"

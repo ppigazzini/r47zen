@@ -73,8 +73,9 @@ class LibraryLicenseNoticesTest {
 
     // Every component the shipped SPDX inventory names outside Maven has a repo
     // notice under the license the inventory declares, every copyright it states
-    // is in a notice the app shows, and an Apache-2.0 component comes with the
-    // license's own text (section 4(a)). PCG was linked and in neither.
+    // is in a notice the app shows, an Apache-2.0 component comes with the
+    // license's own text (section 4(a)), and GMP with the LGPL's own text (section
+    // 4(b)) and the GPL version 2 it may be taken under. PCG was linked and in neither.
     @Test
     fun everyComponentOutsideMaven_hasARepoNoticeUnderItsLicense() {
         val assets = Robolectric.buildActivity(SettingsActivity::class.java).get().assets
@@ -101,6 +102,9 @@ class LibraryLicenseNoticesTest {
             "no Apache-2.0 notice holds the license's terms",
             textByLicense["Apache-2.0"].orEmpty().any { APACHE_TERMS_HEADING in it },
         )
+        val gmpTexts = textByLicense[GMP_LICENSE].orEmpty()
+        assertTrue("no GMP notice holds the LGPL's terms", gmpTexts.any { LGPL_HEADING in it })
+        assertTrue("no GMP notice holds the GPL version 2's terms", gmpTexts.any { GPL2_HEADING in it })
     }
 
     @Test
@@ -116,5 +120,8 @@ class LibraryLicenseNoticesTest {
 
     private companion object {
         const val APACHE_TERMS_HEADING = "TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"
+        const val GMP_LICENSE = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+        const val LGPL_HEADING = "GNU LESSER GENERAL PUBLIC LICENSE"
+        const val GPL2_HEADING = "Version 2, June 1991"
     }
 }

@@ -6,9 +6,9 @@
 #
 # keypad_host_build <build-dir> <main-source> <output> [link-argument...]
 # compiles <main-source>, the core files upstream compiles, its generated files,
-# mini-gmp, decNumber, and the glue into <build-dir>/objects, one object each,
-# in parallel, then links <output> with the link arguments, a --wrap list for
-# instance. <main-source> may include, by a quoted name, a file its runner wrote
+# decNumber, and the glue into <build-dir>/objects, one object each, in
+# parallel, then links <output> with the GMP r47_host_gmp builds and the link
+# arguments, a --wrap list for instance. <main-source> may include, by a quoted name, a file its runner wrote
 # into <build-dir>. It needs the staged tree of a full build and a JDK for jni.h.
 #
 # softmenus.c is compiled with softkey_capture_redirect.h and the glue with
@@ -30,10 +30,11 @@ keypad_host_build() {
     bash "$project_root/scripts/android/generate_staged_native_metadata.sh" --cpp-dir "$staged_cpp_dir"
     jdk_home="$(resolve_jdk_home)"
 
-    # The app's compile flags and C files, read from its CMakeLists.txt, and the
-    # capture's requirement, which holds with softmenus.c built as below.
-    local host_flags host_sources
-    host_flags="$(r47_host_core_flags "$tracked_cpp_dir" "$staged_cpp_dir" "$jdk_home")" || return 1
+    # The app's compile flags and C files, read from its CMakeLists.txt, GMP, and
+    # the capture's requirement, which holds with softmenus.c built as below.
+    local host_flags host_sources gmp_prefix
+    gmp_prefix="$(r47_host_gmp cc)" || return 1
+    host_flags="$(r47_host_core_flags "$tracked_cpp_dir" "$staged_cpp_dir" "$jdk_home" "$gmp_prefix")" || return 1
     host_sources="$(r47_host_core_sources "$tracked_cpp_dir" "$staged_cpp_dir")" || return 1
     local -a compile_flags core_sources
     mapfile -t compile_flags <<<"$host_flags"
@@ -65,5 +66,5 @@ keypad_host_build() {
         printf '%s\0%s\0' "$build_dir/objects/$index.o" "${sources[$index]}"
     done | xargs -0 -n 2 -P "$(detect_job_count)" cc "${compile_flags[@]}" -c -o
     wait "$softmenus_job"
-    cc -pthread "$build_dir"/objects/*.o -lm "$@" -o "$output"
+    cc -pthread "$build_dir"/objects/*.o "$gmp_prefix/lib/libgmp.a" -lm "$@" -o "$output"
 }

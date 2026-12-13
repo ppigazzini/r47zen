@@ -15,8 +15,9 @@ mkdir -p "$BUILD_DIR"
 
 JDK_HOME="$(resolve_jdk_home)"
 
-# The app's compile flags and C files, read from its CMakeLists.txt.
-host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME")"
+# The app's compile flags and C files, read from its CMakeLists.txt, and GMP.
+gmp_prefix="$(r47_host_gmp "$CC_BIN")"
+host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME" "$gmp_prefix")"
 mapfile -t CORE_FLAGS <<<"$host_flags"
 host_sources="$(r47_host_core_sources "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR")"
 mapfile -t CORE_SOURCES <<<"$host_sources"
@@ -38,6 +39,7 @@ mapfile -t CORE_SOURCES <<<"$host_sources"
     -DR47_UPSTREAM_RES_DIR="\"$PROJECT_ROOT/res\"" \
     "$SCRIPT_DIR/clipboard_overflow_harness.c" \
     "${CORE_SOURCES[@]}" \
+    "$gmp_prefix/lib/libgmp.a" \
     -Wl,--wrap=r47_upcall_set_clipboard \
     -lm \
     -o "$BUILD_DIR/clipboard-overflow-harness"

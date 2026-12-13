@@ -463,8 +463,8 @@ static void factorAtRest(void *arg) {
   free(x);
 }
 
-// mini-gmp's fits test once read 64 bits here, which factored the first number wrong and
-// never returned on the second, with no error. Upstream's vectors in this range check only
+// Numbers past 32 bits: an mpz_fits_uint_p that reads 64 bits factors the first wrong and
+// never returns on the second, with no error. Upstream's vectors in this range check only
 // the error code.
 static void caseFactorsAreRight(void) {
   startCalculator();
@@ -3223,81 +3223,42 @@ static void caseUserKeysSurviveASave(void) {
   execSelfInChild("--relaunch-expect-user-keys");
 }
 
-static bool mpzIs(mpz_srcptr value, const char *expected) {
-  mpz_t want;
-  mpz_init_set_str(want, expected, 10);
-  const bool same = mpz_cmp(value, want) == 0;
-  mpz_clear(want);
-  return same;
+typedef struct {
+  const char *radicand;
+  uint32_t degree;
+  int32_t exact;
+  char root[64];
+} rootCase_t;
+
+static void longIntegerRootAtRest(void *arg) {
+  rootCase_t *c = arg;
+  longInteger_t radicand, root;
+  longIntegerInit(radicand);
+  longIntegerInit(root);
+  stringToLongInteger(c->radicand, 10, radicand);
+  c->exact = longIntegerRoot(radicand, c->degree, root);
+  mpz_get_str(c->root, 10, root);
+  longIntegerFree(root);
+  longIntegerFree(radicand);
 }
 
-// The GMP names gmp_names.h maps onto mini-gmp, held to what GMP gives on boundary
-// values, computed apart in Python. A wrong mpz_fits_uint_p once gave a wrong FACTORS
-// answer, and backtrace_symbols in execinfo.h was once a crash: a build cannot see a
-// stand-in that differs from the header upstream was written for.
-static void caseTheStandInsAgreeWithGmp(void) {
-  static const struct {
-    const char *value;
-    int fits;
-  } uintCases[] = {{"0", 1},
-                   {"4294967295", 1},
-                   {"4294967296", 0},
-                   {"-1", 0},
-                   {"18446744073709551616", 0}};
-  for (size_t i = 0; i < sizeof(uintCases) / sizeof(uintCases[0]); i++) {
-    mpz_t v;
-    mpz_init_set_str(v, uintCases[i].value, 10);
-    CHECK(mpz_fits_uint_p(v) == uintCases[i].fits, "mpz_fits_uint_p(%s)",
-          uintCases[i].value);
-    mpz_clear(v);
-  }
+// The x-th root of two long integers asks GMP's mpz_root, through longIntegerRoot, for
+// any degree up to 2147483640, on the calculator thread, where no key stops the call. A
+// root that computes 2^(degree-1) on the way runs for days; this one must answer within
+// the case's alarm. 3 has no integer root of that degree, and its root rounds down to 1.
+// The case stops at the core's call into GMP: what xthRoot does next with an inexact
+// root is decNumber's, not GMP's.
+static void caseALongIntegerRootOfAHugeDegreeAnswers(void) {
+  startCalculator();
+  rootCase_t c = {"3", 2147483640u, -1, ""};
+  r47_run_at_rest(longIntegerRootAtRest, &c);
+  CHECK(c.exact == 0 && strcmp(c.root, "1") == 0,
+        "the 2147483640th root of 3 gave %s, exact %d", c.root, (int)c.exact);
+}
 
-  static const struct {
-    const char *from;
-    const char *next;
-  } primeCases[] = {
-      {"0", "2"},
-      {"1", "2"},
-      {"2", "3"},
-      {"4294967291", "4294967311"},
-      {"18446744073709551557", "18446744073709551629"},
-      {"1000000000000000000000000000000", "1000000000000000000000000000057"}};
-  for (size_t i = 0; i < sizeof(primeCases) / sizeof(primeCases[0]); i++) {
-    mpz_t from, next;
-    mpz_init_set_str(from, primeCases[i].from, 10);
-    mpz_init(next);
-    mpz_nextprime(next, from);
-    CHECK(mpzIs(next, primeCases[i].next), "mpz_nextprime(%s)",
-          primeCases[i].from);
-    mpz_clear(from);
-    mpz_clear(next);
-  }
-
-  static const struct {
-    unsigned long n;
-    const char *fib;
-  } fibCases[] = {
-      {0, "0"},
-      {1, "1"},
-      {2, "1"},
-      {93, "12200160415121876738"},
-      {94, "19740274219868223167"},
-      {300, "222232244629420445529739893461909967206666939096499764990979600"}};
-  for (size_t i = 0; i < sizeof(fibCases) / sizeof(fibCases[0]); i++) {
-    mpz_t fib;
-    mpz_init(fib);
-    mpz_fib_ui(fib, fibCases[i].n);
-    CHECK(mpzIs(fib, fibCases[i].fib), "mpz_fib_ui(%lu)", fibCases[i].n);
-    mpz_clear(fib);
-  }
-
-  mpz_t half;
-  mpz_init_set_si(half, -5);
-  mpz_div_2exp(half, half,
-               1); // GMP's obsolete name rounds toward minus infinity
-  CHECK(mpz_get_si(half) == -3, "mpz_div_2exp(-5, 1) is %ld", mpz_get_si(half));
-  mpz_clear(half);
-
+// The glue's execinfo.h stands in for the backtrace bionic lacks at the app's minSdk; a
+// build cannot see a stand-in that differs from the header upstream was written for.
+static void caseTheExecinfoStandInAgreesWithGlibc(void) {
   // upstream's freeList.c prints strs[1] and frees the array, whatever the frame count
   void *frames[4];
   char **names = backtrace_symbols(frames, backtrace(frames, 4));
@@ -3497,7 +3458,10 @@ static const testCase_t cases[] = {
     {"a core call off its thread aborts", caseACoreCallOffItsThreadAborts},
     {"the JNI edge refuses codes out of range",
      caseTheJniEdgeRefusesCodesOutOfRange},
-    {"the stand-ins agree with GMP", caseTheStandInsAgreeWithGmp},
+    {"the execinfo stand-in agrees with glibc",
+     caseTheExecinfoStandInAgreesWithGlibc},
+    {"a long-integer root of a huge degree answers",
+     caseALongIntegerRootOfAHugeDegreeAnswers},
     {"an exit aborts with a log", caseAnExitAborts},
     {"a cold start keeps the bounds and X", caseAColdStartKeepsTheBoundsAndX},
     {"touch zoom ends with the graph", caseTouchZoomEndsWithTheGraph},

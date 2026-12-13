@@ -54,10 +54,9 @@
 #    building one of its own.
 # 7. The upstream suite's verdict is run, not read:
 #    run_upstream_suite_android_config.py checks seeded suite logs against a
-#    fixture tree whose test file holds three cases. A log whose one failure is
-#    the known one passes, and so does a log with none; a signal's status, a
-#    missing summary, fewer cases than the files hold, a known case that fails
-#    with another value, GMP memory left over, and a failed count no record
+#    fixture tree whose test file holds three cases. A log with no failure
+#    passes; a log with one, a signal's status, a missing summary, fewer cases
+#    than the files hold, GMP memory left over, and a failed count no record
 #    backs each fail.
 #
 # Pure-host check: no SDK, no staged native tree, no build.
@@ -594,8 +593,8 @@ printf 'algdep_cov\n' >"$suite_root/src/testSuite/tests/testSuiteList.txt"
 printf 'IN: SD=6\nOUT: EC=0\nIN: SD=6\nOUT: EC=0\nIN: SD=6\nOUT: EC=0\n' \
     >"$suite_root/src/testSuite/tests/algdep_cov.txt"
 # suite_log TOTAL PASSED FAILED [CURRENT] [GMP]: a log shaped as testSuite
-# prints it, with one failure record for the known ALGDEP case when CURRENT, the
-# value it printed, is given.
+# prints it, with one failure record for an ALGDEP case when CURRENT, the value
+# it printed, is given.
 suite_log() {
     local total="$1" passed="$2" failed="$3" current="${4:-}" gmp="${5:-0}"
     printf 'Performing tests from file src/testSuite/tests/algdep_cov.txt ...\n'
@@ -616,20 +615,18 @@ expect_suite() {
     [ "$status" -eq "$want" ] ||
         fail "the upstream suite's check on $name exited $status, not $want: $(tail -2 "$tmp/suite.out")"
 }
-suite_log 3 2 1 'real34 13 none' >"$tmp/known.log"
 suite_log 3 3 0 >"$tmp/clean.log"
-sed '/NUMBER OF TESTS/d' "$tmp/known.log" >"$tmp/no-summary.log"
-suite_log 2 1 1 'real34 13 none' >"$tmp/short.log"
-suite_log 3 2 1 'real34 14 none' >"$tmp/other-value.log"
-suite_log 3 2 1 'real34 13 none' 64 >"$tmp/gmp-left.log"
+suite_log 3 2 1 'real34 13 none' >"$tmp/failed.log"
+sed '/NUMBER OF TESTS/d' "$tmp/clean.log" >"$tmp/no-summary.log"
+suite_log 2 2 0 >"$tmp/short.log"
+suite_log 3 3 0 '' 64 >"$tmp/gmp-left.log"
 suite_log 3 1 2 'real34 13 none' >"$tmp/unbacked.log"
-expect_suite 0 "a log whose one failure is the known one" "$tmp/known.log" 1
 expect_suite 0 "a log with no failure" "$tmp/clean.log" 0
-expect_suite 1 "a signal's exit status" "$tmp/known.log" 139
-expect_suite 1 "a log with no summary" "$tmp/no-summary.log" 1
-expect_suite 1 "fewer cases than the test files hold" "$tmp/short.log" 1
-expect_suite 1 "the known case failing with another value" "$tmp/other-value.log" 1
-expect_suite 1 "GMP memory left over" "$tmp/gmp-left.log" 1
+expect_suite 1 "a log with one failure" "$tmp/failed.log" 1
+expect_suite 1 "a signal's exit status" "$tmp/clean.log" 139
+expect_suite 1 "a log with no summary" "$tmp/no-summary.log" 0
+expect_suite 1 "fewer cases than the test files hold" "$tmp/short.log" 0
+expect_suite 1 "GMP memory left over" "$tmp/gmp-left.log" 0
 expect_suite 1 "a failed count no record backs" "$tmp/unbacked.log" 1
 
 echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, every androidTest class selected, the coverage gate's verdicts on seeded reports, and the upstream suite's verdicts on seeded logs."

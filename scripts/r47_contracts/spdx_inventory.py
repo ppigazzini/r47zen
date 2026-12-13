@@ -31,7 +31,7 @@ LINKED_COMPONENTS: Final = (
     "r47-upstream-core",
     "decNumberICU",
     "PCG Random Number Generation for C",
-    "mini-gmp fallback",
+    "GMP",
 )
 _FILE_EXTENSIONS: Final = ("aar", "jar", "module", "pom")
 _GROUP_LIST: Final = re.compile(r"def r47GoogleMavenGroups = \[([^\]]*)\]")

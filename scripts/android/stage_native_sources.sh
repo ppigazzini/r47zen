@@ -1,9 +1,9 @@
 #!/bin/bash
 # Stage the native inputs the Android build compiles into
 # android/.staged-native/cpp, or the --cpp-dir directory: upstream's src/c47 and
-# dep/decNumberICU, the generated files from build.sim, and the GMP header, each
-# copied only when it changed so an unchanged file keeps its time; then write
-# the staged metadata and the inputs record. R47_CORE_HASH, which
+# dep/decNumberICU, and the generated files from build.sim, each copied only
+# when it changed so an unchanged file keeps its time; then write the staged
+# metadata and the inputs record. R47_CORE_HASH, which
 # build_android.sh and prepare_native_build_inputs.sh set, is the core version
 # the build stamps and the record names, unknown unset.
 
@@ -13,8 +13,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/../lib/common.sh"
-ANDROID_PROJECT_DIR="$PROJECT_ROOT/android"
-MINI_GMP_FALLBACK_DIR="$ANDROID_PROJECT_DIR/compat/mini-gmp-fallback"
 CPP_DIR="$(r47_staged_cpp_dir)"
 CORE_HASH="${R47_CORE_HASH:-unknown}"
 METADATA_SCRIPT="$SCRIPT_DIR/generate_staged_native_metadata.sh"
@@ -162,27 +160,6 @@ cat >"$generated_backup" <<EOF
 EOF
 copy_file_if_changed "$generated_backup" "$GENERATED_DEST/r47_backup_version.h"
 rm -f "$generated_backup"
-
-echo "--- Staging mini-gmp ---"
-GMP_SOURCE_DIR="$MINI_GMP_FALLBACK_DIR"
-
-if [ ! -f "$GMP_SOURCE_DIR/mini-gmp.c" ] || { [ ! -f "$GMP_SOURCE_DIR/mini-gmp.h" ] && [ ! -f "$GMP_SOURCE_DIR/gmp.h" ]; }; then
-    echo "ERROR: Missing Android mini-gmp fallback sources at $MINI_GMP_FALLBACK_DIR."
-    exit 1
-fi
-
-mkdir -p "$CPP_DIR/gmp"
-
-echo "Using Android mini-gmp fallback sources from $GMP_SOURCE_DIR"
-copy_file_if_changed "$GMP_SOURCE_DIR/mini-gmp.c" "$CPP_DIR/gmp/mini-gmp.c"
-
-if [ -f "$GMP_SOURCE_DIR/mini-gmp.h" ]; then
-    copy_file_if_changed "$GMP_SOURCE_DIR/mini-gmp.h" "$CPP_DIR/gmp/mini-gmp.h"
-    copy_file_if_changed "$GMP_SOURCE_DIR/mini-gmp.h" "$CPP_DIR/gmp/gmp.h"
-else
-    copy_file_if_changed "$GMP_SOURCE_DIR/gmp.h" "$CPP_DIR/gmp/gmp.h"
-    copy_file_if_changed "$GMP_SOURCE_DIR/gmp.h" "$CPP_DIR/gmp/mini-gmp.h"
-fi
 
 echo "--- Writing staged native source metadata ---"
 bash "$METADATA_SCRIPT" --cpp-dir "$CPP_DIR"

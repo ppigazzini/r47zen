@@ -10,10 +10,11 @@
 # On a fixture:
 # 1. the flags are its standard, definitions, -f flags, forced include, and
 #    include directories, in order, without a call inside an if(), a generator
-#    expression, or R47_SOFTKEY_CAPTURE_REQUIRED; an option the reader does not
-#    sort, a variable it has no host value for, and a missing block fail;
-# 2. the sources are the core's, DEC_SOURCES, the generated tables, the glue,
-#    and mini-gmp, in that order; a listed file that is missing fails.
+#    expression, or R47_SOFTKEY_CAPTURE_REQUIRED, then the include directory
+#    of the GMP the caller names; an option the reader does not sort, a
+#    variable it has no host value for, a missing block, and no GMP fail;
+# 2. the sources are the core's, DEC_SOURCES, the generated tables, and the
+#    glue, in that order; a listed file that is missing fails.
 # On the tree:
 # 3. the app's CMakeLists.txt reads, with its language flags and definitions;
 # 4. no tracked build script outside scripts/lib, shell or Python, keeps a copy:
@@ -33,7 +34,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cpp="$work/cpp"
 staged="$work/staged"
-mkdir -p "$cpp/r47zen" "$staged/c47" "$staged/decNumberICU" "$staged/generated" "$staged/gmp"
+mkdir -p "$cpp/r47zen" "$staged/c47" "$staged/decNumberICU" "$staged/generated"
 
 # --- 1. the flags ------------------------------------------------------------
 cat >"$cpp/CMakeLists.txt" <<'CMAKE'
@@ -60,7 +61,6 @@ target_compile_options(r47zen PRIVATE -fsigned-char -fno-strict-aliasing)
 target_include_directories(r47zen PRIVATE
     r47zen/stubs
     ${R47_STAGED_C47_DIR}
-    ${R47_STAGED_GMP_DIR}
 )
 if(ANDROID_ABI STREQUAL "arm64-v8a")
     target_compile_options(r47zen PRIVATE "-mbranch-protection=standard")
@@ -81,8 +81,8 @@ $cpp/r47zen/android_mocks.h
 -I/jdk/include/linux
 -I$cpp/r47zen/stubs
 -I$staged/c47
--I$staged/gmp"
-flags="$(r47_host_core_flags "$cpp" "$staged" /jdk)" ||
+-I/gmp/include"
+flags="$(r47_host_core_flags "$cpp" "$staged" /jdk /gmp)" ||
     contract_fail "r47_host_core_flags refused its fixture."
 [ "$flags" = "$expected" ] ||
     contract_fail "r47_host_core_flags read its fixture wrong:" "$(diff <(echo "$expected") <(echo "$flags") || true)"
@@ -90,30 +90,32 @@ flags="$(r47_host_core_flags "$cpp" "$staged" /jdk)" ||
 cp "$cpp/CMakeLists.txt" "$work/good.txt"
 seed() { # NAME TEXT: the fixture with TEXT appended must fail
     { cat "$work/good.txt" && printf '%s\n' "$2"; } >"$cpp/CMakeLists.txt"
-    if r47_host_core_flags "$cpp" "$staged" /jdk >/dev/null 2>&1; then
+    if r47_host_core_flags "$cpp" "$staged" /jdk /gmp >/dev/null 2>&1; then
         contract_fail "r47_host_core_flags passed $1."
     fi
 }
 seed "an option it does not sort" 'target_compile_options(r47zen PRIVATE -O2)'
 seed "a variable with no host value" 'target_include_directories(r47zen PRIVATE ${R47_NEW_DIR})'
 sed '/^target_include_directories/,/^)/d' "$work/good.txt" >"$cpp/CMakeLists.txt"
-if r47_host_core_flags "$cpp" "$staged" /jdk >/dev/null 2>&1; then
+if r47_host_core_flags "$cpp" "$staged" /jdk /gmp >/dev/null 2>&1; then
     contract_fail "r47_host_core_flags passed a CMakeLists.txt with no include directories."
 fi
 cp "$work/good.txt" "$cpp/CMakeLists.txt"
+if r47_host_core_flags "$cpp" "$staged" /jdk >/dev/null 2>&1; then
+    contract_fail "r47_host_core_flags passed with no GMP directory."
+fi
 
 # --- 2. the sources ----------------------------------------------------------
 printf "c47_src = files(\n  'assign.c',\n)\n" >"$staged/c47/meson.build"
 printf 'a.c\n' >"$cpp/r47zen/glue_sources.txt"
-for file in c47/assign.c decNumberICU/decContext.c decNumberICU/decNumber.c generated/tables.c gmp/mini-gmp.c; do
+for file in c47/assign.c decNumberICU/decContext.c decNumberICU/decNumber.c generated/tables.c; do
     echo 'int x;' >"$staged/$file"
 done
 expected="$staged/c47/assign.c
 $staged/decNumberICU/decContext.c
 $staged/decNumberICU/decNumber.c
 $staged/generated/tables.c
-$cpp/r47zen/a.c
-$staged/gmp/mini-gmp.c"
+$cpp/r47zen/a.c"
 sources="$(r47_host_core_sources "$cpp" "$staged")" ||
     contract_fail "r47_host_core_sources refused its fixture."
 [ "$sources" = "$expected" ] ||
@@ -125,10 +127,10 @@ fi
 
 # --- 3. the app's CMakeLists.txt -------------------------------------------
 app_cpp="$PROJECT_ROOT/android/app/src/main/cpp"
-app_flags="$(r47_host_core_flags "$app_cpp" /staged /jdk)" ||
+app_flags="$(r47_host_core_flags "$app_cpp" /staged /jdk /gmp)" ||
     contract_fail "r47_host_core_flags cannot read the app's CMakeLists.txt."
 for flag in -fsigned-char -fno-strict-aliasing -DANDROID_BUILD -DPC_BUILD -DCALCMODEL=USER_R47 \
-    -I/staged/c47/core "$app_cpp/r47zen/android_mocks.h"; do
+    -I/staged/c47/core "$app_cpp/r47zen/android_mocks.h" -I/gmp/include; do
     grep -qxF -- "$flag" <<<"$app_flags" ||
         contract_fail "r47_host_core_flags does not give $flag from the app's CMakeLists.txt."
 done

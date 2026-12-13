@@ -38,14 +38,16 @@ fi
 
 JDK_HOME="$(resolve_jdk_home)"
 
-# The app's compile flags and C files, read from its CMakeLists.txt.
-host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME")"
+# The app's compile flags and C files, read from its CMakeLists.txt, and GMP.
+gmp_prefix="$(r47_host_gmp "$CC_BIN")"
+host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME" "$gmp_prefix")"
 mapfile -t CORE_FLAGS <<<"$host_flags"
 host_sources="$(r47_host_core_sources "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR")"
 mapfile -t CORE_SOURCES <<<"$host_sources"
 
-# ThreadSanitizer instruments the whole program (the bridge plus the staged
-# core) so cross-thread accesses are tracked. Built at -O1 -g with frame
+# ThreadSanitizer instruments the bridge and the staged core, so cross-thread
+# accesses are tracked; GMP is not instrumented, and only the calculator thread
+# calls it. Built at -O1 -g with frame
 # pointers for readable race reports; the bridge's own locks serialize the core,
 # so the core's single-threaded UB (handled by the ASan/UBSan lane) is not
 # exercised here.
@@ -55,6 +57,7 @@ mapfile -t CORE_SOURCES <<<"$host_sources"
     -DHOST_TOOL_BUILD \
     "$SCRIPT_DIR/bridge_tsan_harness.c" \
     "${CORE_SOURCES[@]}" \
+    "$gmp_prefix/lib/libgmp.a" \
     -lm \
     -o "$BUILD_DIR/bridge-tsan-harness"
 

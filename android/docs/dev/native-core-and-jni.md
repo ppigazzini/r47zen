@@ -139,9 +139,8 @@ CMake builds the library from:
   `android/.staged-native/cpp/generated`
 - the glue `r47zen/glue_sources.txt` lists, under
   `android/app/src/main/cpp/r47zen`
-- the staged mini-gmp under `android/.staged-native/cpp/gmp`, which
-  `stage_native_sources.sh` copies from the tracked
-  `android/compat/mini-gmp-fallback`; CMake never reads the tracked copy
+- GMP's static archive, which `scripts/android/build_gmp.sh` builds at
+  configure time outside the tree ([GMP](#gmp))
 
 Tracked Android stub headers under `r47zen/stubs` and the forced include
 of `android_mocks.h` let the Android build satisfy upstream GTK, GDK, and Cairo
@@ -164,7 +163,6 @@ does, so each one has a check that runs it:
 | `stubs/gtk/gtk.h`, `stubs/gdk/gdk.h`, `stubs/cairo.h` | the GTK, GDK, and Cairo types the core's headers name; no GTK call runs on Android | the build: a call that reached them would not link |
 | `stubs/android/log.h` | the NDK's log header on the host; on Android it defers to the NDK's with `#include_next` | `check_native_hardening.sh` fails a packaged library that imports no `__android_log_print` |
 | `execinfo.h` | `<execinfo.h>`, below the NDK's API 33 | the calculator thread harness reads `strs[1]` under AddressSanitizer and frees the array |
-| `mpz_fits_uint_p`, `mpz_nextprime`, `mpz_fib_ui`, `mpz_div_2exp` in `gmp_names.h`, which `android_mocks.h` includes | GMP names mini-gmp lacks | the harness's "the stand-ins agree with GMP" case, on boundary values computed apart; of the four, upstream's suite on the app's configuration catches only a wrong `mpz_fib_ui` ([tests and contracts](tests-and-contracts.md#upstream-suite-on-the-apps-configuration)) |
 
 The Android native module compiles the staged upstream core in `PC_BUILD` mode
 and runs upstream's `mainLoop()` on one thread of its own, as upstream's simulator
@@ -179,24 +177,11 @@ native build -- it is load-bearing (the desktop code paths the port reuses), not
 a sim-only debug affordance, so the `PC_BUILD`-gated upstream diagnostics ride
 into production. The costly one is
 the `items.c` `gmpMemInBytes` self-check, which prints to stderr on the
-per-operation hot path whenever the allocation counter fails to return to zero.
-The Android core links the vendored mini-gmp fallback, so
-`android/compat/mini-gmp-fallback/mini-gmp.c` must carry a size-prefix header
-and hand the real block size to the c47 `freeGmp`/`reallocGmp` accounting hooks;
-a stock mini-gmp passes size 0 there and fires the self-check on every
-operation. `run_mini_gmp_accounting_contract.sh` is the host contract that
-compiles that file with counting hooks and fails when a free or a realloc names
-a size other than its block's, so a re-vendor cannot drop the header.
-
-The same file answers an integer root GMP's way in `mpz_rootrem`: a degree at
-least the radicand's bit length gives a root of 1 with the radicand's sign,
-before the loop. The core's xthRoot of two long integers passes `mpz_root` any
-degree up to 2147483640, and stock mini-gmp's loop first computes
-2^(degree-1), which runs for days on the calculator thread, where EXIT cannot
-stop it. `run_mini_gmp_root_contract.sh` builds that file with an allocator
-that refuses a block no root needs, checks roots and remainders on both sides
-of the bit length, and proves the test fails on a copy without the short cut.
-Each local change in the file carries an `r47zen:` comment.
+per-operation hot path whenever the allocation counter fails to return to zero. GMP hands the
+`freeGmp` and `reallocGmp` accounting hooks each block's real size, as its
+manual's Custom Allocation chapter states, so the counter does return to
+zero; the workload regressions and upstream's suite on the app's configuration
+fail a run that ends with GMP memory held.
 
 That `PC_BUILD` choice also makes the Android HAL responsible for any desktop-
 side helper symbols that upstream starts exporting through `src/c47/hal/*.h`.
@@ -298,13 +283,48 @@ TSan harness call), `core_label.h` (the glyph-boundary label copy
 `run_core_label_copy_contract.sh` proves), `softkey_capture.h` (the capture's
 record and the calls that read it), `softkey_capture_redirect.h` (forced into
 `softmenus.c` alone), `android_mocks.h` (forced into every
-unit), `gmp_names.h` (the GMP names mini-gmp lacks, which `android_mocks.h`
-includes and upstream's suite on the app's configuration force-includes), and
-`execinfo.h`, which shadows the NDK's header for the `<execinfo.h>`
+unit), and `execinfo.h`, which shadows the NDK's header for the `<execinfo.h>`
 include upstream's `c47.h` makes on Linux: the NDK declares `backtrace()` only from
 API 33, above the app's `minSdk`, so the stub's `backtrace()` reports no frames and
 its `backtrace_symbols()` returns a real two-entry array, because upstream's
 `freeList.c` prints `strs[1]` whatever the frame count, then frees it.
+
+### GMP
+
+The core's long integers are GMP's, and which GMP a build links is the build's
+choice, not the core's:
+
+| build | GMP | why |
+|---|---|---|
+| this app's `libr47zen.so` | the release `R47_DEFAULT_GMP_VERSION` in `android/r47-defaults.properties` pins, 6.3.0, in C alone, linked static | a phone has no firmware size limit, so the app takes the whole library and its fast algorithms |
+| upstream's SwissMicros firmware | 6.2.1, from upstream's `gmp-6.2.1` subproject, built `-Os` with `--disable-assembly` and `--disable-fft` | the firmware has to fit the calculator's flash |
+| upstream's simulators | the host's own, through Meson's `dependency('gmp')` | each host's package manager carries GMP |
+
+`CMakeLists.txt` runs `scripts/android/build_gmp.sh` at configure time with the
+library's own compiler, target, sysroot, and C flags: the build type's, then
+`-O3 -flto=thin` and the PGO profile on the release configs,
+`-mbranch-protection=standard` on arm64, and `-fstack-clash-protection` on the
+64-bit ABIs, so GMP's code meets the same hardening checks as the core's.
+`fetch_gmp_source.sh` hands the build only the tarball whose SHA-256 the
+defaults pin. The output lands in `~/.cache/r47/gmp/build/<key>`, the key a
+hash of every input (the tarball, the script, the options, the compiler's
+version and target, the flags, and the profile), so a build reuses another's
+GMP only when all of them match; the imported `r47_gmp` target links its
+`libgmp.a`, and `R47_GMP_PREFIX` in the build's `CMakeCache.txt` names it.
+
+GMP builds in C alone, `--disable-assembly`, because its arm64 assembly
+carries no BTI property: `lld` drops the BTI note from the whole library when
+one object lacks it, and `check_native_hardening.sh` fails a library without
+it. In C, every arm64 object carries BTI and PAC. The cost is speed, which
+GMP's manual states for a build without assembly
+([official references](official-references.md#native-and-build-integration)).
+mini-gmp, GMP's one-file subset, would be smaller, but lacks the four GMP
+calls the core makes beyond it and has none of GMP's sub-quadratic algorithms.
+
+The core's xthRoot of two long integers passes `mpz_root` any degree up to
+2147483640, on the calculator thread, where EXIT cannot stop a call. GMP
+answers a degree past the radicand's bit length at once; the calculator thread
+harness's "a long-integer root of a huge degree answers" case holds it to that.
 
 ### Direction
 
@@ -537,8 +557,9 @@ on it, but neither looks for a race.
   upstream `src/testSuite/testSuite` target with the pinned NDK Clang and
   `llvm-profdata` under ThinLTO plus LLVM IRPGO instrumentation, and runs the
   imported `.p47` overlay through the same host path, so the profile also covers
-  graph, pause, wait, and LCD workloads, and mini-gmp, which the suite, built
-  with the full GMP, does not run. The overlay sets
+  graph, pause, wait, and LCD workloads, and GMP as the app builds it, which the
+  suite, linked with the host's GMP, does not run: the overlay's
+  `run_workload_regressions.sh` builds GMP with the instrumented flags. The overlay sets
   `HOST_WORKLOAD_RUN_TO_COMPLETION`, so `MANSLV2`, which the correctness lane
   stops after its `stop_after_activity_ms`, runs to its own end instead, under
   its `timeout_ms`: a time window holds as much work as the runner does in it,

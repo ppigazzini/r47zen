@@ -246,8 +246,13 @@ hydrated on demand, or only exercised in CI before updating the docs.
   `scripts/android/fetch_gmp_source.sh` fetches the tarball into
   `~/.cache/r47/gmp` and refuses one with another SHA-256;
   `scripts/android/build_gmp.sh` builds it with the compiler and flags its
-  caller names, into a prefix it builds again only when an input moves.
-  `run_gmp_build_contract.sh` holds both. The configure options are
+  caller names, into `~/.cache/r47/gmp/build/<key>`, the key a hash of every
+  input, so a build reuses another's GMP only when all of them match.
+  `run_gmp_build_contract.sh` holds both. The app's `CMakeLists.txt` runs it
+  at configure time, and every host harness through `r47_host_gmp` in
+  `scripts/lib/common.sh`
+  ([native core and JNI](native-core-and-jni.md#gmp) says which GMP each build
+  links, and why). The configure options are
   `build_gmp.sh`'s own, and its header gives the reason for each. One is a
   gap: GMP's arm64 assembly is off, because GMP 6.3.0's carries no BTI
   property and `check_native_hardening.sh` refuses a library that lost BTI. A
@@ -289,8 +294,8 @@ owns each script directory and source file. Two build facts it leaves to
 this page:
 
 - `android/` also owns the notice text the packages ship: the notice
-  inventory Android packaging reads, the `mini-gmp` notice the simulator CI
-  artifacts carry, and the rule for copying notice text from a hydrated
+  inventory Android packaging reads, the notices the simulator CI artifacts
+  carry, and the rule for copying notice text from a hydrated
   upstream submodule such as `dep/jimtcl` when one joins the package evidence.
 - New repo-owned automation goes under `scripts/` and its feature folders,
   never under `tools/`, `src/`, or another upstream-shaped folder: git ignores
@@ -343,8 +348,7 @@ Current `--android-only` lane behavior:
   `build.sim`, and clean
 - first checks the staged tree against current canonical `src/c47`,
   `dep/decNumberICU`, generated outputs under `build.sim`, canonical fonts
-  under `res/fonts`, and the tracked Android mini-gmp staging source, and
-  refuses a stale one
+  under `res/fonts`, and refuses a stale one
 - then runs Gradle, whose `prepareStagedNativeInputs` runs before every native
   build in any lane: it resolves upstream (`--auto --write-lock`), hydrates
   missing paths, reconfigures `build.sim` through Meson, builds the generated
@@ -469,8 +473,7 @@ Public maintainer entry points:
   Android-only path. It skips the script's resolve, hydration, `ninja sim`, and
   clean, and refuses to continue unless
   `android/.staged-native/cpp/STAGED-INPUTS.properties` still matches the
-  canonical root, generated inputs, the tracked Android mini-gmp staging
-  source, and the current calculator font source. It does not skip Meson or
+  canonical root, generated inputs, and the current calculator font source. It does not skip Meson or
   re-staging: Gradle's `prepareStagedNativeInputs` runs both, as in every lane
   that builds native code.
 - `./scripts/android/build_android.sh --run-sim-tests` runs upstream's stock
@@ -615,7 +618,7 @@ Internal helpers:
   upstream does not compile, so a glob of the directory would link it into the
   app.
 - `scripts/android/compute_staged_native_inputs.sh` fingerprints the canonical root,
-  generated, calculator-font, and mini-gmp inputs behind `--android-only`
+  generated, and calculator-font inputs behind `--android-only`
   freshness checks and writes `STAGED-INPUTS.properties` during staging.
 - `scripts/android/stage_program_fixture_assets.sh` stages canonical upstream
   `res/PROGRAMS` fixtures for instrumentation coverage; the
@@ -695,15 +698,14 @@ Canonical inputs for shared core work:
 - generated outputs under `build.sim`
 - Android-only code under `android/app/src/main/java`
 - Android bridge, HAL, and stub code under `android/app/src/main/cpp/r47zen`
-- the tracked Android mini-gmp staging source under
-  `android/compat/mini-gmp-fallback`
+- the GMP release `android/r47-defaults.properties` pins, which
+  `build_gmp.sh` builds outside the tree, never staged
 
 Staged Android inputs built by CMake:
 
 - `android/.staged-native/cpp/c47`
 - `android/.staged-native/cpp/decNumberICU`
 - `android/.staged-native/cpp/generated`
-- `android/.staged-native/cpp/gmp`
 
 Staging strips the `src/` and `dep/` prefixes: `src/c47/assign.c` stages as
 `android/.staged-native/cpp/c47/assign.c`, and `dep/decNumberICU/` as
@@ -761,8 +763,7 @@ Build-safety rule:
 3. `scripts/android/stage_native_sources.sh` copies the synced core tree,
   `dep/decNumberICU`, generated outputs, `vcs.h` (the core commit, which the
   core's VERSION screen shows after `custom build`), `r47_backup_version.h` (the state
-  file versions `restoreCalc()` takes, read from `saveRestoreBackup.c`), and mini-gmp
-  inputs into
+  file versions `restoreCalc()` takes, read from `saveRestoreBackup.c`) into
   `android/.staged-native/cpp`, then regenerates
   `STAGED-SOURCE-MANIFEST.txt`, `staged_native_sources.cmake`, and
   `STAGED-INPUTS.properties` there.
@@ -770,9 +771,11 @@ Build-safety rule:
    `android/app/src/main/cpp/CMakeLists.txt` and passes
    `-DR47_STAGED_CPP_DIR=<repo>/android/.staged-native/cpp`.
 5. CMake regenerates the staged metadata when needed, selects `-DOS32BIT` or
-  `-DOS64BIT` from `ANDROID_ABI`, and builds the `r47zen` shared library from
-  the build-only staged core, explicit decNumberICU sources, generated files,
-  Android bridge files, and mini-gmp without using recursive globs.
+  `-DOS64BIT` from `ANDROID_ABI`, has `scripts/android/build_gmp.sh` build GMP
+  for the ABI with the library's compiler and flags, and builds the `r47zen`
+  shared library from the build-only staged core, explicit decNumberICU
+  sources, generated files, and Android bridge files without using recursive
+  globs, linked with GMP's static archive.
 6. Gradle adds the generated files below to every variant through
   `androidComponents`' `addGeneratedSourceDirectory`. Each task writes a
   directory of its own, so whatever reads a file depends on its task through

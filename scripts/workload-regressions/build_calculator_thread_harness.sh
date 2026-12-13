@@ -63,8 +63,9 @@ mkdir -p "$BUILD_DIR"
 
 JDK_HOME="$(resolve_jdk_home)"
 
-# The app's compile flags and C files, read from its CMakeLists.txt.
-host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME")"
+# The app's compile flags and C files, read from its CMakeLists.txt, and GMP.
+gmp_prefix="$(r47_host_gmp "$CC_BIN")"
+host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME" "$gmp_prefix")"
 mapfile -t CORE_FLAGS <<<"$host_flags"
 host_sources="$(r47_host_core_sources "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR")"
 mapfile -t CORE_SOURCES <<<"$host_sources"
@@ -267,6 +268,7 @@ fi
     -Wl,--wrap=r47_tones_at_rest \
     -Wl,--wrap=refreshLcd \
     "$OBJECT_DIR"/*.o \
+    "$gmp_prefix/lib/libgmp.a" \
     -lm \
     -o "$BUILD_DIR/calculator-thread-harness"
 

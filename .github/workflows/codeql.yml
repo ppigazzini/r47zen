@@ -1,8 +1,7 @@
 # CodeQL static analysis of what this repository owns, one language per job,
 # all build-free (build-mode: none), so no job needs a toolchain, the staged
 # upstream core, or Gradle:
-#   c-cpp    the Android-owned JNI glue, the mini-gmp fallback, and the host
-#            harnesses under scripts/
+#   c-cpp    the Android-owned JNI glue and the host harnesses under scripts/
 #   python   the contract suite, the repository's only Python
 #   actions  the workflows and composite actions, beside zizmor
 # The upstream tree (src/, dep/, tools/, android/.staged-native) is git-ignored and

@@ -13,11 +13,12 @@
 #    tarball that does not match, caches the first that does, and refuses an
 #    argument;
 # 2. build runs the fake configure with the options build_gmp.sh documents,
-#    -std=gnu17 last in CFLAGS, and the build triple configfsf.guess prints;
-#    runs make check for --check alone; leaves a prefix whose stamp matches,
-#    and builds it again when the flags or a profile they name move; refuses a
-#    prefix it did not make, a compiler that does not answer, a profile that is
-#    missing, and a missing argument; and writes no stamp when configure fails.
+#    -std=gnu17 last in CFLAGS, the build triple configfsf.guess prints, and a
+#    compiler that carries arguments; runs make check for --check alone; prints
+#    the same directory without configuring again while every input holds, and
+#    another one when the flags or a profile they name move; refuses a compiler
+#    that does not answer, a profile that is missing, and a missing argument;
+#    and leaves no directory behind when configure fails.
 #
 # Pure host: no network, no SDK. The real tarball and the real build are
 # measured where the build runs them.
@@ -165,40 +166,51 @@ cp "$tarball" "$cache"
 cc="$work/fakecc"
 cat >"$cc" <<'SH'
 #!/bin/sh
-case "$1" in
-    --version) echo fakecc 1.0 ;;
-    -dumpmachine) echo fake-linux ;;
-esac
+for arg in "$@"; do
+    case "$arg" in
+        --version) echo fakecc 1.0 ;;
+        -dumpmachine) echo fake-linux ;;
+    esac
+done
 SH
 chmod +x "$cc"
-prefix="$work/prefix"
+root="$work/gmp"
 runs() {
     grep -c "^$1\$" "$FAKE_GMP_LOG" 2>/dev/null || true
 }
 
-"$build" --cc "$cc" --cflags "-O2" --prefix "$prefix" --jobs 2 --host fake-linux-android >/dev/null ||
+first="$("$build" --cc "$cc --fake-target" --cflags "-O2" --ldflags "-fuse-ld=fake" --out-root "$root" --jobs 2 --host fake-linux-android)" ||
     fail "build failed on the fake GMP"
-args="$prefix/configure.args"
+case "$first" in
+    "$root"/????????????????) ;;
+    *) fail "build printed $first, not a directory under $root named by a key" ;;
+esac
+for file in lib/libgmp.a include/gmp.h r47-gmp.stamp; do
+    [ -f "$first/$file" ] || fail "build left no $file in $first"
+done
+args="$first/configure.args"
 for option in --disable-shared --enable-static --with-pic --disable-cxx --disable-assembly \
-    --build=fake-pc-linux-gnu --host=fake-linux-android "--prefix=$prefix" "CC=$cc" "CFLAGS=-O2 -std=gnu17"; do
+    --build=fake-pc-linux-gnu --host=fake-linux-android "CC=$cc --fake-target" "CFLAGS=-O2 -std=gnu17" \
+    LDFLAGS=-fuse-ld=fake; do
     grep -qxF -- "$option" "$args" || fail "configure was not given $option"
 done
-[ -f "$prefix/r47-gmp.stamp" ] || fail "build wrote no stamp"
 [ "$(runs check)" -eq 0 ] || fail "build ran make check without --check"
 
-"$build" --cc "$cc" --cflags "-O2" --prefix "$prefix" --jobs 2 --host fake-linux-android >/dev/null
+again="$("$build" --cc "$cc --fake-target" --cflags "-O2" --ldflags "-fuse-ld=fake" --out-root "$root" --jobs 2 --host fake-linux-android)"
+[ "$again" = "$first" ] || fail "build printed $again for the inputs that gave $first"
 [ "$(runs configure)" -eq 1 ] || fail "build configured again with every input unchanged"
 
-"$build" --cc "$cc" --cflags "-O1" --prefix "$prefix" --jobs 2 --host fake-linux-android --check >/dev/null
-[ "$(runs configure)" -eq 2 ] || fail "build kept a prefix whose flags moved"
+moved="$("$build" --cc "$cc --fake-target" --cflags "-O1" --ldflags "-fuse-ld=fake" --out-root "$root" --jobs 2 --host fake-linux-android --check)"
+[ "$moved" != "$first" ] || fail "build kept the directory of other flags"
+[ "$(runs configure)" -eq 2 ] || fail "build did not configure for flags that moved"
 [ "$(runs check)" -eq 1 ] || fail "build did not run make check for --check"
 
 profile="$work/default.profdata"
 echo one >"$profile"
-"$build" --cc "$cc" --cflags "-fprofile-use=$profile" --prefix "$prefix" --jobs 2 >/dev/null
+one="$("$build" --cc "$cc" --cflags "-fprofile-use=$profile" --out-root "$root" --jobs 2)"
 echo two >"$profile"
-"$build" --cc "$cc" --cflags "-fprofile-use=$profile" --prefix "$prefix" --jobs 2 >/dev/null
-[ "$(runs configure)" -eq 4 ] || fail "build kept a prefix whose profile moved"
+two="$("$build" --cc "$cc" --cflags "-fprofile-use=$profile" --out-root "$root" --jobs 2)"
+[ "$one" != "$two" ] || fail "build kept the directory of a profile that moved"
 
 expect_refusal() {
     local why="$1"
@@ -209,18 +221,16 @@ expect_refusal() {
         [ $? -eq 2 ] || fail "build refused $why with an exit other than 2"
     fi
 }
-foreign="$work/foreign"
-mkdir -p "$foreign"
-echo keep >"$foreign/precious"
-expect_refusal "a prefix it did not make" --cc "$cc" --cflags "" --prefix "$foreign" --jobs 2
-[ -f "$foreign/precious" ] || fail "build deleted a prefix it did not make"
-expect_refusal "a compiler that does not answer" --cc /bin/false --cflags "" --prefix "$work/p2" --jobs 2
-expect_refusal "a profile that is missing" --cc "$cc" --cflags "-fprofile-use=$work/none" --prefix "$work/p3" --jobs 2
-expect_refusal "no --cflags" --cc "$cc" --prefix "$work/p4" --jobs 2
+expect_refusal "a compiler that does not answer" --cc /bin/false --cflags "" --out-root "$root" --jobs 2
+expect_refusal "a profile that is missing" --cc "$cc" --cflags "-fprofile-use=$work/none" --out-root "$root" --jobs 2
+expect_refusal "no --cflags" --cc "$cc" --out-root "$root" --jobs 2
+expect_refusal "no --out-root" --cc "$cc" --cflags "" --jobs 2
 
-if "$build" --cc "$cc" --cflags "-DFAIL" --prefix "$prefix" --jobs 2 >/dev/null 2>&1; then
+before="$(find "$root" -mindepth 1 -maxdepth 1 | LC_ALL=C sort)"
+if "$build" --cc "$cc" --cflags "-DFAIL" --out-root "$root" --jobs 2 >/dev/null 2>&1; then
     fail "build passed a configure that failed"
 fi
-[ ! -f "$prefix/r47-gmp.stamp" ] || fail "build left a stamp after configure failed"
+after="$(find "$root" -mindepth 1 -maxdepth 1 | LC_ALL=C sort)"
+[ "$before" = "$after" ] || fail "build left a directory behind when configure failed"
 
-echo "OK: the GMP fetch takes only the pinned tarball, and the GMP build configures with its own options and rebuilds only when an input moves."
+echo "OK: the GMP fetch takes only the pinned tarball, and the GMP build configures with its own options into a directory its inputs name."

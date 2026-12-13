@@ -70,8 +70,6 @@ CONTRACTS=(
     run_gradle_cache_contract.sh
     run_bridge_tsan_lane_contract.sh
     run_lock_free_signal_atomicity_contract.sh
-    run_mini_gmp_accounting_contract.sh
-    run_mini_gmp_root_contract.sh
     run_gmp_build_contract.sh
     run_core_label_copy_contract.sh
     run_program_load_bridge_default_contract.sh

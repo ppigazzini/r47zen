@@ -13,5 +13,7 @@ here:
 [build-and-source-layout.md](../../../../docs/dev/build-and-source-layout.md#canonical-versus-staged-native-inputs)
 names the paths that must stay absent, and the build fails when one appears.
 
-Public checkouts keep one explicit staging-only mini-gmp fallback under
-`android/compat/mini-gmp-fallback`.
+GMP is neither staged nor tracked: `CMakeLists.txt` runs
+`scripts/android/build_gmp.sh` at configure time, which builds the release
+`android/r47-defaults.properties` pins with this library's compiler and flags,
+and links the static archive it prints.

@@ -67,7 +67,7 @@ flowchart TD
 | program load and run through Android READP | `android/app/build.gradle` `stageProgramFixtureAssets` (androidTest assets only), `ProgramLoadTestBridge.kt`, `jni_program_load_test.c`, staged `PROGRAMS` fixtures | `ProgramFixtureInstrumentedTest.kt`, `FactorsInstrumentedTest.kt` | `:app:compileReleaseAndroidTestKotlin` first for harness edits, then the grouped `ProgramFixtureInstrumentation` connected selection through `scripts/android/run_connected_android_tests.sh` |
 | pause, wait, and progress under the DMCP HAL in `PC_BUILD` mode, plus per-fixture numeric program results | `hal/keys.c`, staged core, workload harness, imported `.p47` fixtures | `scripts/workload-regressions/run_workload_regressions.sh`, `host_workload_regression.c` (liveness for every fixture plus an X-register oracle: `NQueens.p47` seeded with `N = 8` must return the independently verified valid 8-queens solution) | the `host-workload-regressions` lane in `linux-ci.yml` (no emulator), then `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh --run-sim-tests --collect-host-pgo` when the collector-driven CI contract moved |
 | Android HAL compatibility with upstream `PC_BUILD` helper exports | `android/app/src/main/cpp/r47zen/hal/io.c`, `android/app/src/main/cpp/r47zen/hal/lcd.c`, staged core headers under `src/c47/hal/` | `:app:buildCMakeRelWithDebInfo`, `:app:externalNativeBuildRelease`, and latest-upstream scratch reproduction after `upstream.sh sync --latest` plus `hydrate_submodules.sh` when the staged core moved. A signature change fails the build, but a changed *meaning* behind an unchanged signature does not: `scripts/android/run_keypad_generation_contract.sh` is the behavioral half for `hal/lcd.c`, and locks the `bitblt24` blit semantics documented in `src/c47/hal/lcd.h`; `scripts/android/run_hal_io_contract.sh` locks the write-failure report and the `SNAP` offer of `hal/io.c`, and `clipboard_overflow_harness.c` holds `fnSNAP` to what the offer reads | rerun the narrow native Gradle build first, then `run_keypad_generation_contract.sh` and `run_hal_io_contract.sh`, then the latest-upstream Android build lane when new upstream HAL symbols appear |
-| upstream's own cases as the app builds the core: mini-gmp, the GMP names, R47, and the release's compiler and flags | `r47zen/gmp_names.h`, the staged mini-gmp, the release's `compile_commands.json`, upstream's `src/testSuite` | `scripts/workload-regressions/run_upstream_suite_android_config.sh` ([below](#upstream-suite-on-the-apps-configuration)) | an `R47_RELEASE_CHANNEL=dev` build, then that script; the `android-ci.yml` build job runs it, and builds it for arm64 for `upstream-suite-arm64` to run |
+| upstream's own cases as the app builds the core: the release's GMP, R47, and the release's compiler and flags | the release's `compile_commands.json` and `CMakeCache.txt`, the GMP that names, upstream's `src/testSuite` | `scripts/workload-regressions/run_upstream_suite_android_config.sh` ([below](#upstream-suite-on-the-apps-configuration)) | an `R47_RELEASE_CHANNEL=dev` build, then that script; the `android-ci.yml` build job runs it, and builds it for arm64 for `upstream-suite-arm64` to run |
 | what a screen reader hears: the key names, the LCD's node and its text, and the first-run hint | `KeySpeech.kt`, `ReplicaOverlay.kt`, `MainActivity.kt`, `describeDisplayNative` in `jni_clipboard.c` | `KeySpeechTest.kt`, `LcdAccessibilityNodeTest.kt`, `SettingsDiscoveryHintAccessibilityTest.kt`, `DisplayDescriptionInstrumentedTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest`, then the instrumentation lane for the device test |
 | the Activity that speaks for the calculator, the watchdog's restart offer, and warnings held for the next host | `CalculatorHostSlot.kt`, `CalculatorWatchdog.kt`, `HeldWarnings.kt`, `MainActivity.kt` | `CalculatorHostSlotTest.kt`, `CalculatorWatchdogTest.kt`, `HeldWarningsTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
 | tones: a note's length, the queue, and the audio thread's start | `AudioEngine.kt` | `AudioEngineTest.kt`, `AudioEngineStartTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest` |
@@ -469,15 +469,18 @@ assume the problem is Android UI code.
 
 ### Upstream Suite On The App's Configuration
 
-`upstream-simulator-sanity` runs upstream's suite as upstream builds it: the full
-GMP, C47, and `-O0`. The app builds the core differently, and a fault that only
+`upstream-simulator-sanity` runs upstream's suite as upstream builds it: the
+host's GMP, C47, and `-O0`. The app builds the core differently, and a fault that only
 the app's build has passes that run.
 `scripts/workload-regressions/run_upstream_suite_android_config.sh` builds the
 suite the app's way, through `run_upstream_suite_android_config.py` beside it.
 It is a step of the `android-ci.yml` build job:
 
-- mini-gmp from `android/.staged-native/cpp/gmp`, with the GMP names of
-  `r47zen/gmp_names.h` force-included, the header `android_mocks.h` takes them from
+- the release's GMP, which its `CMakeCache.txt` names in `R47_GMP_PREFIX`; the
+  x86_64 run links one `build_gmp.sh` builds for the host from the same tarball,
+  with the flags that GMP's `r47-gmp.stamp` records, less what names the target,
+  the warnings, and the defines but `_FORTIFY_SOURCE` and `NDEBUG`, as for the
+  core
 - `CALCMODEL=USER_R47`
 - the compiler and flags of the release's compile of `decNumber.c`, read from the
   newest arm64 `RelWithDebInfo` `compile_commands.json`, in order and after the
@@ -501,13 +504,11 @@ and runs every case from the project root, for at most 30 minutes, its stderr
 kept apart. The run fails unless the suite ends on its own with its summary (an
 early exit or a signal leaves none), it ran as many cases as its test files hold
 `OUT:` lines, its failed count equals the cases, by file and line, that printed a
-failure, it holds no GMP memory at the end, and every failed case is in
-`KNOWN_FAILURES`. A failed case prints one record for each wrong value; a known
-case matches by file, its `IN:` and `OUT:` lines, and every mismatch across its
-records, so upstream adding lines above it changes nothing and another wrong value
-in the same case still fails. A known case that no longer fails as listed prints a
-note. `R47_SUITE_LOG` and `R47_SUITE_STATUS` check a saved log without building.
-`run_test_integrity_contract.sh` runs that check on seeded logs, a known failure
+failure, it holds no GMP memory at the end, and no case failed. A failed case
+prints one record for each wrong value, and the run lists each case by file and
+line with its `IN:` and `OUT:` lines and its mismatches. `R47_SUITE_LOG` and
+`R47_SUITE_STATUS` check a saved log without building.
+`run_test_integrity_contract.sh` runs that check on seeded logs, a clean log
 that passes and each way a log fails.
 
 That run is x86_64. `R47_SUITE_TARGET=app` builds the suite for the release's own
@@ -516,7 +517,7 @@ keeps `--target`, `--sysroot`, and the `-m` flags; it takes the host's include
 paths, `-m` flags, `WITH_PULSEAUDIO`, and `-pthread` out of the suite's units; it
 puts the glue's GTK stand-ins (`r47zen/stubs`, and `android_mocks.h` with
 `HOST_TOOL_BUILD`) and its clocks (`glib_clock.c`) where GTK was; and it links
-static against the NDK's Bionic. It runs nothing. It packs the suite with what it
+the release's own `libgmp.a`, static against the NDK's Bionic. It runs nothing. It packs the suite with what it
 reads at run time into
 `android/build/upstream-suite-app-target/upstream-suite-app-target.tar`, at their
 paths in the project root: `res/testPgms/testPgms.bin`, `src/testSuite/tests`, and
@@ -530,12 +531,6 @@ arm64 build step continues on error; `upstream-suite-arm64` then has no suite to
 run and fails, which turns `ci-required` red, but `publish-main-snapshot` waits
 on neither, so the prerelease still publishes.
 
-The only known failure is an ALGDEP case in `algdep_cov.txt`: with mini-gmp, Y,
-the confidence it reports, is 13 where the case expects 10. Built with the full
-GMP and the app's flags, the suite fails no case, so mini-gmp causes it; that it
-is `mpz_sizeinbase`, exact in mini-gmp where GMP may answer one more, is read from
-`algdep.c`, not isolated.
-
 Seeded, it catches:
 
 - a release compiled with `-U_FORTIFY_SOURCE`, or with `-D_FORTIFY_SOURCE=0`:
@@ -546,19 +541,9 @@ Seeded, it catches:
   pass here on glibc's `_FORTIFY_SOURCE` does not prove that Bionic's hides the
   same fault on the phone
 - a release compiled without `-fsigned-char`: refused before it compiles
-- an `mpz_fib_ui` off by one, in eight cases of `fib.txt`
-- a list entry that does not exist, after the known failure: the suite exits
-  early, with no summary
-- the known case failing with another mismatch, before or after its own
+- a list entry that does not exist: the suite exits early, with no summary
 - a summary that counts fewer cases than the test files hold, and a record the
   suite did not count
-
-The other three names pass a wrong stand-in here. No core code calls
-`mpz_nextprime`: its one use, in `prime.c`, is commented out. Every caller of
-`longIntegerDivide2` (`mpz_div_2exp`) passes a value that is not negative, where
-`fdiv` and `tdiv` agree. A `mpz_fits_uint_p` without its upper bound passes every
-case. The calculator thread harness's "the stand-ins agree with GMP" case holds
-those three instead.
 
 What the x86_64 run cannot see: it builds against glibc, whose `_FORTIFY_SOURCE`
 checks are not Bionic's, without arm64's `-mbranch-protection`, and with no fused
@@ -606,7 +591,7 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 | `run_actions_lock_identity_contract.sh` | a lockfile change that moves an action to another repository needs a commit that names it | yes, seeded lockfiles |
 | `run_native_hardening_imports_contract.sh` | `check_native_hardening.sh` sees the stack protector and fortify in a library's imports | yes, fixture libraries |
 | `run_native_exports_contract.sh` | the native library exports only `JNI_OnLoad` and the test bridge's entry points | yes, fixture libraries |
-| `run_native_stand_ins_contract.sh` | the glue's stand-ins for what the NDK or GMP lacks give what the real ones give | yes, boundary values computed apart |
+| `run_native_stand_ins_contract.sh` | the glue's `execinfo.h`, which stands in for what bionic lacks at the app's `minSdk`, gives an array upstream's `freeList.c` can read | yes, under AddressSanitizer |
 | `run_legacy_printf_contract.sh` | `legacy_printf.c` formats as glibc does, and the app wraps every `sprintf` form | yes, a host-built formatter |
 | `run_native_test_seams_contract.sh` | `check_native_test_seams.sh` refuses a library that defines a test seam | yes, built libraries |
 | `run_shipped_symbols_contract.sh` | `check_shipped_symbols.sh` refuses a library that exports a test entry point | yes, built libraries |
@@ -643,9 +628,7 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 | `run_gradle_cache_contract.sh` | every Gradle job keys its own cache on every build input, and the release caches none ([CI and release workflow](ci-and-release-workflow.md#gradle-cache)) | yes, seeded workflows |
 | `run_bridge_tsan_lane_contract.sh` | the bridge TSan lane fails on a race and suppresses no bridge path | yes, fixtures |
 | `run_lock_free_signal_atomicity_contract.sh` | every lock-free cross-thread signal is a C11 atomic, touched only through atomic calls | yes, fixtures |
-| `run_mini_gmp_accounting_contract.sh` | the shipped mini-gmp hands the GMP accounting hooks each block's real size | yes, a C test under sanitizers |
-| `run_mini_gmp_root_contract.sh` | the shipped mini-gmp roots a radicand by a degree at least its bit length without computing 2^(degree-1) | yes, a C test under sanitizers and a seeded stock copy |
-| `run_gmp_build_contract.sh` | `fetch_gmp_source.sh` hands a build only the GMP tarball the defaults pin, and `build_gmp.sh` configures every GMP with its own options and rebuilds only when an input moves | yes, a fake GMP and a stub `curl` |
+| `run_gmp_build_contract.sh` | `fetch_gmp_source.sh` hands a build only the GMP tarball the defaults pin, and `build_gmp.sh` configures every GMP with its own options into a directory a hash of its inputs names, reused only when every input matches | yes, a fake GMP and a stub `curl` |
 | `run_core_label_copy_contract.sh` | a core label copied into a fixed buffer is cut only between glyphs | yes, a C test and a seeded line |
 | `run_program_load_bridge_default_contract.sh` | the program-load test bridge and the test host activity default off and never ship | text |
 | `run_test_integrity_contract.sh` | no test lane passes having tested nothing | yes, runs the guards |
@@ -721,7 +704,7 @@ The smallest lane that covers a change, by what the change touches.
   which fails unless the release library's compile database records the profile
 - staged-native, simulator, or CI-critical verification change: run
   `./scripts/android/build_android.sh --run-sim-tests`
-- GMP name, mini-gmp, or native compile flag change: after a release build
+- GMP pin, GMP build, or native compile flag change: after a release build
   (`R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh`), run
   `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`
 - workflow change: run `bash scripts/android/run_workflow_contracts.sh`, and

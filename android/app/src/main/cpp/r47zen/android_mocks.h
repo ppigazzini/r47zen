@@ -57,10 +57,6 @@
 #endif
 #endif
 
-// The GMP names the staged core uses that mini-gmp lacks; the suite on the app's
-// configuration, run_upstream_suite_android_config.sh, includes the same header.
-#include "gmp_names.h"
-
 // GTK/GDK/Cairo Mocks
 typedef void GtkWidget;
 // hal/keys.h declares keyPushPcEvent for every non-DMCP build.

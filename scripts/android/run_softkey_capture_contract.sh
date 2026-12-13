@@ -27,8 +27,10 @@ if [ ! -f "$STAGED_CPP_DIR/c47/defines.h" ]; then
 fi
 
 jdk_home="$(resolve_jdk_home)"
-# The app's compile flags, read from its CMakeLists.txt.
-host_flags="$(r47_host_core_flags "$PROJECT_ROOT/android/app/src/main/cpp" "$STAGED_CPP_DIR" "$jdk_home")"
+# The app's compile flags, read from its CMakeLists.txt, and GMP's header,
+# which the core's headers include.
+gmp_prefix="$(r47_host_gmp "$CC_BIN")"
+host_flags="$(r47_host_core_flags "$PROJECT_ROOT/android/app/src/main/cpp" "$STAGED_CPP_DIR" "$jdk_home" "$gmp_prefix")"
 mapfile -t CORE_FLAGS <<<"$host_flags"
 
 mkdir -p "$BUILD_DIR"

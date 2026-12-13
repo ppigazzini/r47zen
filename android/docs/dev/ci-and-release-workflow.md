@@ -406,8 +406,8 @@ other than Central, and its SHA-256 is the one the verification metadata above
 holds, so a module that file lacks fails the task. The supplier is the POM's
 organization, and a POM the build cannot read fails it too. Relationships carry
 the resolved graph (`DEPENDS_ON`), the core's `CONTAINS` of decNumber and PCG,
-mini-gmp under the app, and xlsxio as `BUILD_TOOL_OF`, since none of its code
-ships. This is the shape the SPDX project's own Gradle plugin writes. The
+GMP as the app's `STATIC_LINK`, with its tarball's SHA-256, a CPE, and a purl,
+and xlsxio as `BUILD_TOOL_OF`, since none of its code ships. This is the shape the SPDX project's own Gradle plugin writes. The
 packaging evidence runs `r47_contracts/spdx_inventory.py`
 on the inventory each artifact carries.
 

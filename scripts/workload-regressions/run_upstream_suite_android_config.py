@@ -2,13 +2,14 @@
 # ruff: noqa: INP001
 """Run upstream's own test suite as the app builds the core.
 
-The suite is built with mini-gmp under the GMP names of r47zen/gmp_names.h,
-CALCMODEL=USER_R47, and the compiler and flags of the release library, read from
-its compile_commands.json: the NDK's clang, -O3, ThinLTO, the PGO profile when the
-build used one, _FORTIFY_SOURCE, NDEBUG, stack protection, and the firmware's
--fsigned-char -fno-strict-aliasing. Upstream's own build of its suite uses the
-full GMP, C47, and -O0, so a wrong GMP stand-in passes it, and so does a result
-that is right only under the app's flags. "Upstream Suite On The App's
+The suite is built with the GMP the release links, CALCMODEL=USER_R47, and the
+compiler and flags of the release library, read from its compile_commands.json:
+the NDK's clang, -O3, ThinLTO, the PGO profile when the build used one,
+_FORTIFY_SOURCE, NDEBUG, stack protection, and the firmware's -fsigned-char
+-fno-strict-aliasing. The release's CMakeCache.txt names its GMP, R47_GMP_PREFIX,
+whose r47-gmp.stamp holds the flags it was built with. Upstream's own build of
+its suite uses the system's GMP, C47, and -O0, so a result that is right only
+under the app's flags passes it. "Upstream Suite On The App's
 Configuration" in android/docs/dev/tests-and-contracts.md lists what it catches
 and what it cannot.
 
@@ -18,18 +19,20 @@ arm64 RelWithDebInfo one under android/app/.cxx), has ninja build only the
 generated inputs of the suite's units and the test programs, compiles those units,
 and links an x86_64 executable: the NDK's clang builds for the host, so the
 release's target, sysroot, -m flags, include paths, and defines other than
-_FORTIFY_SOURCE and NDEBUG are left out, -fno-math-errno is added when the
-release's target implies it, and the run first checks that the effective
-_FORTIFY_SOURCE, NDEBUG, math errno, char signedness, and whether it optimizes
-match the release's. The run fails unless the suite ends normally, with its
-summary, after every case its test files hold, with no GMP memory held, and with
-every failed case in KNOWN_FAILURES, mismatch for mismatch.
+_FORTIFY_SOURCE and NDEBUG are left out, from the core's flags and from the
+flags scripts/android/build_gmp.sh builds the host's GMP with, -fno-math-errno
+is added when the release's target implies it, and the run first checks that
+the effective _FORTIFY_SOURCE, NDEBUG, math errno, char signedness, and whether
+it optimizes match the release's. The run fails unless the suite ends normally,
+with its summary, after every case its test files hold, with no GMP memory held,
+and with no case failed.
 
 --target app builds the suite for the release's own target instead, so that the
 code under test is the arm64 code the app ships, which no other CI step runs: the
 release's target, sysroot, and -m flags are kept, the glue's GTK stand-ins
 (stubs/, android_mocks.h with HOST_TOOL_BUILD) and its clocks (glib_clock.c) take
-GTK's place, and the suite links static against bionic. It runs nothing: it packs
+GTK's place, and the suite links the release's own libgmp.a and links static
+against bionic. It runs nothing: it packs
 the suite and the files it reads, paths relative to the project root, into
 android/build/upstream-suite-app-target/upstream-suite-app-target.tar.
 --run <suite> runs a suite built elsewhere from the project root, where that tar
@@ -62,20 +65,6 @@ READ_AT_RUN: Final = (
     "src/testSuite/tests",
     "src/c47/items.h",
 )
-
-# Cases that fail on the app's configuration for a reason upstream owns: the file,
-# the case's IN and OUT lines, which stay put when upstream inserts lines above
-# them, and every mismatch it prints, so that any other wrong value in the same case
-# still fails.
-KNOWN_FAILURES: Final = {
-    # mini-gmp's exact mpz_sizeinbase changes the confidence ALGDEP reports.
-    (
-        "algdep_cov.txt",
-        'IN: SD=6 FARG=0 RX=REAL:"9876543.000000101250002151561507749"',
-        'OUT: EC=0 SD=6 RX=REMA:"M1,3[1,-9876543,-1]" RY=REAL:"10"',
-        ("Register Y value should be 10", "but it is real34 13 none"),
-    ),
-}
 
 _SUITE_TIMEOUT_SECONDS: Final = 1800
 _COMPARED_MACROS: Final = (
@@ -191,21 +180,10 @@ def check(root: Path, text: str, status: int, log: Path | str) -> None:
         raise SuiteError(message)
 
     cases = failed_cases(text)
-    known = {case for case in cases.values() if case in KNOWN_FAILURES}
-    for case in sorted(known):
-        _say(f"known failure: {case[0]}: {case[1]}")
-    for case in sorted(KNOWN_FAILURES - known):
-        _say(
-            "NOTE: a known failure no longer fails as listed; update "
-            f"KNOWN_FAILURES: {case[0]}: {case[1]}",
-        )
-    unexpected = sorted(
-        where for where, case in cases.items() if case not in KNOWN_FAILURES
-    )
-    for name, line in unexpected:
+    for name, line in sorted(cases):
         _, case_in, case_out, mismatches = cases[name, line]
         _say(
-            f"unexpected failure: {name} line {line}: {case_in} {case_out} "
+            f"failure: {name} line {line}: {case_in} {case_out} "
             f"{' / '.join(mismatches)}",
         )
     if len(cases) != failed:
@@ -220,16 +198,12 @@ def check(root: Path, text: str, status: int, log: Path | str) -> None:
     ):
         message = f"GMP memory was left over at the end of the suite; see {log}"
         raise SuiteError(message)
-    if unexpected:
+    if cases:
         message = (
-            f"{len(unexpected)} upstream cases fail on the app's configuration; "
-            f"see {log}"
+            f"{len(cases)} upstream cases fail on the app's configuration; see {log}"
         )
         raise SuiteError(message)
-    _say(
-        "OK: upstream's suite on the app's configuration: "
-        "every failure is a known one.",
-    )
+    _say("OK: upstream's suite on the app's configuration: every case passes.")
 
 
 def run_and_check(root: Path, suite: Path) -> None:
@@ -318,17 +292,17 @@ def suite_jobs(  # noqa: PLR0913 - the build's whole plan, passed once
     app_flags: list[str],
     launcher: list[str],
     *,
+    gmp: Path,
     for_app: bool,
 ) -> list[Job]:
     """Return each compile of the suite, rewritten for the app.
 
-    The staged mini-gmp ahead of the system's GMP, the GMP names, R47, and the
-    release's flags last, so they win over the suite's. For the app's target, the
-    host's include paths, machine flags, PulseAudio, and -pthread go too, and the
-    glue's GTK stand-ins come first.
+    The GMP the suite links ahead of the system's, R47, and the release's flags
+    last, so they win over the suite's. For the app's target, the host's include
+    paths, machine flags, PulseAudio, and -pthread go too, and the glue's GTK
+    stand-ins come first.
     """
     glue = root / "android/app/src/main/cpp/r47zen"
-    gmp_dir = root / "android/.staged-native/cpp/gmp"
     objects = _build_dir(root, for_app=for_app) / "objects"
     dropped = re.compile(
         r"-(MD|c|O.*|g.*|W.*|fdiagnostics-color.*|fsanitize.*|DCALCMODEL=.*)"
@@ -356,9 +330,7 @@ def suite_jobs(  # noqa: PLR0913 - the build's whole plan, passed once
                     *launcher,
                     cc,
                     *stand_ins,
-                    f"-I{gmp_dir}",
-                    "-include",
-                    str(glue / "gmp_names.h"),
+                    f"-I{gmp / 'include'}",
                     *kept,
                     *app_flags,
                     "-DCALCMODEL=USER_R47",
@@ -370,22 +342,6 @@ def suite_jobs(  # noqa: PLR0913 - the build's whole plan, passed once
                 ],
             ),
         )
-    jobs.append(
-        (
-            str(root),
-            [
-                *launcher,
-                cc,
-                *app_flags,
-                "-w",
-                f"-I{gmp_dir}",
-                "-c",
-                str(gmp_dir / "mini-gmp.c"),
-                "-o",
-                str(objects / "mini-gmp.o"),
-            ],
-        ),
-    )
     if for_app:  # every glue unit gets android_mocks.h through -include, as in the app
         jobs.append(
             (
@@ -395,7 +351,7 @@ def suite_jobs(  # noqa: PLR0913 - the build's whole plan, passed once
                     cc,
                     *app_flags,
                     *stand_ins,
-                    f"-I{gmp_dir}",
+                    f"-I{gmp / 'include'}",
                     "-include",
                     str(glue / "android_mocks.h"),
                     "-w",
@@ -458,6 +414,68 @@ def compile_all(build_dir: Path, jobs: list[Job]) -> list[str]:
     return sorted(map(str, (build_dir / "objects").glob("*.o")))
 
 
+def release_gmp(app_db: str) -> Path:
+    """Return the GMP the release linked, which its CMakeCache.txt names."""
+    cache = Path(app_db).with_name("CMakeCache.txt")
+    lines = cache.read_text().splitlines() if cache.is_file() else []
+    for line in lines:
+        if line.startswith("R47_GMP_PREFIX:"):
+            gmp = Path(line.partition("=")[2])
+            if (gmp / "lib/libgmp.a").is_file() and (gmp / "r47-gmp.stamp").is_file():
+                return gmp
+    message = f"{cache} names no GMP that is built: build the release first."
+    raise SuiteError(message)
+
+
+def host_gmp(root: Path, cc: str, release: Path) -> Path:
+    """Build GMP for the host as the release's was built, its target flags left out.
+
+    The flags the release's r47-gmp.stamp records, less the target, warnings, and
+    defines but _FORTIFY_SOURCE and NDEBUG, as for the core. build_gmp.sh appends
+    -std=gnu17 itself, and reuses a build of the same inputs.
+    """
+    stamp = (release / "r47-gmp.stamp").read_text().splitlines()
+    cflags = next((line[7:] for line in stamp if line.startswith("cflags=")), None)
+    if cflags is None:
+        message = f"{release}/r47-gmp.stamp has no cflags line."
+        raise SuiteError(message)
+    left_out = re.compile(f"{_TARGET_FLAG}|{_NOT_BUILT}|-std=gnu17")
+    flags = [
+        token
+        for token in shlex.split(cflags)
+        if not left_out.fullmatch(token)
+        and (not token.startswith(("-D", "-U")) or _KEPT_MACRO.match(token))
+    ]
+    ldflags = ["-fuse-ld=lld"] if any(t.startswith("-flto") for t in flags) else []
+    result = _run(
+        [
+            "bash",
+            str(root / "scripts/android/build_gmp.sh"),
+            "--cc",
+            cc,
+            "--cflags",
+            shlex.join(flags),
+            "--ldflags",
+            shlex.join(ldflags),
+            "--out-root",
+            str(Path.home() / ".cache/r47/gmp/build"),
+            "--jobs",
+            str(os.cpu_count() or 1),
+        ],
+    )
+    if result.returncode != 0:
+        sys.stderr.write(result.stderr)
+        message = "building GMP for the host failed."
+        raise SuiteError(message)
+    return Path(result.stdout.strip().splitlines()[-1])
+
+
+def suite_gmp(root: Path, app_db: str, cc: str, *, for_app: bool) -> Path:
+    """Return the GMP the suite links: the release's, or the host's built like it."""
+    gmp = release_gmp(app_db)
+    return gmp if for_app else host_gmp(root, cc, gmp)
+
+
 def _build_dir(root: Path, *, for_app: bool) -> Path:
     """Return where the build of the suite goes."""
     name = "upstream-suite-app-target" if for_app else "upstream-suite-android-config"
@@ -484,7 +502,6 @@ def _release_command(app_db: str) -> tuple[dict[str, str], list[str]]:
 def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
     """Build the suite with the release's flags, then run it or pack it."""
     sim_dir = root / "build.sim"
-    gmp_dir = root / "android/.staged-native/cpp/gmp"
     build_dir = _build_dir(root, for_app=for_app)
     if not app_db:
         found = (root / "android/app/.cxx/RelWithDebInfo").glob(
@@ -494,7 +511,6 @@ def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
     for needed, hint in (
         (app_db, "build the release first"),
         (str(sim_dir / "compile_commands.json"), "build the simulator first"),
-        (str(gmp_dir / "mini-gmp.c"), "stage the native inputs first"),
     ):
         if not needed or not Path(needed).is_file():
             message = f"no {needed or 'release compile_commands.json'}: {hint}."
@@ -502,6 +518,7 @@ def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
 
     release, release_argv = _release_command(app_db)
     cc = release_argv[0]
+    gmp = suite_gmp(root, app_db, cc, for_app=for_app)
     app_flags, release_probe = release_flags(release, release_argv, for_app=for_app)
     release_macros = macros(release["directory"], release_probe)
     if release_macros["__NO_MATH_ERRNO__"] and not for_app:
@@ -518,7 +535,7 @@ def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
     launcher = ["ccache"] if shutil.which("ccache") else []
     _say(
         f"database: {app_db}\ncompiler: {cc}\napp flags: {shlex.join(app_flags)}\n"
-        f"link flags: {shlex.join(link_flags)}",
+        f"link flags: {shlex.join(link_flags)}\nGMP: {gmp}",
     )
 
     units = [
@@ -529,7 +546,7 @@ def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
     if not units:
         message = "no suite units in build.sim/compile_commands.json."
         raise SuiteError(message)
-    jobs = suite_jobs(root, units, cc, app_flags, launcher, for_app=for_app)
+    jobs = suite_jobs(root, units, cc, app_flags, launcher, gmp=gmp, for_app=for_app)
     # The lane must not test a configuration the release does not build.
     lane_macros = macros(jobs[0][0], [t for t in jobs[0][1] if t not in launcher])
     if release_macros != lane_macros:
@@ -547,7 +564,16 @@ def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
         # libc and libm are the NDK's static bionic, then, not a device's libc.so
         # and libm.so.
         subprocess.run(  # noqa: S603
-            [cc, *objects, *link_flags, "-static", "-lm", "-o", str(suite)],
+            [
+                cc,
+                *objects,
+                str(gmp / "lib/libgmp.a"),
+                *link_flags,
+                "-static",
+                "-lm",
+                "-o",
+                str(suite),
+            ],
             check=True,
         )
         bundle = build_dir / "upstream-suite-app-target.tar"
@@ -565,7 +591,17 @@ def build_and_run(root: Path, app_db: str, *, for_app: bool) -> None:
         ).stdout,
     )
     subprocess.run(  # noqa: S603
-        [cc, *objects, *link_flags, *gtk, "-lm", "-pthread", "-o", str(suite)],
+        [
+            cc,
+            *objects,
+            str(gmp / "lib/libgmp.a"),
+            *link_flags,
+            *gtk,
+            "-lm",
+            "-pthread",
+            "-o",
+            str(suite),
+        ],
         check=True,
     )
     run_and_check(root, suite)

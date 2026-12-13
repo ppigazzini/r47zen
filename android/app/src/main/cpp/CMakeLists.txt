@@ -10,15 +10,23 @@ endif()
 set(R47_STAGED_C47_DIR "${R47_STAGED_CPP_DIR}/c47")
 set(R47_STAGED_DECNUMBER_DIR "${R47_STAGED_CPP_DIR}/decNumberICU")
 set(R47_STAGED_GENERATED_DIR "${R47_STAGED_CPP_DIR}/generated")
-set(R47_STAGED_GMP_DIR "${R47_STAGED_CPP_DIR}/gmp")
 set(R47_PGO_PROFILE_PATH "" CACHE FILEPATH "Indexed LLVM PGO profile used for Android release-native builds")
 set(R47_RESOLVED_PGO_PROFILE_PATH "")
 set(R47_ANDROID_BITNESS_DEFINE "")
 
-if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
+# R47_GMP_HOST is the triple GMP's configure takes for the ABI.
+if(ANDROID_ABI STREQUAL "arm64-v8a")
     set(R47_ANDROID_BITNESS_DEFINE OS64BIT)
-elseif(ANDROID_ABI STREQUAL "armeabi-v7a" OR ANDROID_ABI STREQUAL "x86")
+    set(R47_GMP_HOST aarch64-linux-android)
+elseif(ANDROID_ABI STREQUAL "x86_64")
+    set(R47_ANDROID_BITNESS_DEFINE OS64BIT)
+    set(R47_GMP_HOST x86_64-linux-android)
+elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
     set(R47_ANDROID_BITNESS_DEFINE OS32BIT)
+    set(R47_GMP_HOST armv7a-linux-androideabi)
+elseif(ANDROID_ABI STREQUAL "x86")
+    set(R47_ANDROID_BITNESS_DEFINE OS32BIT)
+    set(R47_GMP_HOST i686-linux-android)
 else()
     message(FATAL_ERROR "Unsupported Android ABI for R47 shared-core bitness selection: ${ANDROID_ABI}")
 endif()
@@ -97,7 +105,6 @@ add_library(r47zen SHARED
     ${DEC_SOURCES}
     ${R47_STAGED_GENERATED_SOURCES}
     ${ANDROID_SOURCES}
-    ${R47_STAGED_GMP_SOURCES}
 )
 
 # Export only JNI_OnLoad, and the test bridge's natives, as the JNI tips ask:
@@ -167,52 +174,64 @@ target_include_directories(r47zen PRIVATE
     ${R47_STAGED_DECNUMBER_DIR}
     ${R47_STAGED_GENERATED_DIR}
     r47zen
-    ${R47_STAGED_GMP_DIR}
 )
+
+# GMP is built apart from this target (below), with the flags the core takes
+# but the core's own definitions, includes, and dialect: the toolchain's, the
+# build type's, and each flag this file adds to both. R47_GMP_EXTRA_C_FLAGS
+# collects the last.
+set(R47_GMP_EXTRA_C_FLAGS "")
 
 # Keep ThinLTO as explicit flags on the shared-library target, scoped to the
 # native shipping configs, rather than CMake's INTERPROCEDURAL_OPTIMIZATION:
 # the flags pin the linker to lld, which the NDK ships, whatever CMake's IPO
 # module would pick.
-foreach(R47_ANDROID_LTO_CONFIG IN ITEMS Release RelWithDebInfo)
+set(R47_ANDROID_LTO_CONFIGS Release RelWithDebInfo)
+set(R47_SHIPPING_COMPILE_FLAGS -O3 -flto=thin)
+if(NOT "${R47_RESOLVED_PGO_PROFILE_PATH}" STREQUAL "")
+    list(APPEND R47_SHIPPING_COMPILE_FLAGS "-fprofile-use=${R47_RESOLVED_PGO_PROFILE_PATH}")
+endif()
+foreach(R47_ANDROID_LTO_CONFIG IN LISTS R47_ANDROID_LTO_CONFIGS)
     # AGP maps app shipping builds through RelWithDebInfo, and both shipping
     # configurations compile at -O3. That is the pre-link stage only: the link
     # line carries CMake's RelWithDebInfo -O2, so the ThinLTO backend, where
     # much of the optimization runs, works at O2 (clang -### prints
     # "-plugin-opt=O2"; measured, a trailing -O3 makes .text 6.5% larger
     # without PGO). Which level is faster on a device is not measured.
-    target_compile_options(r47zen PRIVATE
-        "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:-O3>"
-    )
-    target_compile_options(r47zen PRIVATE
-        "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:-flto=thin>"
-    )
+    foreach(R47_SHIPPING_COMPILE_FLAG IN LISTS R47_SHIPPING_COMPILE_FLAGS)
+        target_compile_options(r47zen PRIVATE
+            "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:${R47_SHIPPING_COMPILE_FLAG}>"
+        )
+    endforeach()
     target_link_options(r47zen PRIVATE
         "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:-flto=thin>"
         "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:-fuse-ld=lld>"
     )
 
     if(NOT "${R47_RESOLVED_PGO_PROFILE_PATH}" STREQUAL "")
-        target_compile_options(r47zen PRIVATE
-            "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:-fprofile-use=${R47_RESOLVED_PGO_PROFILE_PATH}>"
-        )
         target_link_options(r47zen PRIVATE
             "$<$<CONFIG:${R47_ANDROID_LTO_CONFIG}>:-fprofile-use=${R47_RESOLVED_PGO_PROFILE_PATH}>"
         )
     endif()
 endforeach()
+if(CMAKE_BUILD_TYPE IN_LIST R47_ANDROID_LTO_CONFIGS)
+    list(APPEND R47_GMP_EXTRA_C_FLAGS ${R47_SHIPPING_COMPILE_FLAGS})
+endif()
 
 # Hardware-assisted branch protection for arm64: AArch64 BTI landing pads plus
 # PAC return-address signing (-mbranch-protection=standard). Scoped to
 # arm64-v8a because -mbranch-protection is an AArch64-only option that the
 # compiler rejects on the other packaged ABIs. It applies to every object in
-# the shared library, including the upstream core, and capable devices enforce
-# BTI through the aggregated GNU property note. The mitigation is ABI-neutral
-# and adds negligible overhead, so it stays on for every configuration rather
-# than only the shipping ones.
+# the shared library, the upstream core and GMP included, and capable devices
+# enforce BTI through the aggregated GNU property note, which the linker drops
+# when one object lacks it. The mitigation is ABI-neutral and adds negligible
+# overhead, so it stays on for every configuration rather than only the
+# shipping ones.
 if(ANDROID_ABI STREQUAL "arm64-v8a")
-    target_compile_options(r47zen PRIVATE "-mbranch-protection=standard")
-    target_link_options(r47zen PRIVATE "-mbranch-protection=standard")
+    set(R47_BRANCH_PROTECTION -mbranch-protection=standard)
+    target_compile_options(r47zen PRIVATE ${R47_BRANCH_PROTECTION})
+    target_link_options(r47zen PRIVATE ${R47_BRANCH_PROTECTION})
+    list(APPEND R47_GMP_EXTRA_C_FLAGS ${R47_BRANCH_PROTECTION})
 endif()
 
 # Stack-clash protection: probe the stack per page as it grows so a large or
@@ -221,8 +240,64 @@ endif()
 # aarch64 and x86_64 and rejects it on 32-bit arm. Active at every optimization
 # level, so it applies to every configuration.
 if(ANDROID_ABI STREQUAL "arm64-v8a" OR ANDROID_ABI STREQUAL "x86_64")
-    target_compile_options(r47zen PRIVATE "-fstack-clash-protection")
+    set(R47_STACK_CLASH_PROTECTION -fstack-clash-protection)
+    target_compile_options(r47zen PRIVATE ${R47_STACK_CLASH_PROTECTION})
+    list(APPEND R47_GMP_EXTRA_C_FLAGS ${R47_STACK_CLASH_PROTECTION})
 endif()
+
+# GMP, the core's big integers: scripts/android/build_gmp.sh builds the release
+# android/r47-defaults.properties pins, from its verified tarball, with this
+# compiler and target and the flags above, and prints the directory it built
+# into. That directory is named by every input, so a moved flag, pin, or profile
+# builds GMP again, and builds that share every input share one; the pins, the
+# two scripts, and the profile re-run this configure when they change.
+string(TOUPPER "${CMAKE_BUILD_TYPE}" R47_BUILD_TYPE_UPPER)
+list(JOIN R47_GMP_EXTRA_C_FLAGS " " R47_GMP_EXTRA_C_FLAGS_TEXT)
+string(REGEX REPLACE "[ ]+" " " R47_GMP_C_FLAGS
+    "${CMAKE_C_FLAGS} ${CMAKE_C_FLAGS_${R47_BUILD_TYPE_UPPER}} ${R47_GMP_EXTRA_C_FLAGS_TEXT}")
+string(STRIP "${R47_GMP_C_FLAGS}" R47_GMP_C_FLAGS)
+set(R47_GMP_CC "${CMAKE_C_COMPILER} --target=${CMAKE_C_COMPILER_TARGET}")
+if(NOT "${CMAKE_SYSROOT}" STREQUAL "")
+    string(APPEND R47_GMP_CC " --sysroot=${CMAKE_SYSROOT}")
+endif()
+get_filename_component(R47_PROJECT_ROOT "${R47_TRACKED_CPP_DIR}/../../../../.." ABSOLUTE)
+set(R47_GMP_SCRIPT_DIR "${R47_PROJECT_ROOT}/scripts/android")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${R47_PROJECT_ROOT}/android/r47-defaults.properties"
+    "${R47_GMP_SCRIPT_DIR}/build_gmp.sh"
+    "${R47_GMP_SCRIPT_DIR}/fetch_gmp_source.sh"
+)
+if(NOT "${R47_RESOLVED_PGO_PROFILE_PATH}" STREQUAL "")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${R47_RESOLVED_PGO_PROFILE_PATH}")
+endif()
+cmake_host_system_information(RESULT R47_GMP_JOBS QUERY NUMBER_OF_LOGICAL_CORES)
+execute_process(
+    COMMAND bash "${R47_GMP_SCRIPT_DIR}/build_gmp.sh"
+        --cc "${R47_GMP_CC}"
+        --cflags "${R47_GMP_C_FLAGS}"
+        --host "${R47_GMP_HOST}"
+        --ar "${CMAKE_AR}"
+        --ranlib "${CMAKE_RANLIB}"
+        --nm "${CMAKE_NM}"
+        --out-root "$ENV{HOME}/.cache/r47/gmp/build"
+        --jobs "${R47_GMP_JOBS}"
+    OUTPUT_VARIABLE R47_GMP_PREFIX
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE R47_GMP_RESULT
+    ERROR_VARIABLE R47_GMP_ERROR
+)
+if(NOT R47_GMP_RESULT EQUAL 0 OR NOT EXISTS "${R47_GMP_PREFIX}/lib/libgmp.a")
+    message(FATAL_ERROR "Failed to build GMP: ${R47_GMP_ERROR}")
+endif()
+# The cache entry names the GMP this build linked, for a tool that reads the
+# build: run_upstream_suite_android_config.py links the same archive.
+set(R47_GMP_PREFIX "${R47_GMP_PREFIX}" CACHE INTERNAL "The GMP build_gmp.sh built for this library")
+message(STATUS "GMP: ${R47_GMP_PREFIX}")
+add_library(r47_gmp STATIC IMPORTED)
+set_target_properties(r47_gmp PROPERTIES
+    IMPORTED_LOCATION "${R47_GMP_PREFIX}/lib/libgmp.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${R47_GMP_PREFIX}/include"
+)
 
 # Libc calls the core makes are linked to the glue instead; a wrap reaches only this
 # library's own objects. exit() on an error the core does not recover from would end the
@@ -240,7 +315,7 @@ foreach(R47_PRINTF_ENTRY IN ITEMS sprintf snprintf vsprintf vsnprintf
     target_link_options(r47zen PRIVATE "-Wl,--wrap=${R47_PRINTF_ENTRY}")
 endforeach()
 
-target_link_libraries(r47zen PRIVATE log m)
+target_link_libraries(r47zen PRIVATE r47_gmp log m)
 
 # Hardening this file does not set: the NDK toolchain adds
 # -fstack-protector-strong, -D_FORTIFY_SOURCE=2, -Wformat

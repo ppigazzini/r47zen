@@ -331,7 +331,6 @@ jobs:
           platform_notice_summary_file=repo-notices/linux/NOTICE-SUMMARY.txt
           gpl_notice_file=repo-notices/linux/gpl/COPYING.txt
           decnumbericu_notice_file=repo-notices/linux/decnumbericu/ICU-license.html
-          mini_gmp_notice_file=repo-notices/linux/mini-gmp/NOTICE.txt
           xlsxio_notice_file=repo-notices/linux/xlsxio/LICENSE.txt
           linux_runtime_library_inventory_file=repo-notices/linux/LINUX-RUNTIME-LIBRARIES.txt
           linux_runtime_notice_summary_file=repo-notices/linux/LINUX-LIBRARY-NOTICES.txt

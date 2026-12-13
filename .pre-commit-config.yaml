@@ -6,15 +6,11 @@ repos:
       - id: check-toml
       - id: check-yaml
         args: [--unsafe]
-      # Keep the vendored FSF mini-gmp fallback as the FSF wrote it, save the
-      # changes its `r47zen:` comments mark. Its GNU sources use form-feed page
-      # breaks, which these two hooks read as trailing whitespace and strip.
-      # The file is seldom staged, so the damage shows up under
-      # `pre-commit run --all-files` - silently rewriting a third-party source.
       - id: end-of-file-fixer
-        exclude: ^android/compat/mini-gmp-fallback/
+      # The LGPL text is the FSF's, byte for byte as GMP's release carries it,
+      # two trailing spaces included.
       - id: trailing-whitespace
-        exclude: ^android/compat/mini-gmp-fallback/
+        exclude: ^android/compliance/repo-notices/source-texts/lgpl-3\.0\.txt$
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
     hooks:

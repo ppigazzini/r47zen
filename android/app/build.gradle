@@ -161,6 +161,10 @@ def upstreamSourceRepositoryUrl = normalizeRepositoryUrl(readOptionalProperty('r
 def upstreamSourceCommit = readOptionalProperty('r47.upstreamSourceCommit')?.toString()?.trim()
 def xlsxioSourceRepositoryUrl = normalizeRepositoryUrl((readOptionalProperty('r47.xlsxioSourceRepositoryUrl') ?: System.getenv('R47_XLSXIO_URL') ?: System.getenv('XLSXIO_URL') ?: readDefaultValue('R47_DEFAULT_XLSXIO_URL')).toString())
 def xlsxioSourceCommit = (readOptionalProperty('r47.xlsxioSourceCommit') ?: System.getenv('R47_XLSXIO_COMMIT') ?: System.getenv('XLSXIO_COMMIT') ?: readDefaultValue('R47_DEFAULT_XLSXIO_COMMIT')).toString()
+// The GMP release the native library links, as scripts/android/build_gmp.sh
+// builds it: the version and the tarball's SHA-256 the defaults pin.
+def gmpVersion = readDefaultValue('R47_DEFAULT_GMP_VERSION').toString()
+def gmpTarballSha256 = readDefaultValue('R47_DEFAULT_GMP_SHA256').toString()
 def stagedNativeCppDir = rootProject.file('.staged-native/cpp').absolutePath
 def nativePrepScript = rootProject.file('../scripts/android/prepare_native_build_inputs.sh').absolutePath
 // Read through providers.fileContents so the configuration cache records the
@@ -1113,16 +1117,33 @@ def spdxRuntimeInventory = providers.provider {
     ])
     relate(upstreamCoreRef, 'CONTAINS', toSpdxRef('pcg-basic'))
 
+    def gmpTarballUrl = "https://gmplib.org/download/gmp/gmp-${gmpVersion}.tar.xz".toString()
     addSpdxPackage([
-        SPDXID          : toSpdxRef('mini-gmp-fallback'),
-        name            : 'mini-gmp fallback',
-        downloadLocation: 'https://gmplib.org/download/gmp/gmp-6.2.1.tar.bz2',
+        SPDXID          : toSpdxRef('gmp'),
+        name            : 'GMP',
+        downloadLocation: gmpTarballUrl,
+        homepage        : 'https://gmplib.org',
         licenseDeclared : 'LGPL-3.0-or-later OR GPL-2.0-or-later',
-        versionInfo     : '6.2.1',
-        summary         : 'Big integer arithmetic the app builds from android/compat/mini-gmp-fallback.',
-        sourceInfo      : "mini-gmp from GMP 6.2.1, modified here to hand the core's allocation hooks each block's size and to answer a root whose degree reaches the radicand's bit length as GMP does."
+        versionInfo     : gmpVersion,
+        supplier        : 'Organization: Free Software Foundation, Inc.',
+        copyrightText   : 'Copyright Free Software Foundation, Inc.',
+        summary         : "Big integer arithmetic for the core's long integers, linked statically into the native library.",
+        sourceInfo      : 'Built by scripts/android/build_gmp.sh from the release tarball whose SHA-256 android/r47-defaults.properties pins, in C alone (--disable-assembly).',
+        checksums       : [[algorithm: 'SHA256', checksumValue: gmpTarballSha256]],
+        externalRefs    : [
+            [
+                referenceCategory: 'SECURITY',
+                referenceType    : 'cpe23Type',
+                referenceLocator : "cpe:2.3:a:gmplib:gmp:${gmpVersion}:*:*:*:*:*:*:*".toString()
+            ],
+            [
+                referenceCategory: 'PACKAGE-MANAGER',
+                referenceType    : 'purl',
+                referenceLocator : "pkg:generic/gmp@${gmpVersion}?download_url=${URLEncoder.encode(gmpTarballUrl, 'UTF-8')}".toString()
+            ]
+        ]
     ])
-    relate(appRef, 'DEPENDS_ON', toSpdxRef('mini-gmp-fallback'))
+    relate(appRef, 'STATIC_LINK', toSpdxRef('gmp'))
 
     addSpdxPackage([
         SPDXID          : toSpdxRef('xlsxio'),

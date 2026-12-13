@@ -186,7 +186,6 @@ platform_notice_root=repo-notices/windows
 platform_notice_summary_file=repo-notices/windows/NOTICE-SUMMARY.txt
 gpl_notice_file=repo-notices/windows/gpl/COPYING.txt
 decnumbericu_notice_file=repo-notices/windows/decnumbericu/ICU-license.html
-mini_gmp_notice_file=repo-notices/windows/mini-gmp/NOTICE.txt
 xlsxio_notice_file=repo-notices/windows/xlsxio/LICENSE.txt
 windows_gtk_runtime_dirs=etc/gtk-3.0,lib/gdk-pixbuf-2.0,lib/gio/modules,lib/gtk-3.0,share/glib-2.0/schemas,share/gtk-3.0,share/icons/Adwaita,share/icons/hicolor,share/mime,share/themes
 windows_gtk_runtime_tools=glib-compile-schemas.exe,gio-querymodules.exe,gtk-query-immodules-3.0.exe,gdk-pixbuf-query-loaders.exe

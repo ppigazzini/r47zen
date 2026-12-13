@@ -10,7 +10,7 @@
 #   the TSAN_OPTS assignment itself, run the harness with TSAN_OPTIONS taken
 #   from TSAN_OPTS, and load the suppression file;
 # - every active suppression must name a staged upstream path
-#   (android/.staged-native/cpp/{c47,decNumberICU,gmp,generated}/). TSan
+#   (android/.staged-native/cpp/{c47,decNumberICU,generated}/). TSan
 #   matches a pattern against function, file, and module names alike, so a
 #   denylist of bridge paths misses `race:jni_display` or a JNI function name;
 #   the allowlist is the only shape that keeps the bridge ungated-proof.
@@ -58,7 +58,7 @@ tsan_build_gaps() {
 # Print each active suppression in FILE that is not a staged upstream path.
 tsan_suppression_gaps() {
     live_lines "$1" | sed -e '/^[[:space:]]*$/d' |
-        grep -Ev '^(race|race_top|thread|mutex|signal|deadlock|called_from_lib):android/\.staged-native/cpp/(c47|decNumberICU|gmp|generated)/' ||
+        grep -Ev '^(race|race_top|thread|mutex|signal|deadlock|called_from_lib):android/\.staged-native/cpp/(c47|decNumberICU|generated)/' ||
         true
 }
 

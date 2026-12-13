@@ -21,11 +21,29 @@
       "declaredLicense": "ICU"
     },
     {
-      "id": "mini-gmp-dual-license",
-      "title": "mini-gmp dual-license notice",
-      "summary": "Big integer arithmetic for the calculator's long integers, from the mini-gmp of GMP 6.2.1.",
-      "sourcePath": "android/compliance/repo-notices/source-texts/mini-gmp-dual-license-notice.txt",
-      "assetPath": "repo-notices/mini-gmp/NOTICE.txt",
+      "id": "gmp-notice",
+      "title": "GNU MP Library (GMP)",
+      "summary": "Copyright and license notice of the big integer library the app links for the calculator's long integers.",
+      "sourcePath": "android/compliance/repo-notices/source-texts/gmp-notice.txt",
+      "assetPath": "repo-notices/gmp/NOTICE.txt",
+      "contentType": "text/plain",
+      "declaredLicense": "LGPL-3.0-or-later OR GPL-2.0-or-later"
+    },
+    {
+      "id": "lgpl-3.0-license",
+      "title": "GNU LGPL Version 3",
+      "summary": "License text for GMP, from its release.",
+      "sourcePath": "android/compliance/repo-notices/source-texts/lgpl-3.0.txt",
+      "assetPath": "repo-notices/lgpl-3.0/COPYING.LESSER.txt",
+      "contentType": "text/plain",
+      "declaredLicense": "LGPL-3.0-or-later OR GPL-2.0-or-later"
+    },
+    {
+      "id": "gpl-2.0-license",
+      "title": "GNU GPL Version 2",
+      "summary": "License text for GMP, from its release.",
+      "sourcePath": "android/compliance/repo-notices/source-texts/gpl-2.0.txt",
+      "assetPath": "repo-notices/gpl-2.0/COPYING.txt",
       "contentType": "text/plain",
       "declaredLicense": "LGPL-3.0-or-later OR GPL-2.0-or-later"
     },

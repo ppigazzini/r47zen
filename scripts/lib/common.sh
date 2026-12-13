@@ -352,7 +352,8 @@ r47_core_c47_sources() {
 # per line, for a host build: its C standard, its definitions, its -f flags
 # and forced include, and its include directories in their order, read from
 # CPP_DIR/CMakeLists.txt with STAGED_DIR for the staged tree, so a host build
-# compiles the core in the app's language. Only what CMake applies to every
+# compiles the core in the app's language, then GMP_PREFIX's include directory,
+# a GMP r47_host_gmp built. Only what CMake applies to every
 # configuration counts: a call inside an if() or a loop is one configuration's,
 # and a generator expression, the test bridge's, is left out.
 # R47_SOFTKEY_CAPTURE_REQUIRED is the caller's to add, since it holds only with
@@ -361,11 +362,16 @@ r47_core_c47_sources() {
 # _DEFAULT_SOURCE, with which glibc declares what bionic declares by default;
 # HOST_TOOL_BUILD is the caller's too. Fails, printing nothing, on a block it
 # cannot read or an item it does not know, so a new flag in CMakeLists.txt is
-# sorted here, not taken or dropped unseen. run_host_core_build_contract.sh
-# holds it.
+# sorted here, not taken or dropped unseen, and with no GMP_PREFIX.
+# run_host_core_build_contract.sh holds it.
+# Usage: r47_host_core_flags CPP_DIR STAGED_DIR JDK_HOME GMP_PREFIX
 r47_host_core_flags() {
-    local cpp_dir="$1" staged_dir="$2" jdk_home="$3"
+    local cpp_dir="$1" staged_dir="$2" jdk_home="$3" gmp_prefix="${4:-}"
     local cmake="$cpp_dir/CMakeLists.txt" flags
+    if [ -z "$gmp_prefix" ]; then
+        echo "r47_host_core_flags needs the GMP directory r47_host_gmp prints." >&2
+        return 1
+    fi
     if [ ! -f "$cmake" ]; then
         echo "No $cmake to read the app's compile flags from." >&2
         return 1
@@ -427,7 +433,6 @@ r47_host_core_flags() {
             value["R47_STAGED_C47_DIR"] = staged "/c47"
             value["R47_STAGED_DECNUMBER_DIR"] = staged "/decNumberICU"
             value["R47_STAGED_GENERATED_DIR"] = staged "/generated"
-            value["R47_STAGED_GMP_DIR"] = staged "/gmp"
             # The app builds two 64-bit ABIs, and a host harness runs 64-bit.
             value["R47_ANDROID_BITNESS_DEFINE"] = "OS64BIT"
         }
@@ -461,18 +466,19 @@ r47_host_core_flags() {
             for (i = 1; i <= includeCount; i++) print includes[i]
         }
     ' "$cmake")" || return 1
-    printf '%s\n' "$flags"
+    printf '%s\n' "$flags" "-I$gmp_prefix/include"
 }
 
 # Print every C file the app's library compiles, one absolute path per line, in
 # the order CMakeLists.txt adds them: the core's (r47_core_c47_sources),
 # decNumber's as CMakeLists.txt lists them in DEC_SOURCES, the generated tables,
-# the glue (r47_glue_sources), and mini-gmp, the last three as the staged tree
-# and glue_sources.txt hold them. CPP_DIR holds CMakeLists.txt; STAGED_DIR is
+# and the glue (r47_glue_sources), the last two as the staged tree and
+# glue_sources.txt hold them. GMP is a library the caller links, from
+# r47_host_gmp. CPP_DIR holds CMakeLists.txt; STAGED_DIR is
 # the staged tree. Fails, printing nothing, when a list is missing or names a
 # file that does not exist.
 r47_host_core_sources() {
-    local cpp_dir="$1" staged_dir="$2" c47 dec generated glue gmp file
+    local cpp_dir="$1" staged_dir="$2" c47 dec generated glue file
     c47="$(r47_core_c47_sources "$staged_dir/c47")" || return 1
     dec="$(awk -v dir="$staged_dir/decNumberICU" '
         { sub(/#.*/, "") }
@@ -496,13 +502,27 @@ r47_host_core_sources() {
         fi
     done <<<"$dec"
     generated="$(find "$staged_dir/generated" -type f -name '*.c' | LC_ALL=C sort)"
-    gmp="$(find "$staged_dir/gmp" -type f -name '*.c' | LC_ALL=C sort)"
-    if [ -z "$generated" ] || [ -z "$gmp" ]; then
-        echo "No generated or mini-gmp sources under $staged_dir." >&2
+    if [ -z "$generated" ]; then
+        echo "No generated sources under $staged_dir." >&2
         return 1
     fi
     glue="$(r47_glue_sources "$cpp_dir")" || return 1
-    printf '%s\n' "$c47" "$dec" "$generated" "$glue" "$gmp"
+    printf '%s\n' "$c47" "$dec" "$generated" "$glue"
+}
+
+# Print the directory of a GMP built for a host harness, which holds
+# include/gmp.h and lib/libgmp.a: the release android/r47-defaults.properties
+# pins, built by scripts/android/build_gmp.sh with CC, CFLAGS (-O2 when empty),
+# and LDFLAGS, into ~/.cache/r47/gmp/build, where a build whose inputs match is
+# reused. The app builds GMP the same way from its CMakeLists.txt.
+# GMP is not built under the harness's sanitizer: a sanitizer sees GMP's memory
+# through the core's allocation hooks, not GMP's own reads and writes.
+# Usage: r47_host_gmp CC [CFLAGS [LDFLAGS]]
+r47_host_gmp() {
+    local cc="$1" cflags="${2:--O2}" ldflags="${3:-}" script
+    script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../android" && pwd)/build_gmp.sh"
+    bash "$script" --cc "$cc" --cflags "$cflags" --ldflags "$ldflags" \
+        --out-root "$HOME/.cache/r47/gmp/build" --jobs "$(nproc)"
 }
 
 # Print the files the Android build takes from upstream's simulator build

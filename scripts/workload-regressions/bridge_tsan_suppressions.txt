@@ -17,4 +17,3 @@
 # Example of the only allowed shape (kept commented; not active):
 # race:android/.staged-native/cpp/c47/
 # race:android/.staged-native/cpp/decNumberICU/
-# race:android/.staged-native/cpp/gmp/

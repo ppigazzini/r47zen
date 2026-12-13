@@ -60,16 +60,36 @@
       "sourceInfo": "The upstream core modified these files from pcg-c-basic, which has no release version."
     },
     {
-      "SPDXID": "SPDXRef-mini-gmp-fallback",
-      "name": "mini-gmp fallback",
-      "downloadLocation": "https://gmplib.org/download/gmp/gmp-6.2.1.tar.bz2",
+      "SPDXID": "SPDXRef-gmp",
+      "name": "GMP",
+      "downloadLocation": "https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "LGPL-3.0-or-later OR GPL-2.0-or-later",
-      "copyrightText": "NOASSERTION",
-      "versionInfo": "6.2.1",
-      "summary": "Big integer arithmetic the app builds from android/compat/mini-gmp-fallback.",
-      "sourceInfo": "mini-gmp from GMP 6.2.1, modified here to hand the core's allocation hooks each block's size and to answer a root whose degree reaches the radicand's bit length as GMP does."
+      "copyrightText": "Copyright Free Software Foundation, Inc.",
+      "versionInfo": "6.3.0",
+      "supplier": "Organization: Free Software Foundation, Inc.",
+      "summary": "Big integer arithmetic for the core's long integers, linked statically into the native library.",
+      "homepage": "https://gmplib.org",
+      "sourceInfo": "Built by scripts/android/build_gmp.sh from the release tarball whose SHA-256 android/r47-defaults.properties pins, in C alone (--disable-assembly).",
+      "externalRefs": [
+        {
+          "referenceCategory": "SECURITY",
+          "referenceType": "cpe23Type",
+          "referenceLocator": "cpe:2.3:a:gmplib:gmp:6.3.0:*:*:*:*:*:*:*"
+        },
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:generic/gmp@6.3.0?download_url=https%3A%2F%2Fgmplib.org%2Fdownload%2Fgmp%2Fgmp-6.3.0.tar.xz"
+        }
+      ],
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"
+        }
+      ]
     },
     {
       "SPDXID": "SPDXRef-xlsxio",
@@ -163,8 +183,8 @@
     },
     {
       "spdxElementId": "SPDXRef-r47zen-source",
-      "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-mini-gmp-fallback"
+      "relationshipType": "STATIC_LINK",
+      "relatedSpdxElement": "SPDXRef-gmp"
     },
     {
       "spdxElementId": "SPDXRef-xlsxio",

@@ -12,8 +12,7 @@
 #   * --android-only skips this script's resolve, hydration, ninja sim, and
 #     clean, and builds only while android/.staged-native/cpp/
 #     STAGED-INPUTS.properties still matches the canonical sources, the
-#     generated outputs, the mini-gmp fallback, and the fonts; a stale staged
-#     tree is refused. Gradle's prepareStagedNativeInputs still runs Meson and
+#     generated outputs, and the fonts; a stale staged tree is refused. Gradle's prepareStagedNativeInputs still runs Meson and
 #     re-stages before the native build, as in every lane.
 #   * A missing Gradle wrapper is a repo-integrity failure, never a reason to
 #     run a host gradle.
@@ -79,7 +78,6 @@ ANDROID_SCRIPTS_DIR="$SCRIPTS_DIR/android"
 STAGED_CPP_DIR="$(r47_staged_cpp_dir)"
 DEFAULTS_FILE="$ANDROID_PROJECT_DIR/r47-defaults.properties"
 STAGED_INPUTS_FILE="$STAGED_CPP_DIR/STAGED-INPUTS.properties"
-MINI_GMP_FALLBACK_DIR="$ANDROID_PROJECT_DIR/compat/mini-gmp-fallback"
 mapfile -t FONT_ASSET_FILES < <(r47_font_asset_files)
 mapfile -t APP_MODULE_CORE_PATHS < <(r47_app_module_core_paths | sed "s|^|$PROJECT_ROOT/|")
 
@@ -152,7 +150,7 @@ ensure_app_module_core_paths_absent() {
     if [ -n "$present_paths" ]; then
         echo "ERROR: app-module copies of the core or its staging metadata are present:" >&2
         printf '%s\n' "$present_paths" >&2
-        fail "These app-module paths must stay absent. Use $STAGED_CPP_DIR for staged Android inputs, $ANDROID_PROJECT_DIR/app/src/main/cpp/r47zen for Android-owned glue, and $MINI_GMP_FALLBACK_DIR for the tracked Android mini-gmp staging source."
+        fail "These app-module paths must stay absent. Use $STAGED_CPP_DIR for staged Android inputs, and $ANDROID_PROJECT_DIR/app/src/main/cpp/r47zen for Android-owned glue; scripts/android/build_gmp.sh builds GMP."
     fi
 }
 

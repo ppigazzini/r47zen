@@ -1,8 +1,9 @@
 #!/bin/bash
 # Print the record a build reads to tell whether the staged native tree is
-# current, or write it with --output: the core version, the font and GMP
-# sources, and one fingerprint for each input group, the core, decNumberICU, the
-# generated files, the fonts, and the GMP header, plus their combination.
+# current, or write it with --output: the core version, the font source, and one
+# fingerprint for each input group, the core, decNumberICU, the generated files,
+# and the fonts, plus their combination. GMP is not staged: build_gmp.sh keys
+# its own output by its inputs.
 # R47_STAGED_CORE_VERSION, which stage_native_sources.sh sets, is the core
 # version it records, unknown unset.
 
@@ -12,7 +13,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 # shellcheck source=scripts/lib/common.sh
 source "$SCRIPT_DIR/../lib/common.sh"
-MINI_GMP_FALLBACK_DIR="$PROJECT_ROOT/android/compat/mini-gmp-fallback"
 OUTPUT_PATH=""
 STAGED_CORE_VERSION="${R47_STAGED_CORE_VERSION:-unknown}"
 
@@ -71,15 +71,6 @@ relative_to_project_root() {
             printf '%s\n' "$path"
             ;;
     esac
-}
-
-find_gmp_source_dir() {
-    if [ -f "$MINI_GMP_FALLBACK_DIR/mini-gmp.c" ] && { [ -f "$MINI_GMP_FALLBACK_DIR/mini-gmp.h" ] || [ -f "$MINI_GMP_FALLBACK_DIR/gmp.h" ]; }; then
-        printf '%s\n' "$MINI_GMP_FALLBACK_DIR"
-        return 0
-    fi
-
-    fail "Could not locate Android mini-gmp fallback sources at ${MINI_GMP_FALLBACK_DIR}."
 }
 
 font_source_dir_has_required_fonts() {
@@ -151,13 +142,11 @@ digest_explicit_files() {
 emit_output() {
     local output_path="$1"
     local font_source_dir="$2"
-    local gmp_source_dir="$3"
-    local c47_fingerprint="$4"
-    local decnumber_fingerprint="$5"
-    local generated_fingerprint="$6"
-    local fonts_fingerprint="$7"
-    local gmp_fingerprint="$8"
-    local combined_fingerprint="$9"
+    local c47_fingerprint="$3"
+    local decnumber_fingerprint="$4"
+    local generated_fingerprint="$5"
+    local fonts_fingerprint="$6"
+    local combined_fingerprint="$7"
     local temp_output=""
 
     temp_output=$(mktemp)
@@ -165,12 +154,10 @@ emit_output() {
     cat >"$temp_output" <<EOF
 R47_STAGED_CORE_VERSION=$STAGED_CORE_VERSION
 R47_STAGED_FONT_SOURCE=$(relative_to_project_root "$font_source_dir")
-R47_STAGED_GMP_SOURCE=$(relative_to_project_root "$gmp_source_dir")
 R47_STAGED_INPUTS_C47_FINGERPRINT=$c47_fingerprint
 R47_STAGED_INPUTS_DECNUMBERICU_FINGERPRINT=$decnumber_fingerprint
 R47_STAGED_INPUTS_GENERATED_FINGERPRINT=$generated_fingerprint
 R47_STAGED_INPUTS_FONTS_FINGERPRINT=$fonts_fingerprint
-R47_STAGED_INPUTS_GMP_FINGERPRINT=$gmp_fingerprint
 R47_STAGED_INPUTS_COMBINED_FINGERPRINT=$combined_fingerprint
 EOF
 
@@ -184,12 +171,10 @@ EOF
 
 main() {
     local font_source_dir=""
-    local gmp_source_dir=""
     local c47_fingerprint=""
     local decnumber_fingerprint=""
     local generated_fingerprint=""
     local fonts_fingerprint=""
-    local gmp_fingerprint=""
     local combined_fingerprint=""
     local temp_manifest=""
 
@@ -215,7 +200,6 @@ main() {
     require_dir "$PROJECT_ROOT/src/c47" "synced core tree"
     require_dir "$PROJECT_ROOT/dep/decNumberICU" "decNumberICU source tree"
     font_source_dir=$(resolve_font_source_dir)
-    gmp_source_dir=$(find_gmp_source_dir)
 
     c47_fingerprint=$(digest_tree "$PROJECT_ROOT/src/c47")
     decnumber_fingerprint=$(digest_tree "$PROJECT_ROOT/dep/decNumberICU")
@@ -224,26 +208,22 @@ main() {
         "$font_source_dir/C47__NumericFont.ttf" \
         "$font_source_dir/C47__StandardFont.ttf" \
         "$font_source_dir/C47__TinyFont.ttf")
-    gmp_fingerprint=$(digest_tree "$gmp_source_dir")
 
     temp_manifest=$(mktemp)
     printf 'c47=%s\n' "$c47_fingerprint" >>"$temp_manifest"
     printf 'decNumberICU=%s\n' "$decnumber_fingerprint" >>"$temp_manifest"
     printf 'generated=%s\n' "$generated_fingerprint" >>"$temp_manifest"
     printf 'fonts=%s\n' "$fonts_fingerprint" >>"$temp_manifest"
-    printf 'gmp=%s\n' "$gmp_fingerprint" >>"$temp_manifest"
     combined_fingerprint=$("${SHA256_CMD[@]}" "$temp_manifest" | awk '{print $1}')
     rm -f "$temp_manifest"
 
     emit_output \
         "$OUTPUT_PATH" \
         "$font_source_dir" \
-        "$gmp_source_dir" \
         "$c47_fingerprint" \
         "$decnumber_fingerprint" \
         "$generated_fingerprint" \
         "$fonts_fingerprint" \
-        "$gmp_fingerprint" \
         "$combined_fingerprint"
 }
 

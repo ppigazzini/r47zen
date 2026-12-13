@@ -534,8 +534,8 @@ instead of Android focus search on keypad descendants.
   `NoticeAssetActivity` for one text. The repo-owned notices come from
   `android/compliance/repo-notices/components.json`, one for each component the
   SPDX inventory names outside Maven, under its declared license: PCG's
-  copyright with the Apache 2.0 text beside it, decNumber, mini-gmp, xlsxio, and
-  the GPL; the Android library
+  copyright with the Apache 2.0 text beside it, decNumber, GMP's notice with the
+  LGPL version 3 and GPL version 2 texts from its release, xlsxio, and the GPL; the Android library
   licenses come from the `oss-licenses` Gradle plugin, which reads each runtime
   dependency's POM and embedded license, and from
   `generate<Variant>LibraryLicenseAssets` in `app/build.gradle`, which turns

@@ -5,8 +5,7 @@
 # clang-format of the pinned NDK, so the check and the toolchain that compiles
 # the glue are one LLVM release. No .clang-format sits above scripts/, so the
 # glue's file is named for every file. With --fix, rewrite the files instead.
-# The staged upstream core is not checked, and neither is the vendored mini-gmp:
-# their authors own their style.
+# The staged upstream core is not checked: its authors own its style.
 #
 # Needs the Android SDK with the pinned NDK (ANDROID_SDK_ROOT or ANDROID_HOME).
 # --hook, the pre-commit hook's mode, skips with a message when that NDK is not

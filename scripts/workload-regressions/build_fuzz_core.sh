@@ -34,8 +34,10 @@ read -r -a TARGETS <<<"${R47_FUZZ_TARGETS:-program backup state data}"
 
 JDK_HOME="$(resolve_jdk_home)"
 
-# The app's compile flags and C files, read from its CMakeLists.txt.
-host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME")"
+# The app's compile flags and C files, read from its CMakeLists.txt, and GMP,
+# which libFuzzer does not instrument: coverage counts the core's branches.
+gmp_prefix="$(r47_host_gmp "$CC_BIN")"
+host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME" "$gmp_prefix")"
 mapfile -t CORE_FLAGS <<<"$host_flags"
 host_sources="$(r47_host_core_sources "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR")"
 mapfile -t SOURCES <<<"$host_sources"
@@ -63,7 +65,7 @@ printf '%s\0' "$SCRIPT_DIR/fuzz_core.c" "${SOURCES[@]}" |
 # the end of a run. libFuzzer reports a target that exits as a finding by itself.
 "$CC_BIN" -pthread "-fsanitize=fuzzer,address,undefined" \
     -Wl,--wrap=remove \
-    "$OBJECT_DIR"/*.o -lm -o "$BUILD_DIR/fuzz-core"
+    "$OBJECT_DIR"/*.o "$gmp_prefix/lib/libgmp.a" -lm -o "$BUILD_DIR/fuzz-core"
 
 export ASAN_OPTIONS="detect_leaks=0:allocator_may_return_null=1:abort_on_error=1"
 export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=0"

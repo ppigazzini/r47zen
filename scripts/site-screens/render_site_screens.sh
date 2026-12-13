@@ -37,8 +37,9 @@ mkdir -p "$BUILD_DIR/objects" "$output_dir"
 
 JDK_HOME="$(resolve_jdk_home)"
 
-# The app's compile flags and C files, read from its CMakeLists.txt.
-host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME")"
+# The app's compile flags and C files, read from its CMakeLists.txt, and GMP.
+gmp_prefix="$(r47_host_gmp cc)"
+host_flags="$(r47_host_core_flags "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR" "$JDK_HOME" "$gmp_prefix")"
 mapfile -t CORE_FLAGS <<<"$host_flags"
 host_sources="$(r47_host_core_sources "$TRACKED_CPP_DIR" "$STAGED_CPP_DIR")"
 mapfile -t CORE_SOURCES <<<"$host_sources"
@@ -58,7 +59,7 @@ SOURCES=(
 for index in "${!SOURCES[@]}"; do
     printf '%s\0%s\0' "$BUILD_DIR/objects/$index.o" "${SOURCES[$index]}"
 done | xargs -0 -n 2 -P "$(detect_job_count)" cc "${COMPILE_FLAGS[@]}" -c -o
-cc -pthread "$BUILD_DIR"/objects/*.o -lm -o "$BUILD_DIR/r47-site-screens"
+cc -pthread "$BUILD_DIR"/objects/*.o "$gmp_prefix/lib/libgmp.a" -lm -o "$BUILD_DIR/r47-site-screens"
 
 # The core prints debug lines to stdout as it draws; keep them out of the log.
 for scene in "${SCENES[@]}"; do

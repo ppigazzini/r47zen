@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 // multiply back to the input. By unique factorization nothing else passes, so a
 // composite left as a factor, which prime.c's SQUFOF fallback reports as prime,
 // fails. 4294971521 and 41622656721349609 have cofactors between 2^32 and 2^64,
-// where a wrong mini-gmp mpz_fits_uint_p once factored the first wrong.
+// where an mpz_fits_uint_p that reads 64 bits factors the first wrong.
 @RunWith(AndroidJUnit4::class)
 class FactorsInstrumentedTest {
     @Test

@@ -33,8 +33,8 @@ export CFLAGS="${CFLAGS:+$CFLAGS }-fsanitize=address,undefined -fno-sanitize=ali
 
 # AddressSanitizer halts on the first memory error; UndefinedBehaviorSanitizer
 # only prints and continues so upstream-owned core UB does not fail the lane.
-# Leak detection is off: the C47 core allocates long-lived globals (mini-gmp
-# pools, decNumber contexts) it never frees, so an exit-time leak census would
+# Leak detection is off: the C47 core allocates long-lived globals (long
+# integers, decNumber contexts) it never frees, so an exit-time leak census would
 # fail every fixture on intentional never-freed globals. This lane gates on hard
 # memory-safety violations (use-after-free, overflow, bad free) and surfaces UB.
 # The dedicated build_graph_crash_harness.sh guards against the graph free-list

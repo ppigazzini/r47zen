@@ -88,14 +88,13 @@ fi
 
 copying_source="$repo_root/COPYING"
 decnumbericu_source="$repo_root/dep/decNumberICU/ICU-license.html"
-mini_gmp_license_source="$repo_root/android/compliance/repo-notices/source-texts/mini-gmp-dual-license-notice.txt"
 jimtcl_license_source="$repo_root/dep/jimtcl/LICENSE"
 xlsxio_license_source="$repo_root/android/compliance/repo-notices/source-texts/xlsxio-mit.txt"
 jimtcl_source_repository_url=""
 jimtcl_source_commit=""
 has_jimtcl_notice=false
 
-for required_path in "$copying_source" "$decnumbericu_source" "$mini_gmp_license_source" "$xlsxio_license_source"; do
+for required_path in "$copying_source" "$decnumbericu_source" "$xlsxio_license_source"; do
     if [[ ! -f "$required_path" ]]; then
         echo "Required notice source file not found: $required_path" >&2
         exit 1
@@ -214,7 +213,6 @@ write_common_notice_files() {
     mkdir -p \
         "$notice_root/gpl" \
         "$notice_root/decnumbericu" \
-        "$notice_root/mini-gmp" \
         "$notice_root/xlsxio" \
         "$licenses_dir"
 
@@ -225,7 +223,6 @@ write_common_notice_files() {
     cp "$copying_source" "$package_dir/COPYING"
     cp "$copying_source" "$notice_root/gpl/COPYING.txt"
     cp "$decnumbericu_source" "$notice_root/decnumbericu/ICU-license.html"
-    cp "$mini_gmp_license_source" "$notice_root/mini-gmp/NOTICE.txt"
     if [[ "$has_jimtcl_notice" == true ]]; then
         cp "$jimtcl_license_source" "$notice_root/jimtcl/LICENSE.txt"
     fi
@@ -285,18 +282,6 @@ append_common_packages() {
         "Spreadsheet I/O dependency recorded in the simulator package provenance and notices." \
         "Notice copied to LICENSE.txt and repo-notices/$platform/xlsxio/LICENSE.txt." \
         "Version and source URL come from the shared Android defaults or explicit workflow inputs." \
-        "" \
-        ""
-
-    append_package \
-        "$(spdx_id 'mini-gmp-fallback')" \
-        "mini-gmp fallback" \
-        "https://gmplib.org/" \
-        "LGPL-3.0-or-later OR GPL-2.0-or-later" \
-        "" \
-        "Fallback big integer implementation shipped from android/compat/mini-gmp-fallback." \
-        "Notice copied to repo-notices/$platform/mini-gmp/NOTICE.txt." \
-        "Notice source is the repo-owned dual-license record under android/compliance/repo-notices/source-texts/." \
         "" \
         ""
 
@@ -683,7 +668,6 @@ Included notice files:
 - LICENSE.txt
 - repo-notices/$platform/gpl/COPYING.txt
 - repo-notices/$platform/decnumbericu/ICU-license.html
-- repo-notices/$platform/mini-gmp/NOTICE.txt
 - repo-notices/$platform/xlsxio/LICENSE.txt
 EOF
 
