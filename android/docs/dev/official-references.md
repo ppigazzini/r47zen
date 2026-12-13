@@ -296,9 +296,9 @@ Current repository icon surfaces:
   device collection only and is silent on host training and ThinLTO; both are
   this repo's decisions. The doc also notes that library profiles are generally
   reusable across architectures unless the library has architecture-specific
-  code paths. In this repo, the maintained host-core training surface is the
-  broad `broad-ci` `testSuite` base plus the imported `.p47` overlay merged
-  into one host profile; keep that separate from the host compatibility rerun
+  code paths. In this repo, the maintained host-core training surface is
+  upstream's whole `testSuite`, the imported `.p47` overlay, and a GMP trainer
+  at the core's long-integer sizes, merged into one host profile; keep that separate from the host compatibility rerun
   and Android test lanes. If Android app-process profile collection is ever
   added, treat it as a separate experiment rather than as a replacement for
   host-core training or app benchmarking.

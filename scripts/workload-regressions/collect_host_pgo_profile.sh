@@ -5,9 +5,9 @@
 # fixtures, so the two are separate verification surfaces.
 #
 # R47_BUILD_JOBS sets the build's jobs. R47_HOST_PGO_TRAINING_WORKLOAD is
-# --training-workload's default, broad-ci unset.
+# --training-workload's default, full unset.
 # R47_HOST_PGO_INCLUDE_PROGRAM_FIXTURES, a boolean, says whether the program
-# fixtures train too; unset, only broad-ci takes them.
+# fixtures train too; unset, full and broad-ci take them.
 # R47_HOST_PROFILE_RUNTIME_PATH names the host profile runtime archive, in place
 # of the one looked up for the host's architecture.
 
@@ -28,15 +28,19 @@ PROGRAM_FIXTURE_BUILD_SUBDIR="workload-build"
 PROGRAM_FIXTURE_STAGE_SUBDIR="program-fixtures"
 RESOURCE_SHIM_SUBDIR="resource-dir"
 INPUT_SUBDIR="inputs"
+PKG_CONFIG_SUBDIR="pkgconfig"
 LOG_SUBDIR="logs"
 RUNTIME_SUBDIR="runtime"
 MATRIX_WORKLOAD_SOURCE="$TESTSUITE_TESTS_DIR/matrix.txt"
-DEFAULT_TRAINING_WORKLOAD="broad-ci"
+DEFAULT_TRAINING_WORKLOAD="full"
+TESTSUITE_FULL_LIST="$TESTSUITE_TESTS_DIR/testSuiteList.txt"
 MESON_BUILD_TYPE="release"
 EXPECTED_RELEASE_OPT_FLAG="-O3"
 PROGRAM_FIXTURE_OUTPUT_NAME="r47-workload-regression-pgo"
 PROGRAM_FIXTURE_STAGING_SCRIPT="$PROJECT_ROOT/scripts/android/stage_program_fixture_assets.sh"
 PROGRAM_FIXTURE_UPSTREAM_ROOT="$PROJECT_ROOT/res/PROGRAMS"
+GMP_TRAINING_SOURCE="$SCRIPT_DIR/gmp_pgo_training.c"
+GMP_TRAINING_BINARY_NAME="gmp-pgo-training"
 # The steps that read or time something: the matrix slice, the flag check, and
 # the timed training runs.
 PGO_STEPS="$SCRIPT_DIR/host_pgo_steps.py"
@@ -49,18 +53,21 @@ HOST_PROFILE_RUNTIME_PATH="${R47_HOST_PROFILE_RUNTIME_PATH:-}"
 
 usage() {
     cat <<'EOF'
-Usage: scripts/workload-regressions/collect_host_pgo_profile.sh [--output-dir <dir>] [--ndk-root <dir>] [--training-workload <broad-ci|matrix|matrix-prefix-N>] [--program-root <dir>]
+Usage: scripts/workload-regressions/collect_host_pgo_profile.sh [--output-dir <dir>] [--ndk-root <dir>] [--training-workload <full|broad-ci|matrix|matrix-prefix-N>] [--program-root <dir>]
 
 Builds the upstream testSuite target with the pinned NDK Clang and llvm-profdata
 pair, collects raw LLVM IRPGO profiles from a representative multi-family
 workload, and merges them into an indexed .profdata file that can be fed back
 into the Android Release native build.
 
-The maintained CI default is the broad-ci corpus: programs, tvm,
-jacobi_audit, normal_i, gamma, trig, prime, factorial, and an
-upstream-derived matrix-prefix-85 slice. This family mix is the smallest broad
-testSuite corpus that keeps matrix coverage while staying far leaner than
-full-matrix training.
+The maintained CI default is the full corpus: upstream's own
+src/testSuite/tests/testSuiteList.txt, every file its `ninja test` runs, read
+in place so the paths a file names resolve as they do upstream. broad-ci is a
+slice of it for a quick local run: programs, tvm, jacobi_audit, normal_i,
+gamma, trig, prime, factorial, and an upstream-derived matrix-prefix-85 slice.
+The testSuite links the instrumented GMP through a gmp.pc in the output
+directory, and gmp_pgo_training.c then runs the core's GMP calls at sizes up
+to its 3328-bit cap, which the testSuite's mostly small numbers leave cold.
 
 The Android NDK does not ship the host Linux profiling runtime archive needed
 to link -fprofile-generate binaries. This script therefore synthesizes a
@@ -70,6 +77,7 @@ R47_HOST_PROFILE_RUNTIME_PATH when needed.
 
 Supported --training-workload values:
 
+- full
 - broad-ci
 - matrix
 - matrix-prefix-N
@@ -295,6 +303,11 @@ resolve_training_workload_descriptor() {
     local derived_limit=""
 
     case "$raw_workload" in
+        full)
+            workload_id_ref="full"
+            workload_name_ref="full"
+            workload_limit_ref=""
+            ;;
         broad-ci)
             workload_id_ref="broad-ci"
             workload_name_ref="broad_ci"
@@ -313,7 +326,7 @@ resolve_training_workload_descriptor() {
             workload_limit_ref="$derived_limit"
             ;;
         *)
-            fail "Unknown training workload '$raw_workload'. Use broad-ci, matrix, or matrix-prefix-N."
+            fail "Unknown training workload '$raw_workload'. Use full, broad-ci, matrix, or matrix-prefix-N."
             ;;
     esac
 }
@@ -353,6 +366,17 @@ prepare_training_input() {
     find "$INPUT_ROOT" -mindepth 1 -maxdepth 1 -type f -name '*.txt' -delete
 
     case "$TRAINING_WORKLOAD_ID" in
+        full)
+            # Upstream's list stays where it is: an entry names its file
+            # relative to the list, and a few name upstream sources by a path
+            # relative to it too.
+            [ -f "$TESTSUITE_FULL_LIST" ] || fail "Missing upstream testSuite list at $TESTSUITE_FULL_LIST"
+            WORKLOAD_LIST_PATH="$TESTSUITE_FULL_LIST"
+            TRAINING_INPUTS_DIR="$TESTSUITE_TESTS_DIR"
+            mapfile -t TRAINING_WORKLOAD_ENTRIES < <(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+                -e '/^;/d' -e '/^$/d' "$TESTSUITE_FULL_LIST")
+            [[ ${#TRAINING_WORKLOAD_ENTRIES[@]} -gt 0 ]] || fail "$TESTSUITE_FULL_LIST names no test file."
+            ;;
         broad-ci)
             TRAINING_WORKLOAD_ENTRIES=(
                 programs
@@ -389,7 +413,8 @@ prepare_training_input() {
             ;;
     esac
 
-    printf '%s\n' "${TRAINING_WORKLOAD_ENTRIES[@]}" >"$WORKLOAD_LIST_PATH"
+    [[ "$TRAINING_WORKLOAD_ID" == "full" ]] ||
+        printf '%s\n' "${TRAINING_WORKLOAD_ENTRIES[@]}" >"$WORKLOAD_LIST_PATH"
     TRAINING_WORKLOAD_ENTRIES_CSV=$(join_with_delimiter ',' "${TRAINING_WORKLOAD_ENTRIES[@]}")
     TRAINING_GENERATED_INPUTS_CSV=$(join_with_delimiter ',' "${GENERATED_TRAINING_INPUTS[@]}")
 }
@@ -461,7 +486,7 @@ should_collect_program_fixture_overlay() {
         esac
     fi
 
-    [[ "$TRAINING_WORKLOAD_ID" == "broad-ci" ]]
+    [[ "$TRAINING_WORKLOAD_ID" == "full" || "$TRAINING_WORKLOAD_ID" == "broad-ci" ]]
 }
 
 # shellcheck disable=SC2034  # out_*_ref are nameref out-params; writes update the caller's variables
@@ -542,6 +567,21 @@ configure_instrumented_build() {
     INSTRUMENT_CFLAGS="-fsigned-char -fno-strict-aliasing -flto=thin -fprofile-generate=$RAW_PROFILE_DIR -fprofile-update=atomic -resource-dir=$RESOURCE_DIR_SHIM"
     INSTRUMENT_LDFLAGS="-flto=thin -fuse-ld=lld -fprofile-generate=$RAW_PROFILE_DIR -resource-dir=$RESOURCE_DIR_SHIM"
 
+    # Upstream's meson.build takes GMP from pkg-config, which names the host's
+    # own, built without instrumentation: the testSuite's long-integer cases
+    # would then train the core and never GMP. gmp.pc here names the
+    # instrumented GMP of build_gmp.sh instead, with the flags the program
+    # fixture overlay builds it with, so both share one build.
+    local gmp_version pkg_config_dir="$OUTPUT_DIR/$PKG_CONFIG_SUBDIR"
+    INSTRUMENTED_GMP_PREFIX="$(r47_host_gmp "$CLANG_BIN" "-O2 -O3 -DNDEBUG $INSTRUMENT_CFLAGS" "$INSTRUMENT_LDFLAGS")" ||
+        fail "Could not build the instrumented GMP."
+    gmp_version="$(r47_default R47_DEFAULT_GMP_VERSION "$DEFAULTS_FILE")"
+    mkdir -p "$pkg_config_dir"
+    printf '%s\n' "prefix=$INSTRUMENTED_GMP_PREFIX" "Name: GMP" \
+        "Description: the instrumented GMP build_gmp.sh built for PGO training" \
+        "Version: $gmp_version" "Cflags: -I\${prefix}/include" \
+        "Libs: \${prefix}/lib/libgmp.a" >"$pkg_config_dir/gmp.pc"
+
     env \
         -u CC \
         -u AR \
@@ -554,12 +594,15 @@ configure_instrumented_build() {
         RANLIB="$LLVM_RANLIB_BIN" \
         CFLAGS="$INSTRUMENT_CFLAGS" \
         LDFLAGS="$INSTRUMENT_LDFLAGS" \
+        PKG_CONFIG_PATH="$pkg_config_dir${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" \
         meson setup "$HOST_BUILD_DIR" \
         --buildtype="$MESON_BUILD_TYPE" \
         -DRASPBERRY=false \
         -DDECNUMBER_FASTMUL=true
 
     validate_effective_cflags "$HOST_BUILD_DIR" "-fsigned-char -fno-strict-aliasing -flto=thin -fprofile-generate=$RAW_PROFILE_DIR"
+    grep -qF -- "$INSTRUMENTED_GMP_PREFIX/lib/libgmp.a" "$HOST_BUILD_DIR/build.ninja" ||
+        fail "The testSuite build does not link the instrumented GMP $INSTRUMENTED_GMP_PREFIX/lib/libgmp.a; meson took another, and the testSuite would train no GMP code."
 
     ninja -C "$HOST_BUILD_DIR" -j "$JOBS" src/c47/vcs.h
     ninja -C "$HOST_BUILD_DIR" -j "$JOBS" src/testSuite/testSuite
@@ -578,6 +621,23 @@ measure_training_run() {
 
     python3 -I "$PGO_STEPS" timed-run --name binary --log "$log_path" --cwd "$runtime_cwd" \
         -- "$binary_path" "$list_path"
+}
+
+# The trainer compiles without instrumentation, so its own main() adds no
+# record; the link's -fprofile-generate brings the profiling runtime, and the
+# instrumented GMP writes its counters into the raw directory with the rest.
+run_gmp_training() {
+    local binary_path="$OUTPUT_DIR/$GMP_TRAINING_BINARY_NAME"
+
+    mkdir -p "$(dirname "$GMP_TRAINING_LOG_PATH")"
+    "$CLANG_BIN" -O2 -I"$INSTRUMENTED_GMP_PREFIX/include" -c "$GMP_TRAINING_SOURCE" -o "$binary_path.o" ||
+        fail "Could not compile $GMP_TRAINING_SOURCE."
+    # shellcheck disable=SC2086 # a flag list, split on purpose
+    "$CLANG_BIN" $INSTRUMENT_LDFLAGS "$binary_path.o" "$INSTRUMENTED_GMP_PREFIX/lib/libgmp.a" -o "$binary_path" ||
+        fail "Could not link $GMP_TRAINING_BINARY_NAME with the instrumented GMP."
+    LLVM_PROFILE_FILE="$RAW_PROFILE_DIR/$GMP_TRAINING_BINARY_NAME-%p.profraw" \
+        python3 -I "$PGO_STEPS" timed-run --name "$GMP_TRAINING_BINARY_NAME" --log "$GMP_TRAINING_LOG_PATH" \
+        --cwd "$OUTPUT_DIR" -- "$binary_path"
 }
 
 while [[ "$#" -gt 0 ]]; do
@@ -639,6 +699,7 @@ PROGRAM_FIXTURE_BUILD_DIR="$OUTPUT_DIR/$PROGRAM_FIXTURE_BUILD_SUBDIR"
 INPUT_ROOT="$OUTPUT_DIR/$INPUT_SUBDIR"
 TRAINING_LOG_PATH="$OUTPUT_DIR/$LOG_SUBDIR/${TRAINING_WORKLOAD_NAME}.log"
 PROGRAM_FIXTURE_LOG_PATH="$OUTPUT_DIR/$LOG_SUBDIR/program-fixture-overlay.log"
+GMP_TRAINING_LOG_PATH="$OUTPUT_DIR/$LOG_SUBDIR/$GMP_TRAINING_BINARY_NAME.log"
 PROFILE_PATH="$OUTPUT_DIR/$PROFILE_NAME"
 METADATA_PATH="$OUTPUT_DIR/BUILD-METADATA.txt"
 RUNTIME_ROOT="$OUTPUT_DIR/$RUNTIME_SUBDIR"
@@ -675,6 +736,9 @@ TRAINING_ELAPSED_SECONDS=$(measure_training_run \
     "$WORKLOAD_LIST_PATH" \
     "$TRAINING_LOG_PATH" \
     "$TRAINING_RUNTIME_CWD")
+
+echo "INFO: Training GMP at the core's long-integer sizes" >&2
+GMP_TRAINING_ELAPSED_SECONDS=$(run_gmp_training)
 
 PROGRAM_FIXTURE_OVERLAY_ENABLED=false
 PROGRAM_FIXTURE_OVERLAY_ELAPSED_SECONDS=""
@@ -747,6 +811,9 @@ training_runtime_cwd=$TRAINING_RUNTIME_CWD
 training_list_path=$WORKLOAD_LIST_PATH
 training_log_path=$TRAINING_LOG_PATH
 training_elapsed_seconds=$TRAINING_ELAPSED_SECONDS
+gmp_training_prefix=$INSTRUMENTED_GMP_PREFIX
+gmp_training_log_path=$GMP_TRAINING_LOG_PATH
+gmp_training_elapsed_seconds=$GMP_TRAINING_ELAPSED_SECONDS
 program_fixture_overlay_enabled=$PROGRAM_FIXTURE_OVERLAY_ENABLED
 program_fixture_overlay_build_dir=$PROGRAM_FIXTURE_BUILD_DIR
 program_fixture_overlay_output_name=$PROGRAM_FIXTURE_OUTPUT_NAME

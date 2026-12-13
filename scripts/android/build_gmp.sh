@@ -17,6 +17,12 @@
 #   machine that ran it. --host defaults to that triple.
 # - -std=gnu17 after the caller's flags: GMP 6.3.0's configure fails under C23,
 #   in which `void g(){}` declares no parameters.
+# - configure runs as ../gmp-<version>/configure from a build directory beside
+#   the source, so make compiles each file by a path relative to it. The PGO
+#   profile names a static function by its file's path, and a temporary
+#   directory's name in that path would differ between the build that trains
+#   and the build that uses the profile: millerrabin, ISPRIME's loop, would
+#   then never take its counts.
 #
 # The caller names the compiler, which may carry arguments ("clang
 # --target=..."), its compile and link flags, and the target triple, so the
@@ -164,7 +170,7 @@ tools=(CC="$cc" CFLAGS="$build_cflags")
 if ! (
     cd "$work/build"
     export LLVM_PROFILE_FILE="$work/conftest-%p.profraw"
-    "$src/configure" --prefix="$staging" --build="$build" --host="$host" \
+    "../$(basename "$src")/configure" --prefix="$staging" --build="$build" --host="$host" \
         "${options[@]}" "${tools[@]}"
     make -j"$jobs"
     if [ "$check" -eq 1 ]; then

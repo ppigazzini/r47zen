@@ -12,9 +12,10 @@
 #    removes one that does not; it names each mirror that serves nothing or a
 #    tarball that does not match, caches the first that does, and refuses an
 #    argument;
-# 2. build runs the fake configure with the options build_gmp.sh documents,
-#    -std=gnu17 last in CFLAGS, the build triple configfsf.guess prints, and a
-#    compiler that carries arguments; runs make check for --check alone; prints
+# 2. build runs the fake configure by the relative path ../gmp-0.0.0/configure,
+#    with the options build_gmp.sh documents, -std=gnu17 last in CFLAGS, the
+#    build triple configfsf.guess prints, and a compiler that carries
+#    arguments; runs make check for --check alone; prints
 #    the same directory without configuring again while every input holds, and
 #    another one when the flags or a profile they name move; refuses a compiler
 #    that does not answer, a profile that is missing, and a missing argument;
@@ -48,6 +49,7 @@ mkdir -p "$src"
 cat >"$src/configure" <<'SH'
 #!/bin/sh
 echo configure >>"$FAKE_GMP_LOG"
+printf '%s\n' "$0" >configure.path
 prefix=
 for arg in "$@"; do
     case "$arg" in
@@ -65,7 +67,7 @@ install:
 	mkdir -p "$prefix/lib" "$prefix/include"
 	: >"$prefix/lib/libgmp.a"
 	: >"$prefix/include/gmp.h"
-	cp configure.args "$prefix/configure.args"
+	cp configure.args configure.path "$prefix/"
 EOF
 SH
 chmod +x "$src/configure"
@@ -195,6 +197,8 @@ for option in --disable-shared --enable-static --with-pic --disable-cxx --disabl
     grep -qxF -- "$option" "$args" || fail "configure was not given $option"
 done
 [ "$(runs check)" -eq 0 ] || fail "build ran make check without --check"
+[ "$(cat "$first/configure.path")" = ../gmp-0.0.0/configure ] ||
+    fail "configure ran as $(cat "$first/configure.path"), not ../gmp-0.0.0/configure: a static function's profile name would carry the temporary directory"
 
 again="$("$build" --cc "$cc --fake-target" --cflags "-O2" --ldflags "-fuse-ld=fake" --out-root "$root" --jobs 2 --host fake-linux-android)"
 [ "$again" = "$first" ] || fail "build printed $again for the inputs that gave $first"

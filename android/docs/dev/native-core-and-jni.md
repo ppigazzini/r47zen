@@ -311,6 +311,9 @@ hash of every input (the tarball, the script, the options, the compiler's
 version and target, the flags, and the profile), so a build reuses another's
 GMP only when all of them match; the imported `r47_gmp` target links its
 `libgmp.a`, and `R47_GMP_PREFIX` in the build's `CMakeCache.txt` names it.
+GMP's `configure` runs as `../gmp-<version>/configure`, so every build compiles
+a file by the same relative path, and a static function, which the profile
+names by that path, takes its counts: `millerrabin`, ISPRIME's loop, is one.
 
 The APK carries GMP's object code, so every GitHub release and pre-release
 attaches that tarball unchanged, as
@@ -557,18 +560,27 @@ on it, but neither looks for a race.
   wedging the host lane. Inside that shared framework, the maintained `MANSLV2`
   scenario waits for observed run activity and then pushes `R/S`, which the running
   program polls. The script remains the focused rerun surface, not the normal
-  pull-request owner of the collector-driven PGO contract; the broad `broad-ci` base
-  already covers `prime` and `factorial` through upstream `testSuite` inputs
+  pull-request owner of the collector-driven PGO contract; the collector's training
+  already covers `prime` and `factorial` through upstream's whole `testSuite`
 - `build_calculator_thread_harness.sh` is the host proof
   of the thread itself: upstream's `mainLoop()` on its own thread, as the app runs it
   ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
 - `scripts/workload-regressions/collect_host_pgo_profile.sh` builds that same
   upstream `src/testSuite/testSuite` target with the pinned NDK Clang and
-  `llvm-profdata` under ThinLTO plus LLVM IRPGO instrumentation, and runs the
-  imported `.p47` overlay through the same host path, so the profile also covers
-  graph, pause, wait, and LCD workloads, and GMP as the app builds it, which the
-  suite, linked with the host's GMP, does not run: the overlay's
-  `run_workload_regressions.sh` builds GMP with the instrumented flags. The overlay sets
+  `llvm-profdata` under ThinLTO plus LLVM IRPGO instrumentation, runs it on
+  upstream's whole suite, the `testSuiteList.txt` its `ninja test` runs, read in
+  place from the collector's own runtime directory, and runs the imported `.p47`
+  overlay through the same host path, so the profile also covers graph, pause,
+  wait, and LCD workloads. Both link GMP as the app builds it, with the
+  instrumented flags: upstream's `meson.build` takes GMP from pkg-config, so the
+  collector writes a `gmp.pc` that names the GMP `build_gmp.sh` built, the one
+  the overlay's `run_workload_regressions.sh` builds too, and fails when the
+  `testSuite` links another, since with the host's GMP the suite would train the
+  core and none of GMP. The suite's long-integer cases stay under GMP's
+  Karatsuba threshold, so `gmp_pgo_training.c` then runs the core's GMP calls up
+  to the 3328-bit cap, where Toom multiplication and Lehmer GCD run; without it
+  GMP's profile is too cold to compile for speed, and its mul, powm, and NEXTP
+  measured 2 to 4% slower than with no profile, on x86-64. The overlay sets
   `HOST_WORKLOAD_RUN_TO_COMPLETION`, so `MANSLV2`, which the correctness lane
   stops after its `stop_after_activity_ms`, runs to its own end instead, under
   its `timeout_ms`: a time window holds as much work as the runner does in it,
