@@ -119,7 +119,8 @@ bash ./scripts/upstream-sync/upstream.sh sync --latest --write-lock
 
 The module-local lane re-prepares the staged native inputs itself, through
 Gradle's `prepareStagedNativeInputs`, so it needs `meson`, `ninja`, and
-`xlsxio_xlsx2csv` like the full build:
+`xlsxio_xlsx2csv` like the full build, and its CMake configure builds GMP, which
+needs `m4`:
 
 ```bash
 cd android && ./gradlew assembleDebug

@@ -5,7 +5,8 @@
 # here keeps the jobs in
 # sync and makes the dependency explicit instead of relying on the runner image.
 # wget is kept in the core list so every job that may reach the apt.llvm.org key
-# fetch has it.
+# fetch has it, and m4 because GMP's configure, which build_gmp.sh runs for every
+# native build, stops without it.
 #
 # Any extra, job-specific packages are passed as arguments (e.g. ccache and xvfb
 # for the linux-ci build job). Pure apt install, run from a CI job after
@@ -29,6 +30,7 @@ packages=(
     libgtk-3-dev
     libminizip-dev
     libpulse-dev
+    m4
     meson
     ninja-build
     pkg-config

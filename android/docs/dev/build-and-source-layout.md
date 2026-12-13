@@ -432,9 +432,10 @@ Public maintainer entry points:
   build tools, the NDK (a missing one on its row, not a stop before the report;
   another installed one warns that it is not the pin), CMake at the pinned
   version (a `cmake` on `PATH` of another version fails AGP, so it fails the
-  row), `meson`, `ninja`, `python3`, `pkg-config`, and the GTK 3, FreeType, and
-  GMP packages upstream's Meson requires, which
-  `scripts/android/install_linux_build_deps.sh` installs on Debian or Ubuntu.
+  row), `meson`, `ninja`, `python3`, `pkg-config`, `m4`, which GMP's
+  `configure` needs, and the GTK 3, FreeType, and GMP packages upstream's Meson
+  requires, which `scripts/android/install_linux_build_deps.sh` installs on
+  Debian or Ubuntu.
   xlsxio, on `PATH` or in the prefix a full build installs it to
   (`R47_XLSXIO_PREFIX`, by default the cache), the font source, and the staged
   inputs, which a full build provides, report without failing. Beside it come

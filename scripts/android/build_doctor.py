@@ -31,7 +31,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
 
-HOST_TOOLS = ("meson", "ninja", "python3", "pkg-config")
+HOST_TOOLS = ("meson", "ninja", "python3", "pkg-config", "m4")
 HOST_LIBRARIES = ("gtk+-3.0", "freetype2", "gmp")
 INSTALLS = (
     "on Debian or Ubuntu, bash scripts/android/install_linux_build_deps.sh installs"
@@ -194,7 +194,7 @@ def cmake_row(sdk: str, wanted: str, host: Host) -> Row:
 
 
 def host_rows(host: Host) -> Iterator[Row]:
-    """Report the tools and libraries upstream's Meson build of build.sim needs."""
+    """Report the tools and libraries build.sim and GMP's configure need."""
     for tool in HOST_TOOLS:
         found = host.which(tool)
         if found:

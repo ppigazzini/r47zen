@@ -63,7 +63,7 @@ class Stub:
         (self.sdk / "platforms" / "android-37.2").mkdir(parents=True)
         (self.sdk / "build-tools" / "37.0.0").mkdir(parents=True)
         _stub(self.sdk / "cmake" / "4.1.2" / "bin" / "cmake", "exit 0")
-        for tool in ("meson", "ninja", "python3"):
+        for tool in ("meson", "ninja", "python3", "m4"):
             _stub(self.bin / tool, "exit 0")
         _stub(self.bin / "pkg-config", "exit 0")
         _stub(self.base / "jdk" / "bin" / "java", self.java("99.0.1"))
@@ -313,6 +313,7 @@ class BuildDoctorContractTest(unittest.TestCase):
                 "ninja": f"present ({stub.bin}/ninja)",
                 "python3": f"present ({stub.bin}/python3)",
                 "pkg-config": f"present ({stub.bin}/pkg-config)",
+                "m4": f"present ({stub.bin}/m4)",
                 "host libraries": "gtk+-3.0, freetype2, and gmp present",
                 "xlsxio": "not built yet; a full build builds abc from"
                 " https://example.invalid/xlsxio.git",
