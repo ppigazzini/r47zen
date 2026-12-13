@@ -645,6 +645,7 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 | `run_lock_free_signal_atomicity_contract.sh` | every lock-free cross-thread signal is a C11 atomic, touched only through atomic calls | yes, fixtures |
 | `run_mini_gmp_accounting_contract.sh` | the shipped mini-gmp hands the GMP accounting hooks each block's real size | yes, a C test under sanitizers |
 | `run_mini_gmp_root_contract.sh` | the shipped mini-gmp roots a radicand by a degree at least its bit length without computing 2^(degree-1) | yes, a C test under sanitizers and a seeded stock copy |
+| `run_gmp_build_contract.sh` | `fetch_gmp_source.sh` hands a build only the GMP tarball the defaults pin, and `build_gmp.sh` configures every GMP with its own options and rebuilds only when an input moves | yes, a fake GMP and a stub `curl` |
 | `run_core_label_copy_contract.sh` | a core label copied into a fixed buffer is cut only between glyphs | yes, a C test and a seeded line |
 | `run_program_load_bridge_default_contract.sh` | the program-load test bridge and the test host activity default off and never ship | text |
 | `run_test_integrity_contract.sh` | no test lane passes having tested nothing | yes, runs the guards |

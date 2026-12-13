@@ -111,8 +111,9 @@ hydrated on demand, or only exercised in CI before updating the docs.
   `android/r47-defaults.properties`, one `R47_DEFAULT_*` key each: the compile,
   target, and minimum SDK, the compile SDK minor, build tools, NDK, CMake, the
   Gradle and AGP versions, the shipped ABI filter, the hosted test and 16 KB
-  test API levels and the test ABI filters, and the pinned xlsxio URL plus
-  commit, among others. Read the values from the file; a page that
+  test API levels and the test ABI filters, the pinned xlsxio URL plus
+  commit, and the GMP release with its tarball's SHA-256 and mirrors, among
+  others. Read the values from the file; a page that
   copies one is wrong the day the key moves.
 - three kinds of reader parse that file: Gradle through
   `java.util.Properties`, `build_android.sh` by sourcing it as shell, and the
@@ -207,7 +208,7 @@ hydrated on demand, or only exercised in CI before updating the docs.
 ## Dependency update cadence
 
 - Update `android/r47-defaults.properties` when SDK, NDK, CMake, build-tools,
-  hosted-emulator, or xlsxio pins change, then rerun `./scripts/android/build_android.sh --doctor`
+  hosted-emulator, xlsxio, or GMP pins change, then rerun `./scripts/android/build_android.sh --doctor`
   before a broader build.
 - Review AGP compatibility and JDK requirements whenever a new AGP stable line
   is adopted; keep `android/gradle/libs.versions.toml` and
@@ -240,6 +241,25 @@ hydrated on demand, or only exercised in CI before updating the docs.
   instrumented tests is the connected lane's.
 - Review the xlsxio pin only when upstream font-generation behavior, security
   fixes, or CI breakage require it.
+- GMP is pinned by release, by the SHA-256 of its `gmp-<version>.tar.xz`, and
+  by the mirrors that serve it, the `R47_DEFAULT_GMP_` keys.
+  `scripts/android/fetch_gmp_source.sh` fetches the tarball into
+  `~/.cache/r47/gmp` and refuses one with another SHA-256;
+  `scripts/android/build_gmp.sh` builds it with the compiler and flags its
+  caller names, into a prefix it builds again only when an input moves.
+  `run_gmp_build_contract.sh` holds both. The configure options are
+  `build_gmp.sh`'s own, and its header gives the reason for each. One is a
+  gap: GMP's arm64 assembly is off, because GMP 6.3.0's carries no BTI
+  property and `check_native_hardening.sh` refuses a library that lost BTI. A
+  GMP release that adds it is the time to turn the assembly on, and
+  `check_native_hardening.sh` then decides.
+
+  The SHA-256 is all a build checks, so the commit that moves the pin checks
+  the signature: it downloads the new `gmp-<version>.tar.xz` and its `.sig`
+  from [GMP](official-references.md#native-and-build-integration), runs
+  `gpg --verify` with the key GMP names, and carries the `VALIDSIG` line and
+  the tarball's `sha256sum` in its body. Review the pin when GMP ships a
+  release; it ships seldom, and its site lists each one.
 
 ### The minSdk floor
 

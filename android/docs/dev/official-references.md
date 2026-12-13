@@ -277,6 +277,17 @@ Current repository icon surfaces:
 - [Android CPU features](https://developer.android.com/ndk/guides/cpu-features):
   native feature-probing guidance to use only if the repo ever adds same-ABI
   runtime dispatch.
+- [GMP](https://gmplib.org/): the GMP releases and the GnuPG signature of each
+  tarball. Its manual's [Build Options](https://gmplib.org/manual/Build-Options.html)
+  says `--disable-assembly` selects the generic C code, which it warns "will
+  run quite slowly", and
+  [Notes for Package Builds](https://gmplib.org/manual/Notes-for-Package-Builds.html)
+  covers a static build for another program. `scripts/android/build_gmp.sh`
+  takes the first for arm64 branch protection.
+- [Fedora's GMP patch for arm64 PAC and BTI](https://src.fedoraproject.org/rpms/gmp/blob/rawhide/f/gmp-devel-arm64-pac-bti.patch):
+  an Arm patch to GMP's arm64 assembly and configure that adds the landing
+  pads and the GNU property note a BTI library needs. GMP 6.3.0 ships neither,
+  so its assembly cannot link into a library that keeps BTI.
 - [Profile-guided Optimization](https://developer.android.com/ndk/guides/pgo):
   official NDK guidance for PGO on an app or library: start with representative
   workloads, build with `-fprofile-generate`, run the instrumented app on a
