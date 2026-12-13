@@ -300,7 +300,7 @@ static const r47PcRow_t r47PcCommandRows[] = {
     ROW(GDK_KEY_greater, true, R47_PC_BY_TAM, 0, "09", 0b01101, -1, ITM_DRG),
     ROW(GDK_KEY_a, true, R47_PC_BY_TAM, 0, "-01", 0b01101, -1, ITM_SIGMAPLUS),
     ROW(GDK_KEY_x, false, R47_PC_NEVER, 0, "17", 0b01101, -1, ITM_XEQ),
-    ROW(GDK_KEY_apostrophe, true, R47_PC_NEVER, 'f', "17", 0b01101, -1,
+    ROW(GDK_KEY_apostrophe, true, R47_PC_NEVER, 'f', "17", 0b11101, -1,
         ITM_AIM),
     ROW(GDK_KEY_G, true, R47_PC_NEVER, 'g', "17", 0b01101, -1, ITM_GTO),
     ROW(GDK_KEY_M, false, R47_PC_NEVER, 0, "-01", 0b0000011000000001101, -1,
@@ -1698,7 +1698,7 @@ static void keyPressedNow(uint32_t keyval, uint32_t state) {
               calcMode == CM_PEM || calcMode == CM_TIMER ||
               (calcMode == CM_MIM && (stripCapsLock(keyval) == 'm' ||
                                       stripCapsLock(keyval) == 'r')) ||
-              (calcMode == CM_ASSIGN && itemToBeAssigned == 0)) &&
+              calcMode == CM_ASSIGN) &&
              !getSystemFlag(FLAG_ALPHA)) {
     event_key_command = stripCapsLock(keyval);
     if ((event_keyval == GDK_KEY_backslash || event_keyval == 'z') &&
