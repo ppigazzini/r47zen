@@ -48,26 +48,11 @@ export UBSAN_OPTIONS="${UBSAN_OPTIONS:-print_stacktrace=1:halt_on_error=0}"
 #     overrun to a FATAL exit, so it is scaled well above the outer bound
 #     (HOST_WORKLOAD_PROGRAM_TIMEOUT_SCALE) and never governs here;
 #   - the outer wall-clock timeout (HOST_WORKLOAD_FIXTURE_TIMEOUT) kills an
-#     overrunning process (exit 124/137); the inner lane records that as
-#     DEGRADED coverage only for a fixture HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES
-#     names, below, and as a failure for every other.
-# This matters because the imported workloads split into two classes under
-# sanitizers: the arithmetic and stop-probe fixtures (BinetV4, GudrmPL, MANSLV2,
-# NQueens) finish in seconds and must complete, while SPIRALk -- a dense,
-# non-deterministic spiral plot -- is pathologically slow under AddressSanitizer's
-# per-access shadow checks on its tight pixel loop (it did not finish in six
-# minutes). Rather than block the lane, SPIRALk is bounded by the outer timeout
-# and degrades to coverage; its rendering is still exercised under ASan by
-# build_graph_crash_harness.sh and runs to completion in the plain workload lane,
-# and the UBSan findings the corpus surfaces come from the fast fixtures too.
-# An ASan memory error still aborts (exit 134) and fails the lane.
-# Tolerate the outer wall-clock timeout (exit 124/137) as degraded coverage for
-# SPIRALk ONLY -- its ASan slowness is expected -- so a genuine hang in any other
-# sanitized fixture (BinetV4, GudrmPL, MANSLV2, NQueens) still fails the lane. A
-# real sanitizer fault (ASan abort, exit 134), an oracle mismatch, or a
-# stop-plumbing failure (exit 3) also still gates. Scoping the tolerance to the
-# named fixture is what keeps this from being a blanket "ignore every timeout".
-export HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES="${HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES:-SPIRALk.p47}"
+#     overrunning process (exit 124/137), which fails the lane.
+# Every fixture must end: each ended within 2.5 s under ASan and UBSan on one
+# host on upstream 7d89b4833c, SPIRALk's dense plot in 0.21 s and MANSLV2's
+# solve in 2.49 s, so a timeout is a hang. A sanitizer fault (ASan abort, exit 134), an oracle mismatch, and a
+# stop-plumbing failure (exit 3) fail the lane too.
 export HOST_WORKLOAD_PROGRAM_TIMEOUT_SCALE="${HOST_WORKLOAD_PROGRAM_TIMEOUT_SCALE:-20}"
 export HOST_WORKLOAD_FIXTURE_TIMEOUT="${HOST_WORKLOAD_FIXTURE_TIMEOUT:-90s}"
 export HOST_WORKLOAD_FIXTURE_KILL_AFTER="${HOST_WORKLOAD_FIXTURE_KILL_AFTER:-15s}"

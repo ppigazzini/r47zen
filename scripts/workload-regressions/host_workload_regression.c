@@ -121,6 +121,9 @@ typedef enum {
 } workload_source_t;
 
 typedef struct {
+  // The scenario's name, which the runner passes as --program-name: the .p47
+  // file, or the file, a colon, and a variant, for a second scenario on one
+  // program ("MANSLV2.p47:stop" runs MANSLV2.p47).
   const char *program_name;
   workload_source_t source;
   uint64_t timeout_ms;
@@ -138,6 +141,10 @@ typedef struct {
   // leaving that integer vector in X.
   const int *expected_x_sequence;
   size_t expected_x_sequence_len;
+  // Digit oracle for a long-integer result in Y: the digits Y must hold, whole.
+  // NULL checks nothing. Only set this for a fixture that finishes and whose
+  // digits were computed apart from the core.
+  const char *expected_y_digits;
   // Display-hash oracle for plotting fixtures: the FNV-1a hash of the final LCD
   // bitmap with the status bar's clock columns masked (compute_display_hash).
   // Plotting workloads (BinetV4, GudrmPL) leave a deterministic image, not a
@@ -274,9 +281,11 @@ static bool stage_program_file(const char *runtime_dir,
   char source_path[PATH_MAX];
   char program_dir[PATH_MAX];
   char destination_path[PATH_MAX];
+  // A variant's name carries the file before its colon.
+  const size_t file_name_length = strcspn(program_name, ":");
 
-  snprintf(source_path, sizeof(source_path), "%s/%s", program_root,
-           program_name);
+  snprintf(source_path, sizeof(source_path), "%s/%.*s", program_root,
+           (int)file_name_length, program_name);
   snprintf(program_dir, sizeof(program_dir), "%s/%s", runtime_dir,
            PROGRAMS_DIR);
   snprintf(destination_path, sizeof(destination_path), "%s/program.p47",
@@ -411,35 +420,36 @@ static size_t extract_int_sequence(const char *s, long *out, size_t max) {
   return count;
 }
 
-// Render the X register into a stable, type-tagged comparison string so a
+// Render a register into a stable, type-tagged comparison string so a
 // fixture's numeric result can be asserted, not just its liveness. Mirror the
-// upstream testSuite printRegisterToString for the two result types these
-// fixtures produce (long integer counts, real34 values); other types fall back
-// to their type name so a result-type change is still visible.
-static void read_x_register_value_string(char *out, size_t out_len) {
-  uint32_t data_type = getRegisterDataType(REGISTER_X);
+// upstream testSuite printRegisterToString for the result types these fixtures
+// produce (long integers, real34 values, strings); other types fall back to
+// their type name so a result-type change is still visible.
+static void read_register_value_string(calcRegister_t reg, char *out,
+                                       size_t out_len) {
+  uint32_t data_type = getRegisterDataType(reg);
 
   if (data_type == dtLongInteger) {
     longInteger_t lgInt;
     char digits[3000];
 
-    convertLongIntegerRegisterToLongInteger(REGISTER_X, lgInt);
+    convertLongIntegerRegisterToLongInteger(reg, lgInt);
     longIntegerToAllocatedString(lgInt, digits, (int32_t)sizeof(digits));
     longIntegerFree(lgInt);
     snprintf(out, out_len, "longint:%s", digits);
   } else if (data_type == dtReal34) {
     char str[1000];
 
-    real34ToString(REGISTER_REAL34_DATA(REGISTER_X), str);
+    real34ToString(REGISTER_REAL34_DATA(reg), str);
     snprintf(out, out_len, "real34:%s", str);
   } else if (data_type == dtString) {
     char str[2000];
 
-    stringToUtf8(REGISTER_STRING_DATA(REGISTER_X), (uint8_t *)str);
+    stringToUtf8(REGISTER_STRING_DATA(reg), (uint8_t *)str);
     snprintf(out, out_len, "string:%s", str);
   } else {
     snprintf(out, out_len, "type:%s",
-             getRegisterDataTypeName(REGISTER_X, false, false));
+             getRegisterDataTypeName(reg, false, false));
   }
 }
 
@@ -669,7 +679,7 @@ run_program_fixture_workload(const char *runtime_dir, const char *program_root,
   }
 
   char x_value[3200];
-  read_x_register_value_string(x_value, sizeof(x_value));
+  read_register_value_string(REGISTER_X, x_value, sizeof(x_value));
   fprintf(stderr, "INFO: %s X register = %s\n", scenario->program_name,
           x_value);
   if (scenario->expected_x_sequence != NULL) {
@@ -691,6 +701,21 @@ run_program_fixture_workload(const char *runtime_dir, const char *program_root,
               "integers; the verified solution has %zu)\n",
               scenario->program_name, x_value, actual_len,
               scenario->expected_x_sequence_len);
+      return WORKLOAD_RESULT_FAIL;
+    }
+  }
+  if (scenario->expected_y_digits != NULL) {
+    char y_value[3200];
+    read_register_value_string(REGISTER_Y, y_value, sizeof(y_value));
+    const char *y_digits =
+        strncmp(y_value, "longint:", 8) == 0 ? y_value + 8 : NULL;
+    if (y_digits == NULL ||
+        strcmp(y_digits, scenario->expected_y_digits) != 0) {
+      fprintf(stderr,
+              "ERROR: %s workload produced the wrong result: Y=%s, not the "
+              "%zu verified digits\n",
+              scenario->program_name, y_value,
+              strlen(scenario->expected_y_digits));
       return WORKLOAD_RESULT_FAIL;
     }
   }
@@ -720,6 +745,30 @@ run_program_fixture_workload(const char *runtime_dir, const char *program_root,
           (unsigned long long)direct_stop_requests, x_value);
   return WORKLOAD_RESULT_PASS;
 }
+
+// MANSLV2 solves cos x = x by secant steps to 1000 digits and leaves the root
+// as an XFN triplet: X the multiplier 1E-999, Y these digits, the root's first
+// 999 after "0.", and Z the carry. They are the Dottie number's, which
+// test_manslv2_root_contract.py computes apart from the core, by Newton's
+// method in Python's decimal module, and holds this copy and
+// ProgramFixtureInstrumentedTest.kt's to; the root's next digits, 0295, keep
+// the cut away from a rounding edge.
+static const char kManslv2RootDigits[] =
+    "7390851332151606416553120876738734040134117589007574649656806357732846"
+    "5488354759459937610693176653184980124664398716302771490369130842031578"
+    "0440574620778688524903891539289438845095234801335631276772231580956353"
+    "7765724512043734199364335125384097800343406467004794021434780802718018"
+    "8377113613820420663163350372779916967312232300613886582036217708109978"
+    "9706268424058809489868326186060048589895854872573676401507522760818039"
+    "1459518101628159120096461646067544051326415171064466281109360825848783"
+    "7138395555617514149471593900627752756325863493886973014083665152511520"
+    "4267885153025294171803651764201770860718992760160987432715455226756579"
+    "8246297611775539616699549311158566534834953838523159636025274995587252"
+    "5066664013131874013925388880552061869859213925252854154110791002998282"
+    "9298640521690465547366968714387356460065212254689149975920969975850136"
+    "4249508565047324972584248371554836483437275837467525453358006642004788"
+    "3971885848901453115506041781233704777395347171034511958546007265614647"
+    "2141978753738802368";
 
 static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
     {.program_name = "BinetV4.p47",
@@ -769,24 +818,28 @@ static const program_fixture_scenario_t kProgramFixtureScenarios[] = {
      .timeout_ms = 15000u,
      .resume_pause_with_zero_key = false,
      .seed_runtime = NULL,
+     // The solve converges and ends by itself, measured at 1.27 s from load at
+     // -O2 on one host on upstream 7d89b4833c, and must leave the root.
+     .stop_policy = STOP_POLICY_NONE,
+     .stop_after_activity_ms = 0u,
+     .expected_y_digits = kManslv2RootDigits},
+    {.program_name = "MANSLV2.p47:stop",
+     .source = WORKLOAD_SOURCE_PROGRAM_FILE,
+     .timeout_ms = 15000u,
+     .resume_pause_with_zero_key = false,
+     .seed_runtime = NULL,
      // Liveness-only, by design: STOP_POLICY_DIRECT_AFTER_ACTIVITY interrupts the
-     // run after sustained activity, so there is no completed state to assert --
-     // neither an X-register sequence nor a final-image hash. This fixture proves
-     // the bounded-interrupt path stays responsive (it stops on request without
-     // hanging), not that it computes a particular result. NQueens carries an
-     // independent value oracle; SPIRALk's X shows only where it ended (see
-     // below), and MANSLV2's direct-stop interrupt leaves no completed state to
-     // assert.
-     // Keep the window a small fraction of MANSLV2's natural run: the solve
-     // ends by itself once it converges, after a time set by the machine and
-     // the optimization level (measured on upstream b847c584: 2.6-3.0 s at -O2
-     // and 4.4-5.9 s at -O0 on one host, 2.7 s at -O0 on a hosted runner). A
-     // window near that lets a fast machine finish first and fail the stop-seam
+     // run after sustained activity, so there is no completed state to assert.
+     // This scenario proves the bounded-interrupt path stays responsive (it stops
+     // on request without hanging); the MANSLV2.p47 scenario above holds the
+     // result.
+     // Keep the window a fifth of MANSLV2's natural run, the 1.27 s above: a
+     // window near it lets a fast machine finish first and fail the stop-seam
      // check. ProgramFixtureInstrumentedTest.kt holds the same window. The PGO
      // collector runs it to that end instead (HOST_WORKLOAD_RUN_TO_COMPLETION),
      // under timeout_ms.
      .stop_policy = STOP_POLICY_DIRECT_AFTER_ACTIVITY,
-     .stop_after_activity_ms = 500u},
+     .stop_after_activity_ms = 250u},
     {.program_name = "NQueens.p47",
      .source = WORKLOAD_SOURCE_PROGRAM_FILE,
      .timeout_ms = 20000u,

@@ -195,13 +195,13 @@ expect_fixture_status "a clean fixture" pass NQueens.p47 0
 expect_fixture_status "an outer-timeout kill (124)" fail NQueens.p47 124
 expect_fixture_status "an outer-timeout kill (137)" fail NQueens.p47 137
 expect_fixture_status "a wrong result" fail NQueens.p47 1
-expect_fixture_status "a bounded-stop failure (exit 3)" fail MANSLV2.p47 3
+expect_fixture_status "a bounded-stop failure (exit 3)" fail MANSLV2.p47:stop 3
 expect_fixture_status "HOST_WORKLOAD_TOLERATE_TIMEOUT on a timeout" pass \
     NQueens.p47 124 HOST_WORKLOAD_TOLERATE_TIMEOUT=true
 expect_fixture_status "HOST_WORKLOAD_TOLERATE_TIMEOUT on a wrong result" fail \
     NQueens.p47 1 HOST_WORKLOAD_TOLERATE_TIMEOUT=true
 expect_fixture_status "HOST_WORKLOAD_TOLERATE_TIMEOUT on a bounded-stop failure" fail \
-    MANSLV2.p47 3 HOST_WORKLOAD_TOLERATE_TIMEOUT=true
+    MANSLV2.p47:stop 3 HOST_WORKLOAD_TOLERATE_TIMEOUT=true
 expect_fixture_status "the timeout allowlist on its own fixture" pass \
     SPIRALk.p47 124 HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES=SPIRALk.p47
 expect_fixture_status "the timeout allowlist on another fixture" fail \
@@ -209,7 +209,7 @@ expect_fixture_status "the timeout allowlist on another fixture" fail \
 expect_fixture_status "HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE on a wrong result" pass \
     NQueens.p47 1 HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE=true
 expect_fixture_status "HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE on a bounded-stop failure" pass \
-    MANSLV2.p47 3 HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE=true
+    MANSLV2.p47:stop 3 HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE=true
 
 # --- 3. mutation spot-check, run against a sandbox and a fake gradlew ---------
 [ -f "$MUTATION" ] || fail "missing $MUTATION"

@@ -10,17 +10,15 @@
 # construction and a race the lane finds is in the glue. TSAN_OPTIONS halts on the
 # first report.
 #
-# SPIRALk's dense plot is slow under ThreadSanitizer, as under AddressSanitizer in
-# run_workload_regressions_sanitized.sh, so the outer timeout bounds it and records
-# degraded coverage for that fixture alone; a race, a wrong result, or a hang in any
-# other fixture still fails the lane.
+# Every fixture must end: each ended within 4.8 s under ThreadSanitizer on one host
+# on upstream 7d89b4833c, MANSLV2's solve the longest, so a race, a wrong result,
+# and a hang, the outer timeout, each fail the lane.
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 export CFLAGS="${CFLAGS:+$CFLAGS }-fsanitize=thread -g -O1 -fno-omit-frame-pointer"
 export LDFLAGS="${LDFLAGS:+$LDFLAGS }-fsanitize=thread"
 export TSAN_OPTIONS="${TSAN_OPTIONS:-halt_on_error=1:exitcode=66:report_signal_unsafe=0}"
-export HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES="${HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES:-SPIRALk.p47}"
 export HOST_WORKLOAD_PROGRAM_TIMEOUT_SCALE="${HOST_WORKLOAD_PROGRAM_TIMEOUT_SCALE:-20}"
 export HOST_WORKLOAD_FIXTURE_TIMEOUT="${HOST_WORKLOAD_FIXTURE_TIMEOUT:-90s}"
 export HOST_WORKLOAD_FIXTURE_KILL_AFTER="${HOST_WORKLOAD_FIXTURE_KILL_AFTER:-15s}"

@@ -158,6 +158,25 @@ Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_getXRegisterClipboardText
   return result;
 }
 
+// The stack as the Copy menu copies it, whole.
+static void readStackClipboardAtRest(void *arg) {
+  *(char **)arg = r47_clipboard_text(R47_COPY_STACK);
+}
+
+// The stack as the clipboard copies it: one "Y = value" line per register, the
+// highest first and X last.
+JNIEXPORT jstring JNICALL
+Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_getStackClipboardTextNative(
+    JNIEnv *env, jobject thiz) {
+  (void)thiz;
+  char *text = NULL;
+  r47_run_at_rest(readStackClipboardAtRest, &text);
+  jstring result = jni_new_string_utf(
+      env, text, "", "ProgramLoadTestBridge.getStackClipboardText");
+  free(text);
+  return result;
+}
+
 static void seedSpiralkAtRest(void *arg) {
   bool *seeded = arg;
   *seeded = r47_seed_spiralk_input();

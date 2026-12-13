@@ -590,18 +590,19 @@ operation.
   across the canonical host workload set, the imported `.p47` fixtures its
   `REQUIRED_PROGRAM_FIXTURE_SPECS` lists. Each workload runs in
   its own host process under the same outer timeout-and-kill safety net, while
-  `MANSLV2` stays the maintained stop-after-activity scenario inside that framework,
-  stopped by a pushed `R/S`. It has no calculator thread and no main loop.
+  `MANSLV2.p47:stop` stays the maintained stop-after-activity scenario inside that
+  framework, stopped by a pushed `R/S`; `MANSLV2.p47` runs the same program to its
+  root. It has no calculator thread and no main loop.
 - `scripts/workload-regressions/collect_host_pgo_profile.sh` trains the release
   profile on a different corpus, an upstream `testSuite` base plus the same
   `.p47` overlay; its `--help` lists it.
-- `MANSLV2` is the required bounded-stop regression on Android too: the wrapper treats a
-  timed-out `MANSLV2` selection as a hard failure rather than degraded coverage.
+- `MANSLV2.p47:stop` is the required bounded-stop regression on Android too: the
+  wrapper treats a timed-out selection as a hard failure rather than degraded coverage.
 - `./scripts/android/build_android.sh --run-sim-tests` keeps the Android full
   build path aligned with the `build.sim` Meson and Ninja lane.
 - `ProgramFixtureInstrumentedTest` drives canonical program fixtures through the
   Android `READP` path used by the live app and presses `R/S` the way the keypad does
-  for the bounded `MANSLV2` interrupt scenario. Hosted CI runs the whole class as one
+  for the bounded `MANSLV2.p47:stop` interrupt scenario. Hosted CI runs the whole class as one
   connected selection under an outer GNU `timeout --kill-after`, and a timeout
   fails the lane (`scripts/android/run_connected_android_tests.sh`).
 - The instrumentation above runs against this thread model on CI's `x86_64`

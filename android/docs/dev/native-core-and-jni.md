@@ -556,10 +556,10 @@ on it, but neither looks for a race.
   `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists. It
   has no calculator thread and no main loop: a worker thread runs the function while
   the harness pushes keys and watches. Every workload runs under the same outer GNU
-  `timeout --kill-after` safety net so a hung workload degrades coverage instead of
-  wedging the host lane. Inside that shared framework, the maintained `MANSLV2`
-  scenario waits for observed run activity and then pushes `R/S`, which the running
-  program polls. The script remains the focused rerun surface, not the normal
+  `timeout --kill-after` safety net, so a hung workload fails the lane instead of
+  wedging it, under the sanitizers too. Inside that shared framework, `MANSLV2.p47`
+  runs to its root, which its oracle holds, and `MANSLV2.p47:stop` waits for
+  observed run activity and then pushes `R/S`, which the running program polls. The script remains the focused rerun surface, not the normal
   pull-request owner of the collector-driven PGO contract; the collector's training
   already covers `prime` and `factorial` through upstream's whole `testSuite`
 - `build_calculator_thread_harness.sh` is the host proof
@@ -581,8 +581,8 @@ on it, but neither looks for a race.
   to the 3328-bit cap, where Toom multiplication and Lehmer GCD run; without it
   GMP's profile is too cold to compile for speed, and its mul, powm, and NEXTP
   measured 2 to 4% slower than with no profile, on x86-64. The overlay sets
-  `HOST_WORKLOAD_RUN_TO_COMPLETION`, so `MANSLV2`, which the correctness lane
-  stops after its `stop_after_activity_ms`, runs to its own end instead, under
+  `HOST_WORKLOAD_RUN_TO_COMPLETION`, so `MANSLV2.p47:stop`, which the correctness
+  lane stops after its `stop_after_activity_ms`, runs to its own end too, under
   its `timeout_ms`: a time window holds as much work as the runner does in it,
   and a profile that changes with the runner's speed compiles a different
   library. What still follows the clock is LCD redraws and timers, so two

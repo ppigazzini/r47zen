@@ -34,6 +34,8 @@ object ProgramLoadTestBridge {
 
     fun getXRegisterClipboardText(): String = getXRegisterClipboardTextNative()
 
+    fun getStackClipboardText(): String = getStackClipboardTextNative()
+
     fun seedSpiralkInput(): Boolean = seedSpiralkInputNative()
 
     fun forceRefresh() {
@@ -121,6 +123,7 @@ object ProgramLoadTestBridge {
     private external fun isRuntimeReadyNative(): Boolean
     private external fun seedXNative(decimal: String, longInteger: Boolean): Boolean
     private external fun getXRegisterClipboardTextNative(): String
+    private external fun getStackClipboardTextNative(): String
     private external fun seedSpiralkInputNative(): Boolean
     private external fun forceRefreshNative()
     private external fun saveBackgroundStateForTestNative()

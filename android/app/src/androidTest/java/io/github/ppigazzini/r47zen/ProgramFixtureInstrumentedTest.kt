@@ -19,10 +19,11 @@ import org.junit.runner.RunWith
  * `REQUIRED_PROGRAM_FIXTURE_SPECS` in `run_workload_regressions.sh` lists, inside the grouped
  * `ProgramFixtureInstrumentation` selection while still reporting fixture-local progress through
  * the instrumentation stream. It seeds `NQueens` with `host_workload_regression.c`'s `N = 8` and
- * holds the integers in X to that harness's answer, `8 4 1 3 6 2 7 5`, a valid 8-queens solution.
- * The other four show only that they ran: `BinetV4` and `GudrmPL` end on a plot, which only the
- * host harness pins, `MANSLV2` is stopped mid-solve, and `SPIRALk` leaves in X its own loop limit,
- * not a result.
+ * holds the integers in X to that harness's answer, `8 4 1 3 6 2 7 5`, a valid 8-queens solution,
+ * and holds `MANSLV2`'s root in Y to the 999 digits of the Dottie number that harness holds it to.
+ * `MANSLV2.p47:stop` runs the same program and stops it mid-solve with `R/S`. The others show only
+ * that they ran: `BinetV4` and `GudrmPL` end on a plot, which only the host harness pins, and
+ * `SPIRALk` leaves in X its own loop limit, not a result.
  */
 @RunWith(AndroidJUnit4::class)
 class ProgramFixtureInstrumentedTest {
@@ -42,6 +43,11 @@ class ProgramFixtureInstrumentedTest {
     }
 
     @Test
+    fun loadAndStopMANSLV2ThroughAndroidRuntime() {
+        runRequestedProgramFixture("MANSLV2.p47:stop")
+    }
+
+    @Test
     fun loadAndRunNQueensThroughAndroidRuntime() {
         runRequestedProgramFixture("NQueens.p47")
     }
@@ -51,9 +57,9 @@ class ProgramFixtureInstrumentedTest {
         runRequestedProgramFixture("SPIRALk.p47")
     }
 
-    private fun runRequestedProgramFixture(fileName: String) {
+    private fun runRequestedProgramFixture(name: String) {
         val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-        val fixture = loadProgramFixture(testAssets(), requireProgramFixtureScenario(fileName))
+        val fixture = loadProgramFixture(testAssets(), requireProgramFixtureScenario(name))
         val targetProgramFile = File(targetContext.filesDir, "PROGRAMS/program.p47")
         var failure: String? = null
 
@@ -88,15 +94,15 @@ class ProgramFixtureInstrumentedTest {
     ): ProgramFixture {
         val assetPath = "$PROGRAMS_ASSET_ROOT/${scenario.fileName}"
         return ProgramFixture(
-            displayName = "PROGRAMS/${scenario.fileName}",
+            displayName = "PROGRAMS/${scenario.name}",
             content = assets.open(assetPath).use { input -> input.readBytes() },
             scenario = scenario,
         )
     }
 
-    private fun requireProgramFixtureScenario(fileName: String): ProgramFixtureScenario {
-        return REQUIRED_FIXTURE_SCENARIOS_BY_NAME[fileName]
-            ?: error("Missing PROGRAMS fixture scenario for $fileName")
+    private fun requireProgramFixtureScenario(name: String): ProgramFixtureScenario {
+        return REQUIRED_FIXTURE_SCENARIOS_BY_NAME[name]
+            ?: error("Missing PROGRAMS fixture scenario for $name")
     }
 
     private fun exerciseFixture(
@@ -238,6 +244,24 @@ class ProgramFixtureInstrumentedTest {
             state = state,
             details = "X is '$text', integers $actual, not $expected",
         )
+    }
+
+    // Y's digits, from the stack as the clipboard copies it: a long integer copies
+    // as its digits alone.
+    private fun checkYDigits(fixture: ProgramFixture, state: ProgramLoadState): String? {
+        val expected = fixture.scenario.expectedYDigits ?: return null
+        val text = ProgramLoadTestBridge.getStackClipboardText()
+        val actual = text.lineSequence().firstOrNull { it.startsWith("Y = ") }?.removePrefix("Y = ")?.trim()
+        return if (actual == expected) {
+            null
+        } else {
+            buildFailure(
+                fixture = fixture,
+                phase = "result",
+                state = state,
+                details = "Y is '$actual', not the ${expected.length} verified digits",
+            )
+        }
     }
 
     private fun runFixtureScenario(
@@ -402,6 +426,7 @@ class ProgramFixtureInstrumentedTest {
             )
         }
         checkXIntegers(fixture, finalState)?.let { return it }
+        checkYDigits(fixture, finalState)?.let { return it }
 
         reportStatus(
             "${fixture.displayName} ran (load_step=$loadStep, max_step=$maxStep, " +
@@ -520,16 +545,22 @@ class ProgramFixtureInstrumentedTest {
             }
     }
 
-    // expectedXIntegers is null where the run leaves no value to hold.
+    // The name is the .p47 file, or the file, a colon, and a variant, for a second
+    // scenario on one program. expectedXIntegers and expectedYDigits are null where
+    // the run leaves no value to hold.
     private data class ProgramFixtureScenario(
-        val fileName: String,
+        val name: String,
         val timeoutMs: Long,
         val pauseResumePolicy: PauseResumePolicy,
         val seedMode: SeedMode,
         val stopPolicy: StopPolicy,
         val stopAfterActivityMs: Long,
         val expectedXIntegers: List<Long>?,
-    )
+        val expectedYDigits: String? = null,
+    ) {
+        val fileName: String
+            get() = name.substringBefore(':')
+    }
 
     private enum class SeedMode {
         NONE,
@@ -569,13 +600,14 @@ class ProgramFixtureInstrumentedTest {
         private const val FIXTURE_CLEANUP_TIMEOUT_MS = 5_000L
         // NQueens takes host_workload_regression.c's seed, N = 8 in X, and must leave
         // that harness's answer, a valid 8-queens solution checked apart from the
-        // program. The others hold no value: BinetV4 and GudrmPL end on a plot, whose
-        // image only the host harness pins; MANSLV2 is stopped mid-solve; and
-        // SPIRALk leaves in X its own loop limit, the 150 it compares the size with,
-        // not the size it computed.
+        // program. MANSLV2 must leave in Y the 999 digits of its root that
+        // host_workload_regression.c holds, and MANSLV2.p47:stop is stopped
+        // mid-solve. The others hold no value: BinetV4 and GudrmPL end on a plot,
+        // whose image only the host harness pins; and SPIRALk leaves in X its own
+        // loop limit, the 150 it compares the size with, not the size it computed.
         private val REQUIRED_FIXTURE_SCENARIOS = listOf(
             ProgramFixtureScenario(
-                fileName = "BinetV4.p47",
+                name = "BinetV4.p47",
                 timeoutMs = RUN_TIMEOUT_MS,
                 pauseResumePolicy = PauseResumePolicy.NONE,
                 seedMode = SeedMode.NONE,
@@ -584,7 +616,7 @@ class ProgramFixtureInstrumentedTest {
                 expectedXIntegers = null,
             ),
             ProgramFixtureScenario(
-                fileName = "GudrmPL.p47",
+                name = "GudrmPL.p47",
                 timeoutMs = RUN_TIMEOUT_MS,
                 pauseResumePolicy = PauseResumePolicy.NONE,
                 seedMode = SeedMode.NONE,
@@ -593,20 +625,30 @@ class ProgramFixtureInstrumentedTest {
                 expectedXIntegers = null,
             ),
             ProgramFixtureScenario(
-                fileName = "MANSLV2.p47",
+                name = "MANSLV2.p47",
+                timeoutMs = 30_000L,
+                pauseResumePolicy = PauseResumePolicy.NONE,
+                seedMode = SeedMode.NONE,
+                stopPolicy = StopPolicy.NONE,
+                stopAfterActivityMs = 0L,
+                expectedXIntegers = null,
+                expectedYDigits = MANSLV2_ROOT_DIGITS,
+            ),
+            ProgramFixtureScenario(
+                name = "MANSLV2.p47:stop",
                 timeoutMs = 30_000L,
                 pauseResumePolicy = PauseResumePolicy.NONE,
                 seedMode = SeedMode.NONE,
                 stopPolicy = StopPolicy.DIRECT_STOP_AFTER_ACTIVITY,
                 // Stop well before MANSLV2 can end by itself, or a fast device
                 // finishes it first and the stop probe never runs. The host
-                // harness's MANSLV2 scenario holds the same window and the
-                // measured run times behind it.
-                stopAfterActivityMs = 500L,
+                // harness's MANSLV2.p47:stop scenario holds the same window and
+                // the measured run time behind it.
+                stopAfterActivityMs = 250L,
                 expectedXIntegers = null,
             ),
             ProgramFixtureScenario(
-                fileName = "NQueens.p47",
+                name = "NQueens.p47",
                 timeoutMs = RUN_TIMEOUT_MS,
                 pauseResumePolicy = PauseResumePolicy.NONE,
                 seedMode = SeedMode.NQUEENS_N_EQUALS_8,
@@ -615,7 +657,7 @@ class ProgramFixtureInstrumentedTest {
                 expectedXIntegers = listOf(8L, 4L, 1L, 3L, 6L, 2L, 7L, 5L),
             ),
             ProgramFixtureScenario(
-                fileName = "SPIRALk.p47",
+                name = "SPIRALk.p47",
                 timeoutMs = RUN_TIMEOUT_MS,
                 pauseResumePolicy = PauseResumePolicy.RESUME_ZERO_ON_PAUSE_EDGE,
                 seedMode = SeedMode.SPIRALK_J_EQUALS_2,
@@ -624,6 +666,26 @@ class ProgramFixtureInstrumentedTest {
                 expectedXIntegers = null,
             ),
         )
-        private val REQUIRED_FIXTURE_SCENARIOS_BY_NAME = REQUIRED_FIXTURE_SCENARIOS.associateBy { it.fileName }
+        private val REQUIRED_FIXTURE_SCENARIOS_BY_NAME = REQUIRED_FIXTURE_SCENARIOS.associateBy { it.name }
+
+        // The root of cos x = x MANSLV2 leaves in Y, its first 999 digits after "0.":
+        // host_workload_regression.c's kManslv2RootDigits, which
+        // test_manslv2_root_contract.py holds both copies to.
+        private const val MANSLV2_ROOT_DIGITS =
+            "7390851332151606416553120876738734040134117589007574649656806357732846" +
+            "5488354759459937610693176653184980124664398716302771490369130842031578" +
+            "0440574620778688524903891539289438845095234801335631276772231580956353" +
+            "7765724512043734199364335125384097800343406467004794021434780802718018" +
+            "8377113613820420663163350372779916967312232300613886582036217708109978" +
+            "9706268424058809489868326186060048589895854872573676401507522760818039" +
+            "1459518101628159120096461646067544051326415171064466281109360825848783" +
+            "7138395555617514149471593900627752756325863493886973014083665152511520" +
+            "4267885153025294171803651764201770860718992760160987432715455226756579" +
+            "8246297611775539616699549311158566534834953838523159636025274995587252" +
+            "5066664013131874013925388880552061869859213925252854154110791002998282" +
+            "9298640521690465547366968714387356460065212254689149975920969975850136" +
+            "4249508565047324972584248371554836483437275837467525453358006642004788" +
+            "3971885848901453115506041781233704777395347171034511958546007265614647" +
+            "2141978753738802368"
     }
 }

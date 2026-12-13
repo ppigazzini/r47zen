@@ -542,7 +542,7 @@ Public maintainer entry points:
   when the build type is `release` (the default on the `dev` channel, which is
   how CI runs it) and `connectedDebugAndroidTest` otherwise.
   `ProgramFixtureInstrumentedTest` loads each program through the Android
-  `READP` path, and the `MANSLV2` case remains bounded: once the harness
+  `READP` path, and its `MANSLV2.p47:stop` case is bounded: once the harness
   observes real run activity it presses `R/S` on the same key buffer as the live
   keypad. The required emulator
   coverage also includes `DisplayLifecycleInstrumentedTest`, which proves that
@@ -554,14 +554,16 @@ Public maintainer entry points:
   snapshot as valid run evidence for fast-returning fixtures such as
   `GudrmPL.p47`, matching the host workload harness instead of requiring only
   step, pause, wait, or `VIEW` markers.
-- `MANSLV2.p47` remains an upstream example program whose public export text
-  still calls it a manual solver with "no checks and stabilisations", so the
-  repo treats it as a bounded interrupt contract rather than a completion
-  contract.
-  Both the host and Android-owned lanes must let it show post-load activity,
-  then stop on a pushed `R/S` inside a maintained budget, and require that it
-  ends with no calculator error but "Solver abort" (`ERROR_SOLVER_ABORT`), which
-  their own `R/S` raises when it lands inside the solver.
+- `MANSLV2.p47` solves cos x = x to 1000 digits and converges by itself, so
+  both the host and the Android lanes run it twice. `MANSLV2.p47` runs to its
+  end and must leave in Y the root's first 999 digits after "0.", the Dottie
+  number's, which `test_manslv2_root_contract.py` computes apart from the core
+  and holds the harness's and the Android test's copies to. `MANSLV2.p47:stop`
+  must show post-load activity, then stop on a pushed `R/S` inside a maintained
+  budget, a fifth of the converging run, and end with no calculator error but
+  "Solver abort" (`ERROR_SOLVER_ABORT`), which that `R/S` raises when it lands
+  inside the solver. A fixture name with a colon is a second scenario on the
+  file before it.
 - `make sim` is the canonical root simulator and generator validation path for
   the upstream-shaped desktop lane. Android full builds drive the same
   `build.sim` Meson/Ninja targets through `scripts/android/build_sim_assets.sh`

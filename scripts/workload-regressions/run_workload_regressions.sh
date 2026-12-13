@@ -5,21 +5,24 @@
 # calculator thread and no main loop, but runs each program on a worker thread
 # while it pushes keys and watches, and each fixture's entry in its
 # kProgramFixtureScenarios table says what that fixture proves. Every fixture runs
-# in its own process under an outer timeout and kill.
+# in its own process under an outer timeout and kill. A name with a colon is a
+# second scenario on the file before it: MANSLV2.p47 runs to its root, and
+# MANSLV2.p47:stop is stopped mid-solve.
 #
 # A fixture fails the run when it ends with a calculator error in lastErrorCode, but
-# the solver abort the harness's own R/S raises in MANSLV2; with gmpMemInBytes not
-# at 0, the invariant upstream's items.c self-check holds; on a wrong value or
-# display hash; or on the outer timeout, unless a tolerate setting below names it.
+# the solver abort the harness's own R/S raises in MANSLV2.p47:stop; with
+# gmpMemInBytes not at 0, the invariant upstream's items.c self-check holds; on a
+# wrong value or display hash; or on the outer timeout, unless a tolerate setting
+# below names it.
 # R47_WORKLOAD_SEED_GMP_LEAK=1 leaks one long integer per fixture, to prove the GMP
 # check fires. The runner's list, the harness's table, and the fixtures
 # ProgramFixtureInstrumentedTest runs must be one set, or the runner fails before
 # it builds.
 #
 # linux-ci.yml's host-workload-regressions job runs it. It proves the shared core
-# starts the fixtures, computes the verified results, and stops MANSLV2 on a pushed
-# R/S within a bound; it proves nothing about Android's stop delivery or the UI
-# thread, and adds nothing to the emulator's fixtures.
+# starts the fixtures, computes the verified results, and stops MANSLV2.p47:stop
+# on a pushed R/S within a bound; it proves nothing about Android's stop delivery
+# or the UI thread, and adds nothing to the emulator's fixtures.
 
 set -Eeuo pipefail
 
@@ -54,14 +57,15 @@ HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE="${HOST_WORKLOAD_TOLERATE_FIXTURE_FAILURE
 HOST_WORKLOAD_TOLERATE_TIMEOUT="${HOST_WORKLOAD_TOLERATE_TIMEOUT:-false}"
 # Narrower still: a space/comma-separated allowlist of fixture names whose OUTER
 # wall-clock timeout is tolerated as degraded coverage, leaving every other
-# fixture's timeout fatal. The sanitized lane sets this to SPIRALk.p47 -- which
-# is pathologically slow under AddressSanitizer and is expected to hit the outer
-# bound -- so a genuine hang in any other sanitized fixture still gates.
+# fixture's timeout fatal. No lane sets it: every fixture ends within its bound
+# under each sanitizer too, so a timeout fails each lane but the PGO overlay. It
+# is for a local run on a machine too slow for a bound.
 HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES="${HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES:-}"
 REQUIRED_PROGRAM_FIXTURE_SPECS=(
     "BinetV4.p47|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
     "GudrmPL.p47|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
     "MANSLV2.p47|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
+    "MANSLV2.p47:stop|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
     "NQueens.p47|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
     "SPIRALk.p47|$HOST_WORKLOAD_FIXTURE_TIMEOUT|$HOST_WORKLOAD_FIXTURE_KILL_AFTER"
 )
@@ -191,8 +195,8 @@ run_host_workload_fixture() {
             ;;
         "$HOST_WORKLOAD_STOP_TIMEOUT_EXIT_CODE")
             # Exit 3 (WORKLOAD_RESULT_STOP_TIMEOUT) is NOT a benign report: the
-            # harness returns it only when a direct-stop fixture (MANSLV2) was
-            # asked to stop and the worker still had not finished within the
+            # harness returns it only when a direct-stop fixture (MANSLV2.p47:stop)
+            # was asked to stop and the worker still had not finished within the
             # bounded deadline -- i.e. the stop plumbing this fixture exists to
             # guard failed. A successful bounded interrupt exits 0 through the
             # PASS path. Treat it as a fixture failure: the correctness lane must
@@ -211,9 +215,8 @@ run_host_workload_fixture() {
             # The OUTER timeout had to kill a process that hung past the harness's
             # own deadline (e.g. in r47_init_runtime / fnLoadProgram before the
             # deadline loop). The PGO training lane tolerates any fixture failure;
-            # the sanitized lane tolerates it only for the fixtures it lists (see
-            # HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES, SPIRALk under ASan); the
-            # plain correctness lane fails on it.
+            # a run that sets HOST_WORKLOAD_TOLERATE_TIMEOUT_FIXTURES tolerates it
+            # for the fixtures that names; every correctness lane fails on it.
             if fixture_timeout_tolerated "$fixture"; then
                 return 0
             fi
@@ -261,8 +264,8 @@ main() {
 
     for fixture_spec in "${REQUIRED_PROGRAM_FIXTURE_SPECS[@]}"; do
         IFS='|' read -r fixture _ _ <<<"$fixture_spec"
-        if [[ ! -f "$PROGRAM_ROOT/$fixture" ]]; then
-            fail "Program root $PROGRAM_ROOT is missing $fixture."
+        if [[ ! -f "$PROGRAM_ROOT/${fixture%%:*}" ]]; then
+            fail "Program root $PROGRAM_ROOT is missing ${fixture%%:*}."
         fi
     done
 

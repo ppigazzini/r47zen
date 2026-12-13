@@ -20,6 +20,9 @@ Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_seedXNative(
 JNIEXPORT jstring JNICALL
 Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_getXRegisterClipboardTextNative(
     JNIEnv *env, jobject thiz);
+JNIEXPORT jstring JNICALL
+Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_getStackClipboardTextNative(
+    JNIEnv *env, jobject thiz);
 JNIEXPORT jboolean JNICALL
 Java_io_github_ppigazzini_r47zen_ProgramLoadTestBridge_seedSpiralkInputNative(
     JNIEnv *env, jobject thiz);

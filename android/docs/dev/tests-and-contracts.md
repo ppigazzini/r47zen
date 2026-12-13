@@ -207,6 +207,7 @@ it holds, with its seeds and limits; by kind:
 | the measured dataset and the derivers | `validate_geometry_dataset.py`, `derive_touch_grid.py`, `derive_shell_geometry.py`, `derive_key_label_geometry.py`, `derive_key_visual_policy.py`, `derive_keyboard_layout_contract.py`, `derive_key_font_policy.py` |
 | Kotlin and native code held to a derived payload or to the core | `test_shell_geometry_contract.py`, `test_key_label_geometry_contract.py`, `test_key_visual_policy_contract.py`, `test_key_font_policy_contract.py`, `test_alpha_case_export_contract.py`, `test_keyboard_layout_contract.py`, `test_lcd_packed_row_contract.py`, `test_keypad_snapshot_wire_contract.py`, `test_jni_registration_contract.py`, `test_physical_keyboard_contract.py` |
 | one owner for a value | `test_lcd_palette_owner_contract.py`, `test_settings_default_reads_contract.py`, `test_robolectric_sdk_owner_contract.py`, `test_defaults_file_contract.py`, `test_min_sdk_floor_contract.py`, `test_device_test_api_contract.py` |
+| a fixture's oracle, computed apart from the core: MANSLV2's root, in the host harness and the Android test | `test_manslv2_root_contract.py` |
 | the shape of the Kotlin sources | `test_kotlin_direction_contract.py`, `test_kotlin_sources_contract.py` |
 | what ships: the SPDX inventory, 16 KB pages, the launcher icon | `test_spdx_inventory_contract.py`, `test_page_alignment_16k_contract.py`, `test_launcher_icon_contract.py` |
 | workflows, the build script, and the release | `test_lane_coverage_contract.py`, `test_workflow_model_contract.py`, `test_ci_page_jobs_contract.py`, `test_release_refusal_table_contract.py`, `test_art_profile_contract.py`, `test_docs_site_contract.py`, `test_release_mode_contract.py`, `test_required_jobs_contract.py`, `test_build_android_modes_contract.py`, `test_build_doctor_contract.py`, `test_publish_github_release_contract.py`, `test_sparse_checkout_contract.py` |
@@ -398,14 +399,15 @@ Each instrumentation source opens with what it covers, and the
   none, though the error still names both. If Gradle's cancellation has
   already ended the instrumentation, the report holds the log and the system's
   state, not the hung threads
-- The connected-device lane includes a required `MANSLV2.p47`
-  bounded-stop regression inside that shared per-fixture wrapper: after
+- The connected-device lane includes a required `MANSLV2.p47:stop`
+  bounded-stop regression inside that shared per-fixture wrapper, beside the
+  `MANSLV2.p47` run that holds the program's root in Y: after
   observed post-load activity it presses `R/S` through
   `ProgramLoadTestBridge.pressRunStopKey()`, the same key on the same FIFO as the
   live keypad. The Android fixture resets every staged run to the upstream
   `doFnReset(CONFIRMED, false)` baseline before load and reads state through
   `snapshotState()`, the state the calculator thread published, during the run
-  too. The hosted wrapper fails the lane if `MANSLV2` times out rather
+  too. The hosted wrapper fails the lane if a fixture times out rather
   than downgrading it to degraded coverage. The grouped PROGRAMS harness performs
   cleanup before the activity closes: it presses `R/S` while a `PGM_RUNNING` or
   `PGM_PAUSED` fixture has not returned, and the forceful `resetRuntime()`
@@ -441,8 +443,8 @@ another lane.
 | `build_fuzz_core.sh` | each reader of a file a user hands the calculator, fuzzed with keys pressed from a file a calculator wrote | `fuzz-core` |
 | `build_calculator_thread_harness.sh` | upstream's main loop on a thread of its own, as the app runs it: keys, stops, saves, restores, and the reach and direction checks; each case of `calculator_thread_harness.c` says what it holds | the `--coverage` build |
 | `run_workload_regressions.sh` | the fixtures `REQUIRED_PROGRAM_FIXTURE_SPECS` lists, each to its oracle, with no error and no GMP memory left over | |
-| `run_workload_regressions_sanitized.sh` | the same fixtures under AddressSanitizer, the gate, and UndefinedBehaviorSanitizer, reported | |
-| `run_workload_regressions_tsan.sh` | the same fixtures under ThreadSanitizer, the worker running each as the calculator thread | |
+| `run_workload_regressions_sanitized.sh` | the same fixtures under AddressSanitizer, the gate, and UndefinedBehaviorSanitizer, reported; each must end, so a timeout fails it | |
+| `run_workload_regressions_tsan.sh` | the same fixtures under ThreadSanitizer, the worker running each as the calculator thread; each must end, so a timeout fails it | |
 | `build_graph_crash_harness.sh` | the graph re-solve a fast pan drives leaks no free-memory region | |
 | `build_clipboard_overflow_harness.sh` | the Copy menu's text whole, and paste, SNAP, and the file a program names, on the live core | |
 | `build_bridge_tsan_harness.sh` | the UI's threads against the calculator thread under ThreadSanitizer | |
