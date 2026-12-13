@@ -69,7 +69,7 @@
       "copyrightText": "NOASSERTION",
       "versionInfo": "6.2.1",
       "summary": "Big integer arithmetic the app builds from android/compat/mini-gmp-fallback.",
-      "sourceInfo": "mini-gmp from GMP 6.2.1, modified here to hand the core's allocation hooks each block's size."
+      "sourceInfo": "mini-gmp from GMP 6.2.1, modified here to hand the core's allocation hooks each block's size and to answer a root whose degree reaches the radicand's bit length as GMP does."
     },
     {
       "SPDXID": "SPDXRef-xlsxio",

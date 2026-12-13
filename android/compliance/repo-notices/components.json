@@ -23,7 +23,7 @@
     {
       "id": "mini-gmp-dual-license",
       "title": "mini-gmp dual-license notice",
-      "summary": "Fallback big integer implementation used when platform GMP is unavailable.",
+      "summary": "Big integer arithmetic for the calculator's long integers, from the mini-gmp of GMP 6.2.1.",
       "sourcePath": "android/compliance/repo-notices/source-texts/mini-gmp-dual-license-notice.txt",
       "assetPath": "repo-notices/mini-gmp/NOTICE.txt",
       "contentType": "text/plain",
