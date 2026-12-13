@@ -312,6 +312,15 @@ version and target, the flags, and the profile), so a build reuses another's
 GMP only when all of them match; the imported `r47_gmp` target links its
 `libgmp.a`, and `R47_GMP_PREFIX` in the build's `CMakeCache.txt` names it.
 
+The APK carries GMP's object code, so every GitHub release and pre-release
+attaches that tarball unchanged, as
+`<APK file name without .apk>_gmp-<version>.tar.xz`, beside the core's tree,
+for the reason `archive_core_source.sh` gives for the core: a distributor may
+point at source on another party's server only while it ensures that server
+keeps it. No CI cache holds a built GMP: a job builds it at CMake's configure,
+after the job has run upstream code, and the release lane restores no entry
+written that late ([signing isolation](ci-and-release-workflow.md#signing-isolation)).
+
 GMP builds in C alone, `--disable-assembly`, because its arm64 assembly
 carries no BTI property: `lld` drops the BTI note from the whole library when
 one object lacks it, and `check_native_hardening.sh` fails a library without

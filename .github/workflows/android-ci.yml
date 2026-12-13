@@ -1647,15 +1647,18 @@ jobs:
     steps:
       # read_build_metadata.sh: the build job's metadata is untrusted input, and this
       # job reads it through that reader. archive_core_source.sh runs git alone,
-      # and publish_github_release.sh gh alone.
+      # fetch_gmp_source.sh curl alone, and publish_github_release.sh gh alone.
       - name: Check out the metadata reader and the source archiver
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
+            android/r47-defaults.properties
             scripts/android/read_build_metadata.sh
             scripts/android/archive_core_source.sh
+            scripts/android/fetch_gmp_source.sh
             scripts/android/publish_github_release.sh
+            scripts/lib/common.sh
           sparse-checkout-cone-mode: false
       - name: Download Android build artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1682,6 +1685,19 @@ jobs:
           dev_apk_name=$(bash ./scripts/android/read_build_metadata.sh release-assets/BUILD-METADATA.txt artifact_name name)
           name="${dev_apk_name%.apk}_core-source.tar.gz"
           bash ./scripts/android/archive_core_source.sh "$UPSTREAM_URL" "$UPSTREAM_COMMIT" "release-assets/${name}"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+
+      # And the GMP release the native library links, byte for byte: the tarball
+      # whose SHA-256 the defaults at this commit pin, which the build used.
+      - name: Fetch the GMP source the APK links
+        id: gmp-source
+        shell: bash
+        run: |
+          set -euo pipefail
+          dev_apk_name=$(bash ./scripts/android/read_build_metadata.sh release-assets/BUILD-METADATA.txt artifact_name name)
+          tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"
+          name="${dev_apk_name%.apk}_$(basename "$tarball")"
+          cp "$tarball" "release-assets/${name}"
           echo "name=${name}" >> "$GITHUB_OUTPUT"
 
       - name: Pack packaging evidence archive
@@ -1719,6 +1735,7 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.android-build-test-package.outputs.release_tag }}
           CORE_SOURCE_ARCHIVE_NAME: ${{ steps.core-source.outputs.name }}
+          GMP_SOURCE_NAME: ${{ steps.gmp-source.outputs.name }}
         run: |
           set -euo pipefail
 
@@ -1769,12 +1786,15 @@ jobs:
 
           The source of the calculator core this APK is built from is attached
           as ${CORE_SOURCE_ARCHIVE_NAME}: upstream's tree at that commit, without
-          its docs/ manuals, from which nothing in the app is built.
+          its docs/ manuals, from which nothing in the app is built. The GMP
+          release the native library links is attached as ${GMP_SOURCE_NAME},
+          the GNU release tarball byte for byte.
 
           Included assets:
           - ${dev_apk_name}
           - ${evidence_archive_name}
           - ${CORE_SOURCE_ARCHIVE_NAME}
+          - ${GMP_SOURCE_NAME}
 
           Notes:
           - This is a signed prerelease lane that is separate from the
@@ -1828,13 +1848,15 @@ jobs:
           RELEASE_TITLE: ${{ needs.android-build-test-package.outputs.release_title }}
           EVIDENCE_ARCHIVE: ${{ steps.evidence.outputs.evidence_archive_name }}
           CORE_SOURCE: ${{ steps.core-source.outputs.name }}
+          GMP_SOURCE: ${{ steps.gmp-source.outputs.name }}
         run: |
           set -euo pipefail
 
           bash ./scripts/android/publish_github_release.sh --repo "$GITHUB_REPOSITORY" \
             --tag "$RELEASE_TAG" --title "$RELEASE_TITLE" --target "$GITHUB_SHA" \
             --notes-file release-notes.md --prerelease --clobber -- \
-            "release-assets/$EVIDENCE_ARCHIVE" "release-assets/$CORE_SOURCE" release-assets/*.apk
+            "release-assets/$EVIDENCE_ARCHIVE" "release-assets/$CORE_SOURCE" \
+            "release-assets/$GMP_SOURCE" release-assets/*.apk
 
       - name: Summarize the dev pre-release
         shell: bash

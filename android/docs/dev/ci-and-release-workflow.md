@@ -462,7 +462,7 @@ flowchart TD
   S[sign-production-release<br/>production-release environment]
   D[sign-dry-run<br/>dry run only, key made in the job]
   V[verify-production-release<br/>emulator, throwaway key]
-  SRC[package-core-source<br/>git only, no secrets]
+  SRC[package-core-source<br/>git and the GMP fetch, no secrets]
   W[verify-signed-artifacts<br/>before publication]
   I[publish-production-release]
   J[versioned GitHub release]
@@ -509,7 +509,7 @@ flowchart TD
 | `sign-production-release` | signs the APK and bundle with the release upload key: the one job bound to the `production-release` environment | - |
 | `sign-dry-run` | a dry run's signer: the same steps, with a key it makes and throws away | - |
 | `verify-signed-artifacts` | holds each signed artifact to its packaging evidence and the signer pin, before anything is published | - |
-| `package-core-source` | archives upstream's tree at the release's core commit | `bash scripts/android/archive_core_source.sh` |
+| `package-core-source` | archives upstream's tree at the release's core commit, and copies beside it the GMP tarball whose SHA-256 the defaults pin | `bash scripts/android/archive_core_source.sh`, `bash scripts/android/fetch_gmp_source.sh` |
 | `publish-production-release` | attests the artifacts and publishes the GitHub release, a draft until every file is up | - |
 | `upload-to-play` | uploads the bundle to the chosen Play track, keyless; never in a dry run | - |
 

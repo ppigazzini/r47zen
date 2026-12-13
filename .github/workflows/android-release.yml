@@ -1137,9 +1137,11 @@ jobs:
     name: Archive the core's source for the release
     # The release carries the core's tree at its commit beside the binaries built
     # from it, as GPL-3.0 section 6 asks of a distributor that cannot ensure
-    # upstream's server keeps it. Only git runs here, no upstream code,
-    # and the job holds no secret; the commit and URL come from
-    # resolve-upstream-core, not from the build job.
+    # upstream's server keeps it, and the GMP release tarball the native library
+    # links, byte for byte, for the same reason. Only git and the GMP fetch run
+    # here, no upstream code, and the job holds no secret; the commit and URL
+    # come from resolve-upstream-core, not from the build job, and the GMP
+    # tarball is the one whose SHA-256 the defaults at this commit pin.
     needs:
       - resolve-release-inputs
       - resolve-upstream-core
@@ -1148,14 +1150,18 @@ jobs:
     outputs:
       source_artifact_id: ${{ steps.upload.outputs.artifact-id }}
       source_archive_name: ${{ steps.archive.outputs.name }}
+      gmp_source_name: ${{ steps.gmp.outputs.name }}
     steps:
       - name: Check out the archive script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
+            android/r47-defaults.properties
             scripts/android/archive_core_source.sh
+            scripts/android/fetch_gmp_source.sh
             scripts/android/resolve_android_artifact_metadata.sh
+            scripts/lib/common.sh
           sparse-checkout-cone-mode: false
 
       - name: Archive the core at the release's commit
@@ -1173,6 +1179,19 @@ jobs:
             --version "$VERSION_NAME")"
           name="${R47_ANDROID_RELEASE_ARTIFACT_STEM}_core-source.tar.gz"
           bash ./scripts/android/archive_core_source.sh "$UPSTREAM_URL" "$UPSTREAM_COMMIT" "release-source/${name}"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "stem=${R47_ANDROID_RELEASE_ARTIFACT_STEM}" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch the GMP source the release links
+        id: gmp
+        shell: bash
+        env:
+          STEM: ${{ steps.archive.outputs.stem }}
+        run: |
+          set -euo pipefail
+          tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"
+          name="${STEM}_$(basename "$tarball")"
+          cp "$tarball" "release-source/${name}"
           echo "name=${name}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the core source archive
@@ -1321,6 +1340,7 @@ jobs:
             release-apk/*packaging-evidence.zip
             release-aab/*packaging-evidence.zip
             release-source/*_core-source.tar.gz
+            release-source/*_gmp-*.tar.xz
 
       # The SPDX inventory the signed APK carries, which the AAB carries too, attested
       # for both: the provenance names this repository's commit alone, and the
@@ -1356,7 +1376,7 @@ jobs:
           # in the repo cannot satisfy the check.
           for artifact in release-apk/*.apk release-aab/*.aab \
             release-apk/*packaging-evidence.zip release-aab/*packaging-evidence.zip \
-            release-source/*_core-source.tar.gz; do
+            release-source/*_core-source.tar.gz release-source/*_gmp-*.tar.xz; do
             echo "Verifying build provenance for ${artifact}"
             gh attestation verify "${artifact}" \
               --repo "${GITHUB_REPOSITORY}" \
@@ -1379,6 +1399,7 @@ jobs:
           APK_EVIDENCE_ARCHIVE_NAME: ${{ steps.evidence.outputs.apk_evidence_archive_name }}
           AAB_EVIDENCE_ARCHIVE_NAME: ${{ steps.evidence.outputs.aab_evidence_archive_name }}
           CORE_SOURCE_ARCHIVE_NAME: ${{ needs.package-core-source.outputs.source_archive_name }}
+          GMP_SOURCE_NAME: ${{ needs.package-core-source.outputs.gmp_source_name }}
         run: |
           set -euo pipefail
 
@@ -1447,7 +1468,9 @@ jobs:
           The source of the calculator core these assets are built from is
           attached as ${CORE_SOURCE_ARCHIVE_NAME}: upstream's tree at the commit
           above, without its docs/ manuals, from which nothing in the app is
-          built. This repository's source is the release tag's.
+          built. The GMP release the native library links is attached as
+          ${GMP_SOURCE_NAME}, the GNU release tarball byte for byte. This
+          repository's source is the release tag's.
 
           Included assets:
           - ${apk_name}
@@ -1455,6 +1478,7 @@ jobs:
           - ${APK_EVIDENCE_ARCHIVE_NAME}
           - ${AAB_EVIDENCE_ARCHIVE_NAME}
           - ${CORE_SOURCE_ARCHIVE_NAME}
+          - ${GMP_SOURCE_NAME}
 
           Notes:
           - This GitHub release was published from the manually dispatched signed
@@ -1487,6 +1511,7 @@ jobs:
           APK_EVIDENCE: ${{ steps.evidence.outputs.apk_evidence_archive_name }}
           AAB_EVIDENCE: ${{ steps.evidence.outputs.aab_evidence_archive_name }}
           CORE_SOURCE: ${{ needs.package-core-source.outputs.source_archive_name }}
+          GMP_SOURCE: ${{ needs.package-core-source.outputs.gmp_source_name }}
         run: |
           set -euo pipefail
 
@@ -1498,11 +1523,12 @@ jobs:
             --tag "$RELEASE_TAG" --title "$RELEASE_TITLE" --target "$GITHUB_SHA" \
             --notes-file release-notes.md --release "${clobber[@]}" -- \
             release-apk/*.apk release-aab/*.aab "release-apk/$APK_EVIDENCE" \
-            "release-aab/$AAB_EVIDENCE" "release-source/$CORE_SOURCE"
+            "release-aab/$AAB_EVIDENCE" "release-source/$CORE_SOURCE" \
+            "release-source/$GMP_SOURCE"
 
       # A re-cut's files are named after its own commits, and the clobber above
       # replaces only a file of the same name, so a re-cut whose overlay or core
-      # moved leaves the first cut's five files beside its own, and the next release
+      # moved leaves the first cut's six files beside its own, and the next release
       # refuses two evidence archives. They go after the upload, never
       # before: a delete first leaves no evidence when the upload fails.
       - name: Remove the previous cut's files from the tag
@@ -1514,12 +1540,13 @@ jobs:
           APK_EVIDENCE: ${{ steps.evidence.outputs.apk_evidence_archive_name }}
           AAB_EVIDENCE: ${{ steps.evidence.outputs.aab_evidence_archive_name }}
           CORE_SOURCE: ${{ needs.package-core-source.outputs.source_archive_name }}
+          GMP_SOURCE: ${{ needs.package-core-source.outputs.gmp_source_name }}
         run: |
           set -euo pipefail
 
           shopt -s nullglob
           uploaded=(release-apk/*.apk release-aab/*.aab)
-          uploaded=("${uploaded[@]##*/}" "$APK_EVIDENCE" "$AAB_EVIDENCE" "$CORE_SOURCE")
+          uploaded=("${uploaded[@]##*/}" "$APK_EVIDENCE" "$AAB_EVIDENCE" "$CORE_SOURCE" "$GMP_SOURCE")
           assets_json="${RUNNER_TEMP}/release-assets.json"
           gh release view "$R47_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets >"$assets_json"
           stale="$(bash ./scripts/android/stale_release_assets.sh --assets-json "$assets_json" "${uploaded[@]}")"

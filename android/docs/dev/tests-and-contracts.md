@@ -595,7 +595,7 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 | `run_legacy_printf_contract.sh` | `legacy_printf.c` formats as glibc does, and the app wraps every `sprintf` form | yes, a host-built formatter |
 | `run_native_test_seams_contract.sh` | `check_native_test_seams.sh` refuses a library that defines a test seam | yes, built libraries |
 | `run_shipped_symbols_contract.sh` | `check_shipped_symbols.sh` refuses a library that exports a test entry point | yes, built libraries |
-| `run_core_source_archive_contract.sh` | every published binary carries the core's source | yes, a fixture repository |
+| `run_core_source_archive_contract.sh` | every published binary carries the core's source and the GMP tarball it links | yes, a fixture repository |
 | `run_shipped_build_smoke_contract.sh` | each lane ships, tests, and smoke-launches the library its one PGO profile built | yes, a fake `adb` |
 | `run_evidence_abi_contract.sh` | packaging evidence holds an artifact, the bundle included, to the ABIs it must carry | yes, a fixture bundle |
 | `run_host_tools_record_contract.sh` | every artifact's evidence records the host tools that generated its code | yes, fake tools |

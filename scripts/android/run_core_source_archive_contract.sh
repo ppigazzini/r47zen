@@ -1,15 +1,17 @@
 #!/bin/bash
-# Contract: every published binary carries the core's source.
+# Contract: every published binary carries the core's source, and the GMP
+# release tarball its native library links.
 #
 # archive_core_source.sh is run on a local fixture repository over file://: it
 # archives the commit it is asked for, not the tip, under c47-<commit>/, with the
 # tree's files and without docs/; it refuses a short hash and a commit the
 # repository lacks. Then the workflows: android-release.yml's package-core-source
-# job archives the commit resolve-upstream-core resolved, and the publish job
-# needs it, checks the archive names that commit, attaches it, attests it, and
-# keeps it in a re-cut; android-ci.yml's dev publish archives the resolved
-# commit, refuses a build naming another, and attaches it. Each wiring check
-# also fails a seeded copy. Pure host test; needs git.
+# job archives the commit resolve-upstream-core resolved and copies in the GMP
+# tarball fetch_gmp_source.sh verified, and the publish job needs it, checks the
+# archive names that commit, attaches, attests, and verifies both, and keeps
+# both in a re-cut; android-ci.yml's dev publish archives the resolved commit,
+# refuses a build naming another, fetches the GMP tarball, and attaches both.
+# Each wiring check also fails a seeded copy. Pure host test; needs git.
 
 set -Eeuo pipefail
 
@@ -85,19 +87,32 @@ wiring_problems() {
         echo "the publish job does not check the archive names the release's core"
     [ "$(grep -c 'release-source/' <<<"$publish")" -ge 4 ] ||
         echo "the publish job does not download, attach, attest, and verify the archive"
-    grep -q '"$APK_EVIDENCE" "$AAB_EVIDENCE" "$CORE_SOURCE"' <<<"$publish" ||
-        echo "a re-cut would delete the archive it just uploaded"
+    grep -q '"$APK_EVIDENCE" "$AAB_EVIDENCE" "$CORE_SOURCE" "$GMP_SOURCE")' <<<"$publish" ||
+        echo "a re-cut would delete an archive it just uploaded"
+    grep -q 'tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"' <<<"$package" &&
+        grep -q 'cp "$tarball" "release-source/${name}"' <<<"$package" ||
+        echo "package-core-source does not put the verified GMP tarball beside the archive"
+    grep -q 'GMP_SOURCE: ${{ needs.package-core-source.outputs.gmp_source_name }}' <<<"$publish" &&
+        grep -q '"release-source/$GMP_SOURCE"' <<<"$publish" ||
+        echo "the publish job does not attach the GMP tarball"
+    grep -Eq '^ +release-source/\*_gmp-\*\.tar\.xz$' <<<"$publish" &&
+        grep -q 'release-source/\*_gmp-\*\.tar\.xz; do' <<<"$publish" ||
+        echo "the publish job does not attest and verify the GMP tarball"
     grep -q 'archive_core_source.sh "$UPSTREAM_URL" "$UPSTREAM_COMMIT"' <<<"$dev" &&
         grep -q '\[\[ "$built_commit" == "$UPSTREAM_COMMIT" \]\]' <<<"$dev" ||
         echo "the dev publish does not archive the resolved commit, or takes a build naming another"
     grep -q 'CORE_SOURCE: ${{ steps.core-source.outputs.name }}' <<<"$dev" &&
         grep -q '"release-assets/$CORE_SOURCE"' <<<"$dev" ||
         echo "the dev publish does not attach the archive"
+    grep -q 'tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"' <<<"$dev" &&
+        grep -q 'GMP_SOURCE: ${{ steps.gmp-source.outputs.name }}' <<<"$dev" &&
+        grep -q '"release-assets/$GMP_SOURCE"' <<<"$dev" ||
+        echo "the dev publish does not fetch and attach the GMP tarball"
     return 0
 }
 
 problems="$(wiring_problems "$release_live" "$ci_live")"
-[ -z "$problems" ] || contract_fail "a published binary would ship without its core's source:" "$problems"
+[ -z "$problems" ] || contract_fail "a published binary would ship without its core's or its GMP's source:" "$problems"
 
 seed() {
     local name="$1" file="$2" from="$3" to="$4" release="$release_live" ci="$ci_live"
@@ -109,10 +124,17 @@ seed() {
 {
     seed 'no needs' release '^      - package-core-source$' '      - verify-signed-artifacts'
     seed 'no root check' release '\[\[ "$roots" == ' '[[ "$roots" != '
-    seed 'recut deletes it' release ' "$CORE_SOURCE")' ')'
+    seed 'recut deletes it' release ' "$CORE_SOURCE" "$GMP_SOURCE")' ' "$GMP_SOURCE")'
     seed 'dev no attach' ci '"release-assets/$CORE_SOURCE"' '"release-assets/none"'
     seed 'dev attaches another file' ci 'CORE_SOURCE: ${{ steps.core-source.outputs.name }}' 'CORE_SOURCE: none'
     seed 'dev takes any build' ci '\[\[ "$built_commit" == "$UPSTREAM_COMMIT" \]\]' 'true'
+    seed 'no GMP fetch' release 'fetch_gmp_source.sh)"' 'none)"'
+    seed 'GMP not attached' release '"release-source/$GMP_SOURCE"' '"release-source/none"'
+    seed 'GMP not attested' release '^ *release-source/\*_gmp-\*\.tar\.xz$' '            release-source/none'
+    seed 'GMP not verified' release ' release-source/\*_gmp-\*\.tar\.xz; do' '; do'
+    seed 'recut deletes GMP' release ' "$GMP_SOURCE")' ')'
+    seed 'dev no GMP fetch' ci 'fetch_gmp_source.sh)"' 'none)"'
+    seed 'dev no GMP attach' ci '"release-assets/$GMP_SOURCE"' '"release-assets/none"'
 }
 
-contract_pass "every published binary carries the source of the core it is built from."
+contract_pass "every published binary carries the source of the core it is built from, and the GMP tarball it links."
