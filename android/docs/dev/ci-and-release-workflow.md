@@ -407,11 +407,11 @@ holds, so a module that file lacks fails the task. The supplier is the POM's
 organization, and a POM the build cannot read fails it too. Relationships carry
 the resolved graph (`DEPENDS_ON`), the core's `CONTAINS` of decNumber and PCG,
 GMP as the app's `STATIC_LINK`, with its tarball's SHA-256, a CPE, and a purl,
-and xlsxio as `BUILD_TOOL_OF`, since none of its code ships. This is the shape the SPDX project's own Gradle plugin writes. The
-packaging evidence runs `r47_contracts/spdx_inventory.py`
-on the inventory each artifact carries; it fails a GMP entry that lacks the
-SHA-256, the purl, or a CPE at its version, the name a scanner matches GMP's
-CVEs by. Each publish job holds the GMP tarball it attaches to that SHA-256.
+and xlsxio as `BUILD_TOOL_OF`, since none of its code ships. This is the
+shape the SPDX project's own Gradle plugin writes. The packaging evidence runs
+`r47_contracts/spdx_inventory.py` on the inventory each artifact carries; it
+fails a GMP entry that lacks the SHA-256, the purl, or a CPE at its version, the
+name a scanner matches GMP's CVEs by. Each publish job holds the GMP tarball it attaches to that SHA-256.
 
 ## Jobs
 

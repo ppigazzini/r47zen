@@ -1546,7 +1546,7 @@ jobs:
 
       # A re-cut's files are named after its own commits, and the clobber above
       # replaces only a file of the same name, so a re-cut whose overlay or core
-      # moved leaves the first cut's six files beside its own, and the next release
+      # moved leaves the first cut's files beside its own, and the next release
       # refuses two evidence archives. They go after the upload, never
       # before: a delete first leaves no evidence when the upload fails.
       - name: Remove the previous cut's files from the tag

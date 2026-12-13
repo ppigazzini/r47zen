@@ -298,10 +298,11 @@ Current repository icon surfaces:
   reusable across architectures unless the library has architecture-specific
   code paths. In this repo, the maintained host-core training surface is
   upstream's whole `testSuite`, the imported `.p47` overlay, and a GMP trainer
-  at the core's long-integer sizes, merged into one host profile; keep that separate from the host compatibility rerun
-  and Android test lanes. If Android app-process profile collection is ever
-  added, treat it as a separate experiment rather than as a replacement for
-  host-core training or app benchmarking.
+  at the core's long-integer sizes, merged into one host profile; keep that
+  separate from the host compatibility rerun and Android test lanes. If Android
+  app-process profile collection is ever added, treat it as a separate
+  experiment rather than as a replacement for host-core training or app
+  benchmarking.
 - [Benchmark your app (Views)](https://developer.android.com/topic/performance/views/benchmarking/benchmarking-overview-views):
   official Android benchmark map for a View-based app. Use Macrobenchmark for
   out-of-process end-user flows such as startup, scrolling, and animations, and

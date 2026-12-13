@@ -296,8 +296,8 @@ choice, not the core's:
 
 | build | GMP | why |
 |---|---|---|
-| this app's `libr47zen.so` | the release `R47_DEFAULT_GMP_VERSION` in `android/r47-defaults.properties` pins, 6.3.0, in C alone, linked static | a phone has no firmware size limit, so the app takes the whole library and its fast algorithms |
-| upstream's SwissMicros firmware | 6.2.1, from upstream's `gmp-6.2.1` subproject, built `-Os` with `--disable-assembly` and `--disable-fft` | the firmware has to fit the calculator's flash |
+| this app's `libr47zen.so` | the release `R47_DEFAULT_GMP_VERSION` in `android/r47-defaults.properties` pins, in C alone, linked static | a phone has no firmware size limit, so the app takes the whole library and its fast algorithms |
+| upstream's SwissMicros firmware | upstream's `gmp-6.2.1` subproject, which its `meson.build` builds only on a cross build, `-Os`, with `--disable-assembly` and `--disable-fft` | the firmware has to fit the calculator's flash |
 | upstream's simulators | the host's own, through Meson's `dependency('gmp')` | each host's package manager carries GMP |
 
 `CMakeLists.txt` runs `scripts/android/build_gmp.sh` at configure time with the
@@ -330,8 +330,9 @@ one object lacks it, and `check_native_hardening.sh` fails a library without
 it. In C, every arm64 object carries BTI and PAC. The cost is speed, which
 GMP's manual states for a build without assembly
 ([official references](official-references.md#native-and-build-integration)).
-mini-gmp, GMP's one-file subset, would be smaller, but lacks the four GMP
-calls the core makes beyond it and has none of GMP's sub-quadratic algorithms.
+mini-gmp, GMP's one-file subset, would be smaller, but lacks three functions
+upstream's `longIntegerType.h` names, `mpz_div_2exp`, `mpz_fib_ui`, and
+`mpz_nextprime`, and has none of GMP's sub-quadratic algorithms.
 
 The core's xthRoot of two long integers passes `mpz_root` any degree up to
 2147483640, on the calculator thread, where EXIT cannot stop a call. GMP
@@ -559,14 +560,15 @@ on it, but neither looks for a race.
   `timeout --kill-after` safety net, so a hung workload fails the lane instead of
   wedging it, under the sanitizers too. Inside that shared framework, `MANSLV2.p47`
   runs to its root, which its oracle holds, and `MANSLV2.p47:stop` waits for
-  observed run activity and then pushes `R/S`, which the running program polls. The script remains the focused rerun surface, not the normal
-  pull-request owner of the collector-driven PGO contract; the collector's training
-  already covers `prime` and `factorial` through upstream's whole `testSuite`
+  observed run activity and then pushes `R/S`, which the running program polls.
+  The script is the focused rerun surface, not the owner of the PGO contract; the
+  collector's training covers `prime` and `factorial` through upstream's whole
+  `testSuite`.
 - `build_calculator_thread_harness.sh` is the host proof
   of the thread itself: upstream's `mainLoop()` on its own thread, as the app runs it
   ([tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts)).
-- `scripts/workload-regressions/collect_host_pgo_profile.sh` builds that same
-  upstream `src/testSuite/testSuite` target with the pinned NDK Clang and
+- `scripts/workload-regressions/collect_host_pgo_profile.sh` builds upstream's
+  `src/testSuite/testSuite` target with the pinned NDK Clang and
   `llvm-profdata` under ThinLTO plus LLVM IRPGO instrumentation, runs it on
   upstream's whole suite, the `testSuiteList.txt` its `ninja test` runs, read in
   place from the collector's own runtime directory, and runs the imported `.p47`
@@ -578,9 +580,12 @@ on it, but neither looks for a race.
   `testSuite` links another, since with the host's GMP the suite would train the
   core and none of GMP. The suite's long-integer cases stay under GMP's
   Karatsuba threshold, so `gmp_pgo_training.c` then runs the core's GMP calls up
-  to the 3328-bit cap, where Toom multiplication and Lehmer GCD run; without it
-  GMP's profile is too cold to compile for speed, and its mul, powm, and NEXTP
-  measured 2 to 4% slower than with no profile, on x86-64. The overlay sets
+  to the core's cap, upstream's `MAX_LONG_INTEGER_SIZE_IN_BITS`, where Toom
+  multiplication and Lehmer GCD run; without it GMP's profile is too cold to
+  compile for speed, and its mul, powm, and NEXTP measured 2 to 4% slower than
+  with no profile, on x86-64. The trainer's sizes copy that cap, 3328 bits, by
+  hand: no check holds the copy to upstream's `defines.h`, so a cap upstream
+  raises leaves the sizes past 3328 bits untrained. The overlay sets
   `HOST_WORKLOAD_RUN_TO_COMPLETION`, so `MANSLV2.p47:stop`, which the correctness
   lane stops after its `stop_after_activity_ms`, runs to its own end too, under
   its `timeout_ms`: a time window holds as much work as the runner does in it,
@@ -589,7 +594,8 @@ on it, but neither looks for a race.
   collections of one commit differ in a few functions and some build a
   different library; that is why each lane collects once and its build and test
   jobs use that one file. A fixture that fails or hits its limit prints a
-  `WARN:` line in the build log. Its `--help` names the training corpus and the `libclang_rt.profile` shim.
+  `WARN:` line in the build log. Its `--help` names the training corpus and the
+  `libclang_rt.profile` shim.
   `./scripts/android/build_android.sh --collect-host-pgo` runs it before Gradle,
   builds the app with the profile, and fails unless the release library's
   compile database records it

@@ -248,9 +248,9 @@ hydrated on demand, or only exercised in CI before updating the docs.
   `scripts/android/build_gmp.sh` builds it with the compiler and flags its
   caller names, into `~/.cache/r47/gmp/build/<key>`, the key a hash of every
   input, so a build reuses another's GMP only when all of them match.
-  `run_gmp_build_contract.sh` holds both. The app's `CMakeLists.txt` runs it
-  at configure time, and every host harness through `r47_host_gmp` in
-  `scripts/lib/common.sh`
+  `run_gmp_build_contract.sh` holds both. The app's `CMakeLists.txt` runs
+  `build_gmp.sh` at configure time, and every host harness through
+  `r47_host_gmp` in `scripts/lib/common.sh`
   ([native core and JNI](native-core-and-jni.md#gmp) says which GMP each build
   links, and why). The configure options are
   `build_gmp.sh`'s own, and its header gives the reason for each. One is a
@@ -340,7 +340,8 @@ Root surfaces outside the Android lane:
 
 - `Makefile`
 - `tools/onARaspberry`
-- `subprojects/gmp-6.2.1/mini-gmp`
+- `subprojects/gmp-6.2.1.wrap` and `subprojects/packagefiles/gmp-6.2.1`, the
+  firmware's GMP, which upstream's `meson.build` builds only on a cross build
 
 Current `--android-only` lane behavior:
 
@@ -688,8 +689,8 @@ Internal helpers:
   build passes upstream sources relative to its build directory while the
   Android build passes the absolute staged path, so the collector renames the
   `src/c47` and `dep/decNumberICU` keys to the staged path before the final
-  merge, and fails when it finds none to rename; without it the suite's
-  counters of every static function were never looked up. Its `--help` names the
+  merge, and fails when it finds none to rename; without it, no static
+  function's counters from the suite would be looked up. Its `--help` names the
   corpus and the profiling-runtime shim the NDK makes necessary; it normally
   runs through `scripts/android/build_android.sh --collect-host-pgo`.
 - `scripts/package-notices/generate_simulator_notice_artifacts.sh` owns the
