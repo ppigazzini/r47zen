@@ -3211,6 +3211,24 @@ mpz_rootrem (mpz_t x, mpz_t r, const mpz_t y, unsigned long z)
     return;
   }
 
+  /* r47zen: with z at least the bit length of y, 2 <= |y| < 2^z, so the root
+     is 1 with the sign of y, as GMP's mpz_rootrem answers. The loop below
+     starts that case at x = 2, and its first step computes 2^(z-1), a z-bit
+     number, by quadratic multiplication: the C47 core asks for any z up to
+     2^31 (xthRoot of two long integers), which takes days, and no key stops
+     it. r is set before x, so x may share y. */
+  if (mpz_sizeinbase (y, 2) <= z) {
+    if (r) {
+      if (sgn)
+	mpz_add_ui (r, y, 1);
+      else
+	mpz_sub_ui (r, y, 1);
+    }
+    if (x)
+      mpz_set_si (x, sgn ? -1 : 1);
+    return;
+  }
+
   mpz_init (u);
   mpz_init (t);
   mpz_setbit (t, mpz_sizeinbase (y, 2) / z + 1);

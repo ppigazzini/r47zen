@@ -188,6 +188,16 @@ operation. `run_mini_gmp_accounting_contract.sh` is the host contract that
 compiles that file with counting hooks and fails when a free or a realloc names
 a size other than its block's, so a re-vendor cannot drop the header.
 
+The same file answers an integer root GMP's way in `mpz_rootrem`: a degree at
+least the radicand's bit length gives a root of 1 with the radicand's sign,
+before the loop. The core's xthRoot of two long integers passes `mpz_root` any
+degree up to 2147483640, and stock mini-gmp's loop first computes
+2^(degree-1), which runs for days on the calculator thread, where EXIT cannot
+stop it. `run_mini_gmp_root_contract.sh` builds that file with an allocator
+that refuses a block no root needs, checks roots and remainders on both sides
+of the bit length, and proves the test fails on a copy without the short cut.
+Each local change in the file carries an `r47zen:` comment.
+
 That `PC_BUILD` choice also makes the Android HAL responsible for any desktop-
 side helper symbols that upstream starts exporting through `src/c47/hal/*.h`.
 Examples are `create_dir(char *dir)` and
