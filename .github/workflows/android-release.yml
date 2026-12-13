@@ -1276,6 +1276,24 @@ jobs:
             exit 1
           }
 
+      # The GMP tarball must be the release the APK links: the one whose SHA-256
+      # the APK's SPDX inventory records for GMP.
+      - name: Check the GMP tarball is the one the APK's inventory names
+        shell: bash
+        env:
+          GMP_TARBALL: release-source/${{ needs.package-core-source.outputs.gmp_source_name }}
+          INVENTORY: release-apk/compliance-assets/THIRD-PARTY.spdx.json
+        run: |
+          set -euo pipefail
+          recorded="$(jq -r '[.packages[] | select(.SPDXID == "SPDXRef-gmp") | .checksums[]
+            | select(.algorithm == "SHA256") | .checksumValue] | if length == 1 then .[0] else "" end' \
+            "$INVENTORY")"
+          actual="$(sha256sum "$GMP_TARBALL" | cut -d' ' -f1)"
+          [[ -n "$recorded" && "$actual" == "$recorded" ]] || {
+            echo "${GMP_TARBALL} has SHA-256 ${actual}; the APK's inventory records '${recorded}' for GMP." >&2
+            exit 1
+          }
+
       - name: Pack release evidence archives
         id: evidence
         shell: bash

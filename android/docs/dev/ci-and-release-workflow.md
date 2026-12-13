@@ -409,7 +409,9 @@ the resolved graph (`DEPENDS_ON`), the core's `CONTAINS` of decNumber and PCG,
 GMP as the app's `STATIC_LINK`, with its tarball's SHA-256, a CPE, and a purl,
 and xlsxio as `BUILD_TOOL_OF`, since none of its code ships. This is the shape the SPDX project's own Gradle plugin writes. The
 packaging evidence runs `r47_contracts/spdx_inventory.py`
-on the inventory each artifact carries.
+on the inventory each artifact carries; it fails a GMP entry that lacks the
+SHA-256, the purl, or a CPE at its version, the name a scanner matches GMP's
+CVEs by. Each publish job holds the GMP tarball it attaches to that SHA-256.
 
 ## Jobs
 
@@ -510,7 +512,7 @@ flowchart TD
 | `sign-dry-run` | a dry run's signer: the same steps, with a key it makes and throws away | - |
 | `verify-signed-artifacts` | holds each signed artifact to its packaging evidence and the signer pin, before anything is published | - |
 | `package-core-source` | archives upstream's tree at the release's core commit, and copies beside it the GMP tarball whose SHA-256 the defaults pin | `bash scripts/android/archive_core_source.sh`, `bash scripts/android/fetch_gmp_source.sh` |
-| `publish-production-release` | attests the artifacts and publishes the GitHub release, a draft until every file is up | - |
+| `publish-production-release` | checks the core archive names the release's core and the GMP tarball is the one the APK's inventory records, attests the artifacts, and publishes the GitHub release, a draft until every file is up | - |
 | `upload-to-play` | uploads the bundle to the chosen Play track, keyless; never in a dry run | - |
 
 ### Dry run

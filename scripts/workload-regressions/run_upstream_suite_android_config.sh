@@ -1,8 +1,9 @@
 #!/bin/bash
 # Run upstream's own test suite as the app builds the core: the GMP the release
-# links, CALCMODEL=USER_R47, and the release library's compiler and flags. run_upstream_suite_android_config.py, beside this script, does
-# the work and says what it checks. android/docs/dev/tests-and-contracts.md, "Upstream Suite On
-# The App's Configuration", lists what it catches and what it cannot.
+# links, CALCMODEL=USER_R47, and the release library's compiler and flags.
+# run_upstream_suite_android_config.py, beside this script, does the work and
+# says what it checks. android/docs/dev/tests-and-contracts.md, "Upstream Suite
+# On The App's Configuration", lists what it catches and what it cannot.
 #
 # Run it after a release build of the app (build_android.sh in CI, which leaves
 # build.sim configured). The environment picks the mode:

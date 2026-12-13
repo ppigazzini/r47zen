@@ -8,10 +8,12 @@
 # repository lacks. Then the workflows: android-release.yml's package-core-source
 # job archives the commit resolve-upstream-core resolved and copies in the GMP
 # tarball fetch_gmp_source.sh verified, and the publish job needs it, checks the
-# archive names that commit, attaches, attests, and verifies both, and keeps
-# both in a re-cut; android-ci.yml's dev publish archives the resolved commit,
-# refuses a build naming another, fetches the GMP tarball, and attaches both.
-# Each wiring check also fails a seeded copy. Pure host test; needs git.
+# archive names that commit and the tarball is the GMP the APK's SPDX inventory
+# records, attaches, attests, and verifies both, and keeps both in a re-cut;
+# android-ci.yml's dev publish archives the resolved commit, refuses a build
+# naming another, fetches the GMP tarball, holds it to the APK's inventory too,
+# and attaches both. Each wiring check also fails a seeded copy. Pure host test;
+# needs git.
 
 set -Eeuo pipefail
 
@@ -73,6 +75,14 @@ fi
 release_live="$(strip_hash_comments <"$WORKFLOW_DIR/android-release.yml")"
 ci_live="$(strip_hash_comments <"$WORKFLOW_DIR/android-ci.yml")"
 
+# shellcheck disable=SC2016 # the workflows' own expressions, matched unexpanded
+gmp_matches_inventory() {
+    local job="$1" dir="$2"
+    grep -q "INVENTORY: $dir/compliance-assets/THIRD-PARTY.spdx.json" <<<"$job" &&
+        grep -q 'select(.SPDXID == "SPDXRef-gmp")' <<<"$job" &&
+        grep -q '\[\[ -n "$recorded" && "$actual" == "$recorded" \]\]' <<<"$job"
+}
+
 # shellcheck disable=SC2016 # the workflows' own ${{ }} expressions, matched unexpanded
 wiring_problems() {
     local release="$1" ci="$2" package publish dev
@@ -92,6 +102,8 @@ wiring_problems() {
     grep -q 'tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"' <<<"$package" &&
         grep -q 'cp "$tarball" "release-source/${name}"' <<<"$package" ||
         echo "package-core-source does not put the verified GMP tarball beside the archive"
+    gmp_matches_inventory "$publish" release-apk ||
+        echo "the publish job does not hold the GMP tarball to the APK's inventory"
     grep -q 'GMP_SOURCE: ${{ needs.package-core-source.outputs.gmp_source_name }}' <<<"$publish" &&
         grep -q '"release-source/$GMP_SOURCE"' <<<"$publish" ||
         echo "the publish job does not attach the GMP tarball"
@@ -104,7 +116,9 @@ wiring_problems() {
     grep -q 'CORE_SOURCE: ${{ steps.core-source.outputs.name }}' <<<"$dev" &&
         grep -q '"release-assets/$CORE_SOURCE"' <<<"$dev" ||
         echo "the dev publish does not attach the archive"
-    grep -q 'tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"' <<<"$dev" &&
+    gmp_matches_inventory "$dev" release-assets ||
+        echo "the dev publish does not hold the GMP tarball to the APK's inventory"
+    grep -q 'GMP_TARBALL="$(bash ./scripts/android/fetch_gmp_source.sh)"' <<<"$dev" &&
         grep -q 'GMP_SOURCE: ${{ steps.gmp-source.outputs.name }}' <<<"$dev" &&
         grep -q '"release-assets/$GMP_SOURCE"' <<<"$dev" ||
         echo "the dev publish does not fetch and attach the GMP tarball"
@@ -135,6 +149,8 @@ seed() {
     seed 'recut deletes GMP' release ' "$GMP_SOURCE")' ')'
     seed 'dev no GMP fetch' ci 'fetch_gmp_source.sh)"' 'none)"'
     seed 'dev no GMP attach' ci '"release-assets/$GMP_SOURCE"' '"release-assets/none"'
+    seed 'GMP not held to the inventory' release '"$actual" == "$recorded"' '"$actual" != "$recorded"'
+    seed 'dev GMP not held to the inventory' ci '"$actual" == "$recorded"' '"$actual" != "$recorded"'
 }
 
 contract_pass "every published binary carries the source of the core it is built from, and the GMP tarball it links."

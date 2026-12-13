@@ -1688,16 +1688,27 @@ jobs:
           echo "name=${name}" >> "$GITHUB_OUTPUT"
 
       # And the GMP release the native library links, byte for byte: the tarball
-      # whose SHA-256 the defaults at this commit pin, which the build used.
+      # whose SHA-256 the defaults at this commit pin, which must be the one the
+      # APK's SPDX inventory records for GMP.
       - name: Fetch the GMP source the APK links
         id: gmp-source
         shell: bash
+        env:
+          INVENTORY: release-assets/compliance-assets/THIRD-PARTY.spdx.json
         run: |
           set -euo pipefail
           dev_apk_name=$(bash ./scripts/android/read_build_metadata.sh release-assets/BUILD-METADATA.txt artifact_name name)
-          tarball="$(bash ./scripts/android/fetch_gmp_source.sh)"
-          name="${dev_apk_name%.apk}_$(basename "$tarball")"
-          cp "$tarball" "release-assets/${name}"
+          GMP_TARBALL="$(bash ./scripts/android/fetch_gmp_source.sh)"
+          recorded="$(jq -r '[.packages[] | select(.SPDXID == "SPDXRef-gmp") | .checksums[]
+            | select(.algorithm == "SHA256") | .checksumValue] | if length == 1 then .[0] else "" end' \
+            "$INVENTORY")"
+          actual="$(sha256sum "$GMP_TARBALL" | cut -d' ' -f1)"
+          [[ -n "$recorded" && "$actual" == "$recorded" ]] || {
+            echo "${GMP_TARBALL} has SHA-256 ${actual}; the APK's inventory records '${recorded}' for GMP." >&2
+            exit 1
+          }
+          name="${dev_apk_name%.apk}_$(basename "$GMP_TARBALL")"
+          cp "$GMP_TARBALL" "release-assets/${name}"
           echo "name=${name}" >> "$GITHUB_OUTPUT"
 
       - name: Pack packaging evidence archive

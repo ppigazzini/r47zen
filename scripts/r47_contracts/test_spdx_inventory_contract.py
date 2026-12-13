@@ -3,10 +3,11 @@
 spdx_inventory.py must pass the fixture, which is cut from the inventory the
 generator writes, and fail each seeded false fact: a Google module located on
 Maven Central, a purl with no repository, a missing checksum, an unread license,
-PCG left out, a package nothing relates, a relationship to no package, and a
-second DESCRIBES. The generator and the checker must name the same repositories,
-settings.gradle's two filters the same groups, PCG's notice the header upstream
-ships, and check_compliance_assets.sh must run the check.
+PCG left out, GMP without its CPE at its version, its purl, or its checksum, a
+package nothing relates, a relationship to no package, and a second DESCRIBES.
+The generator and the checker must name the same repositories, settings.gradle's
+two filters the same groups, PCG's notice the header upstream ships, and
+check_compliance_assets.sh must run the check.
 
 It also holds the group rule to subgroups and the plugin block's groups to
 `r47GoogleMavenGroups`; an unread license fails but for Guava's empty
@@ -130,6 +131,27 @@ class SpdxInventoryContractTest(unittest.TestCase):
             if r["relatedSpdxElement"] != "SPDXRef-pcg-basic"
         ]
         self.assert_fails(document, "PCG Random Number Generation for C is missing")
+
+    def test_gmp_without_its_cpe_purl_or_checksum_fails(self) -> None:
+        """GMP must carry a CPE at its version, a purl, and a SHA256."""
+        stale = _fixture()
+        _package(stale, "GMP")["versionInfo"] = "6.2.1"
+        self.assert_fails(stale, "is not cpe:2.3:a:gmplib:gmp at its versionInfo")
+        for reference_type, fragment in (
+            ("cpe23Type", "is not cpe:2.3:a:gmplib:gmp"),
+            ("purl", "GMP: no purl"),
+        ):
+            document = _fixture()
+            package = _package(document, "GMP")
+            package["externalRefs"] = [
+                r
+                for r in package["externalRefs"]
+                if r["referenceType"] != reference_type
+            ]
+            self.assert_fails(document, fragment)
+        document = _fixture()
+        del _package(document, "GMP")["checksums"]
+        self.assert_fails(document, "GMP: no SHA256")
 
     def test_unrelated_package_fails(self) -> None:
         """A package no relationship names fails."""
