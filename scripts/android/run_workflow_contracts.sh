@@ -10,10 +10,32 @@
 # STAGED_TREE_CONTRACTS, which need the staged native tree and run as steps of
 # their own in linux-ci.yml; the run fails on a contract in neither, which would
 # otherwise never run with nothing to say so. Pure host, no SDK needed.
+#
+# Every contract runs as `git commit <path>` runs its hooks: an absolute
+# GIT_INDEX_FILE names the index, here a copy of it. A contract that drives a
+# scratch repository without first clearing `git rev-parse --local-env-vars`
+# (githooks(5)) rewrites that index, and every contract after it reads the
+# scratch tree instead of this one. Such a contract fails by name, and the copy
+# is restored for the next one, so the hook's own index is never exposed.
 
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
+# A hook's relative GIT_INDEX_FILE is relative to the directory git ran it in,
+# the working directory here, so it is copied as given.
+SOURCE_INDEX="${GIT_INDEX_FILE:-$(git -C "$PROJECT_ROOT" rev-parse --path-format=absolute --git-path index)}"
+INDEX_COPY="$(mktemp)"
+trap 'rm -f "$INDEX_COPY" "$INDEX_COPY.lock"' EXIT
+cp -- "$SOURCE_INDEX" "$INDEX_COPY"
+export GIT_INDEX_FILE="$INDEX_COPY"
+# The entries, not the bytes: a read such as `git status` may rewrite the
+# stat data it refreshes.
+index_entries() {
+    git -C "$PROJECT_ROOT" ls-files --stage | sha256sum
+}
+INDEX_ENTRIES="$(index_entries)"
 
 STAGED_TREE_CONTRACTS=(
     run_hal_io_contract.sh
@@ -94,7 +116,14 @@ CONTRACTS=(
 failed=()
 for contract in "${CONTRACTS[@]}"; do
     echo "::group::${contract}"
-    if bash "$SCRIPT_DIR/$contract"; then
+    passed=true
+    bash "$SCRIPT_DIR/$contract" || passed=false
+    if [ "$(index_entries)" != "$INDEX_ENTRIES" ]; then
+        echo "FAIL: ${contract} rewrote the index GIT_INDEX_FILE names; clear \`git rev-parse --local-env-vars\` before driving a scratch repository." >&2
+        cp -- "$SOURCE_INDEX" "$INDEX_COPY"
+        passed=false
+    fi
+    if "$passed"; then
         echo "PASS: ${contract}"
     else
         echo "FAIL: ${contract}" >&2

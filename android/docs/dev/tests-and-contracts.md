@@ -656,6 +656,14 @@ or only reads text (a rewrite that keeps the matched tokens can fool it).
 edit that keeps the matched tokens can pass them. Prefer an executing check
 when one of them guards something that matters.
 
+Every contract runs as `git commit <path>` runs its hooks: an absolute
+`GIT_INDEX_FILE` names the index, here a copy of it. A contract that drives a
+scratch repository clears `git rev-parse --local-env-vars` first, as
+githooks(5) asks; one that does not rewrites that index, and every contract
+after it reads the scratch tree. `run_workflow_contracts.sh` fails such a
+contract by name and restores the copy for the next one, so a hook's own
+index is never exposed, and CI holds the rule without a pathspec commit.
+
 ## Which Lane To Run First
 
 The smallest lane that covers a change, by what the change touches.

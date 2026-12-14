@@ -23,6 +23,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/ci_contract.sh"
 CHECK="$SCRIPT_DIR/check_next_release.sh"
 
+# Run from a pre-commit hook, git exports GIT_INDEX_FILE and the other
+# repository-local variables; `git commit <path>` makes it an absolute path to
+# this repository's commit index, so `git -C "$repo" add` would rewrite that
+# index. githooks(5): clear them before driving the scratch repositories.
+mapfile -t git_local_vars < <(git rev-parse --local-env-vars)
+unset "${git_local_vars[@]}"
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 repo="$work/repo"
