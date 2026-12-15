@@ -538,7 +538,9 @@ Public maintainer entry points:
   The wrapper skips a class whose `@SdkSuppress` floor is above the device's API
   level; every other selection is required: a timeout fails the lane rather than
   degrading coverage, and so does a selection that reports success having
-  executed no test or reports a class other than the one it asked for. Each
+  executed no test or reports a class other than the one it asked for. Only a
+  selection whose APK install stalled, before any test started, [runs once
+  more](tests-and-contracts.md#android-instrumentation-contract-suite). Each
   selection starts from an empty results directory and is counted on its own
   results, which the wrapper then keeps under
   `androidTest-results/selections/<selection>`. The wrapper runs

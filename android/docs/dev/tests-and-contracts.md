@@ -405,7 +405,14 @@ Each instrumentation source opens with what it covers, and the
   run: a device that does not answer in time leaves an empty or cut file, or
   none, though the error still names both. If Gradle's cancellation has already
   ended the instrumentation, the report holds the log and the system's state,
-  not the hung threads
+  not the hung threads. An adb install can stall on the Android 7 emulator until
+  its connection closes, so a selection stopped there runs once more, with a
+  warning in the run's annotations and the first run's files kept as
+  `android-connected-<selection>-install-stall*`. The wrapper writes a marker to
+  the device log as each selection starts, and takes a hang for a stall only
+  when no start of the app's process follows that marker and the device lists
+  its packages without the test package, which Gradle installs last. Any other
+  hang fails at its first timeout, and so does a second stall
 - The connected-device lane includes a required `MANSLV2.p47:stop`
   bounded-stop regression inside that shared per-fixture wrapper, beside the
   `MANSLV2.p47` run that holds the program's root in Y: after

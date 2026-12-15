@@ -38,7 +38,11 @@
 #    artifact upload; a selection the outer timeout stops, with 124 or 137, fails
 #    the run, it ran under its bound and a kill-after, and the runner kept the
 #    device log and a bug report, each under a bound, before any force-stop,
-#    and named both in its error. A class below its @SdkSuppress floor runs
+#    and named both in its error. One whose APK install stalled runs once more,
+#    with a warning and the first run's files kept; it is taken for a stall only
+#    when the device log holds the selection's marker and no start of the app's
+#    process after it, and the device lists its packages without the test package;
+#    a second stall fails. A class below its @SdkSuppress floor runs
 #    nothing by design and is skipped with the reason; at its floor, and for a
 #    class with none, a selection that runs nothing still fails.
 # 5. The connected runner's class list is the androidTest classes on disk:
@@ -324,13 +328,26 @@ mkdir -p "$connected_sandbox/android" "$connected_sandbox/bin"
 cp "$PROJECT_ROOT/android/r47-defaults.properties" "$connected_sandbox/android/"
 # FAKE_API_LEVEL is the device's API level, which adb otherwise does not say.
 # FAKE_ADB_LOG, when set, records every call in order; a device log and a bug
-# report get a marker line each.
+# report get a marker line each. The device log holds what the runner logged and
+# then FAKE_DEVICE_LOG; FAKE_PACKAGES are the installed packages, none answered
+# when unset.
 cat >"$connected_sandbox/bin/adb" <<'SH'
 #!/bin/bash
 [ -n "${FAKE_ADB_LOG:-}" ] && printf '%s\n' "$*" >>"$FAKE_ADB_LOG"
 case "$*" in
     "shell getprop ro.build.version.sdk") printf '%s\r\n' "${FAKE_API_LEVEL:-}" ;;
-    "logcat -d "*) echo "fake device log" ;;
+    "shell log -t "*)
+        [ -n "${FAKE_DEVICE_MARKS:-}" ] &&
+            printf '12-15 21:04:21.100  4001  4001 I %s: %s\r\n' "$4" "$5" >>"$FAKE_DEVICE_MARKS"
+        ;;
+    "shell pm list packages")
+        for package in ${FAKE_PACKAGES:-}; do printf 'package:%s\r\n' "$package"; done
+        ;;
+    "logcat -d "*)
+        echo "fake device log"
+        [ -z "${FAKE_DEVICE_MARKS:-}" ] || cat "$FAKE_DEVICE_MARKS"
+        [ -z "${FAKE_DEVICE_LOG:-}" ] || printf '%s\r\n' "$FAKE_DEVICE_LOG"
+        ;;
     "bugreport "*) echo "fake bug report" >"$2" ;;
 esac
 exit 0
@@ -366,15 +383,18 @@ XML
 SH
 # Stands in for GNU timeout: records its arguments, and for the selection
 # FAKE_HANG_SELECTION names exits as timeout does when it had to stop the command,
-# marking the moment in FAKE_ADB_LOG.
+# marking the moment in FAKE_ADB_LOG, the first FAKE_HANG_TIMES times, or always.
 cat >"$connected_sandbox/bin/fake-timeout" <<'SH'
 #!/bin/bash
 printf '%s\n' "$*" >>"$FAKE_TIMEOUT_LOG"
 while [[ "${1:-}" == --* ]]; do shift; done
 shift
 if [[ -n "${FAKE_HANG_SELECTION:-}" && "$*" == *"$FAKE_HANG_SELECTION"* ]]; then
-    [ -n "${FAKE_ADB_LOG:-}" ] && echo "timeout stopped the selection" >>"$FAKE_ADB_LOG"
-    exit "$FAKE_TIMEOUT_STATUS"
+    hung="$(grep -c "class=.*$FAKE_HANG_SELECTION" "$FAKE_TIMEOUT_LOG")"
+    if [[ "$hung" -le "${FAKE_HANG_TIMES:-$hung}" ]]; then
+        [ -n "${FAKE_ADB_LOG:-}" ] && echo "timeout stopped the selection" >>"$FAKE_ADB_LOG"
+        exit "$FAKE_TIMEOUT_STATUS"
+    fi
 fi
 exec "$@"
 SH
@@ -390,7 +410,8 @@ run_connected() {
         export R47_CONNECTED_ANDROID_DIR="$connected_sandbox/android"
         export R47_CONNECTED_ANDROID_LOG_DIR="$tmp/connected-logs"
         unset GITHUB_ACTIONS GITHUB_STEP_SUMMARY FAKE_EMPTY_SELECTION FAKE_WRONG_SELECTION FAKE_API_LEVEL \
-            FAKE_HANG_SELECTION FAKE_TIMEOUT_STATUS FAKE_TIMEOUT_LOG FAKE_ADB_LOG R47_CONNECTED_ANDROID_TIMEOUT_BIN
+            FAKE_HANG_SELECTION FAKE_HANG_TIMES FAKE_TIMEOUT_STATUS FAKE_TIMEOUT_LOG FAKE_ADB_LOG \
+            FAKE_DEVICE_MARKS FAKE_DEVICE_LOG FAKE_PACKAGES R47_CONNECTED_ANDROID_TIMEOUT_BIN
         local setting name
         for setting in "$@"; do
             export "${setting?}"
@@ -475,6 +496,52 @@ done
 grep -q -- "--kill-after=30s 10m .*class=io.github.ppigazzini.r47zen.GraphRedrawInstrumentedTest" \
     "$tmp/fake-timeout.log" ||
     fail "the hung selection did not run under its 10m bound and a kill-after: $(grep GraphRedraw "$tmp/fake-timeout.log" | head -n 1)"
+
+# An APK install that stalls on the device hangs a selection before any test starts,
+# so the runner runs it once more, says so, and keeps the first run's files. It
+# takes a hang for a stall on proof alone: with the app's process started, the test
+# package installed, no marker in the device log, or a device that lists no
+# package, the selection fails at its first timeout, as a hung test must.
+app_id="$(r47_default R47_DEFAULT_ANDROID_APPLICATION_ID "$PROJECT_ROOT/android/r47-defaults.properties").dev"
+app_start="12-15 21:04:22.200  1613  2277 I ActivityManager: Start proc 3827:$app_id/u0a70 for added application $app_id"
+# run_stall TIMES [NAME=VALUE...]: run with GraphRedrawInstrumentedTest hung the
+# first TIMES times, set HUNG_RUNS to how often it ran, and return the runner's status.
+run_stall() {
+    local times="$1" status=0
+    shift
+    : >"$tmp/fake-timeout.log"
+    : >"$tmp/fake-marks.log"
+    rm -f "$hung_logs"*
+    run_connected "$tmp/connected-stall.log" \
+        R47_CONNECTED_ANDROID_TIMEOUT_BIN="$connected_sandbox/bin/fake-timeout" \
+        FAKE_TIMEOUT_LOG="$tmp/fake-timeout.log" FAKE_HANG_SELECTION=GraphRedrawInstrumentedTest \
+        FAKE_HANG_TIMES="$times" FAKE_TIMEOUT_STATUS=124 FAKE_DEVICE_MARKS="$tmp/fake-marks.log" \
+        FAKE_PACKAGES="android $app_id" "$@" || status=$?
+    HUNG_RUNS="$(grep -c 'class=.*GraphRedrawInstrumentedTest' "$tmp/fake-timeout.log")"
+    return "$status"
+}
+run_stall 1 || fail "a selection whose install stalled once failed the run: $(tail -n 2 "$tmp/connected-stall.log")"
+[ "$HUNG_RUNS" = 2 ] || fail "a selection whose install stalled once ran $HUNG_RUNS time(s), not twice."
+grep -q "WARNING: GraphRedrawInstrumentedTest was stopped .* with its APK install stalled" "$tmp/connected-stall.log" ||
+    fail "the runner ran a stalled selection again without a warning."
+grep -q 'executed 2 test case(s) of io.github.ppigazzini.r47zen.GraphRedrawInstrumentedTest$' "$tmp/connected-stall.log" ||
+    fail "the second run of a stalled selection was not held to the tests it ran."
+for kept in -logcat.log -bugreport.zip; do
+    [ -s "$hung_logs-install-stall$kept" ] || fail "the runner did not keep the stalled run's $kept."
+done
+if run_stall 2; then fail "a selection whose install stalled twice passed."; fi
+[ "$HUNG_RUNS" = 2 ] || fail "a selection whose install stalls ran $HUNG_RUNS times, not twice."
+# expect_no_second_run LABEL [NAME=VALUE...]: that hang fails at its first timeout.
+expect_no_second_run() {
+    local label="$1"
+    shift
+    if run_stall 1 "$@"; then fail "the runner ran a selection again $label."; fi
+    [ "$HUNG_RUNS" = 1 ] || fail "the runner ran a selection $HUNG_RUNS times $label."
+}
+expect_no_second_run "whose app process had started" FAKE_DEVICE_LOG="$app_start"
+expect_no_second_run "whose test package was installed" FAKE_PACKAGES="android $app_id $app_id.test"
+expect_no_second_run "with no marker in the device log" FAKE_DEVICE_MARKS=
+expect_no_second_run "on a device that lists no package" FAKE_PACKAGES=
 
 # Below its @SdkSuppress floor a class runs nothing by design, so the runner skips
 # it and says why (the minSdk row); at its floor, and for a class with none, a

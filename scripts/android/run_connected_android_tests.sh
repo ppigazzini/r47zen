@@ -6,7 +6,8 @@
 # own. A selection must run at least one test, and exactly the class it names; a
 # class whose @SdkSuppress floor is above the device's API level is skipped. A
 # selection the timeout stops keeps the device log and a bug report, and fails
-# the run.
+# the run, except that one whose APK install stalled, so that no test had started,
+# runs once more.
 #
 # Required, each set by the CI job that runs it: R47_CONNECTED_ANDROID_TEST_JOBS,
 # R47_CONNECTED_ANDROID_TEST_NDK_VERSION, R47_CONNECTED_ANDROID_TEST_ABI_FILTERS,
@@ -41,6 +42,7 @@ DEFAULTS_PATH="$ANDROID_DIR/r47-defaults.properties"
 LOG_DIR="${R47_CONNECTED_ANDROID_LOG_DIR:-$PROJECT_ROOT/ci-artifacts/logs}"
 CONNECTED_RESULTS_DIR="$ANDROID_DIR/app/build/outputs/androidTest-results/connected"
 SELECTION_RESULTS_ROOT="$ANDROID_DIR/app/build/outputs/androidTest-results/selections"
+DEVICE_LOG_TAG="R47ConnectedTest"
 PROGRAM_FIXTURE_TEST_CLASS="io.github.ppigazzini.r47zen.ProgramFixtureInstrumentedTest"
 R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT="${R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT:-6m}"
 R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER="${R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER:-30s}"
@@ -184,6 +186,22 @@ emit_required_fixture_timeout_error() {
     fi
 }
 
+emit_install_stall_warning() {
+    local selection="$1"
+    local device_log="$2"
+    local message="$selection was stopped by the outer timeout with its APK install stalled and no test started; it runs once more. See the device log $device_log."
+
+    echo "WARNING: $message" >&2
+
+    if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+        echo "::warning title=Android connected-test install stall::$message"
+    fi
+
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+        printf '%s\n' "- Warning: $message" >>"$GITHUB_STEP_SUMMARY"
+    fi
+}
+
 cleanup_connected_test_processes() {
     if ! command -v adb >/dev/null 2>&1; then
         return 0
@@ -207,6 +225,29 @@ capture_hung_selection_state() {
         adb logcat -d -v threadtime >"$device_log" 2>&1 || true
     "$TIMEOUT_BIN" --kill-after="$R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER" "$R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT" \
         adb bugreport "$bug_report" >&2 || true
+}
+
+# Whether a selection the outer timeout stopped never got past its install: on the
+# Android 7 emulator an adb install can stall until its connection closes. Gradle
+# installs the app, then the test package, and only then starts the app's process,
+# which every test runs in. So both must hold: the kept device log has this
+# selection's marker and no start of that process after it, and the device lists
+# its packages without the test package. Anything less is no proof, and the
+# selection fails as a hung test does.
+selection_stalled_in_install() {
+    local selection_name="$1"
+    local device_log="$2"
+    local packages
+
+    awk -v marker=" $DEVICE_LOG_TAG: $selection_name" -v app=":$R47_CONNECTED_ANDROID_APPLICATION_ID/" '
+        { sub(/\r$/, "") }
+        substr($0, length($0) - length(marker) + 1) == marker { marked = 1; started = 0 }
+        / Start proc [0-9]+:/ && index($0, app) { started = 1 }
+        END { exit !(marked && !started) }' "$device_log" || return 1
+    packages="$("$TIMEOUT_BIN" --kill-after="$R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER" "$R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT" \
+        adb shell pm list packages 2>/dev/null | tr -d '\r')" || return 1
+    grep -q '^package:' <<<"$packages" &&
+        ! grep -qxF "package:$R47_CONNECTED_ANDROID_TEST_APPLICATION_ID" <<<"$packages"
 }
 
 run_connected_selection() {
@@ -265,6 +306,8 @@ run_connected_selection() {
 
     mkdir -p "$LOG_DIR"
     cleanup_connected_test_processes
+    # Where this selection starts in the device log, for selection_stalled_in_install.
+    adb shell log -t "$DEVICE_LOG_TAG" "$selection_name" >/dev/null 2>&1 || true
 
     set +e
     if [[ -n "$timeout_duration" ]]; then
@@ -368,14 +411,33 @@ for selection_spec in "${TEST_SELECTION_SPECS[@]}"; do
     # Each selection starts from an empty results directory and keeps its own
     # copy under selections/, so the zero-test guard counts what this selection
     # ran, never a result file an earlier selection left behind.
-    rm -rf "$CONNECTED_RESULTS_DIR"
-    status=0
-    run_connected_selection "$selection_name" "$selection_filter" "$log_file" "$timeout_duration" "$kill_after" ||
-        status=$?
-    if [[ -d "$CONNECTED_RESULTS_DIR" ]]; then
-        mkdir -p "$SELECTION_RESULTS_ROOT"
-        mv "$CONNECTED_RESULTS_DIR" "$selection_results"
-    fi
+    for attempt in 1 2; do
+        rm -rf "$CONNECTED_RESULTS_DIR" "$selection_results"
+        status=0
+        run_connected_selection "$selection_name" "$selection_filter" "$log_file" "$timeout_duration" "$kill_after" ||
+            status=$?
+        if [[ -d "$CONNECTED_RESULTS_DIR" ]]; then
+            mkdir -p "$SELECTION_RESULTS_ROOT"
+            mv "$CONNECTED_RESULTS_DIR" "$selection_results"
+        fi
+        [[ "$status" -eq 124 || "$status" -eq 137 ]] || break
+
+        device_log="${log_file%.log}-logcat.log"
+        bug_report="${log_file%.log}-bugreport.zip"
+        capture_hung_selection_state "$selection_name" "$device_log" "$bug_report"
+        stalled=false
+        if [[ "$attempt" -eq 1 ]] && selection_stalled_in_install "$selection_name" "$device_log"; then
+            stalled=true
+        fi
+        cleanup_connected_test_processes
+        [[ "$stalled" == true ]] || break
+
+        # The second run writes the same three files, so the first's move aside.
+        for kept in "$log_file" "$device_log" "$bug_report"; do
+            [[ ! -e "$kept" ]] || mv "$kept" "${log_file%.log}-install-stall${kept#"${log_file%.log}"}"
+        done
+        emit_install_stall_warning "$selection_name" "${log_file%.log}-install-stall-logcat.log"
+    done
 
     if [[ "$status" -eq 0 ]]; then
         # A passing selection must have executed at least one test. A hardcoded
@@ -395,10 +457,6 @@ for selection_spec in "${TEST_SELECTION_SPECS[@]}"; do
 
     case "$status" in
         124 | 137)
-            device_log="${log_file%.log}-logcat.log"
-            bug_report="${log_file%.log}-bugreport.zip"
-            capture_hung_selection_state "$selection_name" "$device_log" "$bug_report"
-            cleanup_connected_test_processes
             if selection_requires_timeout_failure "$selection_name"; then
                 emit_required_fixture_timeout_error "$selection_name" "the outer timeout had to stop the hung connected-test selection" \
                     "$log_file" "$device_log" "$bug_report"
