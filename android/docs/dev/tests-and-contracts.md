@@ -269,8 +269,8 @@ Two findings, gated differently on purpose:
   `scripts/r47_contracts/_repo_paths.py` and the font assets in
   `scripts/r47_contracts/derive_key_font_policy.py`, so a new upstream input
   cannot enter the suite without the ledger noticing, plus the HAL files above;
-  the contract test holds that each header its `_UPSTREAM_HAL_HEADERS` lists is
-  among them, so a header upstream adds passes unseen until someone lists it.
+  the contract test holds that each header in `src/c47/hal/` is among them, or
+  in its `_UNPORTED_HAL_HEADERS` with the reason no port needs it.
 - **drift** - a recorded input moved. Normal under a tracks-latest-HEAD policy,
   so it is reported and never fails a lane by itself. The report names the
   goldens and test modules the moved bytes put in question, from the surface

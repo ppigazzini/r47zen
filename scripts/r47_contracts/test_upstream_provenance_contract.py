@@ -55,15 +55,14 @@ _NON_READERS: Final = frozenset(
 _GOLDEN: Final = "scripts/r47_contracts/data/golden.json"
 _GUARD: Final = "scripts/r47_contracts/test_guard.py"
 _ANDROID_HAL: Final = "android/app/src/main/cpp/r47zen/hal/"
-# The headers of upstream's HAL, read from src/c47/hal at the hydrated commit.
-_UPSTREAM_HAL_HEADERS: Final = (
-    "audio.h",
-    "gui.h",
-    "io.h",
-    "keys.h",
-    "lcd.h",
-    "print_ir.h",
-)
+_UPSTREAM_HAL: Final = "src/c47/hal"
+# The HAL headers the Android HAL implements no part of, each with its reason.
+_UNPORTED_HAL_HEADERS: Final = {
+    "src/c47/hal/tport.h": (
+        "the serial port of c47Extensions/usbcon.c, which src/c47/meson.build "
+        "gives to the simulator build alone"
+    ),
+}
 
 
 def _statuses(findings: list[Finding]) -> dict[str, str]:
@@ -199,9 +198,20 @@ class HalInputTest(unittest.TestCase):
     """
 
     def test_every_upstream_hal_header_is_watched(self) -> None:
-        """Each header of upstream's HAL, which every port implements, is listed."""
-        headers = {f"src/c47/hal/{name}" for name in _UPSTREAM_HAL_HEADERS}
-        assert headers - set(hal_surfaces()) == set()
+        """Each header in upstream's HAL directory is listed, or excused by name."""
+        headers = {
+            path.relative_to(REPO_ROOT).as_posix()
+            for path in (REPO_ROOT / _UPSTREAM_HAL).glob("*.h")
+        }
+        assert "src/c47/hal/lcd.h" in headers, "upstream's HAL is not hydrated"
+        unwatched = headers - set(hal_surfaces())
+        excused = set(_UNPORTED_HAL_HEADERS)
+        assert unwatched - excused == set(), (
+            f"list or excuse {sorted(unwatched - excused)}"
+        )
+        assert excused - unwatched == set(), (
+            f"drop the stale excuse {sorted(excused - unwatched)}"
+        )
 
     def test_the_simulator_hals_the_android_hal_follows_are_watched(self) -> None:
         """GTK's and the suite's lcd.c and io.c show a redefinition first."""
