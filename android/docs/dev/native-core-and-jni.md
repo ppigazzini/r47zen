@@ -571,9 +571,11 @@ on it, but neither looks for a race.
   `src/testSuite/testSuite` target with the pinned NDK Clang and
   `llvm-profdata` under ThinLTO plus LLVM IRPGO instrumentation, runs it on
   upstream's whole suite, the `testSuiteList.txt` its `ninja test` runs, read in
-  place from the collector's own runtime directory, and runs the imported `.p47`
-  overlay through the same host path, so the profile also covers graph, pause,
-  wait, and LCD workloads. Both link GMP as the app builds it, with the
+  place and run by upstream's `tools/runTestSuite.py`, each test file in its own
+  process as upstream runs it, and runs the imported `.p47` overlay through the
+  same host path, so the profile also covers graph, pause, wait, and LCD
+  workloads. A test file upstream comments out of that list trains nothing, and a
+  failed case stops the collector. Both link GMP as the app builds it, with the
   instrumented flags: upstream's `meson.build` takes GMP from pkg-config, so the
   collector writes a `gmp.pc` that names the GMP `build_gmp.sh` built, the one
   the overlay's `run_workload_regressions.sh` builds too, and fails when the

@@ -86,11 +86,11 @@ REPO_OWNED_RESTORE_PATHS=(
 )
 
 # Upstream-tracked paths a build or test run rewrites in place, which a sync
-# overwrites without counting them as edits: build_sim_assets.sh and
-# run_upstream_suite_android_config.sh copy the built test programs to where
-# upstream's suite reads them, and upstream's own constantsCheck.py rewrites its
-# verification table. On a built checkout they are the only two hydrated files
-# that differ from the commit.
+# overwrites without counting them as edits: build_sim_assets.sh,
+# run_upstream_suite_android_config.sh, and collect_host_pgo_profile.sh copy the
+# built test programs to where upstream's suite runner reads them, and upstream's
+# own constantsCheck.py rewrites its verification table. On a built checkout they
+# are the only two hydrated files that differ from the commit.
 UPSTREAM_BUILD_REWRITTEN_PATHS=(
     res/testPgms/testPgms.bin
     src/generated/constantsVerification.txt

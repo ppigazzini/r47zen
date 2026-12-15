@@ -53,11 +53,14 @@
 #    each fail; and a missing report exits 2, could not run, instead of
 #    building one of its own.
 # 7. The upstream suite's verdict is run, not read:
-#    run_upstream_suite_android_config.py checks seeded suite logs against a
-#    fixture tree whose test file holds three cases. A log with no failure
-#    passes; a log with one, a signal's status, a missing summary, fewer cases
-#    than the files hold, GMP memory left over, and a failed count no record
-#    backs each fail.
+#    run_upstream_suite_android_config.py checks seeded logs of upstream's suite
+#    runner against a fixture tree whose test file holds three cases. A log with
+#    no failure passes; a log with one, a signal's status, a missing summary,
+#    fewer cases than the files hold, a process stopped by a signal, a list
+#    entry that names no file, GMP memory left over, and a failed count no
+#    record backs each fail. And a run goes through upstream's runner, never in
+#    the runner's one-process mode, where a test file starts from what the file
+#    before it left.
 #
 # Pure-host check: no SDK, no staged native tree, no build.
 
@@ -592,11 +595,10 @@ mkdir -p "$suite_root/src/testSuite/tests"
 printf 'algdep_cov\n' >"$suite_root/src/testSuite/tests/testSuiteList.txt"
 printf 'IN: SD=6\nOUT: EC=0\nIN: SD=6\nOUT: EC=0\nIN: SD=6\nOUT: EC=0\n' \
     >"$suite_root/src/testSuite/tests/algdep_cov.txt"
-# suite_log TOTAL PASSED FAILED [CURRENT] [GMP]: a log shaped as testSuite
-# prints it, with one failure record for an ALGDEP case when CURRENT, the value
-# it printed, is given.
-suite_log() {
-    local total="$1" passed="$2" failed="$3" current="${4:-}" gmp="${5:-0}"
+# suite_file_log [CURRENT]: what testSuite prints for the test file, with one
+# failure record for an ALGDEP case when CURRENT, the value it printed, is given.
+suite_file_log() {
+    local current="${1:-}"
     printf 'Performing tests from file src/testSuite/tests/algdep_cov.txt ...\n'
     if [ -n "$current" ]; then
         printf 'Register Y value should be 10\nbut it is %s  \n\n' "$current"
@@ -604,9 +606,22 @@ suite_log() {
         printf 'OUT: EC=0 SD=6 RX=REMA:"M1,3[1,-9876543,-1]" RY=REAL:"10"\n'
         printf 'in file algdep_cov.txt line 270\n%s\n' "$(printf -- '-%.0s' {1..40})"
     fi
-    printf '* NUMBER OF TESTS %6d *\n* %6d TESTS PASSED SUCCESSFULLY *\n* %6d TESTS FAILED *\n' \
+}
+# suite_log TOTAL PASSED FAILED [CURRENT] [ENDED] [GMP]: a log shaped as upstream's
+# tools/runTestSuite.py prints it: the file's output, the file again under the way
+# its process ended when ENDED names one, and the combined count.
+suite_log() {
+    local total="$1" passed="$2" failed="$3" current="${4:-}" ended="${5:-}" gmp="${6:-0}"
+    printf 'Running 1 test files in 1 processes\n'
+    suite_file_log "$current"
+    if [ -n "$ended" ]; then
+        printf '\nalgdep_cov: %s\n' "$ended"
+        suite_file_log "$current"
+        printf '\nEnd of testsuite\nC47 owns  85300 bytes and GMP owns %6d bytes\n' "$gmp"
+    fi
+    printf '\n* NUMBER OF TESTS %6d *\n* %6d TESTS PASSED SUCCESSFULLY *\n* %6d TESTS FAILED *\n' \
         "$total" "$passed" "$failed"
-    printf '.\nEnd of testsuite\nC47 owns  85300 bytes and GMP owns %6d bytes\n' "$gmp"
+    printf 'Finished in 0.1 s\n'
 }
 expect_suite() {
     local want="$1" name="$2" log="$3" exit_status="$4" status=0
@@ -616,17 +631,54 @@ expect_suite() {
         fail "the upstream suite's check on $name exited $status, not $want: $(tail -2 "$tmp/suite.out")"
 }
 suite_log 3 3 0 >"$tmp/clean.log"
-suite_log 3 2 1 'real34 13 none' >"$tmp/failed.log"
+suite_log 3 2 1 'real34 13 none' 'exit code 1' >"$tmp/failed.log"
 sed '/NUMBER OF TESTS/d' "$tmp/clean.log" >"$tmp/no-summary.log"
 suite_log 2 2 0 >"$tmp/short.log"
-suite_log 3 3 0 '' 64 >"$tmp/gmp-left.log"
-suite_log 3 1 2 'real34 13 none' >"$tmp/unbacked.log"
+suite_log 0 0 0 '' 'stopped by signal 11' >"$tmp/crashed.log"
+suite_log 3 3 0 '' 'exit code 1' 64 >"$tmp/gmp-left.log"
+suite_log 3 1 2 'real34 13 none' 'exit code 1' >"$tmp/unbacked.log"
 expect_suite 0 "a log with no failure" "$tmp/clean.log" 0
 expect_suite 1 "a log with one failure" "$tmp/failed.log" 1
 expect_suite 1 "a signal's exit status" "$tmp/clean.log" 139
 expect_suite 1 "a log with no summary" "$tmp/no-summary.log" 0
 expect_suite 1 "fewer cases than the test files hold" "$tmp/short.log" 0
-expect_suite 1 "GMP memory left over" "$tmp/gmp-left.log" 0
+expect_suite 1 "a process stopped by a signal" "$tmp/crashed.log" 1
+grep -q 'ended badly: algdep_cov: stopped by signal 11' "$tmp/suite.out" ||
+    fail "the upstream suite's check does not name the test file whose process a signal stopped: $(tail -2 "$tmp/suite.out")"
+expect_suite 1 "GMP memory left over" "$tmp/gmp-left.log" 1
 expect_suite 1 "a failed count no record backs" "$tmp/unbacked.log" 1
+
+# An entry that names no file: every case there is passes, and its process exits.
+suite_list="$suite_root/src/testSuite/tests/testSuiteList.txt"
+printf 'gone_cov\n' >>"$suite_list"
+sed 's/^Finished in/\ngone_cov: exit code 255\n&/' "$tmp/clean.log" >"$tmp/gone.log"
+expect_suite 1 "a list entry that names no file" "$tmp/gone.log" 1
+grep -q 'ended badly: gone_cov: exit code 255' "$tmp/suite.out" ||
+    fail "the upstream suite's check does not name the list entry that names no file: $(tail -2 "$tmp/suite.out")"
+printf 'algdep_cov\n' >"$suite_list"
+
+# A stand-in for upstream's runner that prints the clean log and records how it
+# was called.
+mkdir -p "$suite_root/tools" "$suite_root/res/testPgms" "$suite_root/src/c47"
+touch "$suite_root/res/testPgms/testPgms.bin" "$suite_root/src/c47/items.h" "$suite_root/testSuite"
+cat >"$suite_root/tools/runTestSuite.py" <<'PY'
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+called = [os.environ.get("TESTSUITE_PROCESSES", "unset"), *sys.argv[1:]]
+(root / "called.txt").write_text("\n".join(called))
+sys.stdout.write((root.parent / "clean.log").read_text())
+PY
+TESTSUITE_PROCESSES=1 python3 -I "$SUITE_CHECK" --root "$suite_root" --run "$suite_root/testSuite" \
+    >"$tmp/suite.out" 2>&1 || fail "a clean run through upstream's runner failed: $(tail -2 "$tmp/suite.out")"
+mapfile -t called <"$suite_root/called.txt"
+[ "${called[0]}" -ge 2 ] || fail "the suite ran with TESTSUITE_PROCESSES=${called[0]}, one process for the whole list."
+[ "${called[*]:1}" = "$suite_root/testSuite $suite_list" ] ||
+    fail "upstream's runner got '${called[*]:1}', not the suite and its whole list."
+rm "$suite_root/tools/runTestSuite.py"
+! python3 -I "$SUITE_CHECK" --root "$suite_root" --run "$suite_root/testSuite" >"$tmp/suite.out" 2>&1 ||
+    fail "a run without upstream's runner passed."
 
 echo "OK: test-integrity guards hold when run: androidTest count, workload fixture-exit policy, mutation spot-check scoring, one connected selection per class, every androidTest class selected, the coverage gate's verdicts on seeded reports, and the upstream suite's verdicts on seeded logs."

@@ -23,9 +23,10 @@ _FORTIFY_SOURCE and NDEBUG are left out, from the core's flags and from the
 flags scripts/android/build_gmp.sh builds the host's GMP with, -fno-math-errno
 is added when the release's target implies it, and the run first checks that
 the effective _FORTIFY_SOURCE, NDEBUG, math errno, char signedness, and whether
-it optimizes match the release's. The run fails unless the suite ends normally,
-with its summary, after every case its test files hold, with no GMP memory held,
-and with no case failed.
+it optimizes match the release's. Upstream's tools/runTestSuite.py runs the suite,
+each test file in its own process, as upstream runs it. The run fails unless the
+runner ends normally, with its summary, after every case the test files hold, with
+no case failed, and with every process ended well, so with no GMP memory held.
 
 --target app builds the suite for the release's own target instead, so that the
 code under test is the arm64 code the app ships, which no other CI step runs: the
@@ -57,16 +58,18 @@ import tarfile
 from pathlib import Path
 from typing import Final
 
-# What the suite reads from the project root, besides its test files' directory:
-# res/testPgms/testPgms.bin through its HAL's ioPathTestPgms, and src/c47/items.h,
-# which it reads to resolve ITM_ names.
+# What a run reads from the project root, besides the test files' directory:
+# upstream's runner, res/testPgms/testPgms.bin, which the runner copies to where
+# the suite's HAL reads it, and src/c47/items.h, which the suite reads to resolve
+# ITM_ names.
+_RUNNER: Final = "tools/runTestSuite.py"
 READ_AT_RUN: Final = (
+    _RUNNER,
     "res/testPgms/testPgms.bin",
     "src/testSuite/tests",
     "src/c47/items.h",
 )
 
-_SUITE_TIMEOUT_SECONDS: Final = 1800
 _COMPARED_MACROS: Final = (
     "_FORTIFY_SOURCE",
     "NDEBUG",
@@ -110,15 +113,19 @@ def _run(
 
 
 def expected_cases(root: Path) -> int:
-    """Return the cases the listed test files hold: one for each OUT line."""
+    """Return the cases the listed test files hold: one for each OUT line.
+
+    A listed file that does not exist holds none; the runner names its entry.
+    """
     tests = root / "src/testSuite/tests"
     listed = (tests / "testSuiteList.txt").read_text().splitlines()
     names = [line.split(";")[0].strip() for line in listed]
+    files = [tests / f"{name}.txt" for name in names if name]
     return sum(
         line.split(";")[0].strip().lower().startswith("out:")
-        for name in names
-        if name
-        for line in (tests / f"{name}.txt").read_text(errors="replace").splitlines()
+        for file in files
+        if file.is_file()
+        for line in file.read_text(errors="replace").splitlines()
     )
 
 
@@ -155,9 +162,10 @@ def failed_cases(text: str) -> dict[tuple[str, int], Case]:
 
 
 def check(root: Path, text: str, status: int, log: Path | str) -> None:
-    """Check a suite log and its exit status, or raise SuiteError."""
-    # testSuite returns 1 for a failed case or GMP memory left over, and 0
-    # otherwise; an early exit(-1) or a signal is neither, and leaves no summary.
+    """Check the runner's log and its exit status, or raise SuiteError."""
+    # The runner returns 1 when the process of a test file did not end with 0, and
+    # names that file; testSuite returns 1 for a failed case or GMP memory left
+    # over. Any other status, or no combined summary, is a runner that stopped.
     summary = re.search(
         r"NUMBER OF TESTS +(\d+).*?(\d+) TESTS? +PASSED.*?(\d+) TESTS? +FAILED",
         text,
@@ -166,11 +174,18 @@ def check(root: Path, text: str, status: int, log: Path | str) -> None:
     if status not in {0, 1} or not summary:
         found = "found" if summary else "missing"
         message = (
-            f"the suite stopped early (status {status}, summary {found}); see {log}"
+            f"the runner stopped early (status {status}, summary {found}); see {log}"
         )
         raise SuiteError(message)
     total, passed, failed = map(int, summary.groups())
     _say(f"{total} cases, {passed} passed, {failed} failed")
+    ended_badly = re.findall(
+        r"^\S+: (?:exit code|stopped by signal|no result within) .*$",
+        text,
+        re.MULTILINE,
+    )
+    for entry in ended_badly:
+        _say(f"ended badly: {entry}")
     expected = expected_cases(root)
     if total != expected or passed + failed != total:
         message = (
@@ -192,11 +207,11 @@ def check(root: Path, text: str, status: int, log: Path | str) -> None:
             f"see {log}"
         )
         raise SuiteError(message)
-    if not re.search(
-        r"End of testsuite\nC47 owns +\d+ bytes and GMP owns +0 bytes",
-        text,
-    ):
-        message = f"GMP memory was left over at the end of the suite; see {log}"
+    if not cases and (status or ended_badly):
+        message = (
+            "a test file's process ended badly with no failed case, as one that "
+            f"leaves GMP memory over does; see {log}"
+        )
         raise SuiteError(message)
     if cases:
         message = (
@@ -207,30 +222,32 @@ def check(root: Path, text: str, status: int, log: Path | str) -> None:
 
 
 def run_and_check(root: Path, suite: Path) -> None:
-    """Run a built suite from the project root and check its log."""
-    # Upstream's suite runs from the project root, where res/testPgms and the test
-    # files are. Its stderr apart, so that nothing it prints there lands inside a
-    # record.
-    log, errors = suite.parent / "testSuite.log", suite.parent / "testSuite.stderr.log"
-    with log.open("w") as out, errors.open("w") as err:
-        try:
-            # The suite this run built, or the one --run names.
-            status = subprocess.run(  # noqa: S603
-                [str(suite), "src/testSuite/tests/testSuiteList.txt"],
-                cwd=root,
-                stdout=out,
-                stderr=err,
-                timeout=_SUITE_TIMEOUT_SECONDS,
-                check=False,
-            ).returncode
-        except subprocess.TimeoutExpired as error:
-            message = f"the suite ran for 30 minutes; see {log}"
-            raise SuiteError(message) from error
-        except OSError as error:
-            message = f"{suite} does not run here: {error}"
-            raise SuiteError(message) from error
-    if errors.stat().st_size:
-        _say(f"NOTE: the suite wrote to stderr; see {errors}")
+    """Run a built suite through upstream's runner and check its log."""
+    # Each test file gets its own process, from the state fnReset() sets, as
+    # upstream records its expected values: in one process a file starts from the
+    # settings the file before it left. With TESTSUITE_PROCESSES=1 the runner uses
+    # one process, so it gets at least 2. It limits the time each file gets.
+    runner = root / _RUNNER
+    if not runner.is_file():
+        message = f"no {runner}: sync an upstream core that has its suite runner."
+        raise SuiteError(message)
+    log = suite.parent / "testSuite.log"
+    with log.open("w") as out:
+        # The suite this run built, or the one --run names.
+        status = subprocess.run(  # noqa: S603
+            [
+                sys.executable,
+                "-I",
+                str(runner),
+                str(suite),
+                str(root / "src/testSuite/tests/testSuiteList.txt"),
+            ],
+            cwd=root,
+            env={**os.environ, "TESTSUITE_PROCESSES": str(max(2, os.cpu_count() or 1))},
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            check=False,
+        ).returncode
     check(root, log.read_text(errors="replace"), status, log)
 
 
