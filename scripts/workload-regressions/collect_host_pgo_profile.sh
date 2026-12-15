@@ -34,6 +34,7 @@ RUNTIME_SUBDIR="runtime"
 MATRIX_WORKLOAD_SOURCE="$TESTSUITE_TESTS_DIR/matrix.txt"
 DEFAULT_TRAINING_WORKLOAD="full"
 TESTSUITE_FULL_LIST="$TESTSUITE_TESTS_DIR/testSuiteList.txt"
+TESTSUITE_RUNNER="$PROJECT_ROOT/tools/runTestSuite.py"
 MESON_BUILD_TYPE="release"
 EXPECTED_RELEASE_OPT_FLAG="-O3"
 PROGRAM_FIXTURE_OUTPUT_NAME="r47-workload-regression-pgo"
@@ -62,7 +63,8 @@ into the Android Release native build.
 
 The maintained CI default is the full corpus: upstream's own
 src/testSuite/tests/testSuiteList.txt, every file its `ninja test` runs, read
-in place so the paths a file names resolve as they do upstream. broad-ci is a
+in place so the paths a file names resolve as they do upstream, and run by
+upstream's own tools/runTestSuite.py, each file in its own process. broad-ci is a
 slice of it for a quick local run: programs, tvm, jacobi_audit, normal_i,
 gamma, trig, prime, factorial, and an upstream-derived matrix-prefix-85 slice.
 The testSuite links the instrumented GMP through a gmp.pc in the output
@@ -419,18 +421,6 @@ prepare_training_input() {
     TRAINING_GENERATED_INPUTS_CSV=$(join_with_delimiter ',' "${GENERATED_TRAINING_INPUTS[@]}")
 }
 
-training_workload_requires_testpgms() {
-    local entry=""
-
-    for entry in "${TRAINING_WORKLOAD_ENTRIES[@]}"; do
-        if [[ "$entry" == "programs" ]]; then
-            return 0
-        fi
-    done
-
-    return 1
-}
-
 ensure_runtime_root() {
     local entry=""
     local base_name=""
@@ -459,14 +449,14 @@ prepare_program_workload_runtime() {
     ln -sfn "$testpgms_path" "$RUNTIME_ROOT/res/testPgms/testPgms.bin"
 }
 
-resolve_training_runtime_cwd() {
-    if training_workload_requires_testpgms; then
-        prepare_program_workload_runtime
-        printf '%s\n' "$RUNTIME_ROOT"
-        return 0
-    fi
-
-    printf '%s\n' "$PROJECT_ROOT"
+# Upstream's runner copies the test programs from res/testPgms into the folder of
+# each process it starts.
+stage_training_test_programs() {
+    [ -f "$TESTSUITE_RUNNER" ] ||
+        fail "Missing upstream's suite runner at $TESTSUITE_RUNNER; sync an upstream core that has it."
+    ninja -C "$HOST_BUILD_DIR" -j "$JOBS" testPgms >&2
+    mkdir -p "$PROJECT_ROOT/res/testPgms"
+    cp "$HOST_BUILD_DIR/src/generateTestPgms/testPgms.bin" "$PROJECT_ROOT/res/testPgms/"
 }
 
 should_collect_program_fixture_overlay() {
@@ -611,16 +601,22 @@ configure_instrumented_build() {
     [ -x "$INSTRUMENTED_BINARY_PATH" ] || fail "Missing instrumented testSuite binary at $INSTRUMENTED_BINARY_PATH"
 }
 
+# Upstream's runner starts each file of the list in its own process, from the
+# state fnReset() sets, and upstream records its expected values that way: in one
+# process a file starts from the settings the file before it left, and a plot hash
+# can fail. With TESTSUITE_PROCESSES=1 the runner uses one process, so it gets at
+# least 2. The processes share the raw profiles: -fprofile-generate names them
+# default_%m.profraw, which the runtime merges under a file lock.
 measure_training_run() {
     local binary_path="$1"
     local list_path="$2"
     local log_path="$3"
-    local runtime_cwd="$4"
 
     mkdir -p "$(dirname "$log_path")"
 
-    python3 -I "$PGO_STEPS" timed-run --name binary --log "$log_path" --cwd "$runtime_cwd" \
-        -- "$binary_path" "$list_path"
+    TESTSUITE_PROCESSES="$TRAINING_PROCESSES" \
+        python3 -I "$PGO_STEPS" timed-run --name "upstream's suite" --log "$log_path" --cwd "$PROJECT_ROOT" \
+        -- python3 -I "$TESTSUITE_RUNNER" "$binary_path" "$list_path"
 }
 
 # The trainer compiles without instrumentation, so its own main() adds no
@@ -728,14 +724,14 @@ configure_instrumented_build
 PROGRAM_FIXTURE_CFLAGS="-O3 -DNDEBUG $INSTRUMENT_CFLAGS"
 PROGRAM_FIXTURE_LDFLAGS="$INSTRUMENT_LDFLAGS"
 
-TRAINING_RUNTIME_CWD=$(resolve_training_runtime_cwd)
+stage_training_test_programs
+TRAINING_PROCESSES=$((JOBS > 1 ? JOBS : 2))
 
 echo "INFO: Collecting host-core PGO profile from $TRAINING_WORKLOAD_ID" >&2
 TRAINING_ELAPSED_SECONDS=$(measure_training_run \
     "$INSTRUMENTED_BINARY_PATH" \
     "$WORKLOAD_LIST_PATH" \
-    "$TRAINING_LOG_PATH" \
-    "$TRAINING_RUNTIME_CWD")
+    "$TRAINING_LOG_PATH")
 
 echo "INFO: Training GMP at the core's long-integer sizes" >&2
 GMP_TRAINING_ELAPSED_SECONDS=$(run_gmp_training)
@@ -807,7 +803,8 @@ training_generated_inputs=$TRAINING_GENERATED_INPUTS_CSV
 training_workload_source_dir=$TESTSUITE_TESTS_DIR
 training_matrix_workload_source=$MATRIX_WORKLOAD_SOURCE
 training_input_dir=$TRAINING_INPUTS_DIR
-training_runtime_cwd=$TRAINING_RUNTIME_CWD
+training_runner=$TESTSUITE_RUNNER
+training_processes=$TRAINING_PROCESSES
 training_list_path=$WORKLOAD_LIST_PATH
 training_log_path=$TRAINING_LOG_PATH
 training_elapsed_seconds=$TRAINING_ELAPSED_SECONDS

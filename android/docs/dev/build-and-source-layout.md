@@ -680,8 +680,9 @@ Internal helpers:
   the collector-driven host-core PGO contract.
 - `scripts/workload-regressions/collect_host_pgo_profile.sh` owns the
   host-core PGO collector: it trains an instrumented upstream `testSuite` build
-  on upstream's whole suite, the `testSuiteList.txt` its `ninja test` runs, plus
-  the imported `.p47` fixtures and `gmp_pgo_training.c`, and merges the indexed
+  on upstream's whole suite, the `testSuiteList.txt` its `ninja test` runs, run by
+  upstream's `tools/runTestSuite.py` with a process for each test file, plus the
+  imported `.p47` fixtures and `gmp_pgo_training.c`, and merges the indexed
   `.profdata` the release native build consumes. All three link the GMP
   `build_gmp.sh` builds with the instrumented flags, the `testSuite` through a
   `gmp.pc` the collector writes, since upstream's `meson.build` takes GMP from
