@@ -424,8 +424,8 @@ Native merges the gesture batches that arrive while the calculator is busy, and
 `r47_apply_graph_gesture` clamps the merged batch to `|dx|, |dy| <= 1.0f` and
 the pinch range before the admission checks above see it. A drag that outlasts a
 slow re-solve therefore moves the graph by at most that limit, and the motion
-past it is lost. That is a gap: it is read from `r47_service_graph_gesture` and
-`r47_apply_graph_gesture`, and no test drives it.
+past it is lost. The "a merged gesture stops at the limits" case of
+`calculator_thread_harness.c` holds it.
 
 `CalculatorEngine` has no redraw entry point; `r47_force_refresh()` redraws at
 runtime init and for instrumentation only (see

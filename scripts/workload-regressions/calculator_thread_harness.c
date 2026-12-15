@@ -2883,6 +2883,54 @@ static void caseATwoFingerTapDropsTheWaitingGesture(void) {
   checkWindow(&after.window, &autoY, "after the reset");
 }
 
+static void closeGraphAtRest(void *arg) {
+  (void)arg;
+  calcMode = CM_NORMAL;
+}
+
+// Batches of one drag and pinch, sent while the calculator is busy, so they merge.
+typedef struct {
+  float dxNorm;
+  float scale;
+  int count;
+} gestures_t;
+
+static void sendGesturesAtRest(void *arg) {
+  const gestures_t *gestures = arg;
+  for (int i = 0; i < gestures->count; i++) {
+    r47_service_graph_gesture(gestures->dxNorm, 0.0f, gestures->scale);
+  }
+}
+
+static plotWindow_t windowAfter(const gestures_t *gestures) {
+  r47_run_at_rest(openFunctionPlotAtRest, (void *)&fixedY);
+  r47_run_at_rest(sendGesturesAtRest, (void *)gestures);
+  const graphState_t moved = readGraphState();
+  r47_run_at_rest(closeGraphAtRest, NULL);
+  checkGraphWindow(&fixedY, "with the graph closed");
+  return moved.window;
+}
+
+// Two batches, each inside the limits, merge past them. The bounds code refuses such a
+// batch whole, so without the clamp a drag during a slow draw would move nothing.
+static void caseAMergedGestureStopsAtTheLimits(void) {
+  static const struct {
+    gestures_t merged;
+    gestures_t atTheLimits;
+  } ways[] = {
+      {{0.7f, 2.0f, 2}, {1.0f, 2.5f, 1}},
+      {{-0.7f, 0.5f, 2}, {-1.0f, 0.4f, 1}},
+  };
+  startCalculator();
+  for (size_t i = 0; i < sizeof(ways) / sizeof(ways[0]); i++) {
+    const plotWindow_t merged = windowAfter(&ways[i].merged);
+    const plotWindow_t limit = windowAfter(&ways[i].atTheLimits);
+    CHECK(!sameWindow(&merged, &fixedY), "merged drag %g moved nothing",
+          2 * ways[i].merged.dxNorm);
+    checkWindow(&merged, &limit, "after the merged gesture");
+  }
+}
+
 static void storeLxAtRest(void *arg) {
   convertDoubleToReal34Register(*(const double *)arg, RESERVED_VARIABLE_LX);
 }
@@ -2895,11 +2943,6 @@ static void caseAValueStoredAfterTheTouchStands(void) {
   plotWindow_t want = autoY;
   want.bounds[0] = stored;
   checkGraphWindow(&want, "after EXIT");
-}
-
-static void closeGraphAtRest(void *arg) {
-  (void)arg;
-  calcMode = CM_NORMAL;
 }
 
 static void caseAGraphClosedByNoKeySettlesOnTheNextPass(void) {
@@ -3511,6 +3554,8 @@ static const testCase_t cases[] = {
     {"a two-finger tap draws the start", caseATwoFingerTapDrawsTheStart},
     {"a two-finger tap drops the waiting gesture",
      caseATwoFingerTapDropsTheWaitingGesture},
+    {"a merged gesture stops at the limits",
+     caseAMergedGestureStopsAtTheLimits},
     {"a value stored after the touch stands",
      caseAValueStoredAfterTheTouchStands},
     {"a graph closed by no key settles on the next pass",
