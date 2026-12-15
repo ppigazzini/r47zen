@@ -8,7 +8,7 @@ requires-python = ">=3.15"
 # derivers' laws are checked over. dev includes both, so the runner's --group
 # dev has them.
 test = [
-    "hypothesis>=6.173.2",
+    "hypothesis>=6.175.0",
     "pytest>=9.2.0",
 ]
 dev = [
@@ -23,11 +23,11 @@ dev = [
     # its refinements as `at.Gt` and `at.MinLen`, depends on annotated-types
     # itself. The PEP 728 `closed=True` TypedDict the schemas declare is stdlib
     # `typing` from 3.15.
-    "valgebra>=0.0.39",
+    "valgebra>=0.0.40",
     "annotated-types>=0.8.0",
     # The CI contracts read the workflows through r47_contracts/_workflows.py,
     # which loads them with PyYAML rather than matching their text.
-    "pyyaml>=6.0.4",
+    "pyyaml>=6.0.5",
 ]
 docs = [
     "zensical>=0.1.6",
