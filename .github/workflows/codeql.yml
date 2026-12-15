@@ -2,7 +2,7 @@
 # all build-free (build-mode: none), so no job needs a toolchain, the staged
 # upstream core, or Gradle:
 #   c-cpp    the Android-owned JNI glue and the host harnesses under scripts/
-#   python   the contract suite, the repository's only Python
+#   python   the contract suite and the Python helpers beside it under scripts/
 #   actions  the workflows and composite actions, beside zizmor
 # The upstream tree (src/, dep/, tools/, android/.staged-native) is git-ignored and
 # absent on a normal checkout; paths-ignore keeps it out if a run stages it.

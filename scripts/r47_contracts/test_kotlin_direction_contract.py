@@ -71,7 +71,7 @@ DIRECTION: Final[dict[str, frozenset[str]]] = {
 # File cycles that stay, each with its reason.
 ALLOWED: Final = {
     frozenset({"MainActivity", "SettingsActivity", "FactoryResetController"}): (
-        "Activities name each other's classes in their intents"
+        "MainActivity owns the controller, and the intents name the Activities"
     ),
 }
 

@@ -5,8 +5,8 @@
 # - github-actions: the workflows pin every third-party action to a full commit
 #   SHA with a reviewed `# vX.Y.Z` comment; Dependabot proposes the SHA + comment
 #   bump. `/` scans .github/workflows and a root action.yml only, so the
-#   composite actions under .github/actions/ are listed too: setup-android, which
-#   runs in both signing jobs, appears nowhere else. One group per directory, so a
+#   composite actions under .github/actions/ are listed too: their pins run in
+#   every job that calls one, the signing jobs included. One group per directory, so a
 #   pin a workflow and a composite share arrives in two pull requests, which
 #   run_action_pin_consistency_contract.sh fails apart; merge them together.
 # - gradle: the Android app dependencies and AGP/plugin versions, so a

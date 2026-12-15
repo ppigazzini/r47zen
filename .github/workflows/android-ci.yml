@@ -261,7 +261,8 @@ jobs:
           commit: ${{ needs.resolve-upstream-core.outputs.upstream_commit }}
 
       # Upstream's Makefile runs ninja with no flags, so ninja picks its own job
-      # count; the suite itself is one testSuite process.
+      # count, and the suite through tools/runTestSuite.py, which runs one
+      # testSuite process per test file and picks how many run at once.
       - name: Run upstream simulator sanity suite
         shell: bash
         run: |

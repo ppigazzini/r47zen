@@ -37,6 +37,8 @@ import org.robolectric.shadows.ShadowVibrator
 // each Build.VERSION.SDK_INT arm in the shell runs here against the framework of a
 // level on each side of it: N, 24, is below O, R, and S, and R, 30, is at or above O
 // and R and below S. The target, above all three, is every other class's level.
+// The one exception, CalculatorAnswers, takes the level as a parameter, and
+// CalculatorAnswersTest passes it one on each side of its arm.
 // test_robolectric_sdk_owner_contract.py lets this class alone name an sdk.
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "notnight")

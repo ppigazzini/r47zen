@@ -1,8 +1,8 @@
 #!/bin/bash
 # Collect the host PGO profile the Android release library is built with, from
 # upstream's testSuite under the pinned NDK Clang; --help says how and lists the
-# training corpus. It trains on that corpus, not on run_workload_regressions.sh's
-# fixtures, so the two are separate verification surfaces.
+# training corpus. It runs the program fixtures to profile them, not to judge them:
+# run_workload_regressions.sh is what verifies what they do.
 #
 # R47_BUILD_JOBS sets the build's jobs. R47_HOST_PGO_TRAINING_WORKLOAD is
 # --training-workload's default, full unset.

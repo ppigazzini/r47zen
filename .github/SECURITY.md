@@ -7,7 +7,8 @@ the R47 calculator variant. The shared calculator core is upstream C47, tracked
 from `https://gitlab.com/rpncalculators/c43.git` (see `upstream.source`).
 
 - Report vulnerabilities in the Android app, its JNI bridge, HAL, packaging,
-  release signing, or CI here.
+  release signing, or CI here, and those in the GMP release the app links, which
+  this repository pins.
 - Report vulnerabilities in the shared C47 core to the upstream project; they
   reach this app on the next upstream sync.
 

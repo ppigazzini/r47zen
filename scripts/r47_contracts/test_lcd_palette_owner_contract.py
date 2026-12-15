@@ -1,6 +1,6 @@
 """Hold every LCD palette value to its one owner, the `LcdTheme` enum.
 
-`LcdThemePolicy.kt` declares each theme's text and background base color once,
+`LcdTheme.kt` declares each theme's text and background base color once,
 and `LcdThemePolicy.resolve` derives every palette the LCD paints from them. A
 copy of one of those values anywhere else in the shipped Kotlin or resources is
 a second owner: it stays right only until the enum changes, and code that starts

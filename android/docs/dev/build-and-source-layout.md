@@ -535,24 +535,24 @@ Public maintainer entry points:
   the host workload set,
   [tests and contracts](tests-and-contracts.md#host-regression-and-build-contracts), under GNU `timeout --kill-after`. A comma-joined class filter runs only its
   first class under `connectedReleaseAndroidTest`, so no filter names two.
-  Every selection is required: a timeout fails the lane rather than degrading
-  coverage, and so does a selection that reports success having executed no
-  test or reports a class other than the one it asked for. Each selection
-  starts from an empty results directory and is counted on its own results,
-  which the wrapper then keeps under
+  The wrapper skips a class whose `@SdkSuppress` floor is above the device's API
+  level; every other selection is required: a timeout fails the lane rather than
+  degrading coverage, and so does a selection that reports success having
+  executed no test or reports a class other than the one it asked for. Each
+  selection starts from an empty results directory and is counted on its own
+  results, which the wrapper then keeps under
   `androidTest-results/selections/<selection>`. The wrapper runs
-  `connectedReleaseAndroidTest`
-  when the build type is `release` (the default on the `dev` channel, which is
-  how CI runs it) and `connectedDebugAndroidTest` otherwise.
-  `ProgramFixtureInstrumentedTest` loads each program through the Android
-  `READP` path, and its `MANSLV2.p47:stop` case is bounded: once the harness
-  observes real run activity it presses `R/S` on the same key buffer as the live
-  keypad. The required emulator
-  coverage also includes `DisplayLifecycleInstrumentedTest`, which proves that
-  background save and a Settings-style pause or resume preserve the visible
-  packed LCD snapshot on a staged `SPIRALk` graph, and
-  `SystemBarInsetsInstrumentedTest`, which proves with fullscreen off that the
-  calculator and the Settings screen stay out of the system bars.
+  `connectedReleaseAndroidTest` when the build type is `release` (the default on
+  the `dev` channel, which is how CI runs it) and `connectedDebugAndroidTest`
+  otherwise. `ProgramFixtureInstrumentedTest` loads each program through the
+  Android `READP` path, and its `MANSLV2.p47:stop` case is bounded: once the
+  harness observes real run activity it presses `R/S` on the same key buffer as
+  the live keypad. The required emulator coverage also includes
+  `DisplayLifecycleInstrumentedTest`, which proves that background save and a
+  Settings-style pause or resume preserve the visible packed LCD snapshot on a
+  staged `SPIRALk` graph, and `SystemBarInsetsInstrumentedTest`, which proves
+  with fullscreen off that the calculator and the Settings screen stay out of
+  the system bars.
 - `ProgramFixtureInstrumentedTest` also treats LCD redraw activity from the JNI
   snapshot as valid run evidence for fast-returning fixtures such as
   `GudrmPL.p47`, matching the host workload harness instead of requiring only

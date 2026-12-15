@@ -67,8 +67,7 @@ UPSTREAM_REQUIRED_FILES=(
 # A sync leaves these out of what it writes. A root file missing from this list
 # would be replaced by upstream's copy on the next sync: upstream ships its own
 # AGENTS.md and CLAUDE.md, so those two are the live case.
-# verify-restore-boundary fails when a tracked root path is missing here; the
-# tracked root set in AGENTS.md is a copy no check holds.
+# verify-restore-boundary fails when a tracked root path is missing here.
 REPO_OWNED_RESTORE_PATHS=(
     .gitignore
     .pre-commit-config.yaml

@@ -1,7 +1,8 @@
 """Hold android/r47-defaults.properties to what every reader reads alike.
 
 Three kinds of reader parse the file: Gradle through java.util.Properties,
-build_android.sh by sourcing it as shell, and the scripts through `r47_default`.
+build_android.sh by sourcing it as shell, and the scripts line by line, most of
+them through `r47_default`, a few with a `sed` or `grep` of their own.
 They agree only on plain lines: Properties unescapes a backslash and keeps the
 last of a repeated key, the shell runs `$(...)` and stops a value at a space,
 and `r47_default` refuses a repeated key. So each line is a comment, a blank,

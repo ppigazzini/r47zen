@@ -473,8 +473,9 @@ jobs:
           # The imported .p47 corpus under ThreadSanitizer: the worker runs each
           # program as the calculator thread while the main thread watches it and
           # stops it with keys, so a data race between them fails the lane.
-          # SPIRALk alone may end on the outer timeout as degraded coverage. No
-          # emulator. Reuses the staged native inputs the workload step produced.
+          # Every program must end within its bound; the script tolerates no
+          # timeout. No emulator. Reuses the staged native inputs the workload
+          # step produced.
           mkdir -p ci-artifacts/logs
           bash ./scripts/workload-regressions/run_workload_regressions_tsan.sh 2>&1 \
             | tee ci-artifacts/logs/host-workload-regressions-tsan.log

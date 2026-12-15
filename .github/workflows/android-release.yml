@@ -717,10 +717,9 @@ jobs:
   verify-production-release:
     name: Verify production release on the emulator
     # The device tests and the smoke compile with the PGO profile the shipped
-    # library was built with, so the job waits for the build job: about 8 minutes
-    # of wall time on a release, and no job minutes, against collecting a profile
-    # here, which costs 94 s and need not give the same bytes. The
-    # emulator is x86_64, so the arm64 bytes that ship still run on no lane.
+    # library is built with, so the job waits for collect-release-pgo-profile, as
+    # the build job does: a profile collected here need not give the same bytes.
+    # The emulator is x86_64, so the arm64 bytes that ship still run on no lane.
     needs:
       - resolve-release-inputs
       - resolve-upstream-core
