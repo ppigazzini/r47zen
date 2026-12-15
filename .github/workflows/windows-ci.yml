@@ -191,14 +191,6 @@ jobs:
           command -v gdk-pixbuf-query-loaders > /dev/null
           command -v xlsxio_xlsx2csv > /dev/null
 
-      - name: Detect runner build concurrency
-        id: jobs
-        run: |
-          set -euo pipefail
-
-          jobs=$(nproc)
-          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
-
       - name: Sync authoritative upstream core
         run: |
           set -euo pipefail
@@ -258,9 +250,7 @@ jobs:
           log_file="ci-artifacts/logs/build-windows-${{ matrix.artifact_suffix }}.log"
           mkdir -p "$(dirname "$log_file")"
 
-          make \
-            NINJAFLAGS="-j ${{ steps.jobs.outputs.jobs }}" \
-            dist_windows 2>&1 | tee "$log_file"
+          make dist_windows 2>&1 | tee "$log_file"
 
       - name: Show compiler cache stats
         # After a failed build too, but only once ccache is configured: with

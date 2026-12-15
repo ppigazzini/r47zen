@@ -234,10 +234,7 @@ jobs:
           set -euo pipefail
 
           mkdir -p ci-artifacts/logs
-          make \
-            NINJAFLAGS="-j ${{ steps.jobs.outputs.jobs }}" \
-            XVFB=xvfb-run \
-            dist_linux 2>&1 | tee ci-artifacts/logs/build-linux.log
+          make XVFB=xvfb-run dist_linux 2>&1 | tee ci-artifacts/logs/build-linux.log
 
       - name: Show compiler cache stats
         # After a failed build too, but only once ccache is configured: with
