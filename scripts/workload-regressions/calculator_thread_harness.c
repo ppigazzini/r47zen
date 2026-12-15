@@ -1397,6 +1397,11 @@ static long backupSize(void) {
   return stat(path, &info) == 0 ? (long)info.st_size : -1;
 }
 
+// The file a --save-forever child makes once it has started, before its first save.
+static void savingMarkerPath(char *path, size_t size) {
+  snprintf(path, size, "%s/saving", workDir);
+}
+
 static void caseKillDuringSavesNeverCutsTheFile(void) {
   startCalculator();
   saveOnceIdle();
@@ -1405,8 +1410,11 @@ static void caseKillDuringSavesNeverCutsTheFile(void) {
   fflush(NULL);
   char temp[1024];
   snprintf(temp, sizeof(temp), "%s/backupR47.cfg.tmp", workDir);
+  char saving[1024];
+  savingMarkerPath(saving, sizeof(saving));
   int cutMidWrite = 0;
   for (int round = 0; round < 12; round++) {
+    unlink(saving);
     const pid_t child = fork();
     if (child == 0) {
       // Only this thread survives the fork, so a fresh image runs the saves.
@@ -1416,7 +1424,13 @@ static void caseKillDuringSavesNeverCutsTheFile(void) {
       execl(self, self, workDir, programDir, "--save-forever", (char *)NULL);
       _exit(99);
     }
-    sleepMs(150 + round * 37);
+    // Two kills inside the restore set the file aside as one that crashes its start,
+    // so the clock runs from the end of the start, however slow the host is.
+    for (int i = 0; i < 3000 && access(saving, F_OK) != 0; i++) {
+      sleepMs(10);
+    }
+    CHECK(access(saving, F_OK) == 0, "round %d never started", round);
+    sleepMs(round * 37);
     kill(child, SIGKILL);
     int status = 0;
     waitpid(child, &status, 0);
@@ -1433,6 +1447,9 @@ static void caseKillDuringSavesNeverCutsTheFile(void) {
 
 static void saveForever(void) {
   startCalculator();
+  char saving[1024];
+  savingMarkerPath(saving, sizeof(saving));
+  close(open(saving, O_CREAT | O_WRONLY, 0600));
   for (;;) {
     r47_service_save_and_wait(5000);
   }
