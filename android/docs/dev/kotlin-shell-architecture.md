@@ -112,8 +112,8 @@ flowchart LR
   change and be tested alone: a declaration two files share lives in a third,
   the setting defaults in `ShellSettings` beside the descriptors that read them,
   the softkey tuning in `KeyVisualPolicy.kt`, and the font set in
-  `KeypadFonts.kt`. The one cycle allowed is the three Activities, which name
-  each other's classes in their intents
+  `KeypadFonts.kt`. The one cycle allowed is `MainActivity`, `SettingsActivity`,
+  and `FactoryResetController`, which name each other's classes
 
 ## Main coordination flow
 
@@ -150,14 +150,15 @@ Main flow:
    with a stack of `THREAD_STACK_BYTES`. A later Activity's call returns at
    once. The thread reaches its host only through the `CalculatorHost` the
    latest Activity attached, so a recreated Activity's predecessor is
-   collectable once it detaches in `onDestroy()`. `launchFilePicker` and
-   `onFileRequestLost` arrive on the main thread; the other host methods arrive on
-   the calculator thread, and post their Android work to the main handler or hand
-   it to `CalculatorAnswers`. What must outlive an Activity stays in
-   `CalculatorEngine`: the one `NativeFileRequestGate`, and the toast for a lost
-   write, from the application context. An upstream warning is a dialog on the
-   host; with no host it is logged, and the latest three wait in `HeldWarnings` for
-   the next Activity to attach.
+   collectable once it detaches in `onDestroy()`. `launchFilePicker`,
+   `onFileRequestLost`, `showWarning`, and `showDisplayText` arrive on the main
+   thread; the other host methods arrive on the calculator thread, and post
+   their Android work to the main handler or hand it to `CalculatorAnswers`.
+   What must outlive an Activity stays in `CalculatorEngine`: the one
+   `NativeFileRequestGate`, and the toast for a lost write, from the application
+   context. An upstream warning is a dialog on the host; with no host it is
+   logged, and the latest three wait in `HeldWarnings` for the next Activity to
+   attach.
 4. `NativeDisplayRefreshLoop` is the single UI-side poller for LCD and keypad
    scene state.
 5. `NativeDisplayRefreshLoop` watches packed-display and keypad-snapshot
@@ -546,10 +547,10 @@ instead of Android focus search on keypad descendants.
   fails on any other entry that is only a link. The app links no
   license-viewer library: `play-services-oss-licenses` pulls in Compose, Play
   services, and Guava for that one screen. A debug variant lists the plugin's single placeholder entry
-- `SettingsFragment` owns the user-facing behavior copy for
-  `fullscreen_mode` and `force_close_on_exit`; those summaries stay fixed and
-  describe what enabling each toggle does instead of duplicating the visible
-  on or off state
+- `root_preferences.xml` sets the user-facing behavior copy for
+  `fullscreen_mode` and `force_close_on_exit` from `strings.xml`; those
+  summaries stay fixed and describe what enabling each toggle does instead of
+  duplicating the visible on or off state
 - `MainActivity` keeps the calculator shell dark even on a light-themed
   device: `Theme.R47` is a fixed dark Material 3 theme, not a DayNight theme,
   and the phone light or dark setting must never change the app theme.
@@ -580,10 +581,11 @@ instead of Android focus search on keypad descendants.
   its descriptor. `HapticFeedbackController.kt` reads the haptic settings
   together, since the Android default applies only at the default strength
 - LCD appearance stays on a curated Android-local theme list owned by
-  `LcdThemePolicy.kt`; the `lcd_theme` descriptor normalizes stored values,
-  `lcd_luminance` is clamped to `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`, and the
-  controller routes the optional `lcd_negative` inverse-display toggle before
-  `MainActivity.kt` applies the selected palette
+  `LcdTheme.kt`, which `LcdThemePolicy.kt` resolves to a palette; the
+  `lcd_theme` descriptor normalizes stored values, `lcd_luminance` is clamped to
+  `MIN_LCD_LUMINANCE..MAX_LCD_LUMINANCE`, and the controller routes the optional
+  `lcd_negative` inverse-display toggle before `MainActivity.kt` applies the
+  selected palette
 - `show_developer_performance_hud` is a developer-only Android setting.
   `MainActivityPreferenceController.kt` reads that toggle plus the companion
   `developer_performance_hud_window_millis` slider, pushes the toggle to

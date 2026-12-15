@@ -218,7 +218,10 @@ input feeds that commit back
    release's packaging-evidence archive. Note `android_source_commit=` too if
    you need the overlay (see the limit below).
 2. **Re-release the signed production build** with that full 40-character
-   commit, as the next release in `android/r47-defaults.properties`:
+   commit, as the next release in `android/r47-defaults.properties`.
+   `require-green-ci` refuses the pair until `android-ci` has published its
+   `-dev` release, so make the dispatch of step 3 on `main` first and wait for
+   it:
 
    ```sh
    gh workflow run android-release.yml --ref main \

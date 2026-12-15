@@ -54,9 +54,9 @@ flowchart TD
 | calculator thread, key buffer, service queue, and display loop | `CalculatorEngine.kt`, `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_lifecycle.c`, `jni_display.c`, `hal/keys.c`, `host_services.c`, `keypad_scene.c` | `build_calculator_thread_harness.sh`, `scripts/workload-regressions/build_bridge_tsan_harness.sh`, `NativeDisplayRefreshLoopTest.kt`, `KeyInputTest.kt`, `NativeKeypadSnapshotStoreTest.kt`, `GraphRedrawInstrumentedTest.kt`, `KeypadTouchInstrumentedTest.kt`, `run_workload_regressions.sh` | the two harnesses first, then the focused JVM tests, then the host workload lane when long runs moved |
 | what `hal/keys.c` assumes about who sleeps (upstream's `sys_sleep` callers against `calculatorAtRest`) | `hal/keys.c`, upstream `src/c47/c47.c` and `src/c47/programming/input.c` | `run_upstream_hal_contract.sh` | `bash ./scripts/android/run_upstream_hal_contract.sh "$PWD/src"` after an upstream sync |
 | developer performance HUD preference, configurable sample-window slider, snapshot transport, and shell visibility | `DeveloperPerformanceSnapshot.kt`, `NativeDisplayRefreshLoop.kt`, `MainActivityPreferenceController.kt`, `MainActivity.kt`, `ReplicaOverlay.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml` | `NativeDisplayRefreshLoopTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `ReplicaOverlayGoldenTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.NativeDisplayRefreshLoopTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest` |
-| graph LCD touch gate (proven `CM_GRAPH` path with `-MNU_PLOT_FUNC` and `-MNU_GRAPHS`), the two-finger tap's reset to the starting window, the touch session's end with the graph, and the starting window a save writes, multi-touch pointer continuity, post-start continuation deadband for stationary-finger jitter, bounded queued-pan backlog capping (`<= 4.0f` normalized backlog per axis), bounded per-apply pan splitting (`<= 1.0f` normalized per native apply), widened pinch queue clamp (`0.4f..2.5f`), native oversized-input rejection, transactional finite graph-bounds commit checks (`+/-1.0e38f`), restore-time graph-bounds sanitization after `restoreCalc()`, and LCD graph-touch settings copy | `ReplicaOverlay.kt`, `MainActivityPreferenceController.kt`, `MainActivity.kt`, `GraphGestureAccumulator.kt`, `android/app/src/main/cpp/r47zen/jni_input.c`, `android/app/src/main/cpp/r47zen/host_services.c`, `android/app/src/main/cpp/r47zen/hal/keys.c`, `android/app/src/main/cpp/r47zen/jni_lifecycle.c`, `android/app/src/main/cpp/r47zen/jni_program_load_test.c`, `android/app/src/main/res/values/strings.xml` | the graph-touch cases of `calculator_thread_harness.c`, `GraphGestureAccumulatorTest.kt`, `GraphGestureAccumulatorPropertyTest.kt`, `GraphGestureFlusherTest.kt`, `GraphTouchVisualPolicyTest.kt`, `LcdGestureRecognizerTest.kt`, `ReplicaOverlayGoldenTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `GraphTouchStressInstrumentedTest.kt` | `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh`; `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.GraphGestureAccumulatorTest --tests io.github.ppigazzini.r47zen.GraphGestureFlusherTest --tests io.github.ppigazzini.r47zen.LcdGestureRecognizerTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest && ./gradlew :app:assembleDebugAndroidTest :app:connectedDebugAndroidTest --tests io.github.ppigazzini.r47zen.GraphTouchStressInstrumentedTest` |
-| stop delivery during long-running execution: `R/S` and `EXIT` on the FIFO, and what upstream's polls do with them | `hal/keys.c`, upstream `exitKeyWaiting` in `src/c47/c47Extensions/addons.c`, `runProgram` in `src/c47/programming/lblGtoXeq.c`, `fnPause` in `src/c47/programming/input.c`, `ProgramLoadTestBridge.kt`, `jni_program_load_test.c` | `calculator_thread_harness.c`, `scripts/workload-regressions/run_workload_regressions.sh`, `ProgramFixtureInstrumentedTest.kt`, `DisplayLifecycleInstrumentedTest.kt` | the calculator thread harness first, then the host workload lane, then `:app:assembleDebugAndroidTest` plus `:app:connectedDebugAndroidTest` |
-| settings lifecycle and activity recreation LCD preservation | `MainActivity.kt`, `CalculatorEngine.kt`, `jni_upcalls.c`, `jni_lifecycle.c`, `ProgramLoadTestBridge.kt` | `DisplayLifecycleInstrumentedTest.kt`, `scripts/android/run_16kb_runtime_smoke.sh`; on the host, the save, OFF, parking, and stop cases of `calculator_thread_harness.c`; on the JVM, `NativeFileRequestGateTest.kt` and `FactoryResetControllerTest.kt` | the calculator thread harness and `:app:testDebugUnitTest` first, then `:app:assembleDebugAndroidTest` plus `:app:connectedDebugAndroidTest`, or `bash ./scripts/android/run_16kb_runtime_smoke.sh` when 16 KB runtime proof matters |
+| graph LCD touch gate (proven `CM_GRAPH` path with `-MNU_PLOT_FUNC` and `-MNU_GRAPHS`), the two-finger tap's reset to the starting window, the touch session's end with the graph, and the starting window a save writes, multi-touch pointer continuity, post-start continuation deadband for stationary-finger jitter, bounded queued-pan backlog capping (`<= 4.0f` normalized backlog per axis), bounded per-apply pan splitting (`<= 1.0f` normalized per native apply), widened pinch queue clamp (`0.4f..2.5f`), native oversized-input rejection, transactional finite graph-bounds commit checks (`+/-1.0e38f`), restore-time graph-bounds sanitization after `restoreCalc()`, and LCD graph-touch settings copy | `ReplicaOverlay.kt`, `MainActivityPreferenceController.kt`, `MainActivity.kt`, `GraphGestureAccumulator.kt`, `android/app/src/main/cpp/r47zen/jni_input.c`, `android/app/src/main/cpp/r47zen/host_services.c`, `android/app/src/main/cpp/r47zen/hal/keys.c`, `android/app/src/main/cpp/r47zen/jni_lifecycle.c`, `android/app/src/main/cpp/r47zen/jni_program_load_test.c`, `android/app/src/main/res/values/strings.xml` | the graph-touch cases of `calculator_thread_harness.c`, `GraphGestureAccumulatorTest.kt`, `GraphGestureAccumulatorPropertyTest.kt`, `GraphGestureFlusherTest.kt`, `GraphTouchVisualPolicyTest.kt`, `LcdGestureRecognizerTest.kt`, `ReplicaOverlayGoldenTest.kt`, `MainActivityPreferenceControllerTest.kt`, `SettingsPreferenceSummaryTest.kt`, `GraphTouchStressInstrumentedTest.kt` | `bash ./scripts/workload-regressions/build_calculator_thread_harness.sh`; `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.GraphGestureAccumulatorTest --tests io.github.ppigazzini.r47zen.GraphGestureFlusherTest --tests io.github.ppigazzini.r47zen.LcdGestureRecognizerTest --tests io.github.ppigazzini.r47zen.ReplicaOverlayGoldenTest --tests io.github.ppigazzini.r47zen.MainActivityPreferenceControllerTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest && ./gradlew :app:connectedDebugAndroidTest -Pr47.includeProgramLoadTestBridge=true -Pandroid.testInstrumentationRunnerArguments.class=io.github.ppigazzini.r47zen.GraphTouchStressInstrumentedTest` |
+| stop delivery during long-running execution: `R/S` and `EXIT` on the FIFO, and what upstream's polls do with them | `hal/keys.c`, upstream `exitKeyWaiting` in `src/c47/c47Extensions/addons.c`, `runProgram` in `src/c47/programming/lblGtoXeq.c`, `fnPause` in `src/c47/programming/input.c`, `ProgramLoadTestBridge.kt`, `jni_program_load_test.c` | `calculator_thread_harness.c`, `scripts/workload-regressions/run_workload_regressions.sh`, `ProgramFixtureInstrumentedTest.kt`, `DisplayLifecycleInstrumentedTest.kt` | the calculator thread harness first, then the host workload lane, then `:app:connectedDebugAndroidTest -Pr47.includeProgramLoadTestBridge=true` |
+| settings lifecycle and activity recreation LCD preservation | `MainActivity.kt`, `CalculatorEngine.kt`, `jni_upcalls.c`, `jni_lifecycle.c`, `ProgramLoadTestBridge.kt` | `DisplayLifecycleInstrumentedTest.kt`, `scripts/android/run_16kb_runtime_smoke.sh`; on the host, the save, OFF, parking, and stop cases of `calculator_thread_harness.c`; on the JVM, `NativeFileRequestGateTest.kt` and `FactoryResetControllerTest.kt` | the calculator thread harness and `:app:testDebugUnitTest` first, then `:app:connectedDebugAndroidTest -Pr47.includeProgramLoadTestBridge=true`, or `bash ./scripts/android/run_16kb_runtime_smoke.sh` when 16 KB runtime proof matters |
 | settings behavior copy, main-shell menu copy, follow-up copy-popup parity, developer performance HUD copy, fixed dark shell and popup theme invariants, the explicit checked settings-switch orange-track and blue-thumb tint mapping, adaptive settings host layout, and dependent keypress haptic default-toggle plus custom-duration copy | `SettingsActivity.kt`, `SettingsSwitchPreference.kt`, `MainActivity.kt`, `DisplayActionController.kt`, `android/app/src/main/cpp/r47zen/jni_clipboard.c`, `android/app/src/main/cpp/r47zen/hal/gui.c`, `android/app/src/main/res/layout/settings_activity.xml`, `android/app/src/main/res/layout-w600dp/settings_activity.xml`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml`, `AndroidManifest.xml`, `android/app/src/main/res/values/themes.xml` | `DisplayActionControllerTest.kt`, `SettingsActivityThemeTest.kt`, `SettingsPreferenceSummaryTest.kt`, `ShellSettingsTest.kt`, `SettingsLinkTest.kt`, `MainShellThemeTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.DisplayActionControllerTest --tests io.github.ppigazzini.r47zen.SettingsActivityThemeTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest --tests io.github.ppigazzini.r47zen.SettingsLinkTest --tests io.github.ppigazzini.r47zen.MainShellThemeTest` |
 | Paste Number: clip text to tokens, the one service request, every refusal, tokens to stack values against the live core, and a paste across a computation | `PasteNumber.kt`, `DisplayActionController.kt`, `android/app/src/main/cpp/r47zen/jni_input.c`, `host_services.c` | `PasteNumberTest.kt`, `DisplayActionControllerTest.kt`, `CalculatorAnswersTest.kt`, `scripts/workload-regressions/clipboard_overflow_harness.c`, `calculator_thread_harness.c`, `ClipboardRoundTripInstrumentedTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.PasteNumberTest --tests io.github.ppigazzini.r47zen.DisplayActionControllerTest`; `bash ./scripts/workload-regressions/build_clipboard_overflow_harness.sh` |
 | keypad haptic gate, Android-default toggle versus custom `0..100 ms` override, and press-only keypad cadence | `HapticFeedbackController.kt`, `ReplicaKeypadLayout.kt`, `MainActivity.kt`, `SettingsActivity.kt`, `android/app/src/main/res/xml/root_preferences.xml`, `android/app/src/main/res/values/strings.xml`, `AndroidManifest.xml` | `HapticFeedbackControllerTest.kt`, `ReplicaKeypadLayoutHapticsTest.kt`, `SettingsPreferenceSummaryTest.kt` | `cd android && ./gradlew :app:testDebugUnitTest --tests io.github.ppigazzini.r47zen.HapticFeedbackControllerTest --tests io.github.ppigazzini.r47zen.ReplicaKeypadLayoutHapticsTest --tests io.github.ppigazzini.r47zen.SettingsPreferenceSummaryTest` |
@@ -148,7 +148,7 @@ the `Family` type in `_contract_data.py`, and an export missing a family it
 analyzes, so an export that spells a family otherwise fails instead of being
 skipped.
 
-Five helper modules serve the suite:
+These helper modules serve the suite:
 `scripts/r47_contracts/_kotlin_sources.py` finds the Kotlin file that declares
 each type a contract reads, by its top-level declaration rather than its path,
 so a file moved into a package keeps its contract, and a name declared twice or
@@ -158,9 +158,12 @@ those files; `scripts/r47_contracts/_workflows.py` loads each workflow with
 PyYAML as the runner reads it and lists the `needs` each job reads, and
 `scripts/r47_contracts/_expressions.py` evaluates a `${{ }}` expression as the
 runner does, refusing a form it does not read rather than reading it as true,
-so a CI contract checks what a workflow does rather than how it is spelled; and
-`scripts/r47_contracts/runtime_fonts.py` finds the font files the font and
-visual-policy derivers read, hydrated `res/fonts` first, then the app's assets.
+so a CI contract checks what a workflow does rather than how it is spelled;
+`scripts/r47_contracts/_keypad_wire.py` reads the keypad snapshot's wire layout
+from `keypad_fixture_bridge.h`, so no reader of the fixtures keeps a number of
+its own; and `scripts/r47_contracts/runtime_fonts.py` finds the font files the
+font and visual-policy derivers read, hydrated `res/fonts` first, then the app's
+assets.
 
 The two hand-maintained inputs have a declared shape, and the loader is the
 gate. `scripts/r47_contracts/_contract_data.py` owns a valgebra schema for each:
@@ -245,11 +248,11 @@ shallow, so the local object store holds a single upstream commit and
 `upstream_commit` is a watermark for the snapshot as a whole.
 
 The ledger also records the upstream HAL files the Android HAL follows, which no
-golden derives from: every header in `src/c47/hal/`, GTK's and the suite's
-`lcd.c` and `io.c`, the simulator HALs that change first in the same merge, and
-GTK's key handler in `gtkGui.c`, which `pc_keyboard.c` ports and whose logic no
-contract holds; `run_upstream_hal_contract.sh` already hashes GTK's `hal/keys.c`
-whole.
+golden derives from: every header in `src/c47/hal/` but `tport.h`, the serial
+port only upstream's simulator build compiles, GTK's and the suite's `lcd.c` and
+`io.c`, the simulator HALs that change first in the same merge, and GTK's key
+handler in `gtkGui.c`, which `pc_keyboard.c` ports and whose logic no contract
+holds; `run_upstream_hal_contract.sh` already hashes GTK's `hal/keys.c` whole.
 Upstream redefined `BLT_SET` (492298ff) and the `lcd_buffer` polarity (1560394c)
 with every signature unchanged, so a changed hash is the only sign. Each names
 the file under `android/app/src/main/cpp/r47zen/hal/` to re-read and the
@@ -266,7 +269,8 @@ Two findings, gated differently on purpose:
   `scripts/r47_contracts/_repo_paths.py` and the font assets in
   `scripts/r47_contracts/derive_key_font_policy.py`, so a new upstream input
   cannot enter the suite without the ledger noticing, plus the HAL files above;
-  the contract test holds that each upstream HAL header is among them.
+  the contract test holds that each header its `_UPSTREAM_HAL_HEADERS` lists is
+  among them, so a header upstream adds passes unseen until someone lists it.
 - **drift** - a recorded input moved. Normal under a tracks-latest-HEAD policy,
   so it is reported and never fails a lane by itself. The report names the
   goldens and test modules the moved bytes put in question, from the surface
@@ -323,13 +327,15 @@ Its Robolectric classes run at the SDK the app targets: no class but
 targetSdkVersion of the merged manifest, which `R47_DEFAULT_ANDROID_TARGET_SDK`
 sets. `RobolectricSdkTest.kt` fails when a default class's framework is any
 other level, and `test_robolectric_sdk_owner_contract.py` fails on another class
-or a `robolectric.properties` that pins one. `ApiLevelArmsTest.kt` runs every
-`Build.VERSION.SDK_INT` arm in the shell, in `HapticFeedbackController`,
-`StorageAccessCoordinator`, `WindowModeController`, and `ReplicaOverlay`, against
-the framework at 24, `minSdk`, below O, R, and S, and at 30, at or above O and R
-and below S; the target covers the side above all three. Seeding the
-pulse's, the picker's start folder's, or the pan slop's arm down to N turns its
-test red; the pan slop's then reads a classification API 24 lacks. From API 36 Robolectric's sandbox
+or a `robolectric.properties` that pins one. `CalculatorAnswers` takes the API
+level as a parameter, and `CalculatorAnswersTest.kt` runs its API 33 arm on both
+sides. `ApiLevelArmsTest.kt` runs every other `Build.VERSION.SDK_INT` arm in the
+shell, in `HapticFeedbackController`, `StorageAccessCoordinator`,
+`WindowModeController`, and `ReplicaOverlay`, against the framework at 24,
+`minSdk`, below O, R, and S, and at 30, at or above O and R and below S; the
+target covers the side above all three. Seeding the pulse's, the picker's start
+folder's, or the pan slop's arm down to N turns its test red; the pan slop's
+then reads a classification API 24 lacks. From API 36 Robolectric's sandbox
 needs `java.base/jdk.internal.access` exported, which `app/build.gradle` passes
 to every unit-test JVM. A targetSdk newer than the pinned Robolectric supports
 fails every Robolectric class, which is the signal to bump Robolectric with it.
@@ -345,12 +351,12 @@ checks. A read the public API cannot make suppresses the rule at its site,
 beside its reason; one does, a framework clip with no items. Each
 `android/app/detekt-baseline-<variant>.xml` lists the findings the code carried
 when that task was adopted, size, complexity, and style ones with a few
-exception-handling and unused-parameter ones; a new finding fails, and so does an entry no
-finding matches anymore; `run_detekt_baseline_contract.sh` sees both fail on
-seeded baselines. The plain `detekt` task skips every rule that needs
-types, so Gradle runs the two typed tasks in its place. It is a static check, not
-a test: it bounds function and class size, complexity, and magic numbers in new
-code, finds unused code, and proves nothing about behavior.
+exception-handling ones; a new finding fails, and so does an entry no finding
+matches anymore; `run_detekt_baseline_contract.sh` sees both fail on seeded
+baselines. The plain `detekt` task skips every rule that needs types, so Gradle
+runs the two typed tasks in its place. It is a static check, not a test: it
+bounds function and class size, complexity, and magic numbers in new code, finds
+unused code, and proves nothing about behavior.
 
 Each test file opens with what it locks, and the
 [contract inventory](#contract-inventory) names it with the surface it holds;
@@ -381,24 +387,25 @@ Each instrumentation source opens with what it covers, and the
   each measured on `main` took under two),
   and the complete `ProgramFixtureInstrumentedTest` class under its own bounded
   outer timeout, failing the lane if a selection hangs, runs no test, or reports
-  a class other than the one it asked for. A selection's Gradle log never names
-  the test that runs. AGP's Unified Test Platform (UTP), which runs the
-  connected tests, opens a test's logcat file (`logcat-<class>-<method>.txt` in
-  the selection's results) at the test's `TestRunner: started` line, so a hang
-  before the first test, in an install or the instrumentation's start, leaves
-  no device log, and no logcat holds a thread's stack. So when the outer
-  timeout stops a selection, the wrapper keeps, before it force-stops the app,
-  the device log (`adb logcat -d`, as far back as the device's buffers reach,
-  which can include earlier selections) as
+  a class other than the one it asked for. It skips a class whose `@SdkSuppress`
+  floor is above the device's API level, as on the minSdk emulator. A
+  selection's Gradle log never names the test that runs. AGP's Unified Test
+  Platform (UTP), which runs the connected tests, opens a test's logcat file
+  (`logcat-<class>-<method>.txt` in the selection's results) at the test's
+  `TestRunner: started` line, so a hang before the first test, in an install or
+  the instrumentation's start, leaves no device log, and no logcat holds a
+  thread's stack. So when the outer timeout stops a selection, the wrapper
+  keeps, before it force-stops the app, the device log (`adb logcat -d`, as far
+  back as the device's buffers reach, which can include earlier selections) as
   `android-connected-<selection>-logcat.log` and an `adb bugreport`, whose VM
   traces hold the Java stacks of the app processes' threads, as
   `android-connected-<selection>-bugreport.zip`, beside the Gradle log in
   `ci-artifacts/logs`. Each capture runs under
   `R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT`, and its failure does not stop the
   run: a device that does not answer in time leaves an empty or cut file, or
-  none, though the error still names both. If Gradle's cancellation has
-  already ended the instrumentation, the report holds the log and the system's
-  state, not the hung threads
+  none, though the error still names both. If Gradle's cancellation has already
+  ended the instrumentation, the report holds the log and the system's state,
+  not the hung threads
 - The connected-device lane includes a required `MANSLV2.p47:stop`
   bounded-stop regression inside that shared per-fixture wrapper, beside the
   `MANSLV2.p47` run that holds the program's root in Y: after

@@ -174,12 +174,12 @@ large_row_y(r) = 2330 + 260 * r        where r = 0..3
 
 Rendered slot and body rules:
 
-- softkeys use `192 x 144` outer slots and a `2`-unit draw inset on each side
-- small-row standard keys use `272`-unit slots and `192`-unit button views
-  inside a `236`-unit non-softkey view height
+- softkeys use `192 x 144` outer slots and a `2`-pixel draw inset on each side
+- small-row standard keys use `272`-unit slots and `192`-unit bodies inside a
+  `236`-unit non-softkey view height
 - key `13` uses the measured `462`-unit width and is not re-derived from a
   nominal two-column gap model
-- visible matrix keys use `331`-unit slots and `228`-unit button views
+- visible matrix keys use `331`-unit slots and `228`-unit bodies
 - base-operator keys use `192`-unit slots with no fourth-label spacer
 
 The touch-cell map follows the same measured geometry but does not reuse the
@@ -196,8 +196,8 @@ Main keys resolve one `KeyRenderSpec` before draw, then paint the body, labels,
 and accessibility output from that resolved spec. The spec holds its own value
 types, `TextAlign` and `StrokeCap`, and plain float rectangles; the painters map
 them to `Paint` at draw through `render/PaintMapping.kt`, the one place they
-meet Android's. Its labels still carry a `Typeface`, chosen where the key view
-measures text.
+meet Android's. Its labels carry no `Typeface`: the painters draw them in
+`KeypadFontSet.labelFace`, the face they are measured in.
 
 Softkeys stay on a dedicated function-key renderer path because the native
 scene contract carries reverse-video, overlay, and preview rules that the
@@ -337,8 +337,9 @@ label keeps the core's name, as in GTK. GTK also cuts `CASE UP` and `CASE DN` to
 `CASE` in the `f` lane (`labelCaptionAimFa`); the app keeps them whole, a choice
 made with the commit `fix(android-keypad): restore alpha legend parity`, and
 `test_alpha_case_export_contract.py` holds the exported alpha scenes to it. One
-rule does not follow GTK: `MODE#` to `#` names a label no upstream item has, so
-it never fires.
+rule does not follow GTK: `MODE#` to `#` on the `g` label of key id `22`. No
+default layout puts the item upstream labels `MODE#` there, so only a user
+assignment reaches it.
 
 The main-key faces are a port: `keypad_scene.c` decides each from the core's key
 tables, where the softkeys come from what upstream drew. `run_main_key_parity_contract.sh`
@@ -390,7 +391,7 @@ Non-negotiable invariants:
   step
 - place each label at the width it draws: `TopLabelLaneGroupInput.fWidthAt`
   and `gWidthAt` give a label's ink span ([below](#typography-and-label-roles))
-  at a scale, and `CalculatorKeyView` measures it at the size `updateFontSize`
+  at a scale, and `MainKeySpecBuilder` measures it at the size `updateFontSize`
   gives that scale. Without a function the solver scales the text width linearly
 - scale only text: a label's `fFixedWidth` or `gFixedWidth` in
   `TopLabelLaneGroupInput`, the width a menu-label marker adds that does not
@@ -446,9 +447,9 @@ Renderer process rules for live maintenance:
   and text-shaping updates do not wait for the next key event
 
 Main keys and softkeys share one view class, and the seam is one shared spec
-model plus family-specific geometry builders: `CalculatorKeyView`
-builds the main-key spec, `CalculatorSoftkeyPainter` builds the softkey spec,
-and both painter paths consume the same `KeyRenderSpec` vocabulary.
+model plus family-specific geometry builders: `MainKeySpecBuilder` builds the
+main-key spec, `CalculatorSoftkeyPainter` builds the softkey spec, and both
+painter paths consume the same `KeyRenderSpec` vocabulary.
 
 Current native key-surface contract:
 
@@ -466,7 +467,7 @@ Current native key-surface contract:
 - reverse-video states keep their state-specific fill colors
 - main keys draw as plain rounded fills with no extra border, top bar, or
   bottom bar
-- main-key corner radius is `20 * referenceBodyToViewWidthScale`
+- main-key corner radius is `20 * MainKeyFrame.bodyScale`
 - softkey corner radius is `20 * softkeySurfaceScale`
 
 Base text sizes before per-key scaling:
@@ -483,39 +484,39 @@ corner, and the shared optical width delta. `CalculatorKeyView` is a plain
 ```text
 body_width = round(body_width_fraction * view_width)
 body_height = round(MAIN_KEY_BODY_HEIGHT_FRACTION_OF_VIEW * view_height)
-referenceBodyToViewWidthScale = body_width / designButtonWidth
-inset = referenceBodyToViewWidthScale
-half_width_bonus = (MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA * referenceBodyToViewWidthScale) / 2
+bodyScale = body_width / designButtonWidth
+inset = bodyScale
+half_width_bonus = (MAIN_KEY_BODY_OPTICAL_WIDTH_DELTA * bodyScale) / 2
 
-mainKeyRect.left = max(inset - half_width_bonus, inset)
-mainKeyRect.top = inset
-mainKeyRect.right = min(body_width - inset + half_width_bonus,
-                        view_width - inset)
-mainKeyRect.bottom = body_height - inset
+surface.left = max(inset - half_width_bonus, inset)
+surface.top = inset
+surface.right = min(body_width - inset + half_width_bonus,
+                    view_width - inset)
+surface.bottom = body_height - inset
 ```
 
-That `mainKeyRect` then drives the label placement rules:
+That `MainKeyFrame.surface` then drives the label placement rules:
 
 ```text
-button_center_x = mainKeyRect.centerX()
+button_center_x = surface.centerX()
 raw_button_center_x = body_width / 2
 primary_translation_x = button_center_x - raw_button_center_x
 
 gap = 10 * cell_scale
 group_width = measured_f_width + gap + measured_g_width
-group_left = mainKeyRect.centerX() - group_width / 2
+group_left = surface.centerX() - group_width / 2
 
 f_top = -86 * cell_scale
 g_top = -86 * cell_scale
 
-letter_left = mainKeyRect.right + 16 * cell_scale
+letter_left = surface.right + 16 * cell_scale
 letter_top = 80 * cell_scale
 ```
 
 The primary label is centered on the painted body, the `f` plus `g` pair is
 centered as one group on that same body centerline, and the fourth label is
 anchored from the painted body right edge rather than from the middle of the
-spare lane. `CalculatorKeyView` applies the fixed `16`, `80`, and `86` values
+spare lane. `MainKeySpecBuilder` applies the fixed `16`, `80`, and `86` values
 from `R47LabelLayoutPolicy`, and it must not recompute fourth-label placement
 from runtime glyph width or font-height compensation: a second source for that
 placement is how the Kotlin render drifts from the checked-in contract.
@@ -645,10 +646,11 @@ horizontal scale is positive and at most one.
 `CalculatorSoftkeyPainterCanvasTest` holds both at every width from one pixel
 to a full key's, with a mark and without.
 
-The native snapshot also preserves top-line, bottom-line, menu, and dotted-row
-flags. The current `CalculatorKeyView` softkey renderer does not draw those
-four flags directly; audit the native scene contract and Android renderer
-together before treating any of them as visible Android surfaces.
+The native snapshot also carries menu and dotted-row flags, and reserves
+top-line and bottom-line flags that nothing sets. `CalculatorSoftkeyPainter`
+does not draw those four flags directly; audit the native scene contract and
+Android renderer together before treating any of them as visible Android
+surfaces.
 
 The softkey capsule fill keys off the decoded scene type, not blank text
 alone:
@@ -663,10 +665,10 @@ native LCD menu convention: it runs from the lower-left inset toward the
 upper-right inset rather than from upper-left to lower-right.
 
 When the user selects softkey `graphic` or `off`, Android masks the decoded
-scene before the painter sees it. `graphic` clears text and value lanes only.
-`off` also clears reverse-video, overlay, preview, and strike flags so the key
-falls back to the populated default softkey capsule rather than pretending it
-is a native empty slot.
+scene before the painter sees it. `graphic` clears the label only. `off` also
+clears reverse-video, overlay, preview, and strike flags so the key falls back
+to the populated default softkey capsule rather than pretending it is a native
+empty slot.
 
 ## Typography and label roles
 
@@ -937,6 +939,6 @@ contracts and checked-in payloads.
 | wrong text, wrong mode state, wrong menu semantics | native scene export and `KeypadSnapshot.fromNative(...)` |
 | every key shifted together | `ReplicaKeypadLayout`, `ReplicaChromeLayout`, or `ReplicaOverlay` |
 | one key drawn wrong but content is right | the resolved `KeyRenderSpec` for that key, then `CalculatorKeyView` |
-| softkey overlay, preview, value, or strike mismatch | the resolved softkey `KeyRenderSpec`, then `CalculatorSoftkeyPainter` |
+| softkey overlay, preview, or strike mismatch | the resolved softkey `KeyRenderSpec`, then `CalculatorSoftkeyPainter` |
 | unchanged scene still causes keypad churn | `KeypadSnapshotRefreshGate`, `CalculatorKeyView.refreshMainKeyRenderSpec()`, then `CalculatorSoftkeyPainter.draw(...)` |
 | shell and LCD both look locally correct but globally misplaced | projection in `ReplicaChromeLayout` or `ReplicaOverlay` |

@@ -114,10 +114,10 @@ When a reviewed indexed LLVM profile is available, the Android build also
 consumes it through Gradle property `r47.pgoProfilePath` or environment
 variable `R47_PGO_PROFILE_PATH`, which feed CMake cache entry
 `R47_PGO_PROFILE_PATH`. Only the release-native configs consume that profile;
-the default debug lane remains profile-free. The release lane's build job and
-its emulator job compile with the profile the build job collects; android-ci's
-dev APK is assembled before its profile exists, so its library is not
-profile-guided, and its release notes say so.
+the default debug lane remains profile-free. Each of android-ci and the release
+lane collects one profile, in a job that calls `collect-pgo-profile.yml`, and
+its build job and its emulator job compile with it, so the dev APK's library is
+profile-guided too, as its release notes say.
 
 The library links with `r47zen/exports.map`, a version script that exports
 `JNI_OnLoad`, which registers `CalculatorEngine`'s natives by pointer, and, in a
@@ -344,12 +344,12 @@ harness's "a long-integer root of a huge degree answers" case holds it to that.
 The glue has three tiers. The ports, `android_runtime.c`, `glib_clock.c`,
 `legacy_printf.c`, and `jni_upcalls.c`, sit below everything and may be called
 from anywhere. The calculator side, the HAL under `hal/` and the services, the
-keypad scene, and the softkey capture, is one component by design: the core
-calls only the HAL, and `sys_sleep` is where the calculator thread runs the
-services at rest, so the HAL calls up into them. The JNI edge, each `jni_*`
-file's entries and `jni_registration.c`, sits on top; the four `jni_*` files
-that also hold calculator-thread work are part of the calculator side for those
-functions.
+PC keyboard, the keypad scene, and the softkey capture, is one component by
+design: the core calls only the HAL, and `sys_sleep` is where the calculator
+thread runs the services at rest, so the HAL calls up into them. The JNI edge,
+each `jni_*` file's entries and `jni_registration.c`, sits on top; the four
+`jni_*` files that also hold calculator-thread work are part of the calculator
+side for those functions.
 
 Each call from the HAL up into another glue module is a line of
 `scripts/r47_contracts/data/glue_upward_edges.txt`, caller and callee by module
@@ -374,10 +374,10 @@ APK whose dex lacks one. The entries cover:
 
 - the calculator thread's start and stop, its readiness, the host's visibility, and
   the autosave setting
-- key pushes: a press or a release, a cancel, a release if a key is down, and a PC
-  key's press or release
-- service requests: paste, graph gesture, the graph's two resets, register
-  copy, and save
+- key pushes: a press or a release, a cancel, a release if a key is down, and a
+  PC key's press, release, or cancel
+- service requests: paste, graph gesture, the graph's two resets, register copy,
+  a description of the display, and save
 - LCD graph-touch dispatch for drag-pan and pinch-zoom, gated to the proven
   graph-active path (`CM_GRAPH` with menus `-MNU_PLOT_FUNC` and
   `-MNU_GRAPHS`) and defined as a no-op outside supported graph screens
@@ -420,11 +420,12 @@ APK whose dex lacks one. The entries cover:
 - keypad snapshot generation reads and whole-snapshot copy
 - the SAF picker's result, `onFileSelectedNative` and `onFileCanceledNative`
 
-Native merges the gesture batches that arrive while the calculator is busy, with no
-clamp, and the admission checks above still apply to the merged batch. A drag that
-outlasts a slow re-solve can merge past `|dx| <= 1.0f` or the pinch range, and then
-the whole merged motion is rejected. That is a gap: it is read from
-`r47_service_graph_gesture` and `r47_apply_graph_gesture`, and no test drives it.
+Native merges the gesture batches that arrive while the calculator is busy, and
+`r47_apply_graph_gesture` clamps the merged batch to `|dx|, |dy| <= 1.0f` and
+the pinch range before the admission checks above see it. A drag that outlasts a
+slow re-solve therefore moves the graph by at most that limit, and the motion
+past it is lost. That is a gap: it is read from `r47_service_graph_gesture` and
+`r47_apply_graph_gesture`, and no test drives it.
 
 `CalculatorEngine` has no redraw entry point; `r47_force_refresh()` redraws at
 runtime init and for instrumentation only (see
@@ -535,10 +536,12 @@ on it, but neither looks for a race.
 - The lock-free signals, `packedDisplayGeneration` in `hal/lcd.c`,
   `publishedKeypadGeneration` and `requestedKeypadMode` in `keypad_scene.c`, and
   `fileRequest` in `jni_storage.c`, are C11 atomics, not plain
-  `volatile`. One thread writes each and another samples it with no lock; the
-  mutexes carry the happens-before for the payloads, so the generations stay relaxed
-  hints. Plain `volatile` would leave that concurrent access a data race under the C
-  memory model, which `build_bridge_tsan_harness.sh` flags, and
+  `volatile`. The calculator thread alone writes the two generations; both sides
+  write `requestedKeypadMode` and `fileRequest`, the second only under
+  `fileMutex`. Each is sampled with no lock; the mutexes carry the
+  happens-before for the payloads, so the generations stay relaxed hints. Plain
+  `volatile` would leave that concurrent access a data race under the C memory
+  model, which `build_bridge_tsan_harness.sh` flags, and
   `run_lock_free_signal_atomicity_contract.sh` holds the declarations.
 - What holds the thread rule: `runCalculatorNative` is the one native that runs core
   code, as the calculator thread's body. `jni_core_reach.py`, which
@@ -682,7 +685,7 @@ Native code reaches Kotlin through `g_jvm` and the class reference and method ID
 | access | function | thread |
 |---|---|---|
 | write | `JNI_OnLoad` and `r47_upcalls_bind`, once, inside `System.loadLibrary` | the thread that first touches `CalculatorEngine`, before the calculator thread starts |
-| read | `r47_upcall_*`, from `requestAndroidFile`, `ioFileOpen`, `_Buzz`, `r47_report_file_write_failure`, `show_warning`, `guiSetClipboardText`, `runService`, and `r47_calculator_main` | calculator |
+| read | `r47_upcall_*`, from `requestAndroidFile`, `ioFileOpen`, `_Buzz`, `r47_report_file_write_failure`, `r47_tones_at_rest`, `show_warning`, the state-file checks and `r47_offer_snap` in `hal/io.c`, `guiSetClipboardText`, `runService`, `r47_services_run`, and `r47_calculator_main` | calculator |
 | write `CalculatorHostSlot.current` | `attachHost`, `detachHost`, and `onHostStopped` through `stop` | main |
 | read `CalculatorHostSlot.current` | the `@Keep` up-calls `onCalculatorOff`, `onClipboardText`, `setClipboardText`, and `onPasteResult` | calculator |
 | read `CalculatorHostSlot.current` | `onHostStopped`, `hasHost`, and what `onDisplayText`, `onWarning`, and `fileRequestGate`'s launch and `onLost` post | main |
@@ -693,8 +696,9 @@ only thread that reads them exists, and nothing clears them. Native holds no
 reference to an Activity. `current` is `@Volatile`, and a host method that arrives on the
 calculator thread posts its Android work to the main handler, so a call that races
 `detachHost` reaches an Activity that is going away and touches none of its views from
-that thread. The two picker fields are plain, since only the main thread touches
-them; the transfer worker posts `onLost` to it rather than read the host.
+that thread. `live`, `started`, and `pickerOwnerId` are plain, since only the
+main thread touches them; the transfer worker posts `onLost` to it rather than
+read the host.
 
 ### Key and service state
 
@@ -709,10 +713,10 @@ and requires the keys after them to compute and each copy to be refused.
 | `keyBuffer`, `keyCount` | `hal/keys.c`, under `keyMutex` | `r47_key_push` and its kin (any); `r47_key_push_key`, the head inserts of `translateHostEvent` and `cancelPressedKey`, `popKey`, through `key_pop` and `keyPopForMainLoop`, and `key_pop_all` (calculator) | `key_empty`, `key_tail`, `popKey`, `sys_sleep` (calculator) | `keyCond` |
 | `hostEvents` slots, `nextHostEvent` | `hal/keys.c` | `pushHostLocked`, under `keyMutex` (any), which a full FIFO stops before it writes a slot | `hostEventOf`, under `keyMutex` (calculator) | the slot's key code, popped under `keyMutex` |
 | `insertAt`, `insertThread` | `hal/keys.c`, under `keyMutex` | `translateHostEvent`, `cancelPressedKey` (calculator) | `pushLocked`, which puts a key at the head only for the thread that set them | none |
-| `CTRL_State`, `SHIFT_State`, `event_keyval`, `ctrlUsed`, `pcKeyBusy` | `pc_keyboard.c` | `r47_pc_key_handle` (calculator) | the same | none; one thread |
-| `pushedKeyDown` | `hal/keys.c`, under `keyMutex` | `r47_key_push`, `r47_key_cancel`, `r47_key_release_if_down`, and a PC key's release in `r47_key_push_pc` (any); `r47_key_push_key` and `keyDispatchHostEvent` (calculator) | `wait_for_key_release` (calculator); `sys_last_scan` (any) | `keyCond` |
+| `CTRL_State`, `SHIFT_State`, `event_keyval`, `ctrlUsed`, `pcKeyBusy` | `pc_keyboard.c` | `r47_pc_key_handle`, `r47_pc_key_cancel` (calculator) | the same | none; one thread |
+| `pushedKeyDown` | `hal/keys.c`, under `keyMutex` | `r47_key_push`, `r47_key_cancel`, `r47_key_release_if_down`, and a PC key's release in `r47_key_push_pc` or its cancel in `r47_key_cancel_pc` (any); `r47_key_push_key` and `keyDispatchHostEvent` (calculator) | `wait_for_key_release` (calculator); `sys_last_scan` (any) | `keyCond` |
 | `pressedKey` | `hal/keys.c`, under `keyMutex` | `r47_key_push` (any); `r47_key_push_key` (calculator) | `sys_last_scan` (any) | none; read with `pushedKeyDown` under the lock |
-| `pcPressPushed`, `pcPressKeysym` | `hal/keys.c`, under `keyMutex` | `r47_key_push`, `r47_key_cancel`, `r47_key_release_if_down`, `r47_key_push_pc` (any); `r47_key_push_key`, `keyDispatchHostEvent` (calculator) | `r47_key_push_pc` (any); `keyDispatchHostEvent` (calculator) | none; read with `pushedKeyDown` under the lock |
+| `pcPressPushed`, `pcPressKeysym` | `hal/keys.c`, under `keyMutex` | `r47_key_push`, `r47_key_cancel`, `r47_key_release_if_down`, `r47_key_push_pc`, `r47_key_cancel_pc` (any); `r47_key_push_key`, `keyDispatchHostEvent` (calculator) | `r47_key_push_pc`, `r47_key_cancel_pc` (any); `keyDispatchHostEvent` (calculator) | none; read with `pushedKeyDown` under the lock |
 | `keysFromHost` | `hal/keys.c`, under `keyMutex` | `r47_keys_from_host`, from `r47_calculator_main` (calculator) | `wait_for_key_release` (calculator) | none; set once before the main loop |
 | `quitPending` | `hal/keys.c`, under `keyMutex` | `r47_key_push_quit` (any); `keyDispatchHostEvent` (calculator) | `sys_sleep`, `popKey` (calculator) | `keyCond` |
 | `quitInRing` | `hal/keys.c`, under `keyMutex` | `keyPopForMainLoop`, `popKey`, `keyDispatchHostEvent` (calculator) | `key_empty` (calculator) | none; one thread |
@@ -726,7 +730,7 @@ and requires the keys after them to compute and each copy to be refused.
 | `savesRequested`, `savesDone`, `savedUpTo` | `host_services.c`, under `serviceMutex` | `r47_service_save_and_wait` (main); `completeSaves` (calculator) | both | `r47_keys_wake`, `saveCond` |
 | `saveInProgress` | `host_services.c`, under `serviceMutex` | `saveMarked` (calculator) | `r47_service_save_and_wait` (main); `r47_services_save_pending` (calculator) | polled through the grace period |
 | `inputSinceSave`, `lastInputMs`, `lastSaveMs` | `host_services.c` | `r47_services_note_input`, `r47_services_note_saved` (calculator) | `r47_services_checkpoint_due_ms`; `lastInputMs` also `r47_keypad_publish_at_rest`, through `r47_services_last_input_ms` (calculator) | none; `sys_sleep` waits for the deadline |
-| `restSaveOwed` | `host_services.c` | `r47_services_save_pending`, `r47_services_note_saved`, `r47_services_checkpoint` (calculator) | `r47_services_checkpoint_due_ms` (calculator) | none; one thread, and the checkpoint is then due at once |
+| `restSaveOwed` | `host_services.c` | `r47_services_save_pending`, `r47_services_checkpoint`, `r47_services_run` (calculator) | `r47_services_checkpoint_due_ms` (calculator) | none; one thread, and the checkpoint is then due at once |
 | `autosaveEnabled` | `host_services.c`, atomic | `r47_service_set_autosave` (main) | the checkpoint, `r47_save_before_picker`, and the save after OFF in `r47_calculator_main` (calculator) | none |
 | `g_r47_stop_requested`, `g_r47_stop_without_save` | `jni_lifecycle.c`, atomic | `r47_calculator_stop` (main) | `r47_calculator_main`, `r47_save_settled` (calculator) | the quit it pushes |
 
@@ -783,12 +787,13 @@ the main thread waits for it.
   a computation or a running program for a pending save (`saveIfHostStopped` in
   `key_empty()`), unless the core has a file open. The last two can run inside a
   computation: the saved image then holds the run, which a restore clears, and
-  the blocks the computation held, which stay allocated until RESET. Either one
-  leaves a save owed at the next rest, which the checkpoint takes at once, host
-  stopped or not, so the state the run ends in reaches the disk too.
+  the blocks the computation held, which stay allocated until RESET. A pending
+  save that ran in a pause or at a poll leaves a save owed at the next rest,
+  which the checkpoint takes at once with autosave on, host stopped or not, so
+  the state the run ends in reaches the disk too. A picker's save leaves none.
 - `setAutoSaveNative(...)` passes the `auto_save_minimize` setting. With it off
   there is no idle checkpoint, no save before a picker, and no save after OFF,
-  and `onHostStopped` checks the setting itself.
+  and `MainActivity.onStop` asks `onHostStopped` for no save.
 - A save folds a running stopwatch into the saved copy and starts it again: a
   file saved running would restore as running with its time lost.
 - `r47_force_refresh()` is the explicit native redraw for runtime init, which
@@ -920,9 +925,11 @@ gives any field a file lacks; a cut inside a line would restore a wrong value, s
 refused. A file that is cut, older than the restore's floor, for another RAM size, or
 newer than this core's `BACKUP_VERSION`, is moved to `<file>.v<version>.<time>`, never
 over a copy kept before, the user is told, and the restore finds no file and starts
-afresh. Upstream's restore refuses the first three itself and has no ceiling; a newer
-file is refused here, because upstream migrates a file only forward, by its version,
-so a layout a later core wrote, such as renumbered items, reads as this core's. `stage_native_sources.sh` reads both versions from `saveRestoreBackup.c` into
+afresh. Upstream's restore itself refuses an older file and one for another RAM
+size, takes a cut one as far as it goes, and has no ceiling; a newer file is
+refused here, because upstream migrates a file only forward, by its version, so
+a layout a later core wrote, such as renumbered items, reads as this core's.
+`stage_native_sources.sh` reads both versions from `saveRestoreBackup.c` into
 the staged `generated/r47_backup_version.h`, and fails when either line moves.
 
 A file can also crash its own restore through a value no structure check judges, and
@@ -1127,10 +1134,10 @@ library's `GNU_RELRO` to end on a 16 KB page (`check_relro`), and the AAB's
 the temporary multi-ABI override only for hosted `x86_64` emulator execution.
 
 Runtime proof for the same contract lives in
-`scripts/android/run_16kb_runtime_smoke.sh`, which android-ci's nightly runs on a
-16 KB `x86_64` emulator image. That script checks the connected
-device or emulator page size through `adb shell getconf`, requires
-`16384`-byte pages, and then runs only
+`scripts/android/run_16kb_runtime_smoke.sh`, which every android-ci run that
+publishes, and a dispatch with `sixteen_kb_smoke`, runs on a 16 KB `x86_64`
+emulator image. That script checks the connected device or emulator page size
+through `adb shell getconf`, requires `16384`-byte pages, and then runs only
 `DisplayLifecycleInstrumentedTest#activityRecreationPreservesSpiralkGraphSnapshot`.
 
 That artifact verification is the reason packaging changes should be documented

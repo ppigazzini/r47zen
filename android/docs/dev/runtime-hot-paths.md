@@ -15,7 +15,7 @@ contract-to-regression map that proves these loops.
 | --- | --- | --- | --- | --- |
 | calculator thread | upstream's `mainLoop()` for the life of the process; sleeps in `sys_sleep` until a key, a timer, a service request, a change of host visibility, or the minute | `CalculatorEngine.kt`, `jni_lifecycle.c`, `hal/keys.c`, upstream `src/c47/c47.c` | every key and request ends here, and only this thread runs core code | core code run from another thread is a race no lock covers; a new upstream `sys_sleep` caller could run a service inside a computation |
 | stop during a run | the user presses `R/S` or `EXIT` while a program or long operation runs; the key goes on the FIFO and the operation's own poll sees it | `hal/keys.c`, upstream `runProgram`, `exitKeyWaiting`, `fnPause` | this is the only way Android stops a computation | a core loop that polls no keys ignores it and makes the app appear hung |
-| service requests | each `sys_sleep` at rest runs `r47_services_run()`: every queued request, the merged gesture, a pending save, and the `SNAP` offer, then the idle checkpoint; a service that ran pushes the screen with `lcd_refresh()` and leaves `refreshLcd()`, which counts a shown function name down a whole period per call, to the loop's period | `host_services.c`, `jni_input.c`, `jni_clipboard.c`, `jni_lifecycle.c` | paste, graph re-solves, copies, and saves all run here, on the thread that must also take the next key | a slow request delays the keys behind it; a full queue refuses; a finished `SNAP`, even one from a long-held `EXIT`, parks the thread on the save picker, as any file request does, and the `onStop` save waits behind it |
+| service requests | each `sys_sleep` at rest runs `r47_services_run()`: every queued request, the merged gesture, a display description, a pending save, and the `SNAP` offer, then the idle checkpoint; a service that ran pushes the screen with `lcd_refresh()` and leaves `refreshLcd()`, which counts a shown function name down a whole period per call, to the loop's period | `host_services.c`, `jni_input.c`, `jni_clipboard.c`, `jni_lifecycle.c` | paste, graph re-solves, copies, and saves all run here, on the thread that must also take the next key | a slow request delays the keys behind it; a full queue refuses; a finished `SNAP`, even one from a long-held `EXIT`, parks the thread on the save picker, as any file request does, and the `onStop` save waits behind it |
 | main-loop timers and refresh | upstream's cadence: the loop wakes for its own deadlines, runs `refreshTimer()` when due and `refreshLcd()` plus `lcd_refresh()` every `SCREEN_REFRESH_PERIOD` | upstream `src/c47/c47.c`, `hal/keys.c`, `hal/lcd.c` | this is the steady-state heartbeat | heavy work in `sys_sleep` or the HAL lengthens every cycle |
 | frame refresh loop | one `Choreographer` callback per UI frame while active; each frame checks the packed-display and keypad generations | `NativeDisplayRefreshLoop.kt`, `NativeKeypadSnapshotStore.kt`, `jni_display.c`, `ReplicaOverlay.kt` | this is the continuous UI-side polling loop | breaking generation or busy-copy handling can regress to stale keypad refreshes |
 | keypad publish | at rest when marked dirty or just after input; during a long operation from `lcd_refresh`, when dirty, at most every `R47_KEYPAD_BUSY_PUBLISH_MS` | `keypad_scene.c`, `hal/lcd.c`, `hal/keys.c` | it resolves the whole scene on the calculator thread, inside a computation too | a publish that stops being marked leaves softkeys stale, because nothing re-reads on a clock; its cost on the calculator thread is not measured |
@@ -117,8 +117,8 @@ that calls each checked function off the thread hold that rule.
   the keypad, and returns at once when anything ran, because a request can change what
   the loop must do next. A sleep in a program's pause runs no request, so a request
   waits out a `PSE` as it waits out a computation. They live apart from the keys
-  because `exitKeyWaiting()` wipes the key buffer, and each one answers through an
-  up-call.
+  because `exitKeyWaiting()` wipes the key buffer, and a paste, a copy, and a
+  display description answer through an up-call.
 - **Saves.** The state goes to disk at these points, and a kill costs what changed
   since the last one; the file itself is replaced whole
   ([native core and JNI](native-core-and-jni.md#file-io-boundary)):
@@ -226,9 +226,9 @@ thread is doing:
   no timer due it sleeps until a key or the minute.
 - After each wake it runs `refreshTimer()` when `nextTimerRefresh` is due and
   `refreshLcd()` plus `lcd_refresh()` when `nextScreenRefresh` is due.
-- `sys_sleep()` waits on `keyCond` for the earliest of the running HAL timers and the
-  next real-time minute, and on waking clears the timers that came due and sets
-  `STAT_CLK_WKUP_FLAG` when the minute changed.
+- `sys_sleep()` waits on `keyCond` for the earliest of the running HAL timers,
+  the next real-time minute, and a due checkpoint, and on waking clears the
+  timers that came due and sets `STAT_CLK_WKUP_FLAG` when the minute changed.
 - `sys_current_ms()` counts from this process's start on `CLOCK_MONOTONIC`, because
   the main loop compares its deadlines with a plain `<=`. A boot-based count would wrap
   into a stalled display 49.7 days into an uptime; this one needs a process that old.
@@ -376,7 +376,7 @@ a copy adds a row here in the same commit.
 
 | copy | owner | written by (thread) | read by (thread) | change signal |
 |---|---|---|---|---|
-| `lcd_buffer` | `hal/lcd.c`, drawn by the upstream core | upstream drawing through `lcd_line_addr`, `bitblt24` (and `lcd_fill_rect` on top of it), and `lcd_clear_buf` (calculator) | `LCD_write_line` through `lcd_refresh`, `lcd_refresh_lines`, and `lcd_clear_buf`; `lcd_buffer_pixel_on` (calculator) | row byte 0, set on every write, cleared by `LCD_write_line` |
+| `lcd_buffer` | `hal/lcd.c`, drawn by the upstream core | upstream drawing through `lcd_line_addr`, `bitblt24` (and `lcd_fill_rect` on top of it), and `lcd_clear_buf` (calculator) | `LCD_write_line` through `lcd_refresh`, `lcd_forced_refresh`, `lcd_refresh_lines`, and `lcd_clear_buf`; `lcd_buffer_pixel_on` (calculator) | row byte 0, set on every write, cleared by `LCD_write_line` |
 | `packedDisplayBuffer` | `hal/lcd.c`, under `packedDisplayMutex` | `LCD_write_line`, and `init_lcd_buffers` once (calculator) | `lcd_try_take_packed_snapshot`, through `getPackedDisplayBuffer`, with a trylock (main) | row byte 0, set when the row's pixels changed and cleared by the take; `packedDisplayGeneration` |
 | `packedLcdBuffer` | `NativeDisplayRefreshLoop` | `getPackedDisplayBuffer`, every byte of every row (main) | `ReplicaOverlay.updatePackedLcd` (main) | row byte 0 as copied |
 | the frame in `PackedLcdRaster` | `PackedLcdRaster`, held by `ReplicaOverlay` | `applyFrame`, the flagged rows or every row of the first frame (main) | `decodeRow` (main) | none |
@@ -413,16 +413,16 @@ What each rule rests on:
   `mutation_spot_check.sh` carries four raster mutants, two of which only the
   order test catches.
 - **The palette has one source, and one writer before the first draw.** The
-  `LcdTheme` entries in `LcdThemePolicy.kt` hold every base color, in one
-  notation; `test_lcd_palette_owner_contract.py` fails on a copy of one in any
-  other `src/main` Kotlin file or resource, and on a second notation. It cannot
-  see a copy of a resolved palette, which `resolve` computes at run time. The
-  overlay starts from `LcdThemePolicy.DEFAULT_PALETTE`, and
-  `MainActivityPreferenceController.applyInitialPreferences` applies the
-  stored theme in `onCreate`, before the overlay's first draw
+  `LcdTheme` entries in `LcdTheme.kt` hold every base color, in one notation;
+  `test_lcd_palette_owner_contract.py` fails on a copy of one in any other
+  `src/main` Kotlin file or resource, and on a second notation. It cannot see a
+  copy of a resolved palette, which `resolve` computes at run time. The overlay
+  starts from `LcdThemePolicy.DEFAULT_PALETTE`, and
+  `MainActivityPreferenceController.applyInitialPreferences` applies the stored
+  theme in `onCreate`, before the overlay's first draw
   (`MainActivityPreferenceControllerTest.applyInitialPreferences_appliesTheStoredLcdTheme_beforeTheDeferredOverlayPass`).
-  The policy owns the luminance range and defaults; the controller's constants
-  refer to it.
+  `LcdTheme` owns the luminance range and defaults; the constants in
+  `ShellSettings` refer to it.
 
 ## Keypad Snapshot State Inventory
 
@@ -472,9 +472,11 @@ What each rule rests on:
   boundary. It also posts `DataFolderMirror`'s copy of the core's prints to that
   class's own worker, so no provider call runs on the main thread. At rest it finishes inside `SAVE_FENCE_MILLIS`. During a computation or a
   program's pause, or with the thread parked in a file request, the main thread gives up
-  after `R47_SAVE_IDLE_GRACE_MS` and the save stays pending: it runs last in the next
-  `r47_services_run()`, or in a program's pause. If the process dies first, what changed
-  since the last save is lost and the last file stands whole.
+  after `R47_SAVE_IDLE_GRACE_MS` and the save stays pending: it runs last in the
+  next `r47_services_run()`, in a program's pause, or, once the host has
+  stopped, at the next poll of a computation or a running program. If the
+  process dies first, what changed since the last save is lost and the last file
+  stands whole.
 - `MainActivity.onResume()` for a normal Settings return must stay passive
   from the native LCD point of view. The display loop is already running and the
   overlay resume path can handle geometry replay without a native force refresh.

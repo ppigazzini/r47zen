@@ -504,7 +504,7 @@ flowchart TD
 |---|---|---|
 | `resolve-release-inputs` | turns the ref, `dry_run`, and `play_track` into one `mode`, and refuses what no mode allows | `scripts/android/resolve_release_mode.sh` |
 | `resolve-upstream-core` | calls `resolve-upstream-core.yml`: upstream HEAD, or the full commit `upstream_commit` pins | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
-| `require-green-ci` | refuses a commit pair whose `-dev` release carries no APK, so android-ci passed what the release ships | - |
+| `require-green-ci` | refuses a commit pair whose `-dev` release carries no APK, so android-ci passed what the release ships; a dry run only warns | - |
 | `collect-release-pgo-profile` | the release's PGO profile, through `collect-pgo-profile.yml` | `./scripts/android/build_android.sh --pgo-profile-only` |
 | `build-production-release-bundle` | the unsigned release APK and bundle with that profile, the version `check_next_release.sh` allows, and upstream's stock suite | `R47_RELEASE_CHANNEL=prod ./scripts/android/build_android.sh --run-sim-tests` |
 | `verify-production-release` | lint, the JVM tests, the instrumented tests, and the shipped-build smoke on an emulator, on the code the release ships | as `android-tests` |
@@ -577,7 +577,7 @@ the Security tab, and nothing requires it.
 
 | job | what it does or proves | local rerun |
 |---|---|---|
-| `analyze` | CodeQL with `build-mode: none`, a job per language: repo-owned C, the contract suite's Python, and the workflows; Kotlin is not scanned, since CodeQL needs a real Kotlin compile | - |
+| `analyze` | CodeQL with `build-mode: none`, a job per language: repo-owned C, the repo's Python, and the workflows; Kotlin is not scanned, since CodeQL needs a real Kotlin compile | - |
 | `resolve-upstream-core` | on the weekly schedule alone: calls `resolve-upstream-core.yml`: one upstream URL and commit for the run | `bash scripts/upstream-sync/upstream.sh resolve --latest` |
 | `analyze-core` | on the weekly schedule alone, `security-extended` over `src` and `dep/decNumberICU` at the resolved commit, most of the C the app ships | - |
 
@@ -596,7 +596,8 @@ dispatch; it publishes the [Pages site](#the-pages-site).
 
 ### `docs-lint.yml`
 
-Runs on a push to `main` or `github_ci`, a pull request, and a weekly schedule.
+Runs on a push to `main` or `github_ci`, a pull request, a weekly schedule, and
+a dispatch.
 
 | job | what it does or proves | local rerun |
 |---|---|---|
@@ -605,7 +606,7 @@ Runs on a push to `main` or `github_ci`, a pull request, and a weekly schedule.
 
 ### `shell-lint.yml`
 
-Runs on a push to `main` or `github_ci` and a pull request.
+Runs on a push to `main` or `github_ci`, a pull request, and a dispatch.
 
 | job | what it does or proves | local rerun |
 |---|---|---|
@@ -623,7 +624,8 @@ Runs on a push to `main` or `github_ci` and a pull request on `main` that touch
 
 ### `toolchain-smoke.yml`
 
-Runs on a push or pull request that touches the host toolchain installers.
+Runs on a push or pull request that touches the host toolchain installers, and
+on a dispatch.
 
 | job | what it does or proves | local rerun |
 |---|---|---|
@@ -840,18 +842,21 @@ core.
 Four composite actions carry setup shared by several jobs:
 `./.github/actions/sync-upstream-core` (syncs and hydrates the commit
 `resolve-upstream-core` named, its inputs reaching the shell through `env`, and
-outputs its URL, commit, and C47 release; every Linux job that syncs uses it,
-and the Windows simulator lane keeps its own step, since it runs in MSYS2,
-where the composite's `bash` would be Git for Windows),
-`./.github/actions/setup-signing-tools` (the pinned build-tools, fresh, for
-the two signing jobs; see [Signing isolation](#signing-isolation)),
-`./.github/actions/setup-android-sdk` (writable SDK root, license acceptance,
-the pinned SDK packages from `android/r47-defaults.properties`, installed
-through `retry_with_backoff` from `scripts/lib/common.sh` because a cache miss
-downloads several GB and a dropped connection is transient, and their cache,
-whose key covers every input the install step reads and which the action
-saves itself right after the install) and
-`./.github/actions/setup-xlsxio-toolchain` (builds the pinned xlsxio commit
+outputs its URL, commit, and C47 release; the Android lanes, the PGO collector,
+and `linux-ci.yml`'s `linux-simulator` and `host-workload-regressions` use it,
+while `fuzz-core`, `analyze-core`, `regenerate-verification-metadata`, and the
+Pages `manual` and `screens` jobs call `upstream.sh sync` in a step of their
+own, as the Windows simulator lane does, since it runs in MSYS2, where the
+composite's `bash` would be Git for Windows),
+`./.github/actions/setup-signing-tools` (the pinned build-tools, fresh, for the
+signing jobs, `sign-dry-run` included; see [Signing
+isolation](#signing-isolation)), `./.github/actions/setup-android-sdk` (writable
+SDK root, license acceptance, the pinned SDK packages from
+`android/r47-defaults.properties`, installed through `retry_with_backoff` from
+`scripts/lib/common.sh` because a cache miss downloads several GB and a dropped
+connection is transient, and their cache, whose key covers every input the
+install step reads and which the action saves itself right after the install)
+and `./.github/actions/setup-xlsxio-toolchain` (builds the pinned xlsxio commit
 with `scripts/android/build_xlsxio.sh`, the recipe `build_android.sh` runs too,
 and caches it on the source URL, the commit, and the hashes of the action file
 and that script, saving right after the build; `cache: 'false'`, which the
@@ -906,11 +911,12 @@ request. Three choices are this repository's:
   composite runs is recorded through a never-run step in each workflow that calls
   it, `if: github.event_name == 'never'`, since actionlint also refuses a constant
   `if: false`: `android-actions/setup-android` in `android-ci.yml` and
-  `android-release.yml`, and both `actions/cache/restore` and
-  `android-actions/setup-android` in `privacy-policy-pages.yml`, which calls
-  `setup-xlsxio-toolchain` and `setup-android-sdk`. The other workflows' composite
-  cache actions are already recorded, since those workflows use the same
-  `actions/cache` commit.
+  `android-release.yml`; that and `actions/cache/restore` in
+  `privacy-policy-pages.yml` and `collect-pgo-profile.yml`; and those two and
+  `actions/cache/save` in `dependency-verification.yml`. The last three call
+  `setup-xlsxio-toolchain` and `setup-android-sdk`. The other workflows'
+  composite cache actions are already recorded, since those workflows use the
+  same `actions/cache` commit.
 - The `Require lockfile` policy, which blocks a run that is not onboarded, is not
   active; it is the maintainer's to turn on. GitHub's how-to says a job fails at a
   step whose action has no entry.
@@ -962,15 +968,16 @@ So a bump edits every file that names the thing it bumps: search `.github/`,
 and say in the commit which files each bump touched. Dependabot opens one
 pull request per ecosystem, and each moves its own file alone: the `pre-commit`
 group a hook rev, not the `shell-lint.yml` pin beside it, ruff in `uv.lock`, or
-the uv version and checksum in the two `setup-uv` steps; the `python` group ruff or ty
-in `uv.lock`, not the hook rev. Such a pull request fails this contract until the
-other copy moves in the same pull request. The `github-actions` entry scans `/`,
-which reads `.github/workflows` alone, and `/.github/actions/*`, the composites,
-where `setup-android` lives: one group per directory, so a pin both share, such as
-`actions/cache`, arrives in two or more pull requests that fail apart and pass
-merged. `group-by: dependency-name` would not help: it splits `actions/cache`,
-`cache/restore`, and `cache/save` into three. Dependabot reads its configuration
-from `main` alone, so this shape is unproven until a bump runs there.
+the uv version and checksum in every `setup-uv` step; the `python` group ruff or
+ty in `uv.lock`, not the hook rev. Such a pull request fails this contract until
+the other copy moves in the same pull request. The `github-actions` entry scans
+`/`, which reads `.github/workflows` alone, and `/.github/actions/*`, the
+composites, where `setup-android` lives: one group per directory, so a pin both
+share, such as `actions/cache`, arrives in two or more pull requests that fail
+apart and pass merged. `group-by: dependency-name` would not help: it splits
+`actions/cache`, `cache/restore`, and `cache/save` into three. Dependabot reads
+its configuration from `main` alone, so this shape is unproven until a bump runs
+there.
 
 A bump by hand takes the newest tagged release of every package, hook,
 action, and toolchain it touches, the day it runs. The `cooldown` in
@@ -1019,10 +1026,12 @@ Those defaults feed:
   if a workflow, the toolchain, or the doctor drifts from the pin
 - compile and target SDK setup
 - build-tools, CMake, and NDK package selection
-- the emulators' API levels and hardware profile. Their ABI is no default: it
-  is `x86_64`, the hosted runner's, which the emulator must match and which the
-  test builds' `-Pr47.abiFilters=x86_64` and the shipped-shape smoke follow
+- the emulators' API levels and hardware profile. The emulators' own ABI is no
+  default: it is `x86_64`, the hosted runner's, which the shipped-shape smoke
+  builds pass as `-Pr47.abiFilters=x86_64`
+- the ABIs of the instrumented test builds, `R47_DEFAULT_ANDROID_TEST_ABI_FILTERS`
 - `xlsxio` source URL and commit
+- the GMP version, its tarball's SHA-256, and the mirrors that serve it
 
 Outside the Android workflows, the Linux and Windows simulator package lanes
 keep their existing package or toolchain caches and add `ccache` so compiler
@@ -1053,7 +1062,9 @@ The Android workflows publish these artifact classes:
   check that the release library's compile database records it
 - the dev lane's unsigned bundle, `-bundle`, which no dev prerelease publishes
 - protected-release workflow artifact bundles for the signed AAB and the signed
-  APK, plus the versioned GitHub release assets published from those bundles
+  APK, plus the versioned GitHub release assets published from those bundles and
+  from `core-source`, the core's source archive and the GMP tarball; a dev
+  prerelease attaches both too
 - the unsigned `*-unsigned` hand-off bundles each build job uploads for its
   signing job, on a short retention (`retention-days` in each upload step)
 
@@ -1135,10 +1146,10 @@ are.
 - Keep full Android fixture coverage in `ProgramFixtureInstrumentedTest`; if
   runtime regresses, inspect bounded READP timeout handling and reduce repeated
   Gradle startup or release-lane overhead before cutting fixture coverage.
-- Keep both lanes on the one wrapper-owned build path,
-  `build_android.sh --collect-host-pgo`, so neither ships nor tests a non-PGO
-  release library: the wrapper fails a release build whose compile database
-  does not record the collected profile, and
+- Keep both lanes on the one wrapper-owned build path, `build_android.sh` with
+  the lane's one collected profile in `R47_PGO_PROFILE_PATH`, so neither ships
+  nor tests a non-PGO release library: the wrapper fails a release build whose
+  compile database does not record the collected profile, and
   `run_shipped_build_smoke_contract.sh` fails a build job that names a profile
   of its own or a test job that does not run on the build job's.
 - Keep the protected release workflow on the same full Android test envelope as

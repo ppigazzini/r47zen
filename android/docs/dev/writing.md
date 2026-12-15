@@ -344,9 +344,10 @@ The mechanical checks:
 - `bash scripts/android/check_native_format.sh` holds the native glue and the
   host C under `scripts/` to the glue's `.clang-format`; `--fix` formats them. `bash
   scripts/android/run_native_clang_tidy.sh` fails on any finding of the
-  checks `.clang-tidy` enables, the clang static analyzer, most of bugprone, and
-  `cert-err33-c`'s unchecked returns, after a native build, with the
-  program-load test bridge compiled in. Both need the Android
+  checks `.clang-tidy` enables, the clang static analyzer, most of bugprone,
+  `cert-err33-c`'s unchecked returns, and
+  `readability-suspicious-call-argument`'s swapped arguments, after a native
+  build, with the program-load test bridge compiled in. Both need the Android
   SDK and run in CI's Android build job. The format check is also the
   `native-format` pre-commit hook, on a commit that touches either; with no NDK
   on the machine the hook skips with a message. clang-tidy needs a build, so it
@@ -453,11 +454,13 @@ runs in seconds on every pull request and on every push to `main` or
    temperature that is not hot, warm, or cold; and a list it reads as empty. It
    checks that a page has a temperature, not that the temperature is right.
 12. a word that states what this tree was, from the narrow list in
-   `scripts/lib/history_words.sh`, in any tracked text file but `COPYING` and
-   in markdown outside fenced blocks, code spans, and quoted spans. Commit
-   messages are not read: the before and after belongs there. The list leaves
-   out "no longer", which also states rules, so a reader applies the rest of
-   the rule. A self-test proves the matcher on seeded lines first.
+   `scripts/lib/history_words.sh`, in any tracked text file but the license
+   texts, `COPYING` and the `gpl-2.0.txt` and `lgpl-3.0.txt` GMP's release
+   carries, and the list itself, and in markdown outside fenced blocks, code
+   spans, and quoted spans. Commit messages are not read: the before and after
+   belongs there. The list leaves out "no longer", which also states rules, so a
+   reader applies the rest of the rule. A self-test proves the matcher on seeded
+   lines first.
 13. an `R47_*` variable a script under `scripts/` reads with a default, as
    `${R47_X:-...}` or `${R47_X-}`, that the script's header, the comment block
    above its first command, does not name. A name under `R47_DEFAULT_` is read

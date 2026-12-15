@@ -43,11 +43,11 @@ builds of `main`: they install as a separate app, beside the release.
 GNU General Public License, version 3; `COPYING` holds the text. The app's
 license screens show the notices of the third-party code it is built with:
 decNumber, GMP, PCG, xlsxio, and the AndroidX libraries. Every release and
-pre-release on GitHub attaches the source of the calculator core its APK is
-built from, as `<APK file name without .apk>_core-source.tar.gz`, and the GMP
-release tarball the APK links, unchanged, as
-`<APK file name without .apk>_gmp-<version>.tar.xz`; this repository's source
-is the release tag's.
+pre-release on GitHub from 0.3.0 attaches the source of the calculator core its
+APK is built from, as `<APK file name without .apk>_core-source.tar.gz`, and,
+from 0.6.2, the GMP release tarball the APK links, unchanged, as `<APK file name
+without .apk>_gmp-<version>.tar.xz`; this repository's source is the release
+tag's.
 
 ## Repo Layout
 
@@ -63,11 +63,11 @@ is the release tag's.
 
 Prerequisites: a JDK, the Android SDK and NDK, CMake, Meson/Ninja, `m4` for
 GMP's build, `pkg-config` with the GTK 3, FreeType, and GMP development packages
-that upstream's Meson build requires, and `uv` for the Python contract lane. On Debian or Ubuntu,
-`bash scripts/android/install_linux_build_deps.sh` installs the host packages.
-Rather than list exact versions here (they live in
-`android/r47-defaults.properties`), probe your machine and let the build report
-what is missing:
+that upstream's Meson build requires and the minizip one xlsxio's build needs,
+and `uv` for the Python contract lane. On Debian or Ubuntu, `bash
+scripts/android/install_linux_build_deps.sh` installs the host packages. Rather
+than list exact versions here (they live in `android/r47-defaults.properties`),
+probe your machine and let the build report what is missing:
 
 ```sh
 ./scripts/android/build_android.sh --doctor

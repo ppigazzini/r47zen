@@ -36,12 +36,13 @@ rerun-lane map.
   --group dev ...`, on the Python `requires-python` names as its floor;
   `run_contract_suite.sh` sets `UV_PYTHON` to that floor, because uv would
   otherwise pick the newest interpreter on the machine.
-- The `dev` group in `pyproject.toml` is the tool set: `pre-commit`, `ruff`,
-  `ty`, `fontTools`, and `valgebra` with `annotated-types`. The schemas' PEP 728
-  `closed=True` TypedDict is stdlib `typing` from Python 3.15, which is why
-  3.15 is the floor and ruff's `runtime-evaluated-base-classes` names
-  `typing.TypedDict`. Dependabot's updater installs 3.15, so its `uv` entry
-  proposes these too ([CI and release workflow](ci-and-release-workflow.md#composite-actions-and-dependabot)).
+- The `dev` group in `pyproject.toml` is the tool set: `pytest`, `hypothesis`,
+  `pre-commit`, `ruff`, `ty`, `fontTools`, `pyyaml`, and `valgebra` with
+  `annotated-types`. The schemas' PEP 728 `closed=True` TypedDict is stdlib
+  `typing` from Python 3.15, which is why 3.15 is the floor and ruff's
+  `runtime-evaluated-base-classes` names `typing.TypedDict`. Dependabot's
+  updater installs 3.15, so its `uv` entry proposes these too ([CI and release
+  workflow](ci-and-release-workflow.md#composite-actions-and-dependabot)).
 - A Python move is one commit: `requires-python`, ruff's `target-version`, ty's
   `python-version`, and every `setup-python` move together, and
   `run_action_pin_consistency_contract.sh` fails until all four agree.
@@ -116,7 +117,7 @@ hydrated on demand, or only exercised in CI before updating the docs.
   others. Read the values from the file; a page that
   copies one is wrong the day the key moves.
 - three kinds of reader parse that file: Gradle through
-  `java.util.Properties`, `build_android.sh` by sourcing it as shell, and the
+  `java.util.Properties`, `build_android.sh` by sourcing it as shell, and most
   other scripts through `r47_default` in `scripts/lib/common.sh`, which refuses
   a key that is missing, empty, or set twice. They read a line alike only when
   it is plain, so `test_defaults_file_contract.py` holds every line to a
@@ -351,11 +352,12 @@ Current `--android-only` lane behavior:
   `dep/decNumberICU`, generated outputs under `build.sim`, canonical fonts
   under `res/fonts`, and refuses a stale one
 - then runs Gradle, whose `prepareStagedNativeInputs` runs before every native
-  build in any lane: it resolves upstream (`--auto --write-lock`), hydrates
-  missing paths, reconfigures `build.sim` through Meson, builds the generated
-  tables with ninja, and re-stages. So this lane needs `meson`, `ninja`,
-  `xlsxio_xlsx2csv`, and a resolvable upstream like the full one; it does not
-  execute `Makefile`
+  build in any lane: it takes the upstream commit the build passes, or resolves
+  one (`--auto --write-lock`) when none is passed, hydrates missing paths,
+  reconfigures `build.sim` through Meson, builds the generated tables with
+  ninja, and re-stages. So this lane needs `meson`, `ninja`, `xlsxio_xlsx2csv`,
+  `m4`, and a resolvable upstream like the full one; it does not execute
+  `Makefile`
 
 Root surfaces that never justify an Android ownership claim:
 
@@ -420,57 +422,56 @@ Public maintainer entry points:
   requires the canonical calculator font assets under repo-root `res/fonts`, writes
   `android/local.properties`, and runs Gradle `clean`, skipped when the staged
   inputs' fingerprint is unchanged and `android/app/.cxx` exists, then
-  `assembleDebug`, or `assembleRelease` on the dev channel, through
-  the repo `./gradlew` launcher backed by the tracked wrapper runtime under
-  `android/gradle/wrapper/`. Missing wrapper files are a repo-integrity
-  failure, not a signal to fall back to host Gradle. It
-  also exposes `--doctor`: the script resolves the SDK, the NDK, CMake, and the
-  pins as a build does, then hands them to `scripts/android/build_doctor.py`,
-  which runs on `python3` (a host without one is told so first), reports every
-  row, and exits 1 when the host
-  lacks what the build cannot provide: the build JDK, the SDK platform and
-  build tools, the NDK (a missing one on its row, not a stop before the report;
-  another installed one warns that it is not the pin), CMake at the pinned
-  version (a `cmake` on `PATH` of another version fails AGP, so it fails the
-  row), `meson`, `ninja`, `python3`, `pkg-config`, `m4`, which GMP's
-  `configure` needs, and the GTK 3, FreeType, and GMP packages upstream's Meson
-  requires, which `scripts/android/install_linux_build_deps.sh` installs on
-  Debian or Ubuntu.
+  `assembleDebug`, or `assembleRelease` and `bundleRelease` when
+  `R47_RELEASE_CHANNEL` is set, through the repo `./gradlew` launcher backed by
+  the tracked wrapper runtime under `android/gradle/wrapper/`. Missing wrapper
+  files are a repo-integrity failure, not a signal to fall back to host Gradle.
+  It also exposes `--doctor`: the script resolves the SDK, the NDK, CMake, and
+  the pins as a build does, then hands them to
+  `scripts/android/build_doctor.py`, which runs on `python3` (a host without one
+  is told so first), reports every row, and exits 1 when the host lacks what the
+  build cannot provide: the build JDK, the SDK platform and build tools, the NDK
+  (a missing one on its row, not a stop before the report; another installed one
+  warns that it is not the pin), CMake at the pinned version (a `cmake` on
+  `PATH` of another version fails AGP, so it fails the row), `meson`, `ninja`,
+  `python3`, `pkg-config`, `m4`, which GMP's `configure` needs, and the GTK 3,
+  FreeType, and GMP packages upstream's Meson requires, which
+  `scripts/android/install_linux_build_deps.sh` installs on Debian or Ubuntu.
   xlsxio, on `PATH` or in the prefix a full build installs it to
   (`R47_XLSXIO_PREFIX`, by default the cache), the font source, and the staged
-  inputs, which a full build provides, report without failing. Beside it come
-  `--run-sim-tests` to run upstream's
-  stock suite from the full build, through
-  `scripts/android/build_sim_assets.sh --run-tests` (the suite on the app's own
-  configuration is `run_upstream_suite_android_config.sh`), and `--android-only`,
-  which skips the script's own native steps and refuses stale staged native
-  inputs. The script reads its flags into one mode, full, `--android-only`,
-  `--doctor`, or `--pgo-profile-only`, and refuses a combination it would not
-  honor before it resolves anything: `--doctor` beside any other flag,
-  `--android-only` beside `--run-sim-tests` or a PGO flag, and
-  `--pgo-profile-only` beside packaging verification. Every step runs from
-  `main`, so an edit to the script during a build cannot run in it.
-  `--collect-host-pgo` is a full-build-only flag: the wrapper runs the host-side
-  PGO collector after staging and the clean and before Gradle, and builds with
-  the profile it collected. `--pgo-profile-only`, what CI's profile jobs run,
-  stops after the collection, before Gradle. A build with
-  `R47_PGO_PROFILE_PATH` set, as CI's build jobs run, builds with that file.
-  Either way a release build fails unless the newest release
-  `compile_commands.json` of every packaged ABI records
-  `-fprofile-use=<that profile>`; `--host-pgo-output-dir` chooses the emitted
-  `.profdata` location. `R47_RELEASE_CHANNEL=dev` builds the dev release APK
-  and bundle, as android-ci does, and `R47_RELEASE_CHANNEL=prod` the production
-  ones, as `android-release.yml` does; both leave the program-load test bridge
-  out, and both are unsigned unless signing inputs are set. With no channel the
-  wrapper builds the debug APK.
-  It also forwards optional extra Gradle arguments from `R47_GRADLE_ARGS`, split
-  on blanks; CI passes its daemon and console flags there. Hosted CI's
-  emulator ABI override is `R47_CONNECTED_ANDROID_TEST_ABI_FILTERS`, which
-  `run_connected_android_tests.sh` reads. Add
-  `--verify-packaging` with `R47_RELEASE_CHANNEL=dev` when you want the local
-  build to write the same release evidence files CI publishes for Android APK
-  artifacts. On the default debug build it fails: that APK carries the
-  instrumentation host and `gwpAsanMode`, which the collector refuses.
+  inputs, which a full build provides, report without failing, except that the
+  xlsxio row fails when xlsxio is still to be built and `pkg-config` finds no
+  minizip. Beside it come `--run-sim-tests` to run upstream's stock suite from
+  the full build, through `scripts/android/build_sim_assets.sh --run-tests` (the
+  suite on the app's own configuration is
+  `run_upstream_suite_android_config.sh`), and `--android-only`, which skips the
+  script's own native steps and refuses stale staged native inputs. The script
+  reads its flags into one mode, full, `--android-only`, `--doctor`, or
+  `--pgo-profile-only`, and refuses a combination it would not honor before it
+  resolves anything: `--doctor` beside any other flag, `--android-only` beside
+  `--run-sim-tests` or a PGO flag, and `--pgo-profile-only` beside packaging
+  verification. Every step runs from `main`, so an edit to the script during a
+  build cannot run in it. `--collect-host-pgo` is a full-build-only flag: the
+  wrapper runs the host-side PGO collector after staging and the clean and
+  before Gradle, and builds with the profile it collected. `--pgo-profile-only`,
+  what CI's profile jobs run, stops after the collection, before Gradle. A build
+  with `R47_PGO_PROFILE_PATH` set, as CI's build jobs run, builds with that
+  file. Either way a release build fails unless the newest release
+  `compile_commands.json` of every packaged ABI records `-fprofile-use=<that
+  profile>`; `--host-pgo-output-dir` chooses the emitted `.profdata` location.
+  `R47_RELEASE_CHANNEL=dev` builds the dev release APK and bundle, as android-ci
+  does, and `R47_RELEASE_CHANNEL=prod` the production ones, as
+  `android-release.yml` does; both leave the program-load test bridge out, and
+  both are unsigned unless signing inputs are set. With no channel the wrapper
+  builds the debug APK. It also forwards optional extra Gradle arguments from
+  `R47_GRADLE_ARGS`, split on blanks; CI passes its daemon and console flags
+  there. Hosted CI's emulator ABI override is
+  `R47_CONNECTED_ANDROID_TEST_ABI_FILTERS`, which
+  `run_connected_android_tests.sh` reads. Add `--verify-packaging` with
+  `R47_RELEASE_CHANNEL=dev` when you want the local build to write the same
+  release evidence files CI publishes for Android APK artifacts. On the default
+  debug build it fails: that APK carries the instrumentation host and
+  `gwpAsanMode`, which the collector refuses.
 - `./scripts/android/build_android.sh --android-only` is the faster
   Android-only path. It skips the script's resolve, hydration, `ninja sim`, and
   clean, and refuses to continue unless
@@ -492,8 +493,8 @@ Public maintainer entry points:
 - `cd android && ./gradlew assembleDebug` refreshes a stale staged tree itself:
   `prepareStagedNativeInputs` runs before the native build. Its prerequisites
   are those of that task, `meson`, `ninja`, `xlsxio_xlsx2csv` on `PATH` (or
-  in the xlsxio cache a full build fills), and a resolvable upstream, not a
-  current staged tree.
+  in the xlsxio cache a full build fills), `m4` for the GMP build its CMake
+  configure runs, and a resolvable upstream, not a current staged tree.
 - `cd android && ./gradlew lint` is the maintained Android Lint lane when
   Kotlin, Java, manifest, resource, or Android Gradle files change. Lint is not run
   automatically by `assembleDebug`, so CI and local maintainer verification
@@ -570,14 +571,15 @@ Public maintainer entry points:
   the upstream-shaped desktop lane. Android full builds drive the same
   `build.sim` Meson/Ninja targets through `scripts/android/build_sim_assets.sh`
   rather than routing through the root Makefile. Each `android-ci.yml` run that
-  the release gate lets build runs upstream's suite three times on the upstream
-  commit it resolves: as upstream builds
-  it, in `upstream-simulator-sanity`, as the app builds the core, in the
-  build job, through `run_upstream_suite_android_config.sh`, and as the app
-  builds it for arm64, in `upstream-suite-arm64`. The release lane runs
-  only the first, through `./scripts/android/build_android.sh --run-sim-tests`,
-  which stages the generated `testPgms.bin` into `res/testPgms/` before running
-  `meson test -C build.sim`; the second there would be a new gate on a release,
+  the release gate lets build runs upstream's suite on the upstream commit it
+  resolves as upstream builds it, in `upstream-simulator-sanity`; instrumented,
+  to train the PGO profile, in `collect-pgo-profile`; as the app builds the
+  core, in the build job, through `run_upstream_suite_android_config.sh`; and as
+  the app builds it for arm64, in `upstream-suite-arm64`. The release lane runs
+  the instrumented one, in `collect-release-pgo-profile`, and the first, through
+  `./scripts/android/build_android.sh --run-sim-tests`, which stages the
+  generated `testPgms.bin` into `res/testPgms/` before running `meson test -C
+  build.sim`; the app-configuration run there would be a new gate on a release,
   the maintainer's to add.
 
 Internal helpers:
@@ -841,15 +843,17 @@ shell:
 
 4. Run `make test` for the root simulator and native suite. It runs upstream's
    `clean` first, which removes `build.sim` and the generated sources;
-   `make repeattest` runs the same suite on the build already there. It writes its test
-   outputs into the repository root (`backupTest.cfg` and `c47*Test.*` files,
-   plus plot bitmaps and `*.REGS.TSV` tables for some suites). They are upstream's
-   test artifacts, git-ignored by the root `/*` rule, safe to delete, and
-   recreated by the next run.
+   `make repeattest` runs the same suite on the build already there. Each test
+   process writes its outputs (`backupTest.cfg` and `c47*Test.*` files, plus
+   plot bitmaps and `*.REGS.TSV` tables for some suites) into a folder of its
+   own under `build.sim/src/testSuite/parallel`; `make test N=1` runs the whole
+   list in one process, which writes them into the repository root. They are
+   upstream's test artifacts, git-ignored, safe to delete, and recreated by the
+   next run.
 5. Run `./scripts/android/build_android.sh` for the full Android lane. That regenerates
    `build.sim`, refreshes `android/.staged-native/cpp`, writes
   `android/local.properties`, and assembles the APK through `./gradlew`: debug,
-  or release on the dev channel.
+  or release, with its bundle, when `R47_RELEASE_CHANNEL` is set.
 6. Run the Android JVM and instrumentation-assembly lane from `android/` with
   `./gradlew`:
 
@@ -992,17 +996,19 @@ Use `./scripts/android/build_android.sh` after any of the following:
   nothing passes and no page names is deleted, not kept for a maybe.
 - A helper two scripts need lives in `scripts/lib`, and no script outside it
   defines a function of the same name: `run_common_lib_contract.sh` fails on a
-  copy. `scripts/lib/common.sh`'s `r47_fetch_upstream_commit` is the one way a
-  script makes an upstream commit local: it owns the `r47-c43-upstream`
-  remote's name, points it at the URL it is given, and fetches only a commit
-  not already present, since every CI lane syncs first and a fetch per build
-  ran the upstream host into its rate limit (HTTP 429). `r47_android_sdk_root`
-  is the one way a script finds the Android SDK: `ANDROID_HOME` or
-  `ANDROID_SDK_ROOT` as set, refused when both are set and differ, so a script
-  and Gradle cannot each use another SDK; with neither, `sdk.dir` in
-  `android/local.properties`, then `~/.android/sdk` and `~/Android/Sdk`, the
-  first that holds an SDK directory. A script's `--android-sdk-root` wins.
-  `r47_staged_cpp_dir` is the staged tree's one path, the
-  `R47_ANDROID_STAGED_CPP_DIR` Gradle exports or `android/.staged-native/cpp`,
-  and `r47_font_asset_files` the font inputs every script checks in
-  `res/fonts`; `build.gradle`'s `runtimeFontAssetNames` is held to its fonts.
+  copy. `scripts/lib/common.sh`'s `r47_fetch_upstream_commit` is how a script
+  makes an upstream commit local: it owns the `r47-c43-upstream` remote's name,
+  points it at the URL it is given, and fetches only a commit not already
+  present, since every CI lane syncs first and a fetch per build ran the
+  upstream host into its rate limit (HTTP 429). `hydrate_submodules.sh` alone
+  bypasses it, fetching a missing commit through a remote of its own.
+  `r47_android_sdk_root` is the one way a script finds the Android SDK:
+  `ANDROID_HOME` or `ANDROID_SDK_ROOT` as set, refused when both are set and
+  differ, so a script and Gradle cannot each use another SDK; with neither,
+  `sdk.dir` in `android/local.properties`, then `~/.android/sdk` and
+  `~/Android/Sdk`, the first that holds an SDK directory. A script's
+  `--android-sdk-root` wins. `r47_staged_cpp_dir` is the staged tree's one path,
+  the `R47_ANDROID_STAGED_CPP_DIR` Gradle exports or
+  `android/.staged-native/cpp`, and `r47_font_asset_files` the font inputs every
+  script checks in `res/fonts`; `build.gradle`'s `runtimeFontAssetNames` is held
+  to its fonts.
