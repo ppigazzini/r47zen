@@ -21,8 +21,9 @@
 # and, beside it:
 #
 # - hydrate_submodules.sh checks a submodule out at its commit, leaves one
-#   already there alone offline, with its edits, and keeps the old checkout
-#   when a fetch fails
+#   already there alone offline, with its edits, keeps the old checkout when a
+#   fetch fails, and fetches an upstream commit not yet local through the one
+#   remote common.sh names
 # - prepare_native_build_inputs.sh, a direct Gradle build missing an upstream
 #   path, hydrates the resolved commit through the sync, so the record names
 #   that commit, and refuses to label the staged core with another
@@ -209,7 +210,7 @@ echo "submodules, hydrate_submodules.sh"
 # shellcheck disable=SC2329
 hydrate() {
     R47_NET_RETRY_ATTEMPTS=1 R47_NET_RETRY_DELAY=0 \
-        bash "$ME/scripts/upstream-sync/hydrate_submodules.sh" "$1" >"$WORK/out" 2>&1
+        bash "$ME/scripts/upstream-sync/hydrate_submodules.sh" "$@" >"$WORK/out" 2>&1
 }
 fresh_repo
 sync_to "$C3"
@@ -221,6 +222,9 @@ sync_to "$C4"
 check "offline, a failed fetch keeps the old checkout" "! hydrate $C4 && [ \"\$(cat $ME/dep/sub/file)\" = 'my edit' ] && [ ! -e $ME/dep/sub.r47-hydrate ]"
 mv "$SUB.offline" "$SUB"
 check "online, the new commit is swapped in" "hydrate $C4 && [ \"\$(cat $ME/dep/sub/file)\" = s2 ]"
+fresh_repo
+check "a commit not local yet is refused without a URL" "! hydrate $C3 && grep -q 'not available locally' $WORK/out"
+check "with one it is fetched through the one upstream remote" "hydrate $C3 file://$UP && [ \"\$(cat $ME/dep/sub/file)\" = s1 ] && [ \"\$(git -C $ME remote)\" = r47-c43-upstream ]"
 
 echo "a direct Gradle build's hydration, prepare_native_build_inputs.sh"
 fresh_repo

@@ -996,19 +996,17 @@ Use `./scripts/android/build_android.sh` after any of the following:
   nothing passes and no page names is deleted, not kept for a maybe.
 - A helper two scripts need lives in `scripts/lib`, and no script outside it
   defines a function of the same name: `run_common_lib_contract.sh` fails on a
-  copy. `scripts/lib/common.sh`'s `r47_fetch_upstream_commit` is how a script
-  makes an upstream commit local: it owns the `r47-c43-upstream` remote's name,
-  points it at the URL it is given, and fetches only a commit not already
+  copy. `scripts/lib/common.sh`'s `r47_fetch_upstream_commit` is the one way a
+  script makes an upstream commit local: it owns the `r47-c43-upstream` remote's
+  name, points it at the URL it is given, and fetches only a commit not already
   present, since every CI lane syncs first and a fetch per build ran the
-  upstream host into its rate limit (HTTP 429). `hydrate_submodules.sh` alone
-  bypasses it, fetching a missing commit through a remote of its own.
-  `r47_android_sdk_root` is the one way a script finds the Android SDK:
-  `ANDROID_HOME` or `ANDROID_SDK_ROOT` as set, refused when both are set and
-  differ, so a script and Gradle cannot each use another SDK; with neither,
-  `sdk.dir` in `android/local.properties`, then `~/.android/sdk` and
-  `~/Android/Sdk`, the first that holds an SDK directory. A script's
-  `--android-sdk-root` wins. `r47_staged_cpp_dir` is the staged tree's one path,
-  the `R47_ANDROID_STAGED_CPP_DIR` Gradle exports or
+  upstream host into its rate limit (HTTP 429). `r47_android_sdk_root` is the
+  one way a script finds the Android SDK: `ANDROID_HOME` or `ANDROID_SDK_ROOT`
+  as set, refused when both are set and differ, so a script and Gradle cannot
+  each use another SDK; with neither, `sdk.dir` in `android/local.properties`,
+  then `~/.android/sdk` and `~/Android/Sdk`, the first that holds an SDK
+  directory. A script's `--android-sdk-root` wins. `r47_staged_cpp_dir` is the
+  staged tree's one path, the `R47_ANDROID_STAGED_CPP_DIR` Gradle exports or
   `android/.staged-native/cpp`, and `r47_font_asset_files` the font inputs every
   script checks in `res/fonts`; `build.gradle`'s `runtimeFontAssetNames` is held
   to its fonts.

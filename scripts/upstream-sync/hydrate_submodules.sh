@@ -5,7 +5,8 @@
 # git archive, and so upstream.sh sync, leaves out. A submodule already checked
 # out at that commit is left alone, edits and all, with no network. Any other is
 # fetched beside the old checkout and swapped in only once checked out, so a
-# failed fetch keeps the old one. run_upstream_sync_contract.sh holds both.
+# failed fetch keeps the old one. An upstream commit not yet local is fetched
+# from the URL first. run_upstream_sync_contract.sh holds the three.
 
 set -Eeuo pipefail
 
@@ -27,17 +28,7 @@ if ! git -C "$PROJECT_ROOT" cat-file -e "$upstream_commit^{commit}" 2>/dev/null;
     [ -n "$upstream_url" ] ||
         fail "Commit $upstream_commit is not available locally. Provide an upstream URL as the second argument or run upstream sync first"
 
-    hydrate_remote_name="r47-c43-upstream-hydrate"
-    remotes="$(git -C "$PROJECT_ROOT" remote)"
-    if grep -qx "$hydrate_remote_name" <<<"$remotes"; then
-        git -C "$PROJECT_ROOT" remote set-url "$hydrate_remote_name" "$upstream_url"
-    else
-        git -C "$PROJECT_ROOT" remote add "$hydrate_remote_name" "$upstream_url"
-    fi
-
-    retry_with_backoff "Fetch upstream core ${upstream_commit}" \
-        git -C "$PROJECT_ROOT" fetch --depth 1 "$hydrate_remote_name" "$upstream_commit"
-    git -C "$PROJECT_ROOT" cat-file -e "$upstream_commit^{commit}" ||
+    r47_fetch_upstream_commit "$PROJECT_ROOT" "$upstream_url" "$upstream_commit" ||
         fail "Commit $upstream_commit could not be fetched from $upstream_url"
 fi
 
