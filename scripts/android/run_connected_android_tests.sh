@@ -233,14 +233,15 @@ capture_hung_selection_state() {
 # which every test runs in. So both must hold: the kept device log has this
 # selection's marker and no start of that process after it, and the device lists
 # its packages without the test package. Anything less is no proof, and the
-# selection fails as a hung test does.
+# selection fails as a hung test does. Android 7's log tool ends the marker's
+# line with a space, so a line's trailing blanks are dropped before the match.
 selection_stalled_in_install() {
     local selection_name="$1"
     local device_log="$2"
     local packages
 
     awk -v marker=" $DEVICE_LOG_TAG: $selection_name" -v app=":$R47_CONNECTED_ANDROID_APPLICATION_ID/" '
-        { sub(/\r$/, "") }
+        { sub(/[ \r]+$/, "") }
         substr($0, length($0) - length(marker) + 1) == marker { marked = 1; started = 0 }
         / Start proc [0-9]+:/ && index($0, app) { started = 1 }
         END { exit !(marked && !started) }' "$device_log" || return 1

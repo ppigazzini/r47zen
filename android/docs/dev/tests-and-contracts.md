@@ -409,10 +409,13 @@ Each instrumentation source opens with what it covers, and the
   its connection closes, so a selection stopped there runs once more, with a
   warning in the run's annotations and the first run's files kept as
   `android-connected-<selection>-install-stall*`. The wrapper writes a marker to
-  the device log as each selection starts, and takes a hang for a stall only
-  when no start of the app's process follows that marker and the device lists
-  its packages without the test package, which Gradle installs last. Any other
-  hang fails at its first timeout, and so does a second stall
+  the device log as each selection starts. Android 7's `log` tool ends that
+  line with a space, so the match ignores trailing blanks, and
+  `run_test_integrity_contract.sh` seeds the line with and without one. It
+  takes a hang for a stall only when no start of the app's process follows
+  that marker and the device lists its packages without the test package,
+  which Gradle installs last. Any other hang fails at its first timeout, and so
+  does a second stall
 - The connected-device lane includes a required `MANSLV2.p47:stop`
   bounded-stop regression inside that shared per-fixture wrapper, beside the
   `MANSLV2.p47` run that holds the program's root in Y: after

@@ -40,7 +40,8 @@
 #    device log and a bug report, each under a bound, before any force-stop,
 #    and named both in its error. One whose APK install stalled runs once more,
 #    with a warning and the first run's files kept; it is taken for a stall only
-#    when the device log holds the selection's marker and no start of the app's
+#    when the device log holds the selection's marker, with or without the
+#    trailing space Android 7's log tool writes, and no start of the app's
 #    process after it, and the device lists its packages without the test package;
 #    a second stall fails. A class below its @SdkSuppress floor runs
 #    nothing by design and is skipped with the reason; at its floor, and for a
@@ -330,7 +331,8 @@ cp "$PROJECT_ROOT/android/r47-defaults.properties" "$connected_sandbox/android/"
 # FAKE_ADB_LOG, when set, records every call in order; a device log and a bug
 # report get a marker line each. The device log holds what the runner logged and
 # then FAKE_DEVICE_LOG; FAKE_PACKAGES are the installed packages, none answered
-# when unset.
+# when unset. A logged line ends in FAKE_MARK_END, a space when unset, as Android
+# 7's log tool ends the marker's line.
 cat >"$connected_sandbox/bin/adb" <<'SH'
 #!/bin/bash
 [ -n "${FAKE_ADB_LOG:-}" ] && printf '%s\n' "$*" >>"$FAKE_ADB_LOG"
@@ -338,7 +340,7 @@ case "$*" in
     "shell getprop ro.build.version.sdk") printf '%s\r\n' "${FAKE_API_LEVEL:-}" ;;
     "shell log -t "*)
         [ -n "${FAKE_DEVICE_MARKS:-}" ] &&
-            printf '12-15 21:04:21.100  4001  4001 I %s: %s\r\n' "$4" "$5" >>"$FAKE_DEVICE_MARKS"
+            printf '12-15 21:04:21.100  4001  4001 I %s: %s%s\r\n' "$4" "$5" "${FAKE_MARK_END- }" >>"$FAKE_DEVICE_MARKS"
         ;;
     "shell pm list packages")
         for package in ${FAKE_PACKAGES:-}; do printf 'package:%s\r\n' "$package"; done
@@ -411,7 +413,7 @@ run_connected() {
         export R47_CONNECTED_ANDROID_LOG_DIR="$tmp/connected-logs"
         unset GITHUB_ACTIONS GITHUB_STEP_SUMMARY FAKE_EMPTY_SELECTION FAKE_WRONG_SELECTION FAKE_API_LEVEL \
             FAKE_HANG_SELECTION FAKE_HANG_TIMES FAKE_TIMEOUT_STATUS FAKE_TIMEOUT_LOG FAKE_ADB_LOG \
-            FAKE_DEVICE_MARKS FAKE_DEVICE_LOG FAKE_PACKAGES R47_CONNECTED_ANDROID_TIMEOUT_BIN
+            FAKE_DEVICE_MARKS FAKE_MARK_END FAKE_DEVICE_LOG FAKE_PACKAGES R47_CONNECTED_ANDROID_TIMEOUT_BIN
         local setting name
         for setting in "$@"; do
             export "${setting?}"
@@ -529,6 +531,10 @@ grep -q 'executed 2 test case(s) of io.github.ppigazzini.r47zen.GraphRedrawInstr
 for kept in -logcat.log -bugreport.zip; do
     [ -s "$hung_logs-install-stall$kept" ] || fail "the runner did not keep the stalled run's $kept."
 done
+# A marker line that ends at the message, with no trailing space, marks a stall too.
+run_stall 1 FAKE_MARK_END= ||
+    fail "a stall whose marker line has no trailing space failed the run: $(tail -n 2 "$tmp/connected-stall.log")"
+[ "$HUNG_RUNS" = 2 ] || fail "a stall whose marker line has no trailing space ran $HUNG_RUNS time(s), not twice."
 if run_stall 2; then fail "a selection whose install stalled twice passed."; fi
 [ "$HUNG_RUNS" = 2 ] || fail "a selection whose install stalls ran $HUNG_RUNS times, not twice."
 # expect_no_second_run LABEL [NAME=VALUE...]: that hang fails at its first timeout.
