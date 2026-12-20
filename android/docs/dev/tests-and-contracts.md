@@ -415,7 +415,19 @@ Each instrumentation source opens with what it covers, and the
   takes a hang for a stall only when no start of the app's process follows
   that marker and the device lists its packages without the test package,
   which Gradle installs last. Any other hang fails at its first timeout, and so
-  does a second stall
+  does a second stall. A stall does not wait out the bound: when Gradle prints
+  `Running tests on devices:`, as the connected task starts, a watch beside it
+  waits the `R47_CONNECTED_ANDROID_INSTALL_WINDOW` seconds the wrapper sets,
+  then reads the device log and stops the selection, with the same TERM the
+  bound sends, if that same proof holds. On the Android CI run of `1e23195897`
+  every selection on both emulators ended, its tests included, 4.0 to 16.3
+  seconds after that line (measured from the job log's timestamps). The watch
+  looks once, so a selection past its install is left to the bound. It arms
+  only on that line, so an AGP that stops printing it leaves every stall to the
+  bound. `run_test_integrity_contract.sh` runs it under the real `timeout`
+  against a fake Gradle that holds a selection: it stops a proven stall, the
+  selection runs again, a second stall fails, and it leaves running a selection
+  whose app process started, or whose Gradle printed no such line.
 - The connected-device lane includes a required `MANSLV2.p47:stop`
   bounded-stop regression inside that shared per-fixture wrapper, beside the
   `MANSLV2.p47` run that holds the program's root in Y: after

@@ -43,9 +43,14 @@
 #    when the device log holds the selection's marker, with or without the
 #    trailing space Android 7's log tool writes, and no start of the app's
 #    process after it, and the device lists its packages without the test package;
-#    a second stall fails. A class below its @SdkSuppress floor runs
-#    nothing by design and is skipped with the reason; at its floor, and for a
-#    class with none, a selection that runs nothing still fails.
+#    a second stall fails. Under the real timeout, the install watch stops such a
+#    stall its window after Gradle's "Running tests on devices:" line, not at the
+#    bound, and the selection runs once more; a second stopped stall fails. It
+#    takes the stall proof above, so a selection whose app process started runs
+#    to its end, and it never looks without that line. A window that is no whole
+#    number of seconds fails. A class below its @SdkSuppress floor runs nothing
+#    by design and is skipped with the reason; at its floor, and for a class
+#    with none, a selection that runs nothing still fails.
 # 5. The connected runner's class list is the androidTest classes on disk:
 #    every androidTest file whose live code declares a @Test is a selection,
 #    and every selection is such a file. Both directions first prove they fail
@@ -361,7 +366,11 @@ printf '@SdkSuppress(minSdkVersion = 29)\nclass ClipboardRoundTripInstrumentedTe
 # Run the first class of the filter, as connectedReleaseAndroidTest does with a
 # comma-joined list, and write two AGP-shaped results for it. The class that
 # FAKE_EMPTY_SELECTION names runs nothing; for the one FAKE_WRONG_SELECTION
-# names, the results report another class.
+# names, the results report another class. Each run prints the line the connected
+# task does as it starts, unless FAKE_NO_TASK_LINE is set. Each run of the class
+# FAKE_SLOW_SELECTION names is a line in FAKE_SLOW_LOG, and the first
+# FAKE_SLOW_TIMES of them, or all, wait FAKE_SLOW_SECONDS before the tests run;
+# TERM ends that wait, and the run, at once, as it ends Gradle's.
 cat >"$connected_sandbox/android/gradlew" <<'SH'
 #!/bin/bash
 filter=""
@@ -371,6 +380,17 @@ for arg in "$@"; do
     esac
 done
 ran="${filter%%,*}"
+[ -n "${FAKE_NO_TASK_LINE:-}" ] || echo "Running tests on devices: test(AVD) - 16"
+if [[ -n "${FAKE_SLOW_SELECTION:-}" && "$ran" == *".$FAKE_SLOW_SELECTION" ]]; then
+    echo "$ran" >>"$FAKE_SLOW_LOG"
+    if [ "$(grep -c . "$FAKE_SLOW_LOG")" -le "${FAKE_SLOW_TIMES:-1000}" ]; then
+        trap 'kill "$sleeper" 2>/dev/null; exit 143' TERM
+        sleep "$FAKE_SLOW_SECONDS" &
+        sleeper=$!
+        wait "$sleeper"
+        trap - TERM
+    fi
+fi
 case "$ran" in
     *".${FAKE_EMPTY_SELECTION:-none}") exit 0 ;;
     *".${FAKE_WRONG_SELECTION:-none}") ran="$ran.Other" ;;
@@ -413,7 +433,9 @@ run_connected() {
         export R47_CONNECTED_ANDROID_LOG_DIR="$tmp/connected-logs"
         unset GITHUB_ACTIONS GITHUB_STEP_SUMMARY FAKE_EMPTY_SELECTION FAKE_WRONG_SELECTION FAKE_API_LEVEL \
             FAKE_HANG_SELECTION FAKE_HANG_TIMES FAKE_TIMEOUT_STATUS FAKE_TIMEOUT_LOG FAKE_ADB_LOG \
-            FAKE_DEVICE_MARKS FAKE_MARK_END FAKE_DEVICE_LOG FAKE_PACKAGES R47_CONNECTED_ANDROID_TIMEOUT_BIN
+            FAKE_DEVICE_MARKS FAKE_MARK_END FAKE_DEVICE_LOG FAKE_PACKAGES FAKE_NO_TASK_LINE \
+            FAKE_SLOW_SELECTION FAKE_SLOW_TIMES FAKE_SLOW_SECONDS FAKE_SLOW_LOG \
+            R47_CONNECTED_ANDROID_TIMEOUT_BIN R47_CONNECTED_ANDROID_INSTALL_WINDOW
         local setting name
         for setting in "$@"; do
             export "${setting?}"
@@ -548,6 +570,58 @@ expect_no_second_run "whose app process had started" FAKE_DEVICE_LOG="$app_start
 expect_no_second_run "whose test package was installed" FAKE_PACKAGES="android $app_id $app_id.test"
 expect_no_second_run "with no marker in the device log" FAKE_DEVICE_MARKS=
 expect_no_second_run "on a device that lists no package" FAKE_PACKAGES=
+
+# A stalled install is stopped once it is proven, not at the bound: under the real
+# timeout and a 1 s window, the install watch stops a selection held 30 s whose
+# stall the device proves, which then runs once more, and fails the run when the
+# second run stalls too.
+# run_watch TIMES SECONDS [NAME=VALUE...]: run with GraphRedrawInstrumentedTest held
+# SECONDS after its task line the first TIMES times, set WATCH_RUNS to how often it
+# ran and WATCH_LOOKS to how often the device log was read, and return the
+# runner's status.
+run_watch() {
+    local times="$1" seconds="$2" status=0
+    shift 2
+    : >"$tmp/fake-slow.log"
+    : >"$tmp/fake-marks.log"
+    : >"$tmp/fake-adb.log"
+    rm -f "$hung_logs"*
+    run_connected "$tmp/connected-watch.log" R47_CONNECTED_ANDROID_INSTALL_WINDOW=1 \
+        FAKE_SLOW_SELECTION=GraphRedrawInstrumentedTest FAKE_SLOW_TIMES="$times" FAKE_SLOW_SECONDS="$seconds" \
+        FAKE_SLOW_LOG="$tmp/fake-slow.log" FAKE_DEVICE_MARKS="$tmp/fake-marks.log" \
+        FAKE_ADB_LOG="$tmp/fake-adb.log" FAKE_PACKAGES="android $app_id" "$@" || status=$?
+    WATCH_RUNS="$(grep -c . "$tmp/fake-slow.log")"
+    WATCH_LOOKS="$(grep -c '^logcat -d ' "$tmp/fake-adb.log")"
+    return "$status"
+}
+run_watch 1 30 || fail "a stall the install watch stopped failed the run: $(tail -n 2 "$tmp/connected-watch.log")"
+[ "$WATCH_RUNS" = 2 ] || fail "a stall the install watch should have stopped ran $WATCH_RUNS time(s), not twice."
+grep -q "WARNING: GraphRedrawInstrumentedTest was stopped by the install watch with its APK install stalled" \
+    "$tmp/connected-watch.log" || fail "the runner did not say the install watch stopped the stalled selection."
+for kept in -logcat.log -bugreport.zip; do
+    [ -s "$hung_logs-install-stall$kept" ] || fail "the runner did not keep the watch-stopped run's $kept."
+done
+leftover="$(find "$tmp/connected-logs" -name '*-install-stopped' -o -name '*-install-watch.tmp')"
+[ -z "$leftover" ] || fail "the install watch left its files behind: $leftover"
+if run_watch 2 30; then fail "a selection the install watch stopped twice passed."; fi
+[ "$WATCH_RUNS" = 2 ] || fail "a selection whose install stalls ran $WATCH_RUNS times under the watch, not twice."
+grep -q "GraphRedrawInstrumentedTest did not finish .*the install watch stopped it with its APK install stalled" \
+    "$tmp/connected-watch.log" || fail "the runner's error does not say the install watch stopped the second stall."
+# The watch stops a selection on the stall proof alone, the one the cases above
+# hold to: a selection held past the window runs to its end when its app process
+# started, and the watch never looks when Gradle printed no task line.
+# expect_watch_leaves LABEL LOOKS [NAME=VALUE...]
+expect_watch_leaves() {
+    local label="$1" looks="$2"
+    shift 2
+    run_watch 1 4 "$@" || fail "the install watch failed a selection $label: $(tail -n 2 "$tmp/connected-watch.log")"
+    [ "$WATCH_RUNS" = 1 ] || fail "the install watch stopped a selection $label."
+    [ "$WATCH_LOOKS" = "$looks" ] || fail "the install watch read the device log $WATCH_LOOKS time(s) $label, not $looks."
+}
+expect_watch_leaves "whose app process had started" 1 FAKE_DEVICE_LOG="$app_start"
+expect_watch_leaves "when Gradle printed no task line" 0 FAKE_NO_TASK_LINE=1
+expect_connected_failure "a window that is no whole number of seconds" \
+    "R47_CONNECTED_ANDROID_INSTALL_WINDOW must be a whole number of seconds" R47_CONNECTED_ANDROID_INSTALL_WINDOW=1m
 
 # Below its @SdkSuppress floor a class runs nothing by design, so the runner skips
 # it and says why (the minSdk row); at its floor, and for a class with none, a

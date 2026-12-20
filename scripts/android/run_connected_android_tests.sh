@@ -7,7 +7,8 @@
 # class whose @SdkSuppress floor is above the device's API level is skipped. A
 # selection the timeout stops keeps the device log and a bug report, and fails
 # the run, except that one whose APK install stalled, so that no test had started,
-# runs once more.
+# runs once more. Such a stall is stopped as soon as it is proven, without waiting
+# for the timeout.
 #
 # Required, each set by the CI job that runs it: R47_CONNECTED_ANDROID_TEST_JOBS,
 # R47_CONNECTED_ANDROID_TEST_NDK_VERSION, R47_CONNECTED_ANDROID_TEST_ABI_FILTERS,
@@ -20,8 +21,11 @@
 # R47_CONNECTED_ANDROID_TEST_RELEASE_MINIFY and
 # R47_CONNECTED_ANDROID_TEST_RELEASE_SHRINK_RESOURCES (false), the build under
 # test; R47_CONNECTED_ANDROID_SELECTION_TIMEOUT (10m) a class's bound,
-# R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT (6m) the program fixtures', and
-# R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT (5m) each capture's;
+# R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT (6m) the program fixtures',
+# R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT (5m) each capture's, and
+# R47_CONNECTED_ANDROID_INSTALL_WINDOW (60), in seconds, how long after its
+# connected task starts a selection may show no app process before a proven
+# install stall stops it;
 # R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT_SIGNAL (TERM) the signal a timeout
 # sends, and R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER (30s) the wait before it
 # kills; R47_CONNECTED_ANDROID_TIMEOUT_BIN the timeout binary, else timeout or
@@ -53,6 +57,11 @@ R47_CONNECTED_ANDROID_SELECTION_TIMEOUT="${R47_CONNECTED_ANDROID_SELECTION_TIMEO
 # Each capture a timed-out selection keeps gets a bound of its own: a device
 # wedged enough to hang a test can stall adb and dumpstate too.
 R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT="${R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT:-5m}"
+# Gradle installs both APKs and starts the app's process within seconds of the
+# connected task's start, so a minute with no app process is a stall, not a slow
+# install. watch_install reads it.
+R47_CONNECTED_ANDROID_INSTALL_WINDOW="${R47_CONNECTED_ANDROID_INSTALL_WINDOW:-60}"
+SELECTION_STOPPED_IN_INSTALL=false
 # Each class runs as a selection of its own. A comma-joined -e class list ran
 # only its first class under connectedReleaseAndroidTest, so one filter names
 # one class, and each selection must report results for exactly that class.
@@ -189,7 +198,8 @@ emit_required_fixture_timeout_error() {
 emit_install_stall_warning() {
     local selection="$1"
     local device_log="$2"
-    local message="$selection was stopped by the outer timeout with its APK install stalled and no test started; it runs once more. See the device log $device_log."
+    local stopper="$3"
+    local message="$selection was stopped by $stopper with its APK install stalled and no test started; it runs once more. See the device log $device_log."
 
     echo "WARNING: $message" >&2
 
@@ -227,14 +237,14 @@ capture_hung_selection_state() {
         adb bugreport "$bug_report" >&2 || true
 }
 
-# Whether a selection the outer timeout stopped never got past its install: on the
-# Android 7 emulator an adb install can stall until its connection closes. Gradle
-# installs the app, then the test package, and only then starts the app's process,
-# which every test runs in. So both must hold: the kept device log has this
-# selection's marker and no start of that process after it, and the device lists
-# its packages without the test package. Anything less is no proof, and the
-# selection fails as a hung test does. Android 7's log tool ends the marker's
-# line with a space, so a line's trailing blanks are dropped before the match.
+# Whether a hung selection never got past its install: on the Android 7 emulator
+# an adb install can stall until its connection closes. Gradle installs the app,
+# then the test package, and only then starts the app's process, which every test
+# runs in. So both must hold: the device log has this selection's marker and no
+# start of that process after it, and the device lists its packages without the
+# test package. Anything less is no proof, and the selection fails as a hung test
+# does. Android 7's log tool ends the marker's line with a space, so a line's
+# trailing blanks are dropped before the match.
 selection_stalled_in_install() {
     local selection_name="$1"
     local device_log="$2"
@@ -251,6 +261,85 @@ selection_stalled_in_install() {
         ! grep -qxF "package:$R47_CONNECTED_ANDROID_TEST_APPLICATION_ID" <<<"$packages"
 }
 
+# The file watch_install creates when it stops a selection, so the caller can tell
+# that stop from the outer timeout's, and the device log it reads to decide.
+install_stop_flag() {
+    printf '%s\n' "${1%.log}-install-stopped"
+}
+install_watch_log() {
+    printf '%s\n' "${1%.log}-install-watch.tmp"
+}
+
+# Stop a selection whose APK install stalled, without waiting out its bound. Gradle
+# prints "Running tests on devices:" as the connected task starts, then installs
+# the app and the test package and starts the app's process, which takes seconds.
+# So once that line is in the selection's log, a selection still running
+# R47_CONNECTED_ANDROID_INSTALL_WINDOW seconds later that selection_stalled_in_install
+# proves stalled gets TERM. The signal goes to the timeout that runs Gradle, which
+# passes it on as at its bound. The watch looks once: a selection past its install
+# is left to the outer timeout. A Gradle that does not print the line arms no
+# watch, and the outer timeout stays the only stop.
+watch_install() {
+    local selection_name="$1"
+    local log_file="$2"
+    local pid="$3"
+    local waited=0
+    local device_log
+    device_log="$(install_watch_log "$log_file")"
+
+    until grep -q '^Running tests on devices: ' "$log_file" 2>/dev/null; do
+        kill -0 "$pid" 2>/dev/null || return 0
+        sleep 1
+    done
+    while [[ "$waited" -lt "$R47_CONNECTED_ANDROID_INSTALL_WINDOW" ]]; do
+        kill -0 "$pid" 2>/dev/null || return 0
+        sleep 1
+        waited=$((waited + 1))
+    done
+    "$TIMEOUT_BIN" --kill-after="$R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER" "$R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT" \
+        adb logcat -d -v threadtime >"$device_log" 2>/dev/null || true
+    if selection_stalled_in_install "$selection_name" "$device_log" && kill -0 "$pid" 2>/dev/null; then
+        : >"$(install_stop_flag "$log_file")"
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
+    rm -f "$device_log"
+}
+
+# Run Gradle, under the selection's bound when it has one, with watch_install
+# beside it, and return Gradle's status.
+run_watched_gradle() {
+    local selection_name="$1"
+    local log_file="$2"
+    local timeout_duration="$3"
+    local kill_after="$4"
+    shift 4
+    local pid watcher status=0
+
+    if [[ -n "$timeout_duration" ]]; then
+        "$TIMEOUT_BIN" \
+            --verbose \
+            --signal="$R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT_SIGNAL" \
+            --kill-after="$kill_after" \
+            "$timeout_duration" \
+            ./gradlew "$@" &
+    else
+        ./gradlew "$@" &
+    fi
+    pid=$!
+    # The watch writes nowhere tee reads: the kill below ends it at once, and a
+    # child of it still running, a sleep or a capture, must not hold the pipe.
+    watch_install "$selection_name" "$log_file" "$pid" >/dev/null 2>&1 &
+    watcher=$!
+    wait "$pid" || status=$?
+    # TERM ends the watch at once, even inside a capture; that capture's file goes.
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+    rm -f "$(install_watch_log "$log_file")"
+    return "$status"
+}
+
+# Run one selection and return Gradle's status, or 124 when watch_install stopped
+# it; SELECTION_STOPPED_IN_INSTALL says which stopped a 124.
 run_connected_selection() {
     local selection_name="$1"
     local selection_filter="$2"
@@ -310,19 +399,23 @@ run_connected_selection() {
     # Where this selection starts in the device log, for selection_stalled_in_install.
     adb shell log -t "$DEVICE_LOG_TAG" "$selection_name" >/dev/null 2>&1 || true
 
+    SELECTION_STOPPED_IN_INSTALL=false
+    rm -f "$(install_stop_flag "$log_file")"
+    # Empty before the watch starts, which could otherwise read a line an earlier
+    # run left before tee truncates the file.
+    : >"$log_file"
     set +e
-    if [[ -n "$timeout_duration" ]]; then
-        "$TIMEOUT_BIN" \
-            --verbose \
-            --signal="$R47_CONNECTED_ANDROID_FIXTURE_TIMEOUT_SIGNAL" \
-            --kill-after="$kill_after" \
-            "$timeout_duration" \
-            ./gradlew "${gradle_args[@]}" 2>&1 | tee "$log_file"
-    else
-        ./gradlew "${gradle_args[@]}" 2>&1 | tee "$log_file"
-    fi
+    run_watched_gradle "$selection_name" "$log_file" "$timeout_duration" "$kill_after" "${gradle_args[@]}" 2>&1 |
+        tee "$log_file"
     status=${PIPESTATUS[0]}
     set -e
+    # A selection that ended on its own keeps its status, even if the watch had
+    # just decided to stop it.
+    if [[ "$status" -ne 0 && -e "$(install_stop_flag "$log_file")" ]]; then
+        SELECTION_STOPPED_IN_INSTALL=true
+        status=124
+    fi
+    rm -f "$(install_stop_flag "$log_file")"
 
     return "$status"
 }
@@ -339,6 +432,8 @@ require_env R47_CONNECTED_ANDROID_TEST_XLSXIO_SOURCE_REPOSITORY_URL
 require_env R47_CONNECTED_ANDROID_TEST_XLSXIO_SOURCE_COMMIT
 
 TIMEOUT_BIN="$(resolve_timeout_bin)" || fail "Neither timeout nor gtimeout is available on PATH. Install GNU coreutils timeout or set R47_CONNECTED_ANDROID_TIMEOUT_BIN explicitly."
+[[ "$R47_CONNECTED_ANDROID_INSTALL_WINDOW" =~ ^[1-9][0-9]*$ ]] ||
+    fail "R47_CONNECTED_ANDROID_INSTALL_WINDOW must be a whole number of seconds, not '$R47_CONNECTED_ANDROID_INSTALL_WINDOW'."
 
 if [[ ! -f "$DEFAULTS_PATH" ]]; then
     fail "Missing defaults file at $DEFAULTS_PATH"
@@ -437,7 +532,12 @@ for selection_spec in "${TEST_SELECTION_SPECS[@]}"; do
         for kept in "$log_file" "$device_log" "$bug_report"; do
             [[ ! -e "$kept" ]] || mv "$kept" "${log_file%.log}-install-stall${kept#"${log_file%.log}"}"
         done
-        emit_install_stall_warning "$selection_name" "${log_file%.log}-install-stall-logcat.log"
+        if [[ "$SELECTION_STOPPED_IN_INSTALL" == true ]]; then
+            stopper="the install watch"
+        else
+            stopper="the outer timeout"
+        fi
+        emit_install_stall_warning "$selection_name" "${log_file%.log}-install-stall-logcat.log" "$stopper"
     done
 
     if [[ "$status" -eq 0 ]]; then
@@ -458,12 +558,16 @@ for selection_spec in "${TEST_SELECTION_SPECS[@]}"; do
 
     case "$status" in
         124 | 137)
+            reason="the outer timeout had to stop the hung connected-test selection"
+            if [[ "$SELECTION_STOPPED_IN_INSTALL" == true ]]; then
+                reason="the install watch stopped it with its APK install stalled and no test started"
+            fi
             if selection_requires_timeout_failure "$selection_name"; then
-                emit_required_fixture_timeout_error "$selection_name" "the outer timeout had to stop the hung connected-test selection" \
+                emit_required_fixture_timeout_error "$selection_name" "$reason" \
                     "$log_file" "$device_log" "$bug_report"
                 exit 1
             fi
-            emit_fixture_timeout_warning "$selection_name" "the outer timeout had to stop the hung connected-test selection"
+            emit_fixture_timeout_warning "$selection_name" "$reason"
             ;;
         *)
             fail "Connected Android test selection $selection_name failed with exit status $status. See $log_file."
