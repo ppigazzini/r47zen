@@ -223,10 +223,10 @@ def check(root: Path, text: str, status: int, log: Path | str) -> None:
 
 def run_and_check(root: Path, suite: Path) -> None:
     """Run a built suite through upstream's runner and check its log."""
-    # Each test file gets its own process, from the state fnReset() sets, as
-    # upstream records its expected values: in one process a file starts from the
-    # settings the file before it left. With TESTSUITE_PROCESSES=1 the runner uses
-    # one process, so it gets at least 2. It limits the time each file gets.
+    # Each test file gets its own process, so the runner bounds the time each file
+    # gets and reports a timeout, a signal, or an exit code against the file it
+    # comes from. TESTSUITE_PROCESSES=1 runs the whole list in one process with
+    # neither, so it gets at least 2.
     runner = root / _RUNNER
     if not runner.is_file():
         message = f"no {runner}: sync an upstream core that has its suite runner."

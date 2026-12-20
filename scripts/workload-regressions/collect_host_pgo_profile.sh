@@ -601,12 +601,12 @@ configure_instrumented_build() {
     [ -x "$INSTRUMENTED_BINARY_PATH" ] || fail "Missing instrumented testSuite binary at $INSTRUMENTED_BINARY_PATH"
 }
 
-# Upstream's runner starts each file of the list in its own process, from the
-# state fnReset() sets, and upstream records its expected values that way: in one
-# process a file starts from the settings the file before it left, and a plot hash
-# can fail. With TESTSUITE_PROCESSES=1 the runner uses one process, so it gets at
-# least 2. The processes share the raw profiles: -fprofile-generate names them
-# default_%m.profraw, which the runtime merges under a file lock.
+# Upstream's runner starts each file of the list in its own process, several at a
+# time, bounds the time each file gets, and reports a failure against the file it
+# comes from. TESTSUITE_PROCESSES=1 runs the whole list in one process with
+# neither, so it gets at least 2. The processes share the raw profiles:
+# -fprofile-generate names them default_%m.profraw, which the runtime merges
+# under a file lock.
 measure_training_run() {
     local binary_path="$1"
     local list_path="$2"

@@ -522,15 +522,17 @@ the job collected, as a release's is.
 It asks ninja for the generated inputs of the suite's units, builds only those and
 the test programs in `build.sim`, compiles with `ccache` when it is on the path,
 and runs every case through upstream's `tools/runTestSuite.py`, each test file in
-its own process, from the state `fnReset()` sets, for at most the time that runner
-gives a file. Upstream records its expected values that way; in one process a file
-starts from the settings the file before it left, and a plot hash can fail. The
-run fails unless the runner ends on its own with its combined summary, it ran as
-many cases as the test files hold `OUT:` lines, its failed count equals the cases,
-by file and line, that printed a failure, no case failed, and every process ended
-well: a signal, an early exit, or GMP memory left over fails it, and the run names
-the file. A failed case prints one record for each wrong value, and the run lists
-each case by file and line with its `IN:` and `OUT:` lines and its mismatches.
+its own process, for at most the time that runner gives a file. In that mode the
+runner reports a timeout, a signal, or an exit code against the file it comes
+from; with `TESTSUITE_PROCESSES=1` it runs the whole list in one process, with no
+time limit, and reports a failure against the whole run, so the script sets it to
+at least 2. The run fails unless the runner ends on its own with its combined
+summary, it ran as many cases as the test files hold `OUT:` lines, its failed
+count equals the cases, by file and line, that printed a failure, no case failed,
+and every process ended well: a signal, an early exit, or GMP memory left over
+fails it, and the run names the file. A failed case prints one record for each
+wrong value, and the run lists each case by file and line with its `IN:` and
+`OUT:` lines and its mismatches.
 `R47_SUITE_LOG` and `R47_SUITE_STATUS` check a saved log without building.
 `run_test_integrity_contract.sh` runs that check on seeded logs, a clean log
 that passes and each way a log fails.
