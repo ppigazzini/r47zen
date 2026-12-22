@@ -2,11 +2,11 @@
   "inputs": [
     {
       "path": "res/fonts/C47__NumericFont.ttf",
-      "sha256": "2ec658111c3f204305f5313172016e1841af2f7ca4a938ef05a223ac12c9b50b"
+      "sha256": "d9cb7e0e1f8e3351e0ae932cc422bd1676c7acd70acb0c6a3c2f436ad08ec2a9"
     },
     {
       "path": "res/fonts/C47__StandardFont.ttf",
-      "sha256": "d9dba05319edd0eb300c4e6486da8edc3e8844973de6fb2b917699a9d7d7faa6"
+      "sha256": "de0c946c719e4db12995d29d6d2704d3237e292ceafd1b73a70b17ae6aac5e64"
     },
     {
       "path": "res/fonts/C47__TinyFont.ttf",
@@ -54,7 +54,7 @@
     },
     {
       "path": "src/c47/items.c",
-      "sha256": "da43b542f5ae9a12d9c1ca2bc30043a0f8357ac10bfe755f58398c02a3f237f2"
+      "sha256": "c1a2ad0fdf2f57f0d312bb5048bb8da3ed24594c25a23d5bd75a3b38af4d3ff2"
     },
     {
       "path": "src/testSuite/hal/io.c",
@@ -66,8 +66,8 @@
     }
   ],
   "recorded": {
-    "recorded_on": "2026-12-21",
-    "upstream_commit": "298c95a7c5350ff13224ecced29ca835980a4f1a",
+    "recorded_on": "2026-12-22",
+    "upstream_commit": "61d97c9559bb190bfa0ee9fe983760c166dc6f29",
     "upstream_url": "https://gitlab.com/rpncalculators/c43.git"
   },
   "schema": 2
