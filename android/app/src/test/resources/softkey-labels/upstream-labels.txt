@@ -1173,6 +1173,7 @@ Speed:
 Stack
 Struct:
 T
+T47
 TAN
 TDISP⓪
 TDM24
