@@ -609,6 +609,11 @@ bool r47_paste_number(const char *tokens) {
   }
 
   bool pasted = r47_ready_for_number();
+  if (pasted && inNimUnitPart()) {
+    // closeNim() drops a unit it cannot read, so each of upstream's callers asks
+    // first: the entry stays open under the error this raises.
+    pasted = nimUnitPartValid();
+  }
   if (pasted && calcMode == CM_NIM) {
     // Appending would merge the clip into the digits the user is typing.
     closeNim();

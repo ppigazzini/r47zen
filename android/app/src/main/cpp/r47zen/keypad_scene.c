@@ -166,7 +166,7 @@ static bool_t isAlphaKeyboardActive(void) {
          (calcMode == CM_EIM) || tam.alpha ||
          (calcMode == CM_ASSIGN &&
           (previousCalcMode == CM_AIM || previousCalcMode == CM_EIM)) ||
-         (calcMode == CM_PEM && alphaFlag);
+         (calcMode == CM_PEM && alphaFlag) || inNimUnitPart();
 }
 
 static keypadMainLabelPresentation_t

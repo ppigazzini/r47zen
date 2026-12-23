@@ -399,7 +399,9 @@ into a function and no key press can land inside the number. The answer returns
 through `onPasteResult`, and only a refusal shows a toast.
 
 It refuses when the core would read digits as something else: alpha entry, a
-parameter prompt, a catalog, or a matrix cell the user is still typing. The digits
+parameter prompt, a catalog, or a matrix cell the user is still typing. A number with
+its unit still open closes first if the core can read the unit; if not, the clip is
+refused and the entry stays as typed. The digits
 enter as typed digits do, so the last short integer base applies to them. It also
 backs the entry out when the core drops a token, which number entry does with no
 error: a digit past the display width, an exponent digit past the `RNG` setting,

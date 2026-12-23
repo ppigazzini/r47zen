@@ -14,7 +14,7 @@
     },
     {
       "path": "src/c47-gtk/gtkGui.c",
-      "sha256": "ac663d1c68b2fab62e16c8acf34e0a2f1f6301aee0702ebd6e70a6cdab9eb0b6"
+      "sha256": "8634f3aeb24b4e07a2c7a068c3c281fe19781f47d5be18eca43dfbc3d7c07e62"
     },
     {
       "path": "src/c47-gtk/hal/io.c",
@@ -26,7 +26,7 @@
     },
     {
       "path": "src/c47/assign.c",
-      "sha256": "0262b53e16fabf8ede98601e9908f7896058e48a85c4aeae2bdffda33038ed44"
+      "sha256": "f7ad37c878ae0e8c867588f9b37c9bcacf6ccf0bf96ba0f3a9041159b13ba258"
     },
     {
       "path": "src/c47/hal/audio.h",
@@ -54,7 +54,7 @@
     },
     {
       "path": "src/c47/items.c",
-      "sha256": "380c7eac893a49abee97de9a81577557d3fa9414a774a470064261b3d51b1656"
+      "sha256": "838f2f1e9244912d6a8212151a6a648895da2b63f200bbfa5c2d7a7e14163b7d"
     },
     {
       "path": "src/testSuite/hal/io.c",
@@ -67,7 +67,7 @@
   ],
   "recorded": {
     "recorded_on": "2026-12-23",
-    "upstream_commit": "49c8e8f90281eb15125d71d0afaae70f652ceeec",
+    "upstream_commit": "a689fbe17ecb563d2007f7d491bd58fd93ca5f6b",
     "upstream_url": "https://gitlab.com/rpncalculators/c43.git"
   },
   "schema": 2

@@ -60,7 +60,7 @@ c47/c47Extensions/addons.c C47PopKeyNoBuffer 43adde9ef6b15ead
 c47/c47Extensions/keyboardTweak.c emptyKeyBuffer 43fb990d79bd524a
 c47/c47Extensions/keyboardTweak.c keyBuffer_pop 6479ead70ef827a9
 c47/c47Extensions/keyboardTweak.c inKeyBuffer ac51f1439cfad3c6
-c47/c47Extensions/keyboardTweak.c outKeyBuffer 05ef2d737a0863eb
+c47/c47Extensions/keyboardTweak.c outKeyBuffer 3326f0ba352988a1
 c47/c47Extensions/keyboardTweak.c clearKeyBuffer fe721def0ea0839c
 c47/programming/lblGtoXeq.c runProgram f51fcd1b0872f92f
 c47/programming/input.c goToSleepForMs c2879fb3431f8f1d

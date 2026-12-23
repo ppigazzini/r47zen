@@ -186,6 +186,62 @@ static int check_paste_in_matrix_editor(void) {
   return failures;
 }
 
+// Paste over the unit of a number still being typed. A unit the core reads closes
+// with its number, as an open number does; one it cannot read stays open under its
+// error, and the clip is refused with the entry as it was.
+static int check_paste_over_a_unit(void) {
+  int failures = 0;
+  reset_paste_state();
+  addItemToNimBuffer(ITM_5);
+  addItemToNimBuffer(ITM_SHOW);
+  addItemToNimBuffer(ITM_m);
+  if (!r47_paste_number("3")) {
+    fprintf(stderr, "FAIL: paste over a number with a unit was refused\n");
+    failures++;
+  }
+  failures += expect_register("over a unit", REGISTER_X, "3");
+  failures += expect_register("over a unit", REGISTER_Y, "5._m");
+  if (getSystemFlag(FLAG_ALPHA) || currentMenu() == -MNU_NIM_UNITS) {
+    fprintf(stderr, "FAIL: a paste left the unit's ALPHA or menu on\n");
+    failures++;
+  }
+
+  for (int program = 0; program < 2; program++) {
+    reset_paste_state();
+    if (program) {
+      fnPem(NOPARAM);
+    }
+    const int16_t keys[] = {ITM_5, ITM_SHOW, ITM_q, ITM_q};
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+      if (program) {
+        addStepInProgram(keys[i]);
+      } else {
+        addItemToNimBuffer(keys[i]);
+      }
+    }
+    char typed[64];
+    snprintf(typed, sizeof(typed), "%.60s", aimBuffer);
+    const bool open = inNimUnitPart();
+    const uint16_t steps = getNumberOfSteps();
+    const bool pasted = r47_paste_number("3");
+    if (!open || pasted || strcmp(aimBuffer, typed) != 0 || !inNimUnitPart() ||
+        getNumberOfSteps() != steps) {
+      fprintf(stderr,
+              "FAIL: paste over an unreadable unit, program %d: open %d, "
+              "pasted %d, '%s' became '%s'\n",
+              program, open, pasted, typed, aimBuffer);
+      failures++;
+    }
+    nimUnitMenusPop();
+    nimNumberPart = NP_EMPTY;
+    aimBuffer[0] = '\0';
+    clearSystemFlag(FLAG_ALPHA);
+    calcMode = CM_NORMAL;
+  }
+  reset_paste_state();
+  return failures;
+}
+
 // Hold r47_paste_number to the core at this commit. PasteNumberTest.kt holds
 // PasteNumber.kt to the same token strings, so the two together cover clip text
 // to stack value. Return the number of failures.
@@ -417,6 +473,7 @@ static int check_paste_number(void) {
   }
   reset_paste_state();
 
+  failures += check_paste_over_a_unit();
   failures += check_paste_in_matrix_editor();
   return failures;
 }

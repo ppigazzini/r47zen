@@ -186,6 +186,11 @@ static bool state_pem(void) { return press_keys("10 35"); }
 
 static bool state_pem_alpha(void) { return press_keys("10 35 10 17"); }
 
+// f . after a digit starts the number's unit, whose letters the keys then type.
+static bool state_unit(void) { return press_keys("28 10 34"); }
+
+static bool state_pem_unit(void) { return press_keys("10 35 28 10 34"); }
+
 // AIM with NUM on draws the digits a key types (numlockReplacements).
 static bool state_alpha_numlock(void) {
   if (!press_keys("10 17")) {
@@ -234,6 +239,8 @@ static const state_t STATES[] = {
     {"alpha", state_alpha},
     {"pem", state_pem},
     {"pem-alpha", state_pem_alpha},
+    {"unit", state_unit},
+    {"pem-unit", state_pem_unit},
     {"alpha-numlock", state_alpha_numlock},
     {"complex-j", state_complex_j},
     {"tam-keyg", state_tam_keyg},

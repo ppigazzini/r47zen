@@ -969,6 +969,50 @@ static void readRegisterAAtRest(void *arg) {
   registerText(REGISTER_A, arg, 64);
 }
 
+// f . after a number starts its unit, and the letters then type it, as GTK's do, in the
+// case the calculator shows: a shifted M flips to m, and f is no shift, so 5 f . M f
+// ENTER is five millifarads.
+static void casePcLettersTypeANumbersUnit(void) {
+  startCalculator();
+  pcTap('5');
+  pcTap('f');
+  pcTap('.');
+  pcTapShifted('M');
+  pcTap('f');
+  state_t s = readState();
+  CHECK(s.calcMode == CM_NIM && strcmp(s.aim, "+5_mF") == 0,
+        "5 f . M f gave calcMode=%d aim=%s", s.calcMode, s.aim);
+  CHECK(!s.shiftF && !s.shiftG, "the letters left f=%d g=%d", s.shiftF,
+        s.shiftG);
+  pcTap(0xff0du); // Return, ENTER
+  s = readState();
+  CHECK(strcmp(s.x, "5._mF") == 0, "5 f . M f ENTER gave X=%s", s.x);
+}
+
+static void currentStepAtRest(void *arg) {
+  decodeOneStep(currentStep);
+  snprintf(arg, 64, "%.60s", tmpString);
+}
+
+// The same keys in a program make one step, the number with its unit.
+static void casePcLettersTypeAUnitInAProgram(void) {
+  startCalculator();
+  r47_run_at_rest(runFunctionAtRest, (void *)(intptr_t)ITM_PR);
+  pcTap('5');
+  pcTap('f');
+  pcTap('.');
+  pcTapShifted('M');
+  pcTap('f');
+  state_t s = readState();
+  CHECK(s.calcMode == CM_PEM && strcmp(s.aim, "+5_mF") == 0,
+        "5 f . M f in a program gave calcMode=%d aim=%s", s.calcMode, s.aim);
+  pcTap(0xff0du); // Return, ENTER
+  s = readState();
+  char step[64] = "";
+  r47_run_at_rest(currentStepAtRest, step);
+  CHECK(strcmp(step, "5._mF") == 0, "the program step is %s", step);
+}
+
 // STO, then a letter, stores to that register, as GTK's STO and RCL chain does.
 static void casePcLetterAfterStoNamesTheRegister(void) {
   startCalculator();
@@ -3591,6 +3635,8 @@ static const testCase_t cases[] = {
     {"PC letters in AIM type what they say", casePcLettersInAimTypeWhatTheySay},
     {"a PC letter after STO names the register",
      casePcLetterAfterStoNamesTheRegister},
+    {"PC letters type a number's unit", casePcLettersTypeANumbersUnit},
+    {"PC letters type a unit in a program", casePcLettersTypeAUnitInAProgram},
     {"PC characters beyond ASCII type", casePcCharactersBeyondAsciiType},
     {"a PC key during a computation only pushes keys",
      casePcKeyDuringAComputationOnlyPushesKeys},

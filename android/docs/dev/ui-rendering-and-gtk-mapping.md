@@ -294,7 +294,7 @@ Main keys:
 
 - `on`: fully dynamic main-key presentation
 - `alpha`: dynamic relabeling only while the calculator is in an alphabetic
-  state
+  state, the unit of a number being typed (`f` `.`) among them
 - `user`: keep printed main-key legends and, while USER mode is active, overlay
   USER `f` and `g` top labels without relabeling the main key body
 - `off`: fixed printed legends even while alpha, USER, or TAM states are active

@@ -909,6 +909,8 @@ static void sendKey(int16_t sent) {
   if (calcMode == CM_PEM && !tam.mode && getSystemFlag(FLAG_ALPHA) &&
       !catalog) {
     pemAlpha(sent);
+  } else if (calcMode == CM_PEM && inNimUnitPart()) {
+    addStepInProgram(sent);
   } else {
     processAimInput(sent);
   }
@@ -1658,7 +1660,8 @@ static void keyPressedNow(uint32_t keyval, uint32_t state) {
   }
 
   if (!(calcMode == CM_AIM || calcMode == CM_EIM || tam.mode ||
-        (calcMode == CM_PEM && getSystemFlag(FLAG_ALPHA)) || tam.alpha)) {
+        (calcMode == CM_PEM && getSystemFlag(FLAG_ALPHA)) || tam.alpha ||
+        inNimUnitPart())) {
     switch (stripCapsLock(keyval)) {
     case 'f':
       clickFLetter();
@@ -1675,8 +1678,8 @@ static void keyPressedNow(uint32_t keyval, uint32_t state) {
       labelText || tam.mode == TM_FLAGW || tam.mode == TM_FLAGR;
   if ((CTRL_State != 65536 || allowAltGrKey) &&
       (calcMode == CM_NIM || calcMode == CM_PEM) &&
-      !getSystemFlag(FLAG_ALPHA) && calcMode == CM_NIM && lastIntegerBase > 0 &&
-      nimNumberPart != NP_INT_BASE) { // hex digits
+      !(getSystemFlag(FLAG_ALPHA) || inNimUnitPart()) && calcMode == CM_NIM &&
+      lastIntegerBase > 0 && nimNumberPart != NP_INT_BASE) { // hex digits
     if (keyval >= 'A' && keyval <= 'F') {
       addItemAndRefresh((int16_t)(ITM_A + (keyval - 'A')));
       return;
@@ -1699,7 +1702,7 @@ static void keyPressedNow(uint32_t keyval, uint32_t state) {
               (calcMode == CM_MIM && (stripCapsLock(keyval) == 'm' ||
                                       stripCapsLock(keyval) == 'r')) ||
               calcMode == CM_ASSIGN) &&
-             !getSystemFlag(FLAG_ALPHA)) {
+             !(getSystemFlag(FLAG_ALPHA) || inNimUnitPart())) {
     event_key_command = stripCapsLock(keyval);
     if ((event_keyval == GDK_KEY_backslash || event_keyval == 'z') &&
         SHOWMODE) {
@@ -1711,7 +1714,7 @@ static void keyPressedNow(uint32_t keyval, uint32_t state) {
     }
   } else if ((CTRL_State != 65536 || allowAltGrKey) &&
              (calcMode == CM_NORMAL || calcMode == CM_PEM) &&
-             !getSystemFlag(FLAG_ALPHA)) {
+             !(getSystemFlag(FLAG_ALPHA) || inNimUnitPart())) {
     if (tam.mode == TM_STORCL) {
       if (RUN_ROWS(r47PcStoRclRows, keyval)) {
         return;
@@ -1747,7 +1750,7 @@ static void keyPressedNow(uint32_t keyval, uint32_t state) {
        (calcMode == CM_NORMAL &&
         (tam.mode == TM_REGISTER || tam.mode == TM_FLAGW ||
          tam.mode == TM_FLAGR)) ||
-       labelText)) {
+       labelText || inNimUnitPart())) {
     if (typedCharacter(keyval)) {
       return;
     }
@@ -1764,7 +1767,8 @@ continueWithOldDetections:
   }
   runCtrlCommand();
   if (calcMode == CM_AIM || calcMode == CM_EIM || tam.mode ||
-      (calcMode == CM_PEM && getSystemFlag(FLAG_ALPHA)) || tam.alpha) {
+      (calcMode == CM_PEM && getSystemFlag(FLAG_ALPHA)) || tam.alpha ||
+      inNimUnitPart()) {
     textEntryKey();
   } else {
     calculatorKey();

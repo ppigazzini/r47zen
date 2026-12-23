@@ -138,7 +138,7 @@ class AlphaCaseExportContractTest(unittest.TestCase):
                 r"\(calcMode == CM_ASSIGN &&\s*"
                 r"\(previousCalcMode == CM_AIM \|\|"
                 r" previousCalcMode == CM_EIM\)\) \|\|\s*"
-                r"\(calcMode == CM_PEM && alphaFlag\);\s*"
+                r"\(calcMode == CM_PEM && alphaFlag\) \|\| inNimUnitPart\(\);\s*"
                 r"\}",
                 re.DOTALL,
             ),
