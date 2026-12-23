@@ -52,7 +52,7 @@ list_core_calls() {
 # What the copy follows, as upstream holds it.
 HASHED='c47-gtk/hal/keys.c * 7c981c48ca5f2a88
 c47/hal/keys.h * dab2d03838e4eb00
-c47/c47.c mainLoop 1c0728328223fc9f
+c47/c47.c mainLoop 981d4f94bb9ffe64
 c47/c47.c processKeyCode fd230c020e5d9ab0
 c47/c47Extensions/addons.c anyKeyWaiting 0a5844c73ad357f8
 c47/c47Extensions/addons.c exitKeyWaiting 8030d46ce0e4b368
