@@ -406,10 +406,8 @@ Each instrumentation source opens with what it covers, and the
   none, though the error still names both. If Gradle's cancellation has already
   ended the instrumentation, the report holds the log and the system's state,
   not the hung threads. An adb install can stall on the Android 7 emulator until
-  its connection closes, in the package manager command adb streams the APK into.
-  So on a device below API 26 the wrapper passes `-Pr47.pushInstall=true`, which
-  gives adb `--no-streaming`: it pushes the APK, then installs it. No run proves
-  that this ends the stalls, so a selection stopped there runs once more, with a
+  its connection closes, in the package manager command adb streams the APK into,
+  so a selection stopped there runs once more, with a
   warning in the run's annotations and the first run's files kept as
   `android-connected-<selection>-install-stall*`. The wrapper uninstalls the app
   and the test package first: a stalled install can have ended on the device, and

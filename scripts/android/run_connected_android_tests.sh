@@ -8,8 +8,7 @@
 # selection the timeout stops keeps the device log and a bug report, and fails
 # the run, except that one whose APK install stalled, so that no test had started,
 # runs once more, with whatever the stalled install left removed first. Such a
-# stall is stopped as soon as it is proven, without waiting for the timeout. On
-# Android 7, where installs stall, adb pushes each APK instead of streaming it.
+# stall is stopped as soon as it is proven, without waiting for the timeout.
 #
 # Required, each set by the CI job that runs it: R47_CONNECTED_ANDROID_TEST_JOBS,
 # R47_CONNECTED_ANDROID_TEST_NDK_VERSION, R47_CONNECTED_ANDROID_TEST_ABI_FILTERS,
@@ -404,11 +403,6 @@ run_connected_selection() {
         "-Pr47.includeInstrumentationHost=true"
         "-Pandroid.testInstrumentationRunnerArguments.class=$selection_filter"
     )
-    # Every install stall seen was on Android 7, inside the package manager command
-    # adb streams an APK into.
-    if [[ -n "$DEVICE_API_LEVEL" && "$DEVICE_API_LEVEL" -lt 26 ]]; then
-        gradle_args+=("-Pr47.pushInstall=true")
-    fi
 
     echo "INFO: Running connected Android test selection $selection_name" >&2
 

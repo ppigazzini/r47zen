@@ -49,8 +49,7 @@
 #    bound, and the selection runs once more; a second stopped stall fails. It
 #    takes the stall proof above, so a selection whose app process started runs
 #    to its end, and it never looks without that line. A window that is no whole
-#    number of seconds fails. Only a device below API 26 gets r47.pushInstall.
-#    A class below its @SdkSuppress floor runs nothing
+#    number of seconds fails. A class below its @SdkSuppress floor runs nothing
 #    by design and is skipped with the reason; at its floor, and for a class
 #    with none, a selection that runs nothing still fails.
 # 5. The connected runner's class list is the androidTest classes on disk:
@@ -641,24 +640,6 @@ expect_watch_leaves() {
 }
 expect_watch_leaves "whose app process had started" 1 FAKE_DEVICE_LOG="$app_start"
 expect_watch_leaves "when Gradle printed no task line" 0 FAKE_NO_TASK_LINE=1
-# Android 7 alone gets the push install.
-# expect_push_install LEVEL SELECTIONS: the runner asks for it in SELECTIONS or none.
-expect_push_install() {
-    local level="$1" want="$2" runs pushed
-    : >"$tmp/fake-timeout.log"
-    run_connected "$tmp/connected-push.log" FAKE_API_LEVEL="$level" FAKE_TIMEOUT_LOG="$tmp/fake-timeout.log" \
-        R47_CONNECTED_ANDROID_TIMEOUT_BIN="$connected_sandbox/bin/fake-timeout" ||
-        fail "the runner failed at API ${level:-unknown}: $(tail -n 2 "$tmp/connected-push.log")"
-    runs="$(grep -c './gradlew ' "$tmp/fake-timeout.log")"
-    pushed="$(grep -c -- ' -Pr47.pushInstall=true' "$tmp/fake-timeout.log" || true)"
-    [ "$want" = none ] || want="$runs"
-    [ "$pushed" = "${want/none/0}" ] ||
-        fail "at API ${level:-unknown}, $pushed of $runs selections asked for the push install."
-}
-expect_push_install 24 all
-expect_push_install 25 all
-expect_push_install 26 none
-expect_push_install "" none
 expect_connected_failure "a window that is no whole number of seconds" \
     "R47_CONNECTED_ANDROID_INSTALL_WINDOW must be a whole number of seconds" R47_CONNECTED_ANDROID_INSTALL_WINDOW=1m
 

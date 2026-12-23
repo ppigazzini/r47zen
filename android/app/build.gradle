@@ -73,7 +73,7 @@ def readDefaultInteger = { String key ->
 Set<String> knownR47Properties = [
     'abiFilters', 'compileSdk', 'coreVersion', 'includeInstrumentationHost',
     'includeProgramLoadTestBridge', 'ndkVersion', 'pgoProfilePath', 'prereleaseKeyAlias',
-    'prereleaseKeyPassword', 'prereleaseStoreFile', 'prereleaseStorePassword', 'pushInstall', 'releaseChannel',
+    'prereleaseKeyPassword', 'prereleaseStoreFile', 'prereleaseStorePassword', 'releaseChannel',
     'releaseChannelBuildToken', 'releaseKeyAlias', 'releaseKeyPassword', 'releaseMinify',
     'releaseNativeDebugSymbolLevel', 'releaseShrinkResources', 'releaseStoreFile',
     'releaseStorePassword', 'sourceCommit', 'sourceRepositoryUrl', 'testBuildType',
@@ -192,10 +192,6 @@ def includeProgramLoadTestBridge = readBooleanProperty('r47.includeProgramLoadTe
 // assembleRelease or bundleRelease declares neither; the JVM tests host on a
 // plain ComponentActivity.
 def includeInstrumentationHost = readBooleanProperty('r47.includeInstrumentationHost', false)
-// adb streams an APK into the package manager, and on Android 7 that can hang with
-// no answer. run_connected_android_tests.sh passes this there, so the connected
-// tests' adb pushes the APK first and installs it as a separate step.
-def pushInstall = readBooleanProperty('r47.pushInstall', false)
 def releaseChannel = (readOptionalProperty('r47.releaseChannel', 'R47_RELEASE_CHANNEL') ?: 'prod').toLowerCase(Locale.ROOT)
 def configuredTestBuildType = (readOptionalProperty('r47.testBuildType', 'R47_TEST_BUILD_TYPE') ?: (releaseChannel == 'dev' ? 'release' : 'debug')).toLowerCase(Locale.ROOT)
 def releaseChannelBuildToken = readOptionalProperty('r47.releaseChannelBuildToken', 'R47_RELEASE_CHANNEL_BUILD_TOKEN')
@@ -501,12 +497,6 @@ android {
                 kotlin.srcDir 'src/instrumentationHost/java'
                 manifest.srcFile 'src/instrumentationHost/AndroidManifest.xml'
             }
-        }
-    }
-
-    if (pushInstall) {
-        installation {
-            installOptions.add('--no-streaming')
         }
     }
 
