@@ -537,5 +537,6 @@ r47_sim_generated_files() {
         src/generateConstants/constantPointers.c \
         src/generateConstants/constantPointers2.c \
         src/ttf2RasterFonts/rasterFontsData.c \
+        src/c47/unitTableIndices.h \
         src/c47/version.h
 }
