@@ -39,7 +39,8 @@
 #    the run, it ran under its bound and a kill-after, and the runner kept the
 #    device log and a bug report, each under a bound, before any force-stop,
 #    and named both in its error. One whose APK install stalled runs once more,
-#    with a warning and the first run's files kept; it is taken for a stall only
+#    with a warning, the first run's files kept, and the packages the stalled
+#    install left on the device removed; it is taken for a stall only
 #    when the device log holds the selection's marker, with or without the
 #    trailing space Android 7's log tool writes, and no start of the app's
 #    process after it, and the device lists its packages without the test package;
@@ -48,7 +49,8 @@
 #    bound, and the selection runs once more; a second stopped stall fails. It
 #    takes the stall proof above, so a selection whose app process started runs
 #    to its end, and it never looks without that line. A window that is no whole
-#    number of seconds fails. A class below its @SdkSuppress floor runs nothing
+#    number of seconds fails. Only a device below API 26 gets r47.pushInstall.
+#    A class below its @SdkSuppress floor runs nothing
 #    by design and is skipped with the reason; at its floor, and for a class
 #    with none, a selection that runs nothing still fails.
 # 5. The connected runner's class list is the androidTest classes on disk:
@@ -337,7 +339,8 @@ cp "$PROJECT_ROOT/android/r47-defaults.properties" "$connected_sandbox/android/"
 # report get a marker line each. The device log holds what the runner logged and
 # then FAKE_DEVICE_LOG; FAKE_PACKAGES are the installed packages, none answered
 # when unset. A logged line ends in FAKE_MARK_END, a space when unset, as Android
-# 7's log tool ends the marker's line.
+# 7's log tool ends the marker's line. FAKE_LEFT_APP is a file that exists while
+# the app a stalled install left is on the device; uninstalling the app removes it.
 cat >"$connected_sandbox/bin/adb" <<'SH'
 #!/bin/bash
 [ -n "${FAKE_ADB_LOG:-}" ] && printf '%s\n' "$*" >>"$FAKE_ADB_LOG"
@@ -356,6 +359,7 @@ case "$*" in
         [ -z "${FAKE_DEVICE_LOG:-}" ] || printf '%s\r\n' "$FAKE_DEVICE_LOG"
         ;;
     "bugreport "*) echo "fake bug report" >"$2" ;;
+    "uninstall "*.dev) [ -z "${FAKE_LEFT_APP:-}" ] || rm -f "$FAKE_LEFT_APP" ;;
 esac
 exit 0
 SH
@@ -370,7 +374,9 @@ printf '@SdkSuppress(minSdkVersion = 29)\nclass ClipboardRoundTripInstrumentedTe
 # task does as it starts, unless FAKE_NO_TASK_LINE is set. Each run of the class
 # FAKE_SLOW_SELECTION names is a line in FAKE_SLOW_LOG, and the first
 # FAKE_SLOW_TIMES of them, or all, wait FAKE_SLOW_SECONDS before the tests run;
-# TERM ends that wait, and the run, at once, as it ends Gradle's.
+# TERM ends that wait, and the run, at once, as it ends Gradle's. With the app of
+# FAKE_LEFT_APP on the device, a run installs nothing, runs nothing, and succeeds, as
+# AGP's test engine does.
 cat >"$connected_sandbox/android/gradlew" <<'SH'
 #!/bin/bash
 filter=""
@@ -381,9 +387,14 @@ for arg in "$@"; do
 done
 ran="${filter%%,*}"
 [ -n "${FAKE_NO_TASK_LINE:-}" ] || echo "Running tests on devices: test(AVD) - 16"
+if [ -n "${FAKE_LEFT_APP:-}" ] && [ -e "$FAKE_LEFT_APP" ]; then
+    echo "Failure [INSTALL_FAILED_ALREADY_EXISTS: Attempt to re-install without first uninstalling.]"
+    exit 0
+fi
 if [[ -n "${FAKE_SLOW_SELECTION:-}" && "$ran" == *".$FAKE_SLOW_SELECTION" ]]; then
     echo "$ran" >>"$FAKE_SLOW_LOG"
     if [ "$(grep -c . "$FAKE_SLOW_LOG")" -le "${FAKE_SLOW_TIMES:-1000}" ]; then
+        [ -z "${FAKE_LEFT_APP:-}" ] || : >"$FAKE_LEFT_APP"
         trap 'kill "$sleeper" 2>/dev/null; exit 143' TERM
         sleep "$FAKE_SLOW_SECONDS" &
         sleeper=$!
@@ -415,6 +426,7 @@ if [[ -n "${FAKE_HANG_SELECTION:-}" && "$*" == *"$FAKE_HANG_SELECTION"* ]]; then
     hung="$(grep -c "class=.*$FAKE_HANG_SELECTION" "$FAKE_TIMEOUT_LOG")"
     if [[ "$hung" -le "${FAKE_HANG_TIMES:-$hung}" ]]; then
         [ -n "${FAKE_ADB_LOG:-}" ] && echo "timeout stopped the selection" >>"$FAKE_ADB_LOG"
+        [ -z "${FAKE_LEFT_APP:-}" ] || : >"$FAKE_LEFT_APP"
         exit "$FAKE_TIMEOUT_STATUS"
     fi
 fi
@@ -434,7 +446,7 @@ run_connected() {
         unset GITHUB_ACTIONS GITHUB_STEP_SUMMARY FAKE_EMPTY_SELECTION FAKE_WRONG_SELECTION FAKE_API_LEVEL \
             FAKE_HANG_SELECTION FAKE_HANG_TIMES FAKE_TIMEOUT_STATUS FAKE_TIMEOUT_LOG FAKE_ADB_LOG \
             FAKE_DEVICE_MARKS FAKE_MARK_END FAKE_DEVICE_LOG FAKE_PACKAGES FAKE_NO_TASK_LINE \
-            FAKE_SLOW_SELECTION FAKE_SLOW_TIMES FAKE_SLOW_SECONDS FAKE_SLOW_LOG \
+            FAKE_SLOW_SELECTION FAKE_SLOW_TIMES FAKE_SLOW_SECONDS FAKE_SLOW_LOG FAKE_LEFT_APP \
             R47_CONNECTED_ANDROID_TIMEOUT_BIN R47_CONNECTED_ANDROID_INSTALL_WINDOW
         local setting name
         for setting in "$@"; do
@@ -557,6 +569,12 @@ done
 run_stall 1 FAKE_MARK_END= ||
     fail "a stall whose marker line has no trailing space failed the run: $(tail -n 2 "$tmp/connected-stall.log")"
 [ "$HUNG_RUNS" = 2 ] || fail "a stall whose marker line has no trailing space ran $HUNG_RUNS time(s), not twice."
+# An install that ended on the device after adb lost its answer must not refuse the
+# second run's own.
+rm -f "$tmp/left-app"
+run_stall 1 FAKE_LEFT_APP="$tmp/left-app" ||
+    fail "a stall that left the app installed failed the run: $(tail -n 2 "$tmp/connected-stall.log")"
+[ "$HUNG_RUNS" = 2 ] || fail "a stall that left the app installed ran $HUNG_RUNS time(s), not twice."
 if run_stall 2; then fail "a selection whose install stalled twice passed."; fi
 [ "$HUNG_RUNS" = 2 ] || fail "a selection whose install stalls ran $HUNG_RUNS times, not twice."
 # expect_no_second_run LABEL [NAME=VALUE...]: that hang fails at its first timeout.
@@ -603,6 +621,9 @@ for kept in -logcat.log -bugreport.zip; do
 done
 leftover="$(find "$tmp/connected-logs" -name '*-install-stopped' -o -name '*-install-watch.tmp')"
 [ -z "$leftover" ] || fail "the install watch left its files behind: $leftover"
+rm -f "$tmp/left-app"
+run_watch 1 30 FAKE_LEFT_APP="$tmp/left-app" ||
+    fail "a stall the install watch stopped with the app installed failed the run: $(tail -n 2 "$tmp/connected-watch.log")"
 if run_watch 2 30; then fail "a selection the install watch stopped twice passed."; fi
 [ "$WATCH_RUNS" = 2 ] || fail "a selection whose install stalls ran $WATCH_RUNS times under the watch, not twice."
 grep -q "GraphRedrawInstrumentedTest did not finish .*the install watch stopped it with its APK install stalled" \
@@ -620,6 +641,24 @@ expect_watch_leaves() {
 }
 expect_watch_leaves "whose app process had started" 1 FAKE_DEVICE_LOG="$app_start"
 expect_watch_leaves "when Gradle printed no task line" 0 FAKE_NO_TASK_LINE=1
+# Android 7 alone gets the push install.
+# expect_push_install LEVEL SELECTIONS: the runner asks for it in SELECTIONS or none.
+expect_push_install() {
+    local level="$1" want="$2" runs pushed
+    : >"$tmp/fake-timeout.log"
+    run_connected "$tmp/connected-push.log" FAKE_API_LEVEL="$level" FAKE_TIMEOUT_LOG="$tmp/fake-timeout.log" \
+        R47_CONNECTED_ANDROID_TIMEOUT_BIN="$connected_sandbox/bin/fake-timeout" ||
+        fail "the runner failed at API ${level:-unknown}: $(tail -n 2 "$tmp/connected-push.log")"
+    runs="$(grep -c './gradlew ' "$tmp/fake-timeout.log")"
+    pushed="$(grep -c -- ' -Pr47.pushInstall=true' "$tmp/fake-timeout.log" || true)"
+    [ "$want" = none ] || want="$runs"
+    [ "$pushed" = "${want/none/0}" ] ||
+        fail "at API ${level:-unknown}, $pushed of $runs selections asked for the push install."
+}
+expect_push_install 24 all
+expect_push_install 25 all
+expect_push_install 26 none
+expect_push_install "" none
 expect_connected_failure "a window that is no whole number of seconds" \
     "R47_CONNECTED_ANDROID_INSTALL_WINDOW must be a whole number of seconds" R47_CONNECTED_ANDROID_INSTALL_WINDOW=1m
 

@@ -7,8 +7,9 @@
 # class whose @SdkSuppress floor is above the device's API level is skipped. A
 # selection the timeout stops keeps the device log and a bug report, and fails
 # the run, except that one whose APK install stalled, so that no test had started,
-# runs once more. Such a stall is stopped as soon as it is proven, without waiting
-# for the timeout.
+# runs once more, with whatever the stalled install left removed first. Such a
+# stall is stopped as soon as it is proven, without waiting for the timeout. On
+# Android 7, where installs stall, adb pushes each APK instead of streaming it.
 #
 # Required, each set by the CI job that runs it: R47_CONNECTED_ANDROID_TEST_JOBS,
 # R47_CONNECTED_ANDROID_TEST_NDK_VERSION, R47_CONNECTED_ANDROID_TEST_ABI_FILTERS,
@@ -221,6 +222,18 @@ cleanup_connected_test_processes() {
     adb shell am force-stop "$R47_CONNECTED_ANDROID_APPLICATION_ID" >/dev/null 2>&1 || true
 }
 
+# Remove the app and the test package before a stalled selection runs again. The
+# device can finish an install whose answer never reached adb, and Gradle installs
+# without -r, so the second run would end at INSTALL_FAILED_ALREADY_EXISTS.
+uninstall_connected_test_packages() {
+    local package
+
+    for package in "$R47_CONNECTED_ANDROID_TEST_APPLICATION_ID" "$R47_CONNECTED_ANDROID_APPLICATION_ID"; do
+        "$TIMEOUT_BIN" --kill-after="$R47_CONNECTED_ANDROID_FIXTURE_KILL_AFTER" "$R47_CONNECTED_ANDROID_CAPTURE_TIMEOUT" \
+            adb uninstall "$package" >/dev/null 2>&1 || true
+    done
+}
+
 # Keep the device log and a bug report of a selection the outer timeout stopped,
 # before the force-stop ends a hung test that still runs: the selection's own
 # results can hold no device log and never a thread's stack
@@ -391,6 +404,11 @@ run_connected_selection() {
         "-Pr47.includeInstrumentationHost=true"
         "-Pandroid.testInstrumentationRunnerArguments.class=$selection_filter"
     )
+    # Every install stall seen was on Android 7, inside the package manager command
+    # adb streams an APK into.
+    if [[ -n "$DEVICE_API_LEVEL" && "$DEVICE_API_LEVEL" -lt 26 ]]; then
+        gradle_args+=("-Pr47.pushInstall=true")
+    fi
 
     echo "INFO: Running connected Android test selection $selection_name" >&2
 
@@ -527,6 +545,7 @@ for selection_spec in "${TEST_SELECTION_SPECS[@]}"; do
         fi
         cleanup_connected_test_processes
         [[ "$stalled" == true ]] || break
+        uninstall_connected_test_packages
 
         # The second run writes the same three files, so the first's move aside.
         for kept in "$log_file" "$device_log" "$bug_report"; do
