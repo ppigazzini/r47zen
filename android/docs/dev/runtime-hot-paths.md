@@ -241,7 +241,15 @@ thread is doing:
   `nanosleep`. `_Buzz` uses it for each note's length, and the audio thread plays exactly
   that length, so a program's notes keep program time, a `TONE` loop cannot outrun the
   audio queue, and `R/S` waits out at most the note in progress. The first `sys_sleep` at
-  rest after a note clears the queue, so whatever was queued ends with the run.
+  rest after a note clears the queue, so whatever was queued ends with the run. That is a
+  gap on an output that starts late, as a Bluetooth one can: a run's last notes, still
+  queued when it ends, are never heard.
+- `AudioEngine.playNote` writes a note to the stopped `AudioTrack`, starts it, writes what
+  did not fit, and stops it. A playing track is silent until its buffer is full, and
+  `stop()` plays out what was written ([official references](official-references.md#audio)),
+  so without the stop a note shorter than the output's buffer waits, silent, for the next
+  one. `AudioEngineStartTest.kt` holds it against a stand-in that follows that rule; no
+  lane listens to a device.
 - `r47_init_runtime(...)` seeds `nextTimerRefresh` and `nextScreenRefresh`, and
   `mainLoop()` configures its timers again on every entry.
 

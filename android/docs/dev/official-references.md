@@ -26,6 +26,7 @@ flowchart TD
   K[Launcher icon]
   L[Google Play setup and policy]
   M[Pixel-font scaling]
+  N[Audio]
 
   A --> B
   A --> C
@@ -39,6 +40,7 @@ flowchart TD
   A --> K
   A --> L
   A --> M
+  A --> N
 ```
 
 ## Upstream project surfaces
@@ -888,6 +890,17 @@ Current repository icon surfaces:
 - [Make custom views more accessible (Views)](https://developer.android.com/guide/topics/ui/accessibility/views/custom-views):
   directional-controller, click-action, accessibility-event, and
   accessibility-node guidance for custom interactive views.
+
+## Audio
+
+- [AudioTrack](https://developer.android.com/reference/android/media/AudioTrack):
+  the API `AudioEngine.kt` plays tones through. `play()` states that a streaming
+  track sounds only once its buffer is filled to a minimum level, again after each
+  `stop()`, and that an app should write before it calls `play()`; `stop()`, that the
+  last buffer written still plays; and `getStartThresholdInFrames()`, API 31, that
+  the level is the buffer's capacity unless the app lowers it. The class overview
+  prefers static mode for short sounds, but gives streaming mode for sound generated
+  while earlier sound plays, which a program's notes are.
 
 ## Pixel-font scaling
 

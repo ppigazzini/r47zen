@@ -89,7 +89,6 @@ object AudioEngine {
             val bufferSize = 48000
             val buffer = ShortArray(bufferSize)
 
-            audioTrack.play()
             try {
                 while (runningCheck()) {
                     val packed = audioQueue.take()
@@ -127,7 +126,7 @@ object AudioEngine {
                         }
                     }
 
-                    audioTrack.write(buffer, 0, actualSamples)
+                    playNote(audioTrack, buffer, actualSamples)
                 }
             } catch (_: InterruptedException) {
             } catch (error: Exception) {
@@ -145,6 +144,21 @@ object AudioEngine {
             priority = Thread.MAX_PRIORITY
             start()
         }
+    }
+
+    /**
+     * Play one note whole, whatever its length and the output's buffer. A playing track is silent
+     * until its buffer is full, so a note shorter than the buffer sounds only because stop() plays
+     * out what was written. The stopped track takes what fits before play(), so that the note does
+     * not start from an empty buffer; the rest waits for room.
+     */
+    private fun playNote(track: AudioTrack, samples: ShortArray, count: Int) {
+        val primed = maxOf(0, track.write(samples, 0, count))
+        track.play()
+        if (primed < count) {
+            track.write(samples, primed, count - primed)
+        }
+        track.stop()
     }
 
     // Clear the handle only if it still points at the calling thread, so a thread

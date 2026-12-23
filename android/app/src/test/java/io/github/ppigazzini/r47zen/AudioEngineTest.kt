@@ -9,7 +9,8 @@ import org.junit.Test
  * Locks that a note plays for exactly the time the calculator thread waits, that clearing the queue
  * drops every note not started, that the queue stops at its cap, and that a disabled beeper queues
  * nothing; `AudioEngineStartTest.kt`, under Robolectric for its `AudioTrack`, that a new audio
- * thread plays no tone queued before it.
+ * thread plays no tone queued before it, and that a note is heard whole on a short and a long
+ * buffer.
  */
 class AudioEngineTest {
     private val fullVolumeOn = 100
