@@ -30,6 +30,205 @@ $
 .ms
 .msⅫⅡ
 /
+/A
+/Ah
+/Banana
+/Bq
+/Btu
+/C
+/Ci
+/Da
+/F
+/Gy
+/H
+/Hz
+/J
+/K
+/MPa
+/N
+/N/m
+/N·m
+/P
+/Pa
+/R
+/RPM
+/S
+/St
+/Sv
+/T
+/Tbsp␮
+/V
+/V·A
+/W
+/Wb
+/Wh
+/a
+/acre
+/acre␮
+/arcmin
+/as
+/atm
+/au
+/b
+/bar
+/barrel
+/blob
+/blob/inⅣ
+/brds
+/bu
+/c
+/cal
+/carat
+/cd
+/chain
+/chĭ
+/cm
+/cup␭
+/cup␮
+/cwt
+/cùn
+/d
+/dyn
+/eV
+/eV/kⓑ
+/erg
+/fathom
+/fbm
+/fc
+/fermi
+/fir
+/flam
+/floz␭
+/floz␮
+/foe
+/ft
+/ft/s
+/ft/sⅢ
+/ftn
+/ft·lbf
+/ftⅢ
+/ftⅣ
+/ft␮
+/fur
+/fur/ftn
+/fēn
+/g
+/ga
+/galC
+/gal␭
+/gal␮
+/grad
+/grain
+/h
+/ha
+/hp␭
+/hpⓔ
+/hpⓜ
+/in
+/in/sⅢ
+/inH2O
+/inHg
+/in·lbf
+/inⅢ
+/inⅣ
+/inⅤ
+/inⅦ
+/jīn
+/kPa
+/kWh
+/kg
+/kg/m
+/kg/mⅣ
+/kgf
+/kgf/m
+/kip
+/km
+/km/h
+/kmⅢ
+/knot
+/ksi
+/l.ton
+/lam
+/lbf
+/lbf/ft
+/lbf/ftⅢ
+/lbs
+/lbs/ft
+/lbs/inⅣ
+/lbt
+/liăng
+/lm
+/lx
+/ly
+/lĭ
+/m
+/m/s
+/m/sⅢ
+/mi
+/mil
+/min
+/miⅢ
+/mm
+/mmHg
+/mmⅢ
+/mmⅣ
+/mmⅤ
+/mmⅦ
+/mol
+/mph
+/mŭ
+/mℓ
+/mⅢ
+/mⅣ
+/mⅤ
+/mⅦ
+/nmi
+/nmiⅢ
+/oz
+/pc
+/pdl
+/ph
+/pint␭
+/pint␮
+/pk
+/point
+/psi
+/qt␭
+/qt␮
+/rad
+/rad/s
+/rd
+/s
+/s.cwt
+/s.ton
+/sb
+/slinch
+/slug
+/sr
+/st
+/stone
+/t
+/t/mmⅣ
+/tbsp␭
+/therm
+/torr
+/tr oz
+/tsp␭
+/tsp␮
+/var
+/varh
+/yd
+/year
+/yĭn
+/zhàng
+/°
+/°/s
+/°C
+/°F
+/°R
+/Å
+/Ω
+/ℓ
 0.
 0.1s
 012→abc
@@ -147,11 +346,13 @@ ALP.IN
 ALPHA
 AMORT
 AND
+ANGLE
 ANGLE?
 ANGLES
 ARCCOS
 ARCSIN
 ARCTAN
+AREA
 ASIN
 ASLIFT
 ASLIFT①
@@ -170,6 +371,7 @@ AUTXEQ
 AVALID
 AVIEW
 ActUSB
+Ah
 AllF
 Angle:
 Area:
@@ -197,6 +399,7 @@ BOX
 BS?
 BST
 BUZZ
+Banana
 Banana →
 Beg
 BeginP
@@ -207,6 +410,8 @@ BinomⅫⅡ
 Binom⒫
 Binom◭
 Binom◮
+Bq
+Btu
 Btu →
 Bё
 B⒩
@@ -263,6 +468,7 @@ COMPLEX
 CONFIGS
 CONJ
 CONV
+CONVERT
 CONVG?
 CONVⓗⓟ
 CONVⓤⓢ
@@ -290,6 +496,7 @@ Cauch⒫
 Cauch◭
 Cauch◮
 Chef:
+Ci
 Config
 Config?
 C⇄C
@@ -350,6 +557,7 @@ DSE
 DSL
 DSP③
 DSZ
+Da
 Date→ⅅ
 DisUni:
 DisUⅫⅡ
@@ -371,6 +579,7 @@ EFF→I/a
 EIGVAL
 EIGVEC
 ELEC
+ELECTR
 ELLIPT
 ELSE
 EML
@@ -379,6 +588,7 @@ ENDDO
 ENDIF
 ENDP
 ENDPMT①
+ENERGY
 ENG
 ENGOVR
 ENG→
@@ -447,6 +657,7 @@ FLoads:
 FNONE
 FNSPC⎵
 FOR
+FORCE
 FORⓉⓄⓅ
 FOR⧰
 FP
@@ -505,6 +716,7 @@ Geom⒫
 Geom◭
 Geom◮
 Graphs
+Gy
 G₀
 Gⓒ
 H
@@ -533,6 +745,7 @@ HyperⅫⅡ
 Hyper⒫
 Hyper◭
 Hyper◮
+Hz
 H→ℸ
 H⒩
 H⒩ⓟ
@@ -640,6 +853,8 @@ LBL?
 LCM
 LEAD.0
 LEAP?
+LENGTH
+LIGHT
 LINE
 LINK
 LINPOL
@@ -734,6 +949,7 @@ MAN
 MANT
 MASKL
 MASKR
+MASS
 MATR?
 MATRS
 MATX
@@ -756,6 +972,7 @@ MODEL
 MODE③
 MONIT
 MONTH
+MPa
 MPa ←
 MSG
 MSQRT
@@ -789,6 +1006,7 @@ Mⓜ⒪⒪⒩
 N
 N ←
 N.VECT
+N/m
 N/m ←
 NAND
 NBinⅫⅡ
@@ -829,6 +1047,7 @@ Norml⒫
 Norml◭
 Norml◮
 NumTh
+N·m
 N·m ←
 N·m →
 N→U
@@ -894,8 +1113,10 @@ PMT₋₆₀₀
 POINT
 POLAR
 POLY
+POWER
 PPER/a
 PREF
+PRESS
 PRIME?
 PRINT
 PRNTR
@@ -909,6 +1130,7 @@ PUTM
 PV
 PV ₀
 PV₁₀₀₀₀₀
+Pa
 Pa ←
 ParabF
 Pareto:
@@ -942,6 +1164,7 @@ R-SORT
 R-SWAP
 R/S
 RAD
+RADIAT
 RADIX
 RADIX,
 RADIX.
@@ -1001,6 +1224,7 @@ ROUND
 ROUNDI
 ROW+1
 RPER.
+RPM
 RPM →
 RPⓗⓟ
 RR
@@ -1096,6 +1320,7 @@ SIM_EQ
 SIN
 SINT
 SINT?
+SI×
 SKIP
 SL
 SLOW
@@ -1109,6 +1334,7 @@ SOLVING⓪
 SPCRES
 SPC␣
 SPEC?
+SPEED
 SR
 SRESET
 SRn
@@ -1161,6 +1387,7 @@ STRACE
 STRI?
 STRINGS
 STRUCT
+STRUCTL
 SYMtoA
 SYS.FL
 Sa⊕
@@ -1170,16 +1397,20 @@ SecPrp:
 SeⅢ
 SfⅫⅡ
 Speed:
+St
 Stack
 Struct:
+Sv
 T
 T47
 TAN
 TDISP⓪
 TDM24
+TEMP
 TEST
 TICKS#
 TICKʼ
+TIME
 TIMES
 TIM→R⓪
 TIM→Σ⓪
@@ -1194,6 +1425,7 @@ TRL0
 TVM
 TVMc
 TYPE
+Tbsp␮
 Tbsp␮ ←
 Temp:
 Time→ℸ
@@ -1203,12 +1435,21 @@ T₀
 T⒩
 Tⓟ
 U
+U.FCNS
+UBASE→
+UCNST
+UCOMB
+UENTRY
+UFACT
 UK
 ULP
 UMENU
 UMENUS
 UNDO
 UNDR_
+UNIT.OP
+UNIT.PFX
+UNITS
 UNITV
 UNSIGN
 UNTIL
@@ -1218,6 +1459,7 @@ USB
 USB⓪
 USER
 UTEST
+UVAL
 UnfmⅫⅡ
 Unfm⒫
 Unfm◭
@@ -1238,13 +1480,16 @@ VECT3D?
 VECTOR
 VERS
 VIEW
+VISCOS
 VMDISP⓪
 VOL
 VOL#
+VOLUME
 VOL↑
 VOL↓
 VarMNU
 Volume:
+V·A
 V→EQ
 V→R⒩⒩
 V→Σ=0
@@ -1274,11 +1519,13 @@ WSIZE⑥④
 WSPC⎵⎵
 WTICK '
 WWWWWW
+Wb
 Weibl:
 WeiblⅫⅡ
 Weibl⒫
 Weibl◭
 Weibl◮
+Wh
 Wh ←
 Wh →
 WⅫⅡ
@@ -1369,30 +1616,48 @@ a
 a b/c
 a,b→m
 abc→012
+acre
 acre →
+acre␮
 acre␮ →
 am(u,m)
+arcmin
 arcosh
 arcsec ←
 arsinh
 artanh
+as
+atm
 atm →
+au
 au →
 aⅢ
 a⊕
 a⒢
 aⓜ⒪⒪⒩
 b
+bar
 bar →
+barrel
 barrel →
+blob
 blob →
+blob/inⅣ
 blob/inⅣ ←
+brds
 brds →
+bu
 c
+cal
 cal →
+carat
 carat →
+cd
 ceil
+chain
+chĭ
 chĭ →
+cm
 cm ←
 cn(u,m)
 conj
@@ -1402,9 +1667,13 @@ cp/a ₁₂
 cpxSlv
 cpxSlv⧰
 cross
+cup␭
 cup␭ ←
+cup␮
 cup␮ ←
+cwt
 cwt →
+cùn
 cùn →
 c₁
 c₂
@@ -1417,19 +1686,24 @@ dBm ←
 dLrgLI
 dSI②
 dSTACK④
+da
 deg →
 deg/s ←
 deg/s →
 dn(u,m)
 dot
+dyn
 dℤ,0
 dℤ.0
 e
 eRPN
+eV
 eV →
+eV/kⓑ
 eV/kⓑ →
 erf
 erfc
+erg
 erg →
 f
 f Graph
@@ -1438,59 +1712,98 @@ f g
 f"
 f'
 f/g
+fathom
 fathom →
+fbm
+fc
+fermi
 fg.FUL
 fg.GR
 fg.LIM
+fir
 fir →
+flam
 fld →
 floor
+floz␭
 floz␭ →
+floz␮
 floz␮ →
+foe
 foe →
+ft
 ft →
+ft/s
 ft/s →
+ft/sⅢ
 ft/sⅢ ←
+ftn
 ftn →
+ft·lbf
 ft·lbf ←
 ft·lbf →
+ftⅢ
 ftⅢ →
+ftⅣ
 ftⅣ ←
 ftⅣ →
+ft␮
+fur
 fur →
+fur/ftn
 fur/ftn →
+fēn
 fēn →
 g
 g ←
 g.2Tp
+ga
+galC
+gal␭
 gal␭ ←
 gal␭ →
+gal␮
 gal␮ ←
 gal␮ →
+grad
 grad ←
 grad →
+grain
 gђ
 g⊕
 g⒟
 g⒠
 h
+ha
 ha ←
 ha →
+hp␭
 hp␭ →
+hpⓔ
 hpⓔ →
+hpⓜ
 hpⓜ →
 i
 i%
 i% ₀
+in
 in ←
 in →
+in/sⅢ
 in/sⅢ ←
+inH2O
+inHg
 inHg →
+in·lbf
 in·lbf →
+inⅢ
 inⅢ →
+inⅣ
 inⅣ ←
 inⅣ →
+inⅤ
 inⅤ →
+inⅦ
 inⅦ →
 i LI
 i LI/ℝ
@@ -1499,69 +1812,120 @@ i ℝ
 i∏⒩
 i∑⒩
 j
+jīn
 jīn →
 k
+kPa
+kPa →
+kWh
+kWh →
+kg
 kg ←
+kg/m
 kg/m ←
+kg/mⅣ
 kg/mⅣ ←
 kg/mⅣ →
+kgf
 kgf ←
 kgf →
+kgf/m
 kgf/m →
+kip
+km
 km ←
 km/E →
+km/h
 km/h ←
 km/h →
 km/ℓ ←
 km/ℓ⒠ →
+kmⅢ
 kmⅢ ←
+knot
 knot →
+ksi
 ksi →
 k→m
 kⓑ
 l
+l.ton
+lam
+lbf
 lbf →
+lbf/ft
 lbf/ft →
+lbf/ftⅢ
 lbf/ftⅢ →
 lbf·sⅢ/ft →
 lbf·sⅢ/in →
+lbs
 lbs ←
 lbs →
+lbs/ft
 lbs/ft →
+lbs/inⅣ
 lbs/inⅣ →
+lbt
+liăng
 liăng →
+lm
 long ton →
+lx
+ly
 ly →
+lĭ
 lĭ →
 lⓟⓛ
+m
 m ←
+m/s
 m/s ←
 m/s →
+m/sⅢ
 m/sⅢ →
 mW →
 mge␭ →
 mge␮ →
+mi
 mi ←
 mi →
 mi/E →
+mil
 mil∡ ←
+min
+miⅢ
 miⅢ →
+mm
 mm ←
+mmHg
 mmHg →
+mmⅢ
 mmⅢ ←
+mmⅣ
 mmⅣ ←
+mmⅤ
 mmⅤ ←
+mmⅦ
 mmⅦ ←
+mol
 mpg␭ ←
 mpg␮ ←
+mph
 mph ←
 mph →
 mrad ←
+mŭ
 mŭ →
+mℓ
 mℓ ←
 mℓ →
+mⅢ
 mⅢ ←
+mⅣ
 mⅣ ←
+mⅤ
+mⅦ
 m→k
 m→θ
 m⊘
@@ -1578,7 +1942,9 @@ nBINS
 nDROP
 nDUP
 nSWAP
+nmi
 nmi →
+nmiⅢ
 nmiⅢ →
 nΣ
 n ₀
@@ -1589,20 +1955,36 @@ op_a
 op_aⅢ
 op_ⅈ
 op_ⅈ⊚
+oz
 oz →
+p
+pc
 pc →
+pdl
+ph
+pint␭
 pint␭ →
+pint␮
 pint␮ →
+pk
+point
 point →
 pp/a ₁₂
+psi
 psi →
 pwr →
 p₀
+q
+qt␭
 qt␭ →
+qt␮
 qt␮ →
 r
+rad
 rad ←
+rad/s
 rad/s ←
+rd
 realSlv
 realSlv⧰
 r⒠
@@ -1610,15 +1992,23 @@ rⓑ⒪⒣⒭
 s
 s ←
 s(a)
+s.cwt
+s.ton
+sb
 short cwt →
 short ton →
 sign
 sinc
 sincπ
 sinh
+slinch
 slinch →
+slug
 slug →
 sn(u,m)
+sr
+st
+stone
 stone →
 survey ft␮ →
 s⒨
@@ -1626,14 +2016,22 @@ s⒨⒤
 s⒨⒲
 s⒲
 s⒳⒴
+t
+t/mmⅣ
 t/mmⅣ ←
 t:
 tanh
+tbsp␭
 tbsp␭ ←
+therm
 tonne →
+torr
 torr →
+tr oz
 tr oz →
+tsp␭
 tsp␭ ←
+tsp␮
 tsp␮ ←
 tzyx → ΁₄
 tzyx↔ ΁₄
@@ -1643,6 +2041,8 @@ t⒫(x)
 tⓟⓛ
 t◭(x)
 t◮(x)
+var
+varh
 x
 x!
 x%ⓘⓛⓔ
@@ -1674,13 +2074,19 @@ xⓠ₁
 xⓠ₃
 xⓡⓐⓝⓖⓔ
 xⓢⓤⓜ
+y
+yd
 yd →
+year
 year →
 yx → ΁₂
 yx↔ ΁₂
+yĭn
 yĭn →
 yˣ
 y⇄
+z
+zhàng
 zhàng →
 zyx → ΁₃
 zyx → ΁₃ⓜ
@@ -1706,9 +2112,13 @@ z⇄
 «
 ¬
 °
+°/s
+°C
 °C →
+°F
 °F ←
 °F →
+°R
 °R →
 ±
 ±∞?
@@ -2301,6 +2711,8 @@ z⇄
 → inⅤ
 → inⅦ
 → jīn
+→ kPa
+→ kWh
 → kg/mⅣ
 → kgf
 → kgf/m
@@ -2362,28 +2774,239 @@ z⇄
 → °R
 → ℓ/‧∎∎km
 →0←
+→1
+→A
+→Ah
+→Banana
+→Bq
+→Btu
+→C
 →CYL
+→Ci
+→Da
+→E
+→F
+→G
+→Gy
+→H
+→Hz
 →I
 →INT
 →IR
+→J
+→K
 →KEY
 →LCD
+→M
+→MPa
+→N
+→N/m
+→N·m
 →P
 →PFX
 →POLAR
 →POL⒞⒳
 →POL⒣⒫
 →PRT
+→Pa
+→Q
 →R
 →REAL
 →RECT
 →RECT⒞⒳
 →RECT⒣⒫
+→RPM
+→S
 →SPH
+→St
+→Sv
 →T
+→Tbsp␮
+→UBASE
+→UNIT
+→V
+→V·A
+→W
+→Wb
+→Wh
 →X
 →Y
 →Z
+→a
+→acre
+→acre␮
+→arcmin
+→as
+→atm
+→au
+→b
+→bar
+→barrel
+→blob
+→brds
+→bu
+→c
+→cal
+→carat
+→cd
+→chain
+→chĭ
+→cm
+→cup␭
+→cup␮
+→cwt
+→cùn
+→d
+→da
+→dyn
+→eV
+→eV/kⓑ
+→erg
+→f
+→fathom
+→fbm
+→fc
+→fermi
+→fir
+→flam
+→floz␭
+→floz␮
+→foe
+→ft
+→ft/s
+→ft/sⅢ
+→ftn
+→ft·lbf
+→ftⅢ
+→ftⅣ
+→ft␮
+→fur
+→fēn
+→g
+→ga
+→galC
+→gal␭
+→gal␮
+→grad
+→grain
+→h
+→ha
+→hp␭
+→hpⓔ
+→hpⓜ
+→in
+→in/sⅢ
+→inH2O
+→inHg
+→in·lbf
+→inⅢ
+→inⅣ
+→inⅤ
+→inⅦ
+→jīn
+→k
+→kPa
+→kWh
+→kg
+→kg/m
+→kg/mⅣ
+→kgf
+→kgf/m
+→kip
+→km
+→km/h
+→kmⅢ
+→knot
+→ksi
+→l.ton
+→lam
+→lbf
+→lbf/ft
+→lbf/ftⅢ
+→lbs
+→lbs/ft
+→lbs/inⅣ
+→lbt
+→liăng
+→lm
+→lx
+→ly
+→lĭ
+→m
+→m/s
+→m/sⅢ
+→mi
+→mil
+→min
+→miⅢ
+→mm
+→mmHg
+→mmⅢ
+→mmⅣ
+→mmⅤ
+→mmⅦ
+→mol
+→mph
+→mŭ
+→mℓ
+→mⅢ
+→mⅣ
+→mⅤ
+→mⅦ
+→n
+→nmi
+→nmiⅢ
+→oz
+→p
+→pc
+→pdl
+→ph
+→pint␭
+→pint␮
+→pk
+→point
+→psi
+→q
+→qt␭
+→qt␮
+→r
+→rad
+→rad/s
+→rd
+→s
+→s.cwt
+→s.ton
+→sb
+→slinch
+→slug
+→sr
+→st
+→stone
+→t
+→t/mmⅣ
+→tbsp␭
+→therm
+→torr
+→tr oz
+→tsp␭
+→tsp␮
+→var
+→varh
+→y
+→yd
+→year
+→yĭn
+→z
+→zhàng
+→°
+→°/s
+→°C
+→°F
+→°R
+→Å
+→Ω
+→μ
+→ℓ
 ↓
 ↓BIN
 ↓EST
@@ -2397,6 +3020,8 @@ z⇄
 ↕
 ↵
 ⇀
+⇀blob/inⅣ
+⇀fur/ftn
 ⇄
 ⇉
 ⇋
