@@ -101,6 +101,25 @@ class SettingsPreferenceSummaryTest {
     }
 
     @Test
+    fun beeperSummary_isFixedAndSaysWhatMakesSound() {
+        val prefs = context.getSharedPreferences(AppPreferences.NAME, Context.MODE_PRIVATE)
+
+        prefs.edit().putBoolean("beeper_enabled", true).commit()
+        val beeperOnSummary = launchSettingsAndFindSwitch("beeper_enabled").summary?.toString()
+        assertEquals(
+            "Plays BEEP, TONE, and the stopwatch alarm. Keys make no sound.",
+            beeperOnSummary,
+        )
+
+        prefs.edit().putBoolean("beeper_enabled", false).commit()
+        val beeperOffSummary = launchSettingsAndFindSwitch("beeper_enabled").summary?.toString()
+        assertEquals(
+            "Plays BEEP, TONE, and the stopwatch alarm. Keys make no sound.",
+            beeperOffSummary,
+        )
+    }
+
+    @Test
     fun mainKeyUserEntry_matchesPlainEnglishCopy() {
         val preference = launchSettingsAndFindList("main_key_dynamic_mode")
 

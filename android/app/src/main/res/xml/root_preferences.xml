@@ -96,6 +96,7 @@
         <io.github.ppigazzini.r47zen.shell.SettingsSwitchPreference
             app:key="beeper_enabled"
             app:title="@string/settings_beeper_enabled_title"
+            app:summary="@string/settings_beeper_enabled_summary"
             app:defaultValue="true" />
         <SeekBarPreference
             app:key="beeper_volume"

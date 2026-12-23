@@ -63,6 +63,7 @@ Use Android Default Folder to forget the saved Work Directory and return future 
     <string name="settings_haptic_keypress_duration_title" translatable="false">Custom duration (ms)</string>
     <string name="settings_audio_category_title" translatable="false">Audio</string>
     <string name="settings_beeper_enabled_title" translatable="false">Simulated Beeper</string>
+    <string name="settings_beeper_enabled_summary" translatable="false">Plays BEEP, TONE, and the stopwatch alarm. Keys make no sound.</string>
     <string name="settings_beeper_volume_title" translatable="false">Beeper Volume</string>
     <string name="settings_app_behavior_category_title" translatable="false">App Behavior</string>
     <string name="settings_keep_screen_on_title" translatable="false">Keep Screen On</string>
