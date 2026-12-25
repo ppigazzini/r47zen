@@ -8,6 +8,9 @@
 #include "host_services.h"
 #include "keypad_fixture_bridge.h"
 #include "r47_backup_version.h"
+// The packed snapshot the app's hal/lcd.c publishes, by its path here: the core's
+// tree also has a hal/lcd.h, and it comes first on the include path.
+#include "../../android/app/src/main/cpp/r47zen/hal/lcd.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -876,6 +879,89 @@ static void casePcCanceledShiftOrCtrlShiftsNothing(void) {
   CHECK(s.calcMode == CM_AIM, "calcMode=%d", s.calcMode);
   CHECK(strcmp(s.aim, "Q") == 0, "q after a canceled Shift typed aim=%s",
         s.aim);
+}
+
+// The pixels of the three softkey rows as Kotlin copies them, without each row's
+// change flag.
+typedef struct {
+  bool taken;
+  uint8_t pixels[SCREEN_HEIGHT - Y_POSITION_OF_MENU_TOP]
+                [LCD_ROW_SIZE_BYTES - 2];
+} softkeyRows_t;
+
+static void takeSoftkeyRowsAtRest(void *arg) {
+  softkeyRows_t *rows = arg;
+  static uint8_t snapshot[SCREEN_HEIGHT * LCD_ROW_SIZE_BYTES];
+  rows->taken = lcd_try_take_packed_snapshot(snapshot);
+  for (int row = Y_POSITION_OF_MENU_TOP; row < SCREEN_HEIGHT; row++) {
+    memcpy(rows->pixels[row - Y_POSITION_OF_MENU_TOP],
+           snapshot + row * LCD_ROW_SIZE_BYTES + 2, LCD_ROW_SIZE_BYTES - 2);
+  }
+}
+
+// Reads them once the keys pushed so far are done and their redraw is published.
+static void readSoftkeyRows(softkeyRows_t *rows) {
+  readState();
+  r47_run_at_rest(takeSoftkeyRowsAtRest, rows);
+  CHECK(rows->taken, "the packed snapshot was not taken");
+}
+
+static bool sameSoftkeyRows(const softkeyRows_t *a, const softkeyRows_t *b) {
+  return memcmp(a->pixels, b->pixels, sizeof(a->pixels)) == 0;
+}
+
+// A letter typed with Shift held draws the softkeys in the case it flips to, with
+// CAPS off, and the Shift's up draws them in the calculator's case again, as GTK's
+// does. A canceled up draws them too, and neither is f.
+static void casePcShiftUpAfterALetterRedrawsTheSoftkeys(void) {
+  startCalculator();
+  r47_run_at_rest(enterAimAtRest, NULL);
+  static softkeyRows_t before, flipped, after;
+  for (int canceled = 0; canceled < 2; canceled++) {
+    const char *up = canceled ? "a canceled" : "a";
+    pcTap('q');
+    readSoftkeyRows(&before);
+    r47_key_push_pc(PC_SHIFT_L, 0, true);
+    r47_key_push_pc('Q', PC_SHIFT_MASK, true);
+    r47_key_push_pc('Q', PC_SHIFT_MASK, false);
+    readSoftkeyRows(&flipped);
+    CHECK(!sameSoftkeyRows(&flipped, &before),
+          "a shifted letter left the softkeys' case as it was");
+    if (canceled) {
+      r47_key_cancel_pc(PC_SHIFT_L);
+    } else {
+      r47_key_push_pc(PC_SHIFT_L, PC_SHIFT_MASK, false);
+    }
+    readSoftkeyRows(&after);
+    CHECK(sameSoftkeyRows(&after, &before),
+          "%s Shift up left the softkeys in the flipped case", up);
+    const state_t s = readState();
+    CHECK(!s.shiftF && !s.shiftG, "%s Shift up gave f=%d g=%d", up, s.shiftF,
+          s.shiftG);
+  }
+}
+
+// Redraws the core or the glue asks for from outside screen.c.
+static atomic_int screenRefreshes = 0;
+extern void __real_refreshScreen(uint16_t source);
+void __wrap_refreshScreen(uint16_t source) {
+  atomic_fetch_add(&screenRefreshes, 1);
+  __real_refreshScreen(source);
+}
+
+// The same up during a computation redraws nothing, since a redraw there runs core
+// code inside it.
+static void casePcShiftUpDuringAComputationRedrawsNothing(void) {
+  startCalculator();
+  startSlowFactors();
+  const int before = atomic_load(&screenRefreshes);
+  pcTapShifted('S');
+  waitUntilBusy();
+  const int redraws = atomic_load(&screenRefreshes) - before;
+  CHECK(redraws == 0, "a Shift up in a computation redrew %d times", redraws);
+  pcTap(PC_ESCAPE);
+  const state_t s = readState();
+  checkFactorsStopped(&s, "Escape");
 }
 
 static void setHexBaseAtRest(void *arg) {
@@ -3626,6 +3712,10 @@ static const testCase_t cases[] = {
      casePcLoneShiftAndCtrlAreTheShifts},
     {"a canceled PC Shift or Ctrl shifts nothing",
      casePcCanceledShiftOrCtrlShiftsNothing},
+    {"a PC Shift up after a letter redraws the softkeys",
+     casePcShiftUpAfterALetterRedrawsTheSoftkeys},
+    {"a PC Shift up during a computation redraws nothing",
+     casePcShiftUpDuringAComputationRedrawsNothing},
     {"a PC letter in hex entry is a digit", casePcLetterInHexEntryIsADigit},
     {"a PC letter runs its item in USER mode",
      casePcLetterRunsItsItemInUserMode},

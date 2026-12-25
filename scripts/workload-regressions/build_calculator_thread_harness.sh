@@ -13,8 +13,9 @@
 # is proven on a seed first. The link wraps the up-calls, the disk calls, the
 # waits the cases control, and a poll's key_pop_all, which a case pushes a key just
 # ahead of (the --wrap list below), so no JVM is involved, a draw from
-# the graph window, which the graph-touch cases record instead of plotting, and the
-# save, which records the graph window it writes.
+# the graph window, which the graph-touch cases record instead of plotting, the save,
+# which records the graph window it writes, and a redraw asked for outside screen.c,
+# which a case counts.
 # UndefinedBehaviorSanitizer does not recover, so undefined behavior in the glue or
 # the core fails a case. linux-ci.yml's host-workload-regressions runs the --coverage
 # build. It proves nothing about ART, bionic, or arm64.
@@ -267,6 +268,7 @@ fi
     -Wl,--wrap=pthread_cond_timedwait \
     -Wl,--wrap=r47_tones_at_rest \
     -Wl,--wrap=refreshLcd \
+    -Wl,--wrap=refreshScreen \
     "$OBJECT_DIR"/*.o \
     "$gmp_prefix/lib/libgmp.a" \
     -lm \

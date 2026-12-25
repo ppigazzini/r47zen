@@ -136,7 +136,12 @@ owns the wrapper, when it runs, and the explicit redraw.
   loop runs it whole: a shortcut row runs its item by name or clicks its key with
   `btnClicked(...)`, a typed character goes through `processAimInput(...)` or
   `pemAlpha(...)`, a hex digit or a register name through `addItemToBuffer(...)`,
-  and a lone Shift or Ctrl clicks the layout's own shift key. A computation that
+  and a lone Shift or Ctrl clicks the layout's own shift key. A Shift let go after a
+  key pressed with it is no shift: a letter typed with it drew the softkeys, the
+  `CAPS` mark among them, in the case it flips to, so the release sets
+  `doRefreshSoftMenu` and calls `refreshScreen(...)`, which draws them in the
+  calculator's case. During a computation GTK's release redraws too; the port's does
+  not, since that redraw would run core code inside the computation. A computation that
   pops it gets only what `pcKeyHandle` gives while busy: the key a row clicks, or
   the key its item sits on, pushed at the head of the buffer, and a Ctrl command,
   a copy or a capture, run only in a program's pause; a key in text entry
@@ -169,7 +174,8 @@ owns the wrapper, when it runs, and the explicit redraw.
   Android canceled, as it does when focus leaves the window with the key down.
   `pc_keyboard.c` ends the key as its release does, so no modifier stays held and
   the next letter keeps its case, but toggles no shift: the key was not let go on
-  purpose. GTK has no such event, since X11 sends no release on a focus-out, and a
+  purpose. A Shift canceled after a key pressed with it still redraws the softkeys.
+  GTK has no such event, since X11 sends no release on a focus-out, and a
   dropped up would leave Shift held for the next key, so the `f` letter would not
   shift.
 - `pasteNumberNative(String)` queues the tokens `PasteNumber.kt` writes; a true

@@ -1187,8 +1187,17 @@ static void keyReleasedNow(uint32_t keyval, bool canceled) {
   case GDK_KEY_Shift_L:
   case GDK_KEY_Shift_R:
     event_command_shift = 0;
-    // f on the release, so a PC shifted character still types
-    if (SHIFT_State != 0 && !canceled) {
+    if (SHIFT_State == 0) {
+      // A letter typed with Shift drew the softkeys in the case it flips to, so draw
+      // them in alphaCase again. GTK does so while busy too, but that redraw would run
+      // core code inside the computation. It is not missed: in text entry this release
+      // waits for rest.
+      if (!pcKeyBusy) {
+        doRefreshSoftMenu = true;
+        refreshScreen(117);
+      }
+    } else if (!canceled) {
+      // f on the release, so a PC shifted character still types
       releaseShift();
     }
     SHIFT_State = 0;
