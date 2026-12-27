@@ -104,30 +104,30 @@
       "sourceInfo": "Version and source URL come from the shared Android defaults or explicit build properties."
     },
     {
-      "SPDXID": "SPDXRef-maven-androidx.core-core-ktx-1.19.1",
+      "SPDXID": "SPDXRef-maven-androidx.core-core-ktx-1.20.0",
       "name": "androidx.core:core-ktx",
-      "downloadLocation": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.19.1/core-ktx-1.19.1.aar",
+      "downloadLocation": "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.20.0/core-ktx-1.20.0.aar",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "Apache-2.0",
       "copyrightText": "NOASSERTION",
-      "versionInfo": "1.19.1",
+      "versionInfo": "1.20.0",
       "supplier": "Organization: The Android Open Source Project",
-      "summary": "Android runtime dependency androidx.core:core-ktx:1.19.1.",
-      "homepage": "https://developer.android.com/jetpack/androidx/releases/core#1.19.1",
+      "summary": "Android runtime dependency androidx.core:core-ktx:1.20.0.",
+      "homepage": "https://developer.android.com/jetpack/androidx/releases/core#1.20.0",
       "licenseComments": "The Apache Software License, Version 2.0 - http://www.apache.org/licenses/LICENSE-2.0.txt",
       "sourceInfo": "Collected from the resolved runtime classpath, each dependency POM, and the dependency verification metadata.",
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:maven/androidx.core/core-ktx@1.19.1?repository_url=dl.google.com%2Fdl%2Fandroid%2Fmaven2"
+          "referenceLocator": "pkg:maven/androidx.core/core-ktx@1.20.0?repository_url=dl.google.com%2Fdl%2Fandroid%2Fmaven2"
         }
       ],
       "checksums": [
         {
           "algorithm": "SHA256",
-          "checksumValue": "9a3e2919e64026ad18b42bf9931e8fea90a6a70e95e13a26519841e926fe5913"
+          "checksumValue": "9b37dab1d25a6bf1e300740bde8772ecfda2d45fdfbc72382b1e0317b4b57b8d"
         }
       ]
     },
@@ -192,14 +192,14 @@
       "relatedSpdxElement": "SPDXRef-r47zen-source"
     },
     {
-      "spdxElementId": "SPDXRef-maven-androidx.core-core-ktx-1.19.1",
+      "spdxElementId": "SPDXRef-maven-androidx.core-core-ktx-1.20.0",
       "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-maven-org.jetbrains.kotlin-kotlin-stdlib-2.4.21"
     },
     {
       "spdxElementId": "SPDXRef-r47zen-source",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-maven-androidx.core-core-ktx-1.19.1"
+      "relatedSpdxElement": "SPDXRef-maven-androidx.core-core-ktx-1.20.0"
     },
     {
       "spdxElementId": "SPDXRef-r47zen-source",
