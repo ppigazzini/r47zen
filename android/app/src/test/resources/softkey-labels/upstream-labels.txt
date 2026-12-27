@@ -483,6 +483,7 @@ CPXmul
 CPXⅈ
 CPXⅉ
 CROSS
+CSOLVE
 CSUM
 CURVE
 CXPLT
@@ -685,6 +686,7 @@ FWDOT ⋅
 FWPER ➉
 FWSPC⎵⎵
 FWTICK '
+Force:
 FⅫⅡ(p)
 F⊖
 F⊗
@@ -1145,6 +1147,7 @@ PopLR
 Power:
 PowerF
 Prefix
+Press:
 Prto2ⅫⅡ
 Prto2⒫
 Prto2◭
@@ -1428,6 +1431,7 @@ TYPE
 Tbsp␮
 Tbsp␮ ←
 Temp:
+Time:
 Time→ℸ
 ToolS
 Tool∫
