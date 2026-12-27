@@ -661,9 +661,10 @@ run_program_fixture_workload(const char *runtime_dir, const char *program_root,
   }
   // Every long integer the core allocates through GMP must be freed by the time
   // a program ends: upstream's own self-check in items.c holds gmpMemInBytes at
-  // 0 after each operation. GMP hands the hooks each block's real size, as its
-  // manual's Custom Allocation says, so a non-zero count is a leaked long
-  // integer, which ASan would report only at exit.
+  // 0 after each operation outside a solver, an integral, or a plot. GMP hands
+  // the hooks each block's real size, as its manual's Custom Allocation says, so
+  // a non-zero count is a leaked long integer, which ASan would report only at
+  // exit.
   // R47_WORKLOAD_SEED_GMP_LEAK=1 leaks one on purpose, to prove this fires.
   const char *seed_gmp_leak = getenv("R47_WORKLOAD_SEED_GMP_LEAK");
   if (seed_gmp_leak != NULL && strcmp(seed_gmp_leak, "1") == 0) {

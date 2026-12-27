@@ -1703,7 +1703,7 @@ static void caseStopEndsTheThreadDuringAComputation(void) {
 }
 
 // LBL 'XREC' XEQ 'XREC' RTN END, as program file bytes: a real program that recurses
-// until RAM FULL, and whose RTN then frees a block the core has lost track of.
+// until RAM FULL.
 static const char xrecProgram[] =
     "PROGRAM_FILE_FORMAT\n0\nC47_program_file_version\n1\nPROGRAM\n17\n"
     "1\n253\n4\n88\n82\n69\n67\n3\n253\n4\n88\n82\n69\n67\n4\n133\n178\n";
@@ -1734,25 +1734,60 @@ static void runXrecAtRest(void *arg) {
   CHECK(label != INVALID_VARIABLE, "the program did not load");
   dynamicMenuItem = -1;
   lastErrorCode = ERROR_NONE;
+  const uint32_t freeBefore = getFreeRamMemory();
   reallyRunFunction(ITM_XEQ, label);
   CHECK(lastErrorCode == ERROR_RAM_FULL, "the recursion ended with error %d",
         lastErrorCode);
+  CHECK(currentSubroutineLevel == 0, "%d return levels are left",
+        (int)currentSubroutineLevel);
+  CHECK(getFreeRamMemory() == freeBefore, "%u bytes free, %u before the run",
+        (unsigned)getFreeRamMemory(), (unsigned)freeBefore);
 }
 
-static void returnAtRest(void *arg) {
-  (void)arg;
-  lastErrorCode = ERROR_NONE;
-  runFunction(ITM_RTN);
-}
-
-// RTN after RAM FULL makes upstream's allocator report a bad free, through the
-// execinfo stand-in: the report has to print and the calculator has to go on.
-static void caseBadFreeReportDoesNotCrash(void) {
+// The app gives the core more memory than its table of allocated blocks can list, so a
+// recursion to RAM FULL also takes the allocator past the end of that table. The
+// calculator has to come back at the step that failed, with the memory of every level.
+static void caseRecursionToRamFullGivesTheMemoryBack(void) {
   startCalculator();
   loadProgramText(xrecProgram);
   r47_run_at_rest(runXrecAtRest, NULL);
-  r47_run_at_rest(returnAtRest, NULL);
-  CHECK(readState().lastError == ERROR_NONE, "the calculator did not go on");
+  state_t s = readState();
+  CHECK(s.step == 2, "the program stands at step %d, not its XEQ", s.step);
+  CHECK(s.runStop != PGM_RUNNING, "the program still runs");
+  setStack(0, 0, 3, 4);
+  tap(KEY_PLUS);
+  s = readState();
+  CHECK(strcmp(s.x, "7.") == 0 && s.lastError == ERROR_NONE,
+        "the calculator did not go on: X=%s, error %d", s.x, s.lastError);
+}
+
+static void freeTooFewBlocksAtRest(void *arg) {
+  (void)arg;
+  freeC47Blocks(allocC47Blocks(3), 2);
+}
+
+// A block freed with a size it was not allocated with makes upstream's allocator report
+// it, through the execinfo stand-in: the report has to print and the calculator has to
+// go on.
+static void caseBadFreeReportDoesNotCrash(void) {
+  startCalculator();
+  char report[1100];
+  snprintf(report, sizeof(report), "%s/report.txt", workDir);
+  CHECK(freopen(report, "w", stdout) != NULL, "cannot write %s", report);
+  r47_run_at_rest(freeTooFewBlocksAtRest, NULL);
+  fflush(stdout);
+  bool reported = false;
+  char line[256];
+  FILE *file = fopen(report, "r");
+  while (file != NULL && fgets(line, sizeof(line), file) != NULL) {
+    reported |= strstr(line, "freeListFree called from") != NULL;
+  }
+  CHECK(file != NULL && fclose(file) == 0, "cannot read %s", report);
+  CHECK(reported, "the allocator reported no bad free");
+  setStack(0, 0, 3, 4);
+  tap(KEY_PLUS);
+  const state_t s = readState();
+  CHECK(strcmp(s.x, "7.") == 0, "the calculator did not go on: X=%s", s.x);
 }
 
 static void execSelfInChild(const char *mode) {
@@ -3803,6 +3838,8 @@ static const testCase_t cases[] = {
     {"a stopped host parks the thread", caseStoppedHostParksTheThread},
     {"stop ends the thread during a computation",
      caseStopEndsTheThreadDuringAComputation},
+    {"a recursion to RAM FULL gives the memory back",
+     caseRecursionToRamFullGivesTheMemoryBack},
     {"a bad free report does not crash", caseBadFreeReportDoesNotCrash},
     {"a state file the core cannot take is kept aside",
      caseUnusableStateFileIsKeptAside},

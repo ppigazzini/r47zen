@@ -177,11 +177,17 @@ native build -- it is load-bearing (the desktop code paths the port reuses), not
 a sim-only debug affordance, so the `PC_BUILD`-gated upstream diagnostics ride
 into production. The costly one is
 the `items.c` `gmpMemInBytes` self-check, which prints to stderr on the
-per-operation hot path whenever the allocation counter fails to return to zero. GMP hands the
+per-operation hot path whenever an operation outside a solver, an integral, or a
+plot leaves the allocation counter above zero. GMP hands the
 `freeGmp` and `reallocGmp` accounting hooks each block's real size, as its
 manual's Custom Allocation chapter states, so the counter does return to
 zero; the workload regressions and upstream's suite on the app's configuration
-fail a run that ends with GMP memory held.
+fail a run that ends with GMP memory held. `freeList.c` also lists each allocated
+block in a table of `MAX_ALLOCATED_REGIONS` entries, fewer than the memory the app
+gives the core can hold, and prints a report for each block past its end, when it
+is allocated and again when it is freed. A program that recurses to `RAM is full`
+gets there; the calculator thread harness runs one and fails unless the calculator
+comes back with the memory of every level.
 
 That `PC_BUILD` choice also makes the Android HAL responsible for any desktop-
 side helper symbols that upstream starts exporting through `src/c47/hal/*.h`.
