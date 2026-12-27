@@ -1218,7 +1218,7 @@ RMS
 RM ½ⓔ
 RM⓪
 RNG#
-RNG⑥①④⑤
+RNG⑥①④④
 RNORM
 ROUND
 ROUNDI

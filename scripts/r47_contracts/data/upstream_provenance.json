@@ -54,7 +54,7 @@
     },
     {
       "path": "src/c47/items.c",
-      "sha256": "838f2f1e9244912d6a8212151a6a648895da2b63f200bbfa5c2d7a7e14163b7d"
+      "sha256": "8a464410e8d351f8fc90af2b3982402973f00e45da402d65f6e817bc72625a8a"
     },
     {
       "path": "src/testSuite/hal/io.c",
@@ -66,8 +66,8 @@
     }
   ],
   "recorded": {
-    "recorded_on": "2026-12-25",
-    "upstream_commit": "4748993d314f3549bfcd7f3eac146a7194eb2c81",
+    "recorded_on": "2026-12-27",
+    "upstream_commit": "85caeac66322aa784d4a3f4e0e0ff69aa1d7e2c2",
     "upstream_url": "https://gitlab.com/rpncalculators/c43.git"
   },
   "schema": 2
