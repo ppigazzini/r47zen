@@ -209,6 +209,7 @@ it holds, with its seeds and limits; by kind:
 | --- | --- |
 | the measured dataset and the derivers | `validate_geometry_dataset.py`, `derive_touch_grid.py`, `derive_shell_geometry.py`, `derive_key_label_geometry.py`, `derive_key_visual_policy.py`, `derive_keyboard_layout_contract.py`, `derive_key_font_policy.py` |
 | Kotlin and native code held to a derived payload or to the core | `test_shell_geometry_contract.py`, `test_key_label_geometry_contract.py`, `test_key_visual_policy_contract.py`, `test_key_font_policy_contract.py`, `test_alpha_case_export_contract.py`, `test_keyboard_layout_contract.py`, `test_lcd_packed_row_contract.py`, `test_keypad_snapshot_wire_contract.py`, `test_jni_registration_contract.py`, `test_physical_keyboard_contract.py` |
+| the guards the scripts and workflows test one value with, compared as the sets of strings they admit ([below](#shell-pattern-contract)) | `test_shell_patterns_contract.py` |
 | one owner for a value | `test_lcd_palette_owner_contract.py`, `test_settings_default_reads_contract.py`, `test_robolectric_sdk_owner_contract.py`, `test_defaults_file_contract.py`, `test_min_sdk_floor_contract.py`, `test_device_test_api_contract.py` |
 | a fixture's oracle, computed apart from the core: MANSLV2's root, in the host harness and the Android test | `test_manslv2_root_contract.py` |
 | the shape of the Kotlin sources | `test_kotlin_direction_contract.py`, `test_kotlin_sources_contract.py` |
@@ -223,6 +224,27 @@ runs it over the glue it compiles, for the reach check and, with
 These Python tests are the first contract surface to inspect when a geometry or
 label rule change begins in the checked-in calculators-specific payloads rather
 than in Android runtime glue.
+
+### Shell Pattern Contract
+
+A commit, a version, or a file name crosses several scripts, and each guards it
+with a pattern of its own, `[[ "$commit" =~ ^[0-9a-f]{40}$ ]]`. A guard that lets
+through more than the next one takes fails in the wrong script, late.
+`test_shell_patterns_contract.py` reads every whole-value guard in `scripts/` and
+`.github/` and asks valgebra how the sets of strings they admit relate, for every
+string rather than for an example:
+
+- the guards of one kind of value admit the same strings. `MEANINGS` lists the
+  names each kind goes by and the guard that owns its pattern; `WIDER` lists each
+  guard that may admit more, with the reason
+- every dev and release version, and every file name made of one, passes each
+  guard that reads it
+- the README's two Obtainium filters share no name
+
+A new guard needs its name in `MEANINGS`, or in `ALONE` when no other script
+tests that value; the test fails until it has one. It reads `"$name" =~ ^...$`
+and `name='^...$'` alone: a pattern in grep, sed, awk, Gradle, or Kotlin is not
+seen.
 
 ### Upstream Provenance Ledger
 

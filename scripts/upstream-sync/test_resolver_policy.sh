@@ -143,7 +143,7 @@ else
     fail "locked without any pin should exit non-zero"
 fi
 
-echo "Scenario 3b: an abbreviated commit pin fails at resolve, not at fetch"
+echo "Scenario 3b: an abbreviated or uppercase commit pin fails at resolve, not later"
 write_source
 rm -f "$LOCK_FILE"
 if R47_UPSTREAM_SOURCE_FILE="$SRC_FILE" R47_UPSTREAM_LOCK_FILE="$LOCK_FILE" \
@@ -151,6 +151,12 @@ if R47_UPSTREAM_SOURCE_FILE="$SRC_FILE" R47_UPSTREAM_LOCK_FILE="$LOCK_FILE" \
     fail "an abbreviated --commit should exit non-zero"
 else
     pass "an abbreviated --commit exits non-zero"
+fi
+if R47_UPSTREAM_SOURCE_FILE="$SRC_FILE" R47_UPSTREAM_LOCK_FILE="$LOCK_FILE" \
+    bash "$UPSTREAM_SH" resolve --locked --commit "${COMMIT_OLD^^}" --format none >/dev/null 2>&1; then
+    fail "an uppercase --commit should exit non-zero"
+else
+    pass "an uppercase --commit exits non-zero"
 fi
 assert_eq "a full --commit resolves" "$COMMIT_OLD" "$(
     R47_UPSTREAM_SOURCE_FILE="$SRC_FILE" R47_UPSTREAM_LOCK_FILE="$LOCK_FILE" \
