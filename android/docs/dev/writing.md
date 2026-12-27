@@ -432,7 +432,8 @@ runs in seconds on every pull request and on every push to `main` or
    tracked text file. A source file is read whole. In markdown a fenced block,
    a code span, and a quoted span are skipped, since a quotation keeps the
    spelling of what it quotes. `COPYING` is skipped as the license verbatim,
-   and `scripts/lib/american_spelling.sh` because it names every banned form. A
+   `scripts/r47_contracts/data/schemas/` as copies of published schemas, and
+   `scripts/lib/american_spelling.sh` because it names every banned form. A
    span is read one line at a time, so keep a quoted British form
    and its quotation marks on one line. A self-test proves the matcher on
    seeded lines first,
@@ -456,11 +457,11 @@ runs in seconds on every pull request and on every push to `main` or
 12. a word that states what this tree was, from the narrow list in
    `scripts/lib/history_words.sh`, in any tracked text file but the license
    texts, `COPYING` and the `gpl-2.0.txt` and `lgpl-3.0.txt` GMP's release
-   carries, and the list itself, and in markdown outside fenced blocks, code
-   spans, and quoted spans. Commit messages are not read: the before and after
-   belongs there. The list leaves out "no longer", which also states rules, so a
-   reader applies the rest of the rule. A self-test proves the matcher on seeded
-   lines first.
+   carries, the schema copies check 8 skips, and the list itself, and in
+   markdown outside fenced blocks, code spans, and quoted spans. Commit messages
+   are not read: the before and after belongs there. The list leaves out "no
+   longer", which also states rules, so a reader applies the rest of the rule. A
+   self-test proves the matcher on seeded lines first.
 13. an `R47_*` variable a script under `scripts/` reads with a default, as
    `${R47_X:-...}` or `${R47_X-}`, that the script's header, the comment block
    above its first command, does not name. A name under `R47_DEFAULT_` is read

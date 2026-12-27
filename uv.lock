@@ -365,6 +365,7 @@ dev = [
     { name = "ruff" },
     { name = "ty" },
     { name = "valgebra" },
+    { name = "valgebra-jsonschema" },
 ]
 docs = [
     { name = "zensical" },
@@ -386,7 +387,8 @@ dev = [
     { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "ruff", specifier = ">=0.17.7" },
     { name = "ty", specifier = ">=1.4.0" },
-    { name = "valgebra", specifier = ">=0.0.40" },
+    { name = "valgebra", specifier = ">=0.0.44" },
+    { name = "valgebra-jsonschema", specifier = ">=0.0.20" },
 ]
 docs = [{ name = "zensical", specifier = ">=0.1.6" }]
 test = [
@@ -481,27 +483,50 @@ wheels = [
 ]
 
 [[package]]
-name = "valgebra"
-version = "0.0.40"
+name = "typing-extensions"
+version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/bf/68/929980d5eb627079866222aecf6b85855f5e702d103c621b5e2b662a37af/valgebra-0.0.40.tar.gz", hash = "sha256:23ef7aa5724b227eeb0996fb5ace64e5c2035261e8a712c550a00e266aec2d74", size = 1537672, upload-time = "2026-12-14T01:21:59.931Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5", size = 113555, upload-time = "2026-07-02T08:40:05.92Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/99/a8/bc199d6f08f096a5d4c30fe1f9601cc15d63f1a83c97dc668b8fe0105300/valgebra-0.0.40-cp315-cp315-macosx_10_12_x86_64.whl", hash = "sha256:14a986580c330f6af82afb34e3ec51f09a47857bbead1829a8644037a5b064a3", size = 1996981, upload-time = "2026-12-14T01:21:31.075Z" },
-    { url = "https://files.pythonhosted.org/packages/b2/0c/4bc07169a4508806b15db244d8a2bd43172e9e5a4b9f25eb1f2be9e41bd6/valgebra-0.0.40-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:9d35a1b5944a46592352bb1acc1d6851d7fa5b000bc1e037937630b654c6e97d", size = 1863193, upload-time = "2026-12-14T01:21:32.383Z" },
-    { url = "https://files.pythonhosted.org/packages/19/b5/089f71f162012aa20fec9209bb4d1e41dbb430d597602df153c6e9d4d211/valgebra-0.0.40-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:890ac3ade510706f2aec51ae45509d6c8b7e452da7f1cedd70d11e4fb9e4858f", size = 1908079, upload-time = "2026-12-14T01:21:33.996Z" },
-    { url = "https://files.pythonhosted.org/packages/f0/5e/4256f358d663b53e77e89fdd78b7409b9ceedf95a789b9848df196aff7f3/valgebra-0.0.40-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:29cb17c4b760007a6aaef6dd34780195482130938c3c7500bc874095716d18c4", size = 2025918, upload-time = "2026-12-14T01:21:35.299Z" },
-    { url = "https://files.pythonhosted.org/packages/f1/8a/dc3d23a58e8df401408b3b421855ddf6491a6b6a1561d9446081f640b8e9/valgebra-0.0.40-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:333db487a358d107181655867a538fe4749bce5db580124d77ea11ef2a8e853b", size = 2113550, upload-time = "2026-12-14T01:21:37.241Z" },
-    { url = "https://files.pythonhosted.org/packages/56/10/2c6bb75b8b2da89f6d21900ba383ddc6053ef8d6c135048bae5be03fd63b/valgebra-0.0.40-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:e989b1d2431171dd769fdebcbc93e3bdd5e2c3febe0ba81079391fd08b2679e0", size = 2298129, upload-time = "2026-12-14T01:21:38.653Z" },
-    { url = "https://files.pythonhosted.org/packages/a5/73/d7ed8c33eb19d0dae1e2216e2340fc8b7a63e0984152fe29044cc1ac8248/valgebra-0.0.40-cp315-cp315-win_amd64.whl", hash = "sha256:dd8bb116edfba4158125c2beb8a9d6899ba6d7a3d426b4a7c5ecf61c4bf0ccad", size = 2032825, upload-time = "2026-12-14T01:21:39.998Z" },
-    { url = "https://files.pythonhosted.org/packages/1a/c5/25813e659c42e9af028e4c91667eceafce4c799f97fbd011d925e97c1cf7/valgebra-0.0.40-cp315-cp315-win_arm64.whl", hash = "sha256:af3288894ccd302210fca7dd5778b6137b81987885a046d7972b3f19ed438a5b", size = 1942777, upload-time = "2026-12-14T01:21:41.26Z" },
-    { url = "https://files.pythonhosted.org/packages/75/92/4e67e31bf7c747a233b53fe2191fee86a56d4c9b205c534b156f51dd80f0/valgebra-0.0.40-cp315-cp315t-macosx_10_12_x86_64.whl", hash = "sha256:5407e45a49ea6def5a8c53c4d592caa4c2473b0947efc0cbddda158afb354fe5", size = 1968150, upload-time = "2026-12-14T01:21:42.632Z" },
-    { url = "https://files.pythonhosted.org/packages/c9/ff/9d635eaea3cb8b1a8b7d27539b69751abce99d62e79e4f83e92855b56826/valgebra-0.0.40-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:8203994c4c60efe1018d1aca43fa9edb387eb78ea447bb5619ab448a3d450279", size = 1855613, upload-time = "2026-12-14T01:21:43.959Z" },
-    { url = "https://files.pythonhosted.org/packages/df/5b/35c0ac5b5bc1f528e8e0f2bb1d6616519d72639a6761df8f201d8c805a7b/valgebra-0.0.40-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:7755b881daf1c1090a9e517039adde63adf0868399341c3e9cc12ac67600695e", size = 1899449, upload-time = "2026-12-14T01:21:45.433Z" },
-    { url = "https://files.pythonhosted.org/packages/c0/b4/47ddc5cfd6518ca32f458eb8a3a938b5179215081af16b620b6d6be6e9f2/valgebra-0.0.40-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:02873b0d2997c50343a327130b5d5826facec18c2ba4d8fa5c9425000fccb07b", size = 2000548, upload-time = "2026-12-14T01:21:46.8Z" },
-    { url = "https://files.pythonhosted.org/packages/f5/a4/8668893497b3944960516b5d9f32a590639d3854db325860a025ca857dd3/valgebra-0.0.40-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:5cc4b027b39b682b334ec3a7544ac80a5d4deb46d0c1de47862c1b0c22e9011c", size = 2107580, upload-time = "2026-12-14T01:21:48.089Z" },
-    { url = "https://files.pythonhosted.org/packages/23/18/4194f2427ffafa96695e2da77f2dccde0685c89fee38b227e167cd02d1bd/valgebra-0.0.40-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:97f638ae678608e6ff2dc65c35dc8c290380da1a456e2d730f8a8aae6f2f8c78", size = 2289465, upload-time = "2026-12-14T01:21:49.47Z" },
-    { url = "https://files.pythonhosted.org/packages/21/c5/7b10199dea0bfbd4605e42225406d16019ad291395b2cab15bceca14e9ff/valgebra-0.0.40-cp315-cp315t-win_amd64.whl", hash = "sha256:81a40a3a26f4ddfc072caf9eb856e43fa30e7415b90ad5fdb9b3833a455cfaae", size = 2014617, upload-time = "2026-12-14T01:21:50.967Z" },
-    { url = "https://files.pythonhosted.org/packages/26/6a/9252de580b4c5a718a151efa971c675a5d7eb16a003f9cf70e97f229368e/valgebra-0.0.40-cp315-cp315t-win_arm64.whl", hash = "sha256:76ffc9857b6955226a38cbe42925fab301becb759a6651d03b3ec5a8b7de4e05", size = 1940099, upload-time = "2026-12-14T01:21:52.639Z" },
+    { url = "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8", size = 45571, upload-time = "2026-07-02T08:40:04.659Z" },
+]
+
+[[package]]
+name = "valgebra"
+version = "0.0.44"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/49/ee/dfe3381072afaa1fc19cac98b1819e570b526e443b15be279cabae8fea57/valgebra-0.0.44.tar.gz", hash = "sha256:1e7d047b7f4505edd9833911e202b23af54c72c11e1d34a23c6de5455d08cba1", size = 1772119, upload-time = "2026-12-26T01:59:17.2Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/71/47/764a07d4b91b4f727d90297b3fc1bae2893c48111f03b2a20f2135193b3a/valgebra-0.0.44-cp315-cp315-macosx_10_12_x86_64.whl", hash = "sha256:52eb65df807aa732a01b64c6cd1efb6a6b77b359bc852802a220f6179fba47cf", size = 2209755, upload-time = "2026-12-26T01:58:47.11Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/c8/d2046d2c7d0297fe926115db5e6a51cf68c03e832aabefd71bc676042ab0/valgebra-0.0.44-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:8e3b60f2bcc481c60431c565a1b9129d5df21b29faa83835be0e3742194b06aa", size = 2087862, upload-time = "2026-12-26T01:58:48.478Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/4c/bfe08a8a8b3ed877bfb49b470212b25f31dc4223ec0f9c3ba7652226d62c/valgebra-0.0.44-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:20117de6b652826cd6302c076f50c04bf9b2d9de6feae349cde4000953930131", size = 2138565, upload-time = "2026-12-26T01:58:50.314Z" },
+    { url = "https://files.pythonhosted.org/packages/34/45/695c55a6421b7e95ba23411115ae2e691f61171709ee5109074e31c7f0b7/valgebra-0.0.44-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:c5a42fe7566fbfa1ab1cbdbe53d8420cf6a4ad5adb6aba7fffcc8f50092bbb41", size = 2242376, upload-time = "2026-12-26T01:58:51.694Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/e9/23c7ca43be2523b530b9268bc3302dde26aee279fa75f10a4d680cfcd0ba/valgebra-0.0.44-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:4611314788a138a5d617ec85010e18488fcfecad8cfe0a57691da80a839c2bfb", size = 2349079, upload-time = "2026-12-26T01:58:53.222Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/b9/5e406bbedc0ab23d1314d5275adbff55b9ff3c942b1c4ab2eb6c1df55099/valgebra-0.0.44-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:9c80af910dab7403131d903f87d1610bb99ca3dc92d56fa0253eeea93b1d02ee", size = 2560596, upload-time = "2026-12-26T01:58:54.581Z" },
+    { url = "https://files.pythonhosted.org/packages/78/93/921232d0fc1b6c7843bdd0994306ee6a1b6bb78e84d835b2bc51980dd998/valgebra-0.0.44-cp315-cp315-win_amd64.whl", hash = "sha256:087561ef6308eca80c24d2d1a9e55b77f37a33745fb66a9e1342ea8b0ab278e9", size = 2265132, upload-time = "2026-12-26T01:58:56.054Z" },
+    { url = "https://files.pythonhosted.org/packages/25/e1/9018a5bd43b2409d9a07208d04ab62b3bdbebd64225601939a5d06ab01cb/valgebra-0.0.44-cp315-cp315-win_arm64.whl", hash = "sha256:67197db3c981c0de9304f7cb3510e82f20a581b0eceab5d57369d4797150f1f7", size = 2205706, upload-time = "2026-12-26T01:58:57.592Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/3b/2d4ab97e741c8f86af7136cbc91e19fe29904d4fc16e1430df06d71c17da/valgebra-0.0.44-cp315-cp315t-macosx_10_12_x86_64.whl", hash = "sha256:1257d427b918bf3969315202d9a37cfeeb952a23d1c79f158f02436cb06bad61", size = 2201752, upload-time = "2026-12-26T01:58:58.985Z" },
+    { url = "https://files.pythonhosted.org/packages/ef/89/63e0af7ccb529b6d69be25510c14fa82f93104cef975ee72c42aa6630198/valgebra-0.0.44-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:edb9c5f216fb0253a13f4ef3a406e0fd007630e84e3283237e5e2d8c92c20cd7", size = 2055008, upload-time = "2026-12-26T01:59:00.526Z" },
+    { url = "https://files.pythonhosted.org/packages/b2/aa/6546a85dc4e72f4f57b610b31ba157748d9b600ea2d783832ddf6875f46d/valgebra-0.0.44-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:db38296edb41f03387005a0800875daccc456edc31186e24afd618cb98dd321e", size = 2104540, upload-time = "2026-12-26T01:59:01.945Z" },
+    { url = "https://files.pythonhosted.org/packages/39/50/aa64ac787aaff99a84c733a6c52999dcbc52a59a02431ae8972cfccd27de/valgebra-0.0.44-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3ece6d211cd1daa195f66bc7afd93197fd74c1aeddaffffcb45415c2dbd3ffcf", size = 2235648, upload-time = "2026-12-26T01:59:03.346Z" },
+    { url = "https://files.pythonhosted.org/packages/86/ed/581d55929bdf7c1d641a93e798a309cf4c33a608cc6ca510f6d453867f7c/valgebra-0.0.44-cp315-cp315t-musllinux_1_2_aarch64.whl", hash = "sha256:d0d134df75173c18b9c60982e7ec56f727ea8f3c07ecdf1469270e3a0f9cda46", size = 2341681, upload-time = "2026-12-26T01:59:04.915Z" },
+    { url = "https://files.pythonhosted.org/packages/72/96/78fff720592721a72d25b020f48c49c4875c4d70cb104d6f7e6d3f3a124d/valgebra-0.0.44-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:7b9c095e280ab3910a6b66278ade6148a8672c8482f8369fe5d38e70abeb2586", size = 2552994, upload-time = "2026-12-26T01:59:06.556Z" },
+    { url = "https://files.pythonhosted.org/packages/7d/d0/11eaaf198a61c15c0d4aa8a797ff2f431a11ddbad9d0d1b59ad370b83e31/valgebra-0.0.44-cp315-cp315t-win_amd64.whl", hash = "sha256:0976a6d05eadb3b087f2433227fc703fddbed2e33d9072c757e6eb0794c11deb", size = 2253712, upload-time = "2026-12-26T01:59:08.321Z" },
+    { url = "https://files.pythonhosted.org/packages/f7/13/e7c4803383f80c16a45adcfbf0acc6d38ed8b6ffb029e814e66c4eef2933/valgebra-0.0.44-cp315-cp315t-win_arm64.whl", hash = "sha256:d0affd1f4889f04417883b5b6b86661ef4426fae2f79ec86a44f5951f747a1a5", size = 2202349, upload-time = "2026-12-26T01:59:09.849Z" },
+]
+
+[[package]]
+name = "valgebra-jsonschema"
+version = "0.0.20"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "annotated-types" },
+    { name = "typing-extensions" },
+    { name = "valgebra" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/3c/64/d78383b6a5b7c2474dd5d3f4ac7b7259713fb1b9838cada1a8300efaaa9d/valgebra_jsonschema-0.0.20.tar.gz", hash = "sha256:c1ee79d6a25c61fee335b480a78c8818fd52cb608892ea9322dd62fe3c4e1544", size = 519535, upload-time = "2026-12-26T18:20:01.524Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2a/7e/cb385761406674dcbe14ae282c3568ebdff8dee54b5b57e3b4080ad1c9c3/valgebra_jsonschema-0.0.20-py3-none-any.whl", hash = "sha256:16eb57c8717a7e179339cf91e8dfdb05963159f9a73152b9e51a0c026ef76062", size = 120597, upload-time = "2026-12-26T18:20:00Z" },
 ]
 
 [[package]]

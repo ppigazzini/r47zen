@@ -161,9 +161,11 @@ runner does, refusing a form it does not read rather than reading it as true,
 so a CI contract checks what a workflow does rather than how it is spelled;
 `scripts/r47_contracts/_keypad_wire.py` reads the keypad snapshot's wire layout
 from `keypad_fixture_bridge.h`, so no reader of the fixtures keeps a number of
-its own; and `scripts/r47_contracts/runtime_fonts.py` finds the font files the
+its own; `scripts/r47_contracts/runtime_fonts.py` finds the font files the
 font and visual-policy derivers read, hydrated `res/fonts` first, then the app's
-assets.
+assets; and `scripts/r47_contracts/published_schemas.py` holds a document to the
+JSON Schema its format publishes, through valgebra-jsonschema, from the copies in
+`scripts/r47_contracts/data/schemas/`, whose URL and SHA-256 it records.
 
 The two hand-maintained inputs have a declared shape, and the loader is the
 gate. `scripts/r47_contracts/_contract_data.py` owns a valgebra schema for each:
@@ -213,6 +215,7 @@ it holds, with its seeds and limits; by kind:
 | one owner for a value | `test_lcd_palette_owner_contract.py`, `test_settings_default_reads_contract.py`, `test_robolectric_sdk_owner_contract.py`, `test_defaults_file_contract.py`, `test_min_sdk_floor_contract.py`, `test_device_test_api_contract.py` |
 | a fixture's oracle, computed apart from the core: MANSLV2's root, in the host harness and the Android test | `test_manslv2_root_contract.py` |
 | the shape of the Kotlin sources | `test_kotlin_direction_contract.py`, `test_kotlin_sources_contract.py` |
+| what a published JSON Schema refuses: the SPDX inventory and `.github/dependabot.yml` | `test_published_schemas_contract.py` |
 | what ships: the SPDX inventory, 16 KB pages, the launcher icon | `test_spdx_inventory_contract.py`, `test_page_alignment_16k_contract.py`, `test_launcher_icon_contract.py` |
 | workflows, the build script, and the release | `test_lane_coverage_contract.py`, `test_workflow_model_contract.py`, `test_ci_page_jobs_contract.py`, `test_release_refusal_table_contract.py`, `test_art_profile_contract.py`, `test_docs_site_contract.py`, `test_release_mode_contract.py`, `test_required_jobs_contract.py`, `test_build_android_modes_contract.py`, `test_build_doctor_contract.py`, `test_publish_github_release_contract.py`, `test_sparse_checkout_contract.py` |
 | the suite's own tools | `test_contract_schemas.py`, `test_deriver_laws_contract.py`, `test_upstream_provenance_contract.py` ([below](#upstream-provenance-ledger)) |

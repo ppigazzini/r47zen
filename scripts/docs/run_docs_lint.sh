@@ -393,7 +393,8 @@ log "check 7: pages that inventory a set name every member ($n unlisted)"
 # source file is read whole: its identifiers, strings, and comments are this
 # repo's own text. In markdown a fenced block, a `code span`, and a "quoted
 # span" are skipped: a quotation keeps the spelling of what it quotes. COPYING
-# is the license verbatim. The list file names every form, so it is skipped too.
+# is the license verbatim, and data/schemas/ holds copies of published schemas.
+# The list file names every form, so it is skipped too.
 n=0
 # shellcheck source=scripts/lib/american_spelling.sh
 source "$REPO_ROOT/scripts/lib/american_spelling.sh"
@@ -418,7 +419,7 @@ while IFS= read -r hit; do
     n=$((n + 1))
 done < <(
     git grep -nIP -- "$british_re" -- . ':!*.md' ':!COPYING' \
-        ':!scripts/lib/american_spelling.sh'
+        ':!scripts/r47_contracts/data/schemas' ':!scripts/lib/american_spelling.sh'
     for f in "${DOCS[@]}"; do
         unfence <"$f" | strip_cited_spans | grep -nP -- "$british_re" | sed "s|^|$f:|"
     done
@@ -615,8 +616,9 @@ log "check 11: every dev page is indexed and has a temperature ($n problems)"
 # comments, docstrings, and strings are this repo's text. In markdown a fenced
 # block, a `code span`, and a "quoted span" are skipped, so a page can quote the
 # words it bars. Commit messages are not read. The list file names every word,
-# so it is skipped too, and so are the license texts the FSF wrote, COPYING and
-# the two that GMP's release carries, which no one here may edit.
+# so it is skipped too, and so are the texts no one here may edit: the licenses
+# the FSF wrote, COPYING and the two that GMP's release carries, and the copies
+# of published schemas in data/schemas/.
 n=0
 # shellcheck source=scripts/lib/history_words.sh
 source "$REPO_ROOT/scripts/lib/history_words.sh"
@@ -640,6 +642,7 @@ done < <(
     git grep -nIP -- "$history_re" -- . ':!*.md' ':!COPYING' \
         ':!android/compliance/repo-notices/source-texts/gpl-2.0.txt' \
         ':!android/compliance/repo-notices/source-texts/lgpl-3.0.txt' \
+        ':!scripts/r47_contracts/data/schemas' \
         ':!scripts/lib/history_words.sh'
     for f in "${DOCS[@]}"; do
         unfence <"$f" | strip_cited_spans | grep -nP -- "$history_re" | sed "s|^|$f:|"

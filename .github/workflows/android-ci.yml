@@ -819,6 +819,28 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # The SPDX inventory inside the APK, held to the JSON Schema SPDX publishes.
+      # uv installs packages from PyPI, so both steps come after the uploads: what
+      # gets signed is out of this runner before any of it runs. A failure fails
+      # the job, so nothing signs. The same uv python-contracts pins;
+      # run_action_pin_consistency_contract.sh holds both.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.15'
+          checksum: '0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab'
+          enable-cache: false
+
+      - name: Hold the APK's SPDX inventory to its published schema
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          inventory="${RUNNER_TEMP}/THIRD-PARTY.spdx.json"
+          unzip -p ci-artifacts/dev-unsigned/app-release-unsigned.apk \
+            assets/THIRD-PARTY.spdx.json >"$inventory"
+          PYTHONPATH="${PWD}/scripts" uv run --locked --group dev \
+            python -m r47_contracts.published_schemas spdx "$inventory"
 
       # upstream-simulator-sanity runs upstream's suite as upstream builds it; this
       # builds it as the app builds the core (tests-and-contracts.md, "Upstream Suite On The App's

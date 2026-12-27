@@ -6,7 +6,10 @@ repos:
       - id: check-toml
       - id: check-yaml
         args: [--unsafe]
+      # The published schemas are copies, byte for byte as their URLs serve them;
+      # SPDX's ends with no newline.
       - id: end-of-file-fixer
+        exclude: ^scripts/r47_contracts/data/schemas/
       # The LGPL text is the FSF's, byte for byte as GMP's release carries it,
       # two trailing spaces included.
       - id: trailing-whitespace

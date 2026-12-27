@@ -413,6 +413,16 @@ shape the SPDX project's own Gradle plugin writes. The packaging evidence runs
 fails a GMP entry that lacks the SHA-256, the purl, or a CPE at its version, the
 name a scanner matches GMP's CVEs by. Each publish job holds the GMP tarball it attaches to that SHA-256.
 
+That check holds the facts and runs on the standard library alone, since a
+signing job runs it. The format is held apart: `r47_contracts/published_schemas.py`
+holds the inventory to the JSON Schema SPDX publishes, which refuses a misspelled
+key or a word outside an enumeration. `android-build-test-package` runs it on the
+inventory inside the APK it built, after it uploaded that APK, because the check
+runs packages from PyPI. `android-release.yml` does not run it: a production
+release needs its pair's `-dev` release, which `android-ci.yml` publishes only
+after that job passed, on an inventory the same Gradle task wrote.
+`test_published_schemas_contract.py` holds the step's place and the schema's bytes.
+
 ## Jobs
 
 Each workflow has a table, one row a job. The workflow's own comments, and the
@@ -440,7 +450,7 @@ workflow on this page reports and none blocks a push.
 | `upstream-simulator-sanity` | upstream's own suite on the synced core, before Android enters | `make test` |
 | `python-contracts` | the Python contract suite and the host CI contracts, the run that gates; the provenance drift report in the summary ([tests and contracts](tests-and-contracts.md)) | `bash scripts/r47_contracts/run_contract_suite.sh`, `bash scripts/android/run_workflow_contracts.sh` |
 | `collect-pgo-profile` | the host-core PGO profile, through `collect-pgo-profile.yml` | `./scripts/android/build_android.sh --pgo-profile-only` |
-| `android-build-test-package` | the unsigned dev APK and bundle built with that profile; the format, hardening, clang-tidy, lint, minSdk, and detekt gates; upstream's suite on the app's configuration; the keypad fixture drift report | `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh` |
+| `android-build-test-package` | the unsigned dev APK and bundle built with that profile; the format, hardening, clang-tidy, lint, minSdk, and detekt gates; the APK's SPDX inventory against SPDX's JSON Schema; upstream's suite on the app's configuration; the keypad fixture drift report | `R47_RELEASE_CHANNEL=dev ./scripts/android/build_android.sh` |
 | `upstream-suite-arm64` | upstream's suite built for the app's arm64 target, run on an arm64 runner: the one job that runs the arm64 code the app ships | on an arm64 Linux machine, `bash scripts/workload-regressions/run_upstream_suite_android_config.sh`, as its header says |
 | `sign-dev-prerelease` | signs that APK on a runner that runs no upstream code, collects its packaging evidence, and holds the signer to the prerelease pin off a pull request | - |
 | `android-tests` | the JVM tests, the coverage gate, both mutation spot checks, the instrumented tests, and the shipped-build smoke on an emulator, on the code the dev APK ships; the 16 KB and minSdk rows on a publishing run | the Gradle command its JVM-test step runs, then `bash scripts/android/run_connected_android_tests.sh` on an emulator, with the environment its header lists |
@@ -869,7 +879,11 @@ after a release (`cooldown`; zizmor's `dependabot-cooldown` audit fails a
 shorter one). The file does nothing unless version updates are on, a switch
 in the repository's Code security settings; each run shows as the dynamic
 `Dependabot Updates` workflow, which
-[Repository settings](#repository-settings) says how to look for.
+[Repository settings](#repository-settings) says how to look for. Dependabot reads
+the file on GitHub alone, so `test_published_schemas_contract.py` holds it to
+SchemaStore's JSON Schema for it, which refuses a misspelled key or ecosystem. The
+schema is a copy: an option Dependabot adds fails there until the copy moves, as
+the header of `r47_contracts/published_schemas.py` says how.
 
 Its `uv` entry runs only while Dependabot's updater can install the
 `requires-python` floor: an updater that cannot stops with

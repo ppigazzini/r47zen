@@ -37,8 +37,8 @@ rerun-lane map.
   `run_contract_suite.sh` sets `UV_PYTHON` to that floor, because uv would
   otherwise pick the newest interpreter on the machine.
 - The `dev` group in `pyproject.toml` is the tool set: `pytest`, `hypothesis`,
-  `pre-commit`, `ruff`, `ty`, `fontTools`, `pyyaml`, and `valgebra` with
-  `annotated-types`. The schemas' PEP 728 `closed=True` TypedDict is stdlib
+  `pre-commit`, `ruff`, `ty`, `fontTools`, `pyyaml`, `valgebra` with
+  `annotated-types`, and `valgebra-jsonschema`. The schemas' PEP 728 `closed=True` TypedDict is stdlib
   `typing` from Python 3.15, which is why 3.15 is the floor and ruff's
   `runtime-evaluated-base-classes` names `typing.TypedDict`. Dependabot's
   updater installs 3.15, so its `uv` entry proposes these too ([CI and release

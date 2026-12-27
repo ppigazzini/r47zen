@@ -482,6 +482,12 @@ Current repository icon surfaces:
   predicate type `gh attestation verify --predicate-type` names.
   `actions/attest-build-provenance` is a wrapper over it whose README sends new
   workflows to `actions/attest`.
+- [SPDX 2.3 JSON Schema](https://github.com/spdx/spdx-spec/blob/v2.3/schemas/spdx-schema.json)
+  and [SchemaStore's schema of `dependabot.yml`](https://github.com/SchemaStore/schemastore/blob/master/src/schemas/json/dependabot-2.0.json):
+  the sources of the copies in `scripts/r47_contracts/data/schemas/`. The first is
+  CC-BY-3.0, the second Apache-2.0. The second is the community's, not GitHub's.
+- [valgebra-jsonschema](https://ppigazzini.github.io/valgebra-jsonschema/): the
+  compiler that reads both, and the keywords it takes; it raises on any other.
 - [Configuring OpenID Connect in Google Cloud Platform](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-google-cloud-platform)
   and [OpenID Connect reference](https://docs.github.com/en/actions/reference/security/oidc):
   the `id-token: write` exchange in `upload-to-play`, the token claims, and the
