@@ -488,8 +488,11 @@ static bool calculatorAtRest(void);
 // What the main loop and every redraw move to the ring buffer. A running program polls
 // only this buffer, so a stop key or a KEY? answer in the ring would never be seen, and
 // the ring's R/S would start the program again after the next stop. So a redraw inside a
-// program moves nothing, and the ring holds one key at a time: the second of two quick
-// taps stays here, where a program the first one starts can see it.
+// program moves nothing, and a key moves only to an empty ring: the second of two quick
+// taps stays here, where a program the first one starts can see it. PUTK looks for a
+// stop key in the ring and not here, so in a loop that repeats PUTK of R/S the redraw
+// between two runs is what moves a pressed EXIT there: the program's poll can take it
+// too late, once PUTK has left the next R/S.
 //
 // The main loop calls this on each pass, before it runs the next key, and so does a
 // redraw. At rest it first ends the touch session of a graph that has closed, so a key

@@ -2157,9 +2157,7 @@ static void startRunningAndProveIt(void) {
   CHECK(!atomic_load(&probeRan), "the program was not running");
 }
 
-static void assertViewLoopStopsOn(int stopKey) {
-  startCalculator();
-  enterViewLoop(0, 0);
+static void assertOnePressEndsTheLoop(int stopKey) {
   for (int trial = 0; trial < 4; trial++) {
     startRunningAndProveIt();
     press(stopKey);
@@ -2178,8 +2176,34 @@ static void assertViewLoopStopsOn(int stopKey) {
   }
 }
 
+static void assertViewLoopStopsOn(int stopKey) {
+  startCalculator();
+  enterViewLoop(0, 0);
+  assertOnePressEndsTheLoop(stopKey);
+}
+
 static void caseViewLoopStopsOnRunStop(void) { assertViewLoopStopsOn(KEY_RS); }
 static void caseViewLoopStopsOnExit(void) { assertViewLoopStopsOn(KEY_EXIT); }
+
+static void storeRunStopKeyCodeAtRest(void *arg) {
+  (void)arg;
+  longInteger_t code;
+  longIntegerInit(code);
+  uInt32ToLongInteger(keyCodeOfKey[KEY_RS - 1], code);
+  convertLongIntegerToLongIntegerRegister(code, 8);
+  longIntegerFree(code);
+}
+
+// PUTK leaves its key in the ring and stops the program, so LBL 01 PUTK 08 GTO 01 with
+// the code of R/S in R08 starts itself again on every pass. PUTK adds no key while an
+// EXIT waits in the ring, and the redraw between two runs moves the EXIT there. No case
+// for R/S: it runs as that key, which starts the program again.
+static void casePutKeyLoopStopsOnExit(void) {
+  startCalculator();
+  r47_run_at_rest(storeRunStopKeyCodeAtRest, NULL);
+  enterLoopWithArgument(ITM_PUTK, KEY_ZERO);
+  assertOnePressEndsTheLoop(KEY_EXIT);
+}
 
 // A pause polls only the FIFO too, and redraws. LBL 01 VIEW 01 PSE 18 GTO 01: the
 // press, about 700 ms after R/S, lands inside the pause, since one between two pauses
@@ -3854,6 +3878,7 @@ static const testCase_t cases[] = {
     {"queued tones end with the run", caseQueuedTonesEndWithTheRun},
     {"R/S stops a VIEW loop at one press", caseViewLoopStopsOnRunStop},
     {"EXIT stops a VIEW loop at one press", caseViewLoopStopsOnExit},
+    {"EXIT stops a PUTK loop at one press", casePutKeyLoopStopsOnExit},
     {"one press in a pause stops a VIEW loop with a PSE",
      caseViewLoopWithAPauseStopsOnOnePress},
     {"a double tap leaves the program stoppable",

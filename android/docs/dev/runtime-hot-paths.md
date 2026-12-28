@@ -192,8 +192,16 @@ thread is doing:
   key while `programRunStop` is `PGM_RUNNING`. The program's poll reads only the FIFO,
   so a stop key in the ring would never stop a loop that redraws with `VIEW`, `KEY?`
   would never see its key, and the ring's `R/S` would start the program again later. For
-  the same reason the ring holds one key at a time: the second of two quick taps stays in
+  the same reason a key moves only to an empty ring: the second of two quick taps stays in
   the FIFO, where a program the first one starts can see it.
+- `PUTK` writes its key and a release straight to the ring, past the FIFO, and stops the
+  program, so the main loop runs the key once the step has returned. It adds nothing
+  while an `EXIT` or `R/S` waits in the ring, and it does not look in the FIFO. In a
+  program that repeats `PUTK` of `R/S`, the redraw `btnReleased()` makes between two
+  runs, with the ring empty and the program stopped, moves a pressed `EXIT` there, so one
+  press ends the program. The program's poll is no substitute: when it takes the `EXIT`
+  right after the `PUTK` step, the `R/S` that step left in the ring starts the program
+  again. An `R/S` pressed in such a loop runs as that key, which starts it again too.
 - At rest, `keyPopForMainLoop()` first ends the touch session of a graph that has
   closed, through `r47_graph_touch_settle()`. The main loop calls it on each pass,
   before the next key, so a key typed behind the one that closed the graph reads the
@@ -215,9 +223,9 @@ thread is doing:
 - `calculator_thread_harness.c` locks a digit during `FACTORS` doing nothing, `EXIT`
   and `R/S` stopping it, `R/S` running nothing afterward, both stopping a program
   loop that never yields, that pauses (pressed inside the pause), that waits on
-  `KEY?`, and that redraws with `VIEW`, `KEY?` seeing its key behind a `VIEW`, and a
-  stop key surviving the wipe. The table is read from upstream's code, which moves
-  without a commit here.
+  `KEY?`, and that redraws with `VIEW`, `EXIT` ending a loop that repeats `PUTK` of
+  `R/S`, `KEY?` seeing its key behind a `VIEW`, and a stop key surviving the wipe. The
+  table is read from upstream's code, which moves without a commit here.
 
 ## Main Loop And Timers
 
