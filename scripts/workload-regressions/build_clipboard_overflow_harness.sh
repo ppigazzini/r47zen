@@ -34,7 +34,7 @@ mapfile -t CORE_SOURCES <<<"$host_sources"
 # programList_t on every program scan, which is pure host-layout noise.
 # make_state_fixture.sh builds its driver from this script's text: it swaps the
 # quoted harness path, drops the two -fsanitize flags where they stand side by
-# side, and cuts from the "Built:" line on.
+# side and each -Wl,--wrap= flag, and cuts from the "Built:" line on.
 r47_compile_objects "$BUILD_DIR/objects" "$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
     -fsanitize=address,undefined -fno-sanitize=alignment \
     -fno-omit-frame-pointer \

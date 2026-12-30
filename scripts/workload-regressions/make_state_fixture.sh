@@ -75,12 +75,14 @@ fi
 sed -i -e "s|@INIT_PARAMS@|$init_params|" -e "s|@INIT_ARGS@|$init_args|" "$work/driver.c"
 
 # That tree's harness build, compiling the driver in place of its harness, with no
-# sanitizer and nothing run after the link.
+# sanitizer, no --wrap, whose __wrap_ function only the harness defines, and nothing
+# run after the link.
 # The copy sits beside the original, which finds its helpers from its own directory.
 build="$tree/scripts/workload-regressions/build_clipboard_overflow_harness.sh"
 driver_build="$tree/scripts/workload-regressions/build_state_fixture_driver.sh"
 sed -e "s|\"\$SCRIPT_DIR/clipboard_overflow_harness.c\"|\"$work/driver.c\"|" \
     -e 's|-fsanitize=address,undefined -fno-sanitize=alignment||' \
+    -e 's|-Wl,--wrap=[[:alnum:]_]*||g' \
     -e '/^echo "Built:/,$d' "$build" >"$driver_build"
 built="$(cat "$driver_build")"
 [[ "$built" == *"$work/driver.c"* ]] || {
