@@ -465,8 +465,9 @@ defines neither, so `OPTION_SERCON` brings the USB menu and no port: `S.CON` set
 flag that does nothing, `S.SEND` and `S.RCV` show an I/O error, and the main loop's
 request poll returns at once. `T47` lets a script on a PC drive the calculator over that
 console; here the code that answers the script is not compiled, so `T47` is also a flag
-that does nothing, and setting it while `S.CON` is clear shows an I/O error.
-A calculator reset clears both flags unless both are set.
+that does nothing. It still follows `S.CON`: setting it while `S.CON` is clear shows an
+I/O error, and clearing `S.CON` clears it. A calculator reset clears both flags unless
+both are set.
 
 These are active runtime behavior, not placeholders. Changes here can break the
 host workload-regression lane and Android long-running program behavior even
