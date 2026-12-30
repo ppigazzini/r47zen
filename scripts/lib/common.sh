@@ -540,8 +540,8 @@ r47_host_gmp() {
 # compile, after trying the rest.
 # Usage: r47_compile_objects OBJECT_DIR CC [FLAG...] -- SOURCE...
 r47_compile_objects() {
-    local object_dir="$1" index
-    local -a compile=() sources
+    local object_dir="$1" source index=0
+    local -a compile=()
     shift
     while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
         compile+=("$1")
@@ -552,10 +552,10 @@ r47_compile_objects() {
         return 1
     fi
     shift
-    sources=("$@")
     rm -rf "$object_dir" && mkdir -p "$object_dir" || return 1
-    for index in "${!sources[@]}"; do
-        printf '%s\0%s\0' "$object_dir/$index.o" "${sources[$index]}"
+    for source in "$@"; do
+        printf '%s\0%s\0' "$object_dir/$index.o" "$source"
+        index=$((index + 1))
     done | xargs -0 -n 2 -P "$(detect_job_count)" "${compile[@]}" -c -o
 }
 
