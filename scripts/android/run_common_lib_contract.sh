@@ -24,6 +24,8 @@
 # 6. r47_staged_cpp_dir honors R47_ANDROID_STAGED_CPP_DIR, which Gradle exports,
 #    and defaults to android/.staged-native/cpp; the fonts r47_font_asset_files
 #    lists are the ones android/app/build.gradle's runtimeFontAssetNames ships.
+# 7. r47_host_gmp, over a stub build_gmp.sh, asks for the same GMP however its
+#    CFLAGS are spaced, -O2 when they are empty, and another GMP for other flags.
 #
 # Pure host test: git only, no network.
 
@@ -159,6 +161,22 @@ gradle_fonts="$(awk '/^def runtimeFontAssetNames = \[/ { on = 1; next } on && /^
 [ -n "$gradle_fonts" ] || failures+=("found no runtimeFontAssetNames list in android/app/build.gradle")
 [ "$gradle_fonts" = "$(r47_font_asset_files | grep '\.ttf$' | sort)" ] ||
     failures+=("android/app/build.gradle's runtimeFontAssetNames and r47_font_asset_files' fonts differ")
+
+# --- 7. r47_host_gmp ----------------------------------------------------------
+mkdir -p "$work/tree/scripts/android"
+printf '#!/bin/bash\nprintf "<%%s>" "$@"\n' >"$work/tree/scripts/android/build_gmp.sh"
+gmp_request() { # ARG... : what the copied lib's r47_host_gmp asks build_gmp.sh for
+    bash -c 'source "$1"; shift; r47_host_gmp "$@"' _ "$work/tree/scripts/lib/common.sh" "$@"
+}
+default_gmp="$(gmp_request cc)"
+[[ "$default_gmp" == *"<--cflags><-O2>"* ]] ||
+    failures+=("r47_host_gmp with no CFLAGS does not ask for -O2: $default_gmp")
+for spelling in '-O2 ' ' -O2' ' '; do
+    [ "$(gmp_request cc "$spelling")" = "$default_gmp" ] ||
+        failures+=("r47_host_gmp asks for a second GMP for CFLAGS '$spelling'")
+done
+[[ "$(gmp_request cc '-O2  -fsanitize=thread ')" == *"<--cflags><-O2 -fsanitize=thread>"* ]] ||
+    failures+=("r47_host_gmp does not pass its CFLAGS on one space apart")
 
 if [ "${#failures[@]}" -ne 0 ]; then
     contract_fail "scripts/lib's helpers break a rule:" "${failures[@]}"

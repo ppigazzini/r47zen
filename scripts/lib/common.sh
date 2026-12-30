@@ -515,13 +515,20 @@ r47_host_core_sources() {
 # pins, built by scripts/android/build_gmp.sh with CC, CFLAGS (-O2 when empty),
 # and LDFLAGS, into ~/.cache/r47/gmp/build, where a build whose inputs match is
 # reused. The app builds GMP the same way from its CMakeLists.txt.
-# GMP is not built under the harness's sanitizer: a sanitizer sees GMP's memory
-# through the core's allocation hooks, not GMP's own reads and writes.
+# The reuse goes by CFLAGS' text, so they are passed one space apart: "-O2 "
+# would build the same GMP a second time.
+# GMP is built under a sanitizer only when CFLAGS name it, as the workload
+# harness's do; without it a sanitizer sees GMP's memory through the core's
+# allocation hooks, not GMP's own reads and writes.
 # Usage: r47_host_gmp CC [CFLAGS [LDFLAGS]]
 r47_host_gmp() {
-    local cc="$1" cflags="${2:--O2}" ldflags="${3:-}" script
+    local cc="$1" ldflags="${3:-}" script
+    local IFS=$' \t\n'
+    local -a cflags
+    read -r -a cflags <<<"${2:-}"
+    [ "${#cflags[@]}" -gt 0 ] || cflags=(-O2)
     script="$(cd "$(dirname "${BASH_SOURCE[0]}")/../android" && pwd)/build_gmp.sh"
-    bash "$script" --cc "$cc" --cflags "$cflags" --ldflags "$ldflags" \
+    bash "$script" --cc "$cc" --cflags "${cflags[*]}" --ldflags "$ldflags" \
         --out-root "$HOME/.cache/r47/gmp/build" --jobs "$(nproc)"
 }
 
