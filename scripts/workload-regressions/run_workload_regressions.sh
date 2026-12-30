@@ -307,16 +307,24 @@ main() {
         read -r -a EXTRA_LDFLAGS <<<"${LDFLAGS}"
     fi
 
-    "$CC_BIN" "${CORE_FLAGS[@]}" -O0 -g -pthread \
+    r47_compile_objects "$BUILD_DIR/objects" "$CC_BIN" "${CORE_FLAGS[@]}" -O0 -g -pthread \
         -DHOST_TOOL_BUILD \
         "${EXTRA_CPPFLAGS[@]}" \
         "${EXTRA_CFLAGS[@]}" \
+        -- \
         "$PROJECT_ROOT/scripts/workload-regressions/host_workload_regression.c" \
-        "${CORE_SOURCES[@]}" \
+        "${CORE_SOURCES[@]}"
+    # The link takes the caller's CFLAGS too: a sanitizer's runtime comes from
+    # them, and under the PGO overlay's ThinLTO they set the code's level.
+    "$CC_BIN" -O0 -g -pthread \
+        "${EXTRA_CFLAGS[@]}" \
+        "$BUILD_DIR/objects"/*.o \
         "$gmp_prefix/lib/libgmp.a" \
         "${EXTRA_LDFLAGS[@]}" \
         -lm \
         -o "$BUILD_DIR/$HOST_WORKLOAD_OUTPUT_NAME"
+    # collect-pgo-profile.yml uploads the overlay's build directory whole.
+    rm -rf "$BUILD_DIR/objects"
 
     for fixture_spec in "${REQUIRED_PROGRAM_FIXTURE_SPECS[@]}"; do
         IFS='|' read -r fixture timeout_duration kill_after <<<"$fixture_spec"

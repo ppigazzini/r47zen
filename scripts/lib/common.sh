@@ -532,6 +532,33 @@ r47_host_gmp() {
         --out-root "$HOME/.cache/r47/gmp/build" --jobs "$(nproc)"
 }
 
+# Compile each SOURCE into an object of its own in OBJECT_DIR, one compiler per
+# processor, for the caller to link: one compiler given every source compiles
+# them one after another. OBJECT_DIR is emptied first, since the caller links
+# every object in it, and an object is named by its source's place in the list,
+# so two files of the same name cannot collide. Fails when a source does not
+# compile, after trying the rest.
+# Usage: r47_compile_objects OBJECT_DIR CC [FLAG...] -- SOURCE...
+r47_compile_objects() {
+    local object_dir="$1" index
+    local -a compile=() sources
+    shift
+    while [ "$#" -gt 0 ] && [ "$1" != -- ]; do
+        compile+=("$1")
+        shift
+    done
+    if [ "${#compile[@]}" -eq 0 ] || [ "$#" -lt 2 ]; then
+        echo "r47_compile_objects needs a compiler, then --, then a source." >&2
+        return 1
+    fi
+    shift
+    sources=("$@")
+    rm -rf "$object_dir" && mkdir -p "$object_dir" || return 1
+    for index in "${!sources[@]}"; do
+        printf '%s\0%s\0' "$object_dir/$index.o" "${sources[$index]}"
+    done | xargs -0 -n 2 -P "$(detect_job_count)" "${compile[@]}" -c -o
+}
+
 # Print the files the Android build takes from upstream's simulator build
 # (build.sim), relative to its build directory: the generated tables the staged
 # core compiles against. Each is a ninja target, so build_sim_assets.sh

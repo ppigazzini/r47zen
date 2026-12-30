@@ -32,13 +32,20 @@ mapfile -t CORE_SOURCES <<<"$host_sources"
 # without turning the lane red on un-ownable upstream UB. The alignment check is
 # dropped outright because the core's single RAM blob casts unaligned offsets to
 # programList_t on every program scan, which is pure host-layout noise.
-"$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
+# make_state_fixture.sh builds its driver from this script's text: it swaps the
+# quoted harness path, drops the two -fsanitize flags where they stand side by
+# side, and cuts from the "Built:" line on.
+r47_compile_objects "$BUILD_DIR/objects" "$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
     -fsanitize=address,undefined -fno-sanitize=alignment \
     -fno-omit-frame-pointer \
     -DHOST_TOOL_BUILD \
     -DR47_UPSTREAM_RES_DIR="\"$PROJECT_ROOT/res\"" \
+    -- \
     "$SCRIPT_DIR/clipboard_overflow_harness.c" \
-    "${CORE_SOURCES[@]}" \
+    "${CORE_SOURCES[@]}"
+"$CC_BIN" -pthread \
+    -fsanitize=address,undefined -fno-sanitize=alignment \
+    "$BUILD_DIR/objects"/*.o \
     "$gmp_prefix/lib/libgmp.a" \
     -Wl,--wrap=r47_upcall_set_clipboard \
     -lm \

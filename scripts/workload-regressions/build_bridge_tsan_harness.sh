@@ -51,12 +51,16 @@ mapfile -t CORE_SOURCES <<<"$host_sources"
 # pointers for readable race reports; the bridge's own locks serialize the core,
 # so the core's single-threaded UB (handled by the ASan/UBSan lane) is not
 # exercised here.
-"$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
+r47_compile_objects "$BUILD_DIR/objects" "$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
     -fsanitize=thread \
     -fno-omit-frame-pointer \
     -DHOST_TOOL_BUILD \
+    -- \
     "$SCRIPT_DIR/bridge_tsan_harness.c" \
-    "${CORE_SOURCES[@]}" \
+    "${CORE_SOURCES[@]}"
+"$CC_BIN" -pthread \
+    -fsanitize=thread \
+    "$BUILD_DIR/objects"/*.o \
     "$gmp_prefix/lib/libgmp.a" \
     -lm \
     -o "$BUILD_DIR/bridge-tsan-harness"

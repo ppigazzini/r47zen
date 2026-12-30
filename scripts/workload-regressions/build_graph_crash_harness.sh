@@ -35,12 +35,16 @@ mapfile -t CORE_SOURCES <<<"$host_sources"
 # without turning the lane red on un-ownable upstream UB. The alignment check is
 # dropped outright because the core's single RAM blob casts unaligned offsets to
 # programList_t on every program scan, which is pure host-layout noise.
-"$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
+r47_compile_objects "$BUILD_DIR/objects" "$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pthread \
     -fsanitize=address,undefined -fno-sanitize=alignment \
     -fno-omit-frame-pointer \
     -DHOST_TOOL_BUILD \
+    -- \
     "$SCRIPT_DIR/graph_crash_harness.c" \
-    "${CORE_SOURCES[@]}" \
+    "${CORE_SOURCES[@]}"
+"$CC_BIN" -pthread \
+    -fsanitize=address,undefined -fno-sanitize=alignment \
+    "$BUILD_DIR/objects"/*.o \
     "$gmp_prefix/lib/libgmp.a" \
     -lm \
     -o "$BUILD_DIR/graph-crash-harness"

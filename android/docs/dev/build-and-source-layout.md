@@ -677,9 +677,10 @@ Internal helpers:
   (`settings put secure immersive_mode_confirmations confirmed`): on Android 7
   that system window covers the app and the system refuses a test's tap on it.
 - `scripts/workload-regressions/run_workload_regressions.sh` owns the grouped
-  workload-regression implementation: it compiles the host harness once, runs
-  each required fixture in its own host process, and applies the same outer
-  timeout-and-kill safety net to each of them. This is
+  workload-regression implementation: it compiles the host harness once, one
+  object per source in parallel, runs each required fixture in its own host
+  process, and applies the same outer timeout-and-kill safety net to each of
+  them. This is
   the focused host compatibility harness, not the normal pull-request owner of
   the collector-driven host-core PGO contract.
 - `scripts/workload-regressions/collect_host_pgo_profile.sh` owns the
@@ -1011,4 +1012,7 @@ Use `./scripts/android/build_android.sh` after any of the following:
   staged tree's one path, the `R47_ANDROID_STAGED_CPP_DIR` Gradle exports or
   `android/.staged-native/cpp`, and `r47_font_asset_files` the font inputs every
   script checks in `res/fonts`; `build.gradle`'s `runtimeFontAssetNames` is held
-  to its fonts.
+  to its fonts. `r47_compile_objects` compiles a list of sources one object each,
+  a compiler per processor, since one compiler given every source takes them one
+  after another; the workload, graph, clipboard, and bridge harnesses build the
+  core through it.

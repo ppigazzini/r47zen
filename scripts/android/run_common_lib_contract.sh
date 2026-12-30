@@ -26,6 +26,11 @@
 #    lists are the ones android/app/build.gradle's runtimeFontAssetNames ships.
 # 7. r47_host_gmp, over a stub build_gmp.sh, asks for the same GMP however its
 #    CFLAGS are spaced, -O2 when they are empty, and another GMP for other flags.
+# 8. r47_compile_objects, over a stub compiler and two processors, runs two
+#    compilers at once, passes each flag whole, gives two sources of one name an
+#    object each, leaves no object of an earlier build, fails when a source does
+#    not compile, and says what it needs when the compiler, the --, or the
+#    sources are missing.
 #
 # Pure host test: git only, no network.
 
@@ -177,6 +182,48 @@ for spelling in '-O2 ' ' -O2' ' '; do
 done
 [[ "$(gmp_request cc '-O2  -fsanitize=thread ')" == *"<--cflags><-O2 -fsanitize=thread>"* ]] ||
     failures+=("r47_host_gmp does not pass its CFLAGS on one space apart")
+
+# --- 8. r47_compile_objects ---------------------------------------------------
+# The stub compiler, run as cc FLAG... -c -o OBJECT SOURCE, writes its flags and
+# its source into the object, refuses a source that holds FAIL, and waits up to
+# five seconds for a second one to start, so one compiler at a time fails.
+mkdir -p "$work/bin" "$work/one" "$work/two" "$work/started"
+printf '#!/bin/sh\necho 2\n' >"$work/bin/nproc"
+cat >"$work/bin/cc" <<'SH'
+#!/bin/bash
+source="${*: -1}" object="${*: -2:1}"
+: >"$STARTED/$$"
+for ((i = 0; i < 50; i++)); do
+    running=("$STARTED"/*)
+    [ "${#running[@]}" -lt 2 ] || break
+    sleep 0.1
+done
+[ "${#running[@]}" -ge 2 ] && ! grep -q FAIL "$source" || exit 1
+{ printf '<%s>' "${@:1:$#-4}" && cat "$source"; } >"$object"
+SH
+chmod +x "$work/bin/nproc" "$work/bin/cc"
+compile_objects() {
+    STARTED="$work/started" PATH="$work/bin:$PATH" r47_compile_objects "$@" 2>/dev/null
+}
+echo one >"$work/one/same.c"
+echo two >"$work/two/same.c"
+echo FAIL >"$work/bad.c"
+mkdir "$work/objects"
+echo stale >"$work/objects/9.o"
+compile_objects "$work/objects" cc '-DDIR="a b"' -g -- "$work/one/same.c" "$work/two/same.c" ||
+    failures+=("r47_compile_objects did not run two compilers at once on two processors")
+[ "$(cat "$work/objects"/*.o 2>/dev/null)" = '<-DDIR="a b"><-g>one
+<-DDIR="a b"><-g>two' ] ||
+    failures+=("r47_compile_objects did not leave one object per source, built with the flags it was given: $(cat "$work/objects"/*.o 2>/dev/null)")
+compile_objects "$work/objects" cc -- "$work/bad.c" "$work/one/same.c" &&
+    failures+=("r47_compile_objects passed a source that does not compile")
+for arguments in "-- one.c" "cc -g one.c" "cc -g --"; do
+    # shellcheck disable=SC2086 # each word is an argument
+    refusal="$(r47_compile_objects "$work/objects" $arguments 2>&1)" &&
+        failures+=("r47_compile_objects took '$arguments'")
+    [ "$refusal" = "r47_compile_objects needs a compiler, then --, then a source." ] ||
+        failures+=("r47_compile_objects does not say what '$arguments' is missing: $refusal")
+done
 
 if [ "${#failures[@]}" -ne 0 ]; then
     contract_fail "scripts/lib's helpers break a rule:" "${failures[@]}"
