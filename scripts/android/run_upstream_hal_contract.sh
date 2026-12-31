@@ -64,7 +64,7 @@ c47/c47Extensions/keyboardTweak.c outKeyBuffer 3326f0ba352988a1
 c47/c47Extensions/keyboardTweak.c clearKeyBuffer fe721def0ea0839c
 c47/programming/lblGtoXeq.c runProgram a352cd48c7309891
 c47/programming/input.c goToSleepForMs c2879fb3431f8f1d
-c47/programming/input.c fnPause 094a7959d4c9f5ef
+c47/programming/input.c fnPause eecb9f7df32d428f
 c47/programming/input.c pauseKeyExit 1f3695f2085f6935
 c47/calcMode.c fnOff 6c1a7f7e7332686c'
 

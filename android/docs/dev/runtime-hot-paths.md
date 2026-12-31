@@ -224,8 +224,9 @@ thread is doing:
   and `R/S` stopping it, `R/S` running nothing afterward, both stopping a program
   loop that never yields, that pauses (pressed inside the pause), that waits on
   `KEY?`, and that redraws with `VIEW`, `EXIT` ending a loop that repeats `PUTK` of
-  `R/S`, `KEY?` seeing its key behind a `VIEW`, and a stop key surviving the wipe. The
-  table is read from upstream's code, which moves without a commit here.
+  `R/S`, `KEY?` seeing its key behind a `VIEW`, a stop key surviving the wipe, and the
+  `f` key leaving a pause running where the down arrow ends it. The rest of the table is
+  read from upstream's code, which moves without a commit here.
 
 ## Main Loop And Timers
 

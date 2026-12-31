@@ -2381,6 +2381,31 @@ static void caseSaveRunsInsideATimedPause(void) {
   readState();
 }
 
+static atomic_bool pauseEnded = false;
+static void notedPauseAtRest(void *arg) {
+  (void)arg;
+  programRunStop = PGM_RUNNING;
+  fnPause(99);
+  programRunStop = PGM_STOPPED;
+  atomic_store(&pauseEnded, true);
+}
+
+// fnPause skips one key, the f key of the model CALCMODEL names. The C47's f key has the
+// code of the R47's down arrow, so a test for both models' keys ignores an arrow here.
+static void caseOnlyTheFKeyLeavesAPauseRunning(void) {
+  startCalculator();
+  r47_run_at_rest_async(notedPauseAtRest, NULL);
+  sleepMs(300);
+  tap(KEY_F);
+  sleepMs(300);
+  CHECK(!atomic_load(&pauseEnded), "the f key ended the pause");
+  tap(KEY_DOWN);
+  for (int i = 0; i < 200 && !atomic_load(&pauseEnded); i++) {
+    sleepMs(10);
+  }
+  CHECK(atomic_load(&pauseEnded), "the down arrow did not end the pause");
+}
+
 static void solverPauseAtRest(void *arg) {
   (void)arg;
   setSystemFlag(FLAG_SOLVING);
@@ -3896,6 +3921,8 @@ static const testCase_t cases[] = {
     {"a host start inside a sleep keeps the timers",
      caseHostStartInsideASleepKeepsTheTimers},
     {"a save runs inside a timed pause", caseSaveRunsInsideATimedPause},
+    {"only the f key leaves a pause running",
+     caseOnlyTheFKeyLeavesAPauseRunning},
     {"no save in a pause inside a solver", caseNoSaveInAPauseInsideASolver},
     {"a save keeps a question on screen", caseSaveKeepsAQuestionOnScreen},
     {"a short write keeps the file", caseShortWriteKeepsTheFile},
