@@ -264,18 +264,36 @@ static void recordFileNameRead(const char *path) {
 
 // Upstream's DMCP and DMCP5 HALs, the firmware's, give a running program's READP and
 // IMPORTr the file X names, <X>.p47 in PROGRAMS or <X>.d47 in DATA, with no picker, so
-// a program loads what it names with nobody at the keys; GTK's does too, but looks for
-// IMPORTr's in the folder its last data file came from. This follows the firmware. A
-// picker here would wait for a user in the middle of the run, and open whatever file
-// the user picked.
+// a program loads what it names with nobody at the keys. X may lead through folders
+// below those two, "ALMA47/NAVINIT". GTK's does too, but looks for IMPORTr's in the
+// folder its last data file came from. This follows the firmware. A picker here would
+// wait for a user in the middle of the run, and open whatever file the user picked.
 static bool runningProgramNamesFile(ioFilePath_t path, ioFileMode_t mode) {
   return mode == ioModeRead && programRunStop == PGM_RUNNING &&
          (path == ioPathLoadProgram || path == ioPathRegImport);
 }
 
-// Write X as the UTF-8 name of a file with extension ext, or return false when X holds
-// no string, an empty one, one cut inside a glyph, one too long for out, or one with a
-// '/', which would name a file outside the folder. Upstream pastes X's bytes into the
+// Tell whether every name in path, which a '/' joins, can be an entry of the folder
+// before it. An empty name, ".", and ".." cannot, and ".." would lead out of the folder
+// the path starts in.
+static bool staysBelowFolder(const char *path) {
+  const char *name = path;
+  for (;;) {
+    const size_t length = strcspn(name, "/");
+    if (length == 0 || (length == 1 && name[0] == '.') ||
+        (length == 2 && name[0] == '.' && name[1] == '.')) {
+      return false;
+    }
+    if (name[length] == '\0') {
+      return true;
+    }
+    name += length + 1;
+  }
+}
+
+// Write X as the UTF-8 name of a file with extension ext, the folders X leads through
+// before it, or return false when X holds no string, one cut inside a glyph, one too
+// long for out, or one staysBelowFolder refuses. Upstream pastes X's bytes into the
 // path, but they are the core's glyph encoding: a provider's document name is Unicode,
 // and NewStringUTF takes UTF-8 alone, so the name is stringToUtf8's.
 static bool fileNameInX(char *out, size_t size, const char *ext) {
@@ -304,7 +322,7 @@ static bool fileNameInX(char *out, size_t size, const char *ext) {
     return false;
   }
   stringToUtf8(glyphs, (uint8_t *)out);
-  if (strchr(out, '/') != NULL) {
+  if (!staysBelowFolder(out)) {
     return false;
   }
   memcpy(out + strlen(out), ext, extLength + 1);

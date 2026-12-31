@@ -247,8 +247,9 @@ internal object CalculatorEngine {
     }
 
     /**
-     * Return a descriptor of the work directory's document [name] in the folder for [fileType],
-     * or -1, with no picker, for the file a running program names in X. Arrives on the calculator
+     * Return a descriptor of the work directory's document [name] in the folder for [fileType], or
+     * in a folder below it that [name] leads through, `ALMA47/NAVINIT.p47`, or -1, with no picker,
+     * for the file a running program names in X. Arrives on the calculator
      * thread, which waits for the answer, so the provider calls and the copy run on that thread
      * and the transfer worker.
      */

@@ -390,6 +390,13 @@ static void check_file_named_in_x(void) {
   expect_named_in_x(ioPathLoadProgram, "a-long-program-name",
                     "a-long-program-name.p47", 1, "ng-program-name.p47");
 
+  // X leads through a folder below PROGRAMS or DATA, as upstream's INST47 does, and
+  // the name recorded is the file's alone.
+  expect_named_in_x(ioPathLoadProgram, "ALMA47/NAVINIT", "ALMA47/NAVINIT.p47",
+                    1, "NAVINIT.p47");
+  expect_named_in_x(ioPathRegImport, "SKY/2027/ALC", "SKY/2027/ALC.d47", 4,
+                    "ALC.d47");
+
   // The longest name a folder holds, NAME_MAX bytes with the extension, is asked for;
   // one byte more is refused.
   char longest[NAME_MAX + 2];
@@ -407,10 +414,15 @@ static void check_file_named_in_x(void) {
   expect_x_refused(ioPathRegImport, "a real number in X", NULL);
   expect_x_refused(ioPathLoadProgram, "an empty string", "");
   expect_x_refused(ioPathLoadProgram, "a string cut inside a glyph", "AB\x80");
-  expect_x_refused(ioPathLoadProgram, "a '/', which leaves the folder",
+  expect_x_refused(ioPathLoadProgram, "a '..', which leaves the folder",
                    "../PRIME");
-  expect_x_refused(ioPathRegImport, "a '/', which leaves the folder",
-                   "DATA/PRIME");
+  expect_x_refused(ioPathRegImport, "a '..' behind a folder",
+                   "SKY/../../STATE/PRIME");
+  expect_x_refused(ioPathLoadProgram, "a '.' for a folder", "./PRIME");
+  expect_x_refused(ioPathLoadProgram, "a path from the root", "/PRIME");
+  expect_x_refused(ioPathLoadProgram, "a folder with no name",
+                   "ALMA47//NAVINIT");
+  expect_x_refused(ioPathLoadProgram, "a folder and no file", "ALMA47/");
 
   // A name the work directory does not hold is the core's file it cannot read.
   const int missing = open_with_x(ioPathLoadProgram, "MISSING", PGM_RUNNING);

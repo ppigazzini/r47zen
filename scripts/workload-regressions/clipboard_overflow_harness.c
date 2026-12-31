@@ -962,17 +962,24 @@ static uint8_t run_step_with_x(void (*fn)(uint16_t), const char *glyphs) {
 }
 
 // A running program's READP and IMPORTr read the file X names, which hal/io.c gives
-// them in UTF-8 through the live core's stringToUtf8: a name with a two-byte glyph,
-// and one of three-byte glyphs as long as hal/io.c takes, under AddressSanitizer.
-// Upstream's FactIt.p47 is the program, and the data file is one the core exports.
+// them in UTF-8 through the live core's stringToUtf8: a name with a two-byte glyph in
+// a folder below PROGRAMS, and one of three-byte glyphs as long as hal/io.c takes,
+// under AddressSanitizer. Upstream's FactIt.p47 is the program, and the data file is
+// one the core exports.
 static int check_file_named_in_x(const char *runtime_dir) {
   int failures = 0;
   char path[PATH_MAX];
 
   // "Fact" and a Greek small alpha, U+03B1, which is two bytes in UTF-8.
-  static const char program[] = "Fact" STD_alpha;
+  static const char program[] = "MATH/Fact" STD_alpha;
   static const char programFile[] = "Fact\xce\xb1.p47";
-  snprintf(path, sizeof(path), "%s/%s/%s", runtime_dir, PROGRAMS_DIR,
+  char folder[PATH_MAX];
+  snprintf(folder, sizeof(folder), "%s/%s/MATH", runtime_dir, PROGRAMS_DIR);
+  if (mkdir(folder, 0700) != 0) {
+    fprintf(stderr, "FATAL: cannot make %s\n", folder);
+    return 1;
+  }
+  snprintf(path, sizeof(path), "%s/%s/MATH/%s", runtime_dir, PROGRAMS_DIR,
            programFile);
   if (!copy_file(R47_UPSTREAM_RES_DIR "/PROGRAMS/FactIt.p47", path)) {
     fprintf(stderr, "FATAL: cannot stage FactIt.p47 as %s\n", path);
@@ -982,17 +989,18 @@ static int check_file_named_in_x(const char *runtime_dir) {
   if (loadError != ERROR_NONE || temporaryInformation != TI_PROGRAM_LOADED ||
       findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ||
       strcmp(fileNameSelected, programFile) != 0) {
-    fprintf(
-        stderr,
-        "FAIL: READP in a program with X 'Fact<alpha>' left error %u, loaded "
-        "%s, recorded '%s'\n",
-        loadError,
-        findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ? "nothing"
-                                                                 : "FactIt",
-        fileNameSelected);
+    fprintf(stderr,
+            "FAIL: READP in a program with X 'MATH/Fact<alpha>' left error %u, "
+            "loaded "
+            "%s, recorded '%s'\n",
+            loadError,
+            findNamedLabel("FactIt", ALL_LABELS) == INVALID_VARIABLE ? "nothing"
+                                                                     : "FactIt",
+            fileNameSelected);
     failures++;
   }
   unlink(path);
+  rmdir(folder);
 
   if (run_step_with_x(fnLoadProgram, NULL) != ERROR_CANNOT_READ_FILE) {
     fprintf(stderr,

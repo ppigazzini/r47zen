@@ -174,7 +174,8 @@ internal class PickerStart(
  * Open the work directory's document of a name, in the folder for a file type, with no
  * picker: `hal/io.c` asks for the file a running program's READP or IMPORTr names in X,
  * as upstream's HALs read it. The folder is only found, never made, and the name is a
- * document's whole name, matched as [TreeDocumentFolder.find] matches it. The copy is
+ * document's whole name, behind a `/` after each folder below it that leads there, matched
+ * as [TreeDocumentFolder.find] matches it. The copy is
  * [DocumentTransfer.loadNow]'s, so it reads what a save queued before it wrote. Every
  * call asks a provider, so it never runs on the main thread.
  */

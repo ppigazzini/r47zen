@@ -873,11 +873,13 @@ and the firmware's DMCP and DMCP5 `ioFileOpen` give them, while `programRunStop`
 `PGM_RUNNING`, `<X>.p47` in PROGRAMS or `<X>.d47` in DATA. GTK's does too, but looks
 for `IMPORTr`'s in the folder its last data file came from; `hal/io.c` follows the
 firmware. A picker would wait for a user in the middle of the run, and load whatever
-the user picked. `hal/io.c` asks
-`CalculatorEngine.openNamedFile` through `r47_upcall_open_named_file`:
-`NamedDocumentOpener` finds the work directory's folder for the category, never
-making it, and in it the one document of the name, below, and
-`DocumentTransfer.loadNow` copies it as a picked load is copied. The host build opens
+the user picked. X may lead through folders below PROGRAMS or DATA, as upstream's own
+programs use it: `res/PROGRAMS/ALMA47/INST47.p47u` reads `ALMA47/NAVINIT`, then
+`ALMA47/ALMA47`. `hal/io.c` asks `CalculatorEngine.openNamedFile` through
+`r47_upcall_open_named_file`: `NamedDocumentOpener` finds the work directory's folder
+for the category, never making it, and in it, or in the folder X leads to, the one
+document of the name, below, and `DocumentTransfer.loadNow` copies it as a picked load
+is copied. The host build opens
 `<base>/PROGRAMS/<X>.p47` or `<base>/DATA/<X>.d47`. X holding no string, a name that
 matches no document in the folder or more than one, and a copy that fails each answer
 `FILE_ERROR`, which the core reports as `ERROR_CANNOT_READ_FILE`, as GTK's failed
@@ -889,10 +891,17 @@ Two choices on that path are this repo's, not upstream's. Upstream pastes X's by
 into the path, but they are the core's glyph encoding, a byte with the high bit set
 leading each glyph past ASCII, and `NewStringUTF` takes modified UTF-8 alone and
 aborts under CheckJNI on what is not, so the name is `stringToUtf8`'s: X of `Fact`
-and an alpha names the document `Fact` followed by U+03B1 and `.p47`. And a name
-with a `/` is refused, since it would reach a file outside the folder; so are an
-empty string, one cut inside a glyph, and a name past `NAME_MAX` bytes with its
-extension.
+and an alpha names the document `Fact` followed by U+03B1 and `.p47`. And X never
+leads out of the folder: `staysBelowFolder` refuses a path that holds `..`, `.`, or an
+empty name, as a leading `/` leaves. An empty string, one cut inside a glyph, and a
+path past `NAME_MAX` bytes with its extension are refused too. Only `/` joins names. A
+`\`, which the firmware's FatFs also takes for a separator, stays part of the name
+here, as in GTK's on Linux, and finds no document.
+
+`TreeDocumentFolder.find` walks the path a folder at a time, listing each by the
+document ID its provider gave: an ID is opaque, so none is built from a name. A folder
+is matched as a document is, and one that is missing, or that two match, ends the walk
+with no document. Each folder on the way costs one more provider listing.
 
 The name matches a document's whole display name whatever its case, as the firmware's
 FAT disk matches one: X of `prime` finds `PRIME.p47`. A document of exactly that name
@@ -1021,8 +1030,8 @@ holds the native side: each file path's name and folder, the name a read records
 a save through a pipe arriving whole with nothing reported, and the file a running
 program names in X with each refusal. `clipboard_overflow_harness.c` holds the
 refused answer and the name an answer leaves native, and runs a running program's
-`READP` and `IMPORTr` of a file X names through the live core's `stringToUtf8`,
-under AddressSanitizer.
+`READP` and `IMPORTr` of a file X names through the live core's `stringToUtf8`, the
+`READP` from a folder below PROGRAMS, under AddressSanitizer.
 None of them runs a real cloud provider; whether a given provider accepts `wt` is a
 device question.
 
@@ -1089,7 +1098,8 @@ For host workload runs, `HOST_TOOL_BUILD` bypasses the Android SAF interception
 in `hal/io.c` and uses the runtime base path directly so canonical upstream
 program files can be staged and loaded without an Android document-provider
 round trip. A running program's `READP` and `IMPORTr` read `<base>/PROGRAMS/<X>.p47`
-and `<base>/DATA/<X>.d47` there.
+and `<base>/DATA/<X>.d47` there, through the folders X names and with the same
+refusals.
 
 ## JNI change checklist
 

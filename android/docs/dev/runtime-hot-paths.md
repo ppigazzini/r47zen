@@ -558,7 +558,8 @@ moved into the per-frame LCD path.
   ([native core and JNI](native-core-and-jni.md#file-io-boundary)).
 - A running program's `READP` and `IMPORTr` do not park. `hal/io.c` asks the
   `openNamedFile` up-call for the document X names, and the calculator thread waits in
-  it for the provider's listing and the transfer worker's copy, behind any transfer
+  it for the provider's listings, one for each folder X leads through, and the
+  transfer worker's copy, behind any transfer
   queued before it, with no save first. No file request is open, so the
   watchdog counts the wait as silence and offers its restart after 10 s; no gate and no
   key ends it sooner ([native core and JNI](native-core-and-jni.md#file-io-boundary)).

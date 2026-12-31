@@ -304,6 +304,13 @@ static int check_file_named_in_x(void) {
   char named[PATH_MAX];
   char namedData[PATH_MAX];
   char picked[PATH_MAX];
+  char folder[PATH_MAX];
+  char below[PATH_MAX];
+  snprintf(folder, sizeof(folder), "%s/%s/ALMA47", base, PROGRAMS_DIR);
+  snprintf(below, sizeof(below), "%s/%s/ALMA47/PRIME%s", base, PROGRAMS_DIR,
+           PRGM_EXT);
+  mkdir(folder, 0700);
+  write_text(below, "the program in a folder");
   snprintf(named, sizeof(named), "%s/%s/PRIME%s", base, PROGRAMS_DIR, PRGM_EXT);
   snprintf(namedData, sizeof(namedData), "%s/%s/PRIME%s", base, DATA_DIR,
            DATA_EXT);
@@ -319,16 +326,22 @@ static int check_file_named_in_x(void) {
                                 "the data X names");
   failures |= expect_named_read(ioPathLoadProgram, "MISSING", PGM_RUNNING,
                                 FILE_ERROR, "");
-  // The path this names exists; the '/' that reaches it is what is refused.
+  failures |= expect_named_read(ioPathLoadProgram, "ALMA47/PRIME", PGM_RUNNING,
+                                FILE_OK, "the program in a folder");
+  // The paths these name exist; the '..' that reaches them is what is refused.
   failures |= expect_named_read(ioPathLoadProgram, "../" PROGRAMS_DIR "/PRIME",
+                                PGM_RUNNING, FILE_ERROR, "");
+  failures |= expect_named_read(ioPathLoadProgram, "ALMA47/../PRIME",
                                 PGM_RUNNING, FILE_ERROR, "");
   failures |= expect_named_read(ioPathLoadProgram, "PRIME", PGM_STOPPED,
                                 FILE_OK, "the staged program");
   if (failures == 0) {
     printf(
-        "OK: a running program reads the file X names from PROGRAMS and DATA, "
-        "and a READP from the keys the staged program\n");
+        "OK: a running program reads the file X names from PROGRAMS, a folder "
+        "below it, and DATA, and a READP from the keys the staged program\n");
   }
+  unlink(below);
+  rmdir(folder);
   unlink(named);
   unlink(namedData);
   unlink(picked);

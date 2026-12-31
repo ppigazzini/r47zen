@@ -33,14 +33,17 @@ import org.robolectric.Shadows.shadowOf
  * makes none, as a load does; a print reaches the DATA folder as a new `application/octet-stream`
  * document written whole, replaces one already there, and with no writable work directory has no
  * folder at all; the file a running program names is found by its whole name whatever its case, the
- * one of exactly that case first, a name two documents match finds neither, and no PROGRAMS folder
- * is made to look for it.
+ * one of exactly that case first, a name two documents match finds neither, a folder it names first
+ * is the one searched, and no PROGRAMS folder is made to look for it.
  */
 private const val TREE_AUTHORITY = "io.github.ppigazzini.r47zen.test.tree"
 
 /** A tree document provider: lists the children it holds and creates a document on request. */
 class FakeTreeDocuments : ContentProvider() {
     val children = mutableListOf<Pair<String, String>>()
+
+    /** What a folder of this document ID holds, for the ones that hold other than [children]. */
+    val childrenOf = mutableMapOf<String, List<Pair<String, String>>>()
     val created = mutableListOf<String>()
     val createdTypes = mutableListOf<String?>()
 
@@ -56,7 +59,8 @@ class FakeTreeDocuments : ContentProvider() {
         val cursor = MatrixCursor(
             arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_DOCUMENT_ID),
         )
-        children.forEach { (name, id) -> cursor.addRow(arrayOf(name, id)) }
+        val parent = if (DocumentsContract.isTreeUri(uri)) DocumentsContract.getDocumentId(uri) else null
+        (childrenOf[parent] ?: children).forEach { (name, id) -> cursor.addRow(arrayOf(name, id)) }
         return cursor
     }
 
@@ -243,6 +247,42 @@ class WorkDirectoryProviderTest {
         documents.children += "PRIME.p47" to "root/PROGRAMS/second"
 
         assertNull(checkNotNull(programsFolder()).find("PRIME.p47"))
+    }
+
+    // Upstream's INST47 reads "ALMA47/NAVINIT": each name but the last is a folder in the one
+    // before it, found as a document is, and the file is the one that folder holds. The document
+    // IDs here do not spell the path, as a provider's need not.
+    @Test
+    fun aNameBehindAFolder_isTheDocumentThatFolderHolds() {
+        grantTree()
+        documents.children += "PROGRAMS" to "p"
+        documents.childrenOf["p"] = listOf("NAVINIT.p47" to "outside", "ALMA47" to "a")
+        documents.childrenOf["a"] = listOf("NAVINIT.p47" to "inside", "SKY" to "s")
+        documents.childrenOf["s"] = listOf("ALC.p47" to "deep")
+
+        val folder = checkNotNull(programsFolder())
+
+        assertEquals(document("inside"), folder.find("ALMA47/NAVINIT.p47"))
+        assertEquals(document("inside"), folder.find("alma47/navinit.p47"))
+        assertEquals(document("outside"), folder.find("NAVINIT.p47"))
+        assertEquals(document("deep"), folder.find("ALMA47/SKY/ALC.p47"))
+    }
+
+    // A folder the name leads through and the work directory lacks, or holds twice, finds no
+    // document, not the one of that name beside it, and none is made.
+    @Test
+    fun aNameBehindAFolderThatIsNotThere_findsNothingAndMakesNone() {
+        grantTree()
+        documents.children += "PROGRAMS" to "p"
+        documents.childrenOf["p"] = listOf("NAVINIT.p47" to "outside", "TWICE" to "t1", "TWICE" to "t2")
+        documents.childrenOf["t1"] = listOf("NAVINIT.p47" to "first")
+        documents.childrenOf["t2"] = listOf("NAVINIT.p47" to "second")
+
+        val folder = checkNotNull(programsFolder())
+
+        assertNull(folder.find("ALMA47/NAVINIT.p47"))
+        assertNull(folder.find("TWICE/NAVINIT.p47"))
+        assertTrue(documents.created.isEmpty())
     }
 
     // A read finds nothing to read in a folder that is not there, so it makes none.

@@ -386,8 +386,9 @@ that lost one to R8 fails `check_jni_surface.sh`.
   data export and import, and manual save paths into `requestAndroidFile(...)`
   when the Android build is active. While `programRunStop` is `PGM_RUNNING`, a
   program load or register import, upstream's `READP` and `IMPORTr`, goes instead
-  to the `openNamedFile` up-call for the document X names, as upstream's own HALs
-  open `<X>.p47` and `<X>.d47` with no picker
+  to the `openNamedFile` up-call for the document X names, a path through folders
+  below PROGRAMS or DATA included, as upstream's own HALs open `<X>.p47` and
+  `<X>.d47` with no picker
   ([native core and JNI](native-core-and-jni.md#file-io-boundary)). A change upstream to which
   paths or run states take X's name compiles clean here; the provenance ledger
   reports a move of upstream's GTK `hal/io.c`, and that move is the cue to re-read

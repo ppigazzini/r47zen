@@ -153,11 +153,25 @@ internal class TreeDocumentFolder(
     private val existing: Map<String, Uri> by lazy { children.toMap() }
 
     /**
+     * Return the document [path] leads to, a document's name behind the names of the folders
+     * that hold it, joined by `/`, or null when a name on the way finds none. Each folder is
+     * listed by the document ID its provider gave: an ID is opaque, so none is made from a name.
+     */
+    fun find(path: String): Uri? {
+        val names = path.split('/')
+        return names.dropLast(1)
+            .fold(this as TreeDocumentFolder?) { folder, name ->
+                folder?.child(name)?.let { TreeDocumentFolder(resolver, treeUri, it) }
+            }
+            ?.child(names.last())
+    }
+
+    /**
      * Return the one document named [name], or null when none is or more than one is. A
      * document of exactly that name comes first; with none, the name matches whatever its
      * case, as the firmware's FAT disk matches it.
      */
-    fun find(name: String): Uri? {
+    private fun child(name: String): Uri? {
         val exact = children.filter { (shown, _) -> shown == name }
         val matches = exact.ifEmpty { children.filter { (shown, _) -> shown.equals(name, ignoreCase = true) } }
         return matches.singleOrNull()?.second
