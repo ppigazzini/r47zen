@@ -269,7 +269,8 @@ appears below; `run_docs_lint.sh` fails when one does not:
   `init_lcd_buffers` owns the screen, plus `guiSetClipboardText`, which up-calls
   `setClipboardText` or, while `r47_capture_clipboard` runs a copy, hands the text
   to it
-- `hal/print_ir.c` for the infrared-printer hooks, which send nothing
+- `hal/print_ir.c` for the infrared-printer hooks, which send nothing and show no
+  print-out window, so what the core prints to the infrared printer is lost
 
 `jni_program_load_test.c` is not in the list: only an instrumentation build
 compiles it, for `ProgramLoadTestBridge`. A glue file that defines what other
@@ -1061,8 +1062,10 @@ links `hal/io.c` alone on the host and locks the report against `/dev/full` and
 its absence against a regular file, a read, and `/dev/null`. A failure in the
 worker, after native has closed the pipe, reports through `DocumentTransfer`.
 
-`SNAP` and `PRLCD` reach upstream's `fnScreenDump`, which writes a BMP to the name in
-`_ioFileNameOverride` and clears the name. Holding `EXIT` for about a second runs
+`SNAP`, and `PRLCD` while printing is off, reach upstream's `fnScreenDump`, which
+writes a BMP to the name in `_ioFileNameOverride` and clears the name. While printing
+is on, `PRLCD` sends the screen to the printer hooks instead, so nothing shows;
+`build_clipboard_overflow_harness.sh` holds both. Holding `EXIT` for about a second runs
 `SNAP` too, so it also opens the picker. `r47_init_runtime` arms that
 name with `<base>/snap.bmp` through `r47_arm_snap()`. `r47_services_run()` calls
 `r47_offer_snap()`, which returns on its first test while the name is armed. Once

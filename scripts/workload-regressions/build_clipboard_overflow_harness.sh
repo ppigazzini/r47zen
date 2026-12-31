@@ -48,6 +48,7 @@ r47_compile_objects "$BUILD_DIR/objects" "$CC_BIN" "${CORE_FLAGS[@]}" -O1 -g -pt
     "$BUILD_DIR/objects"/*.o \
     "$gmp_prefix/lib/libgmp.a" \
     -Wl,--wrap=r47_upcall_set_clipboard \
+    -Wl,--wrap=sendByteIR \
     -lm \
     -o "$BUILD_DIR/clipboard-overflow-harness"
 

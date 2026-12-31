@@ -4,8 +4,9 @@
 //
 // It holds the copies whole: the statistical sums of an all-registers copy, matrices
 // to 60x60 with every value and whole UTF-8, and registers of 2^60000 (18062
-// digits) whose copies no fixed cap may cut. It also holds paste, SNAP, the file
-// answer, and the file a running program names in X to the live core (see each check).
+// digits) whose copies no fixed cap may cut. It also holds paste, SNAP, the print LCD
+// key, the file answer, and the file a running program names in X to the live core
+// (see each check).
 
 #include "jni_bridge.h"
 #include "keypad_fixture_bridge.h"
@@ -796,6 +797,63 @@ static int check_snap(const char *runtime_dir) {
   return failures;
 }
 
+// The bytes the core sent the infrared printer, counted on their way to hal/print_ir.c,
+// which drops them.
+static long bytesSent = 0;
+
+void __real_sendByteIR(uint8_t byte);
+void __wrap_sendByteIR(uint8_t byte);
+
+void __wrap_sendByteIR(uint8_t byte) {
+  bytesSent++;
+  __real_sendByteIR(byte);
+}
+
+// The print LCD key takes a SNAP while printing is off, so hal/io.c offers its capture.
+// While printing is on it reads every screen row through hal/lcd.c and sends the
+// printer at least a bit for each pixel, on both models, and takes no SNAP.
+static int check_print_lcd(const char *runtime_dir) {
+  int failures = 0;
+  char capture[PATH_MAX];
+  snprintf(capture, sizeof(capture), "%s/snap.bmp", runtime_dir);
+  char data_dir[PATH_MAX];
+  snprintf(data_dir, sizeof(data_dir), "%s/DATA", runtime_dir);
+  struct stat info;
+
+  fnP_PrinterOnOff(PROFF);
+  reallyRunFunction(ITM_PRINTERLCD, NOPARAM);
+  if (_ioFileNameOverride[0] != '\0' || stat(capture, &info) != 0) {
+    fprintf(stderr, "FAIL: with printing off the print LCD key took no SNAP\n");
+    failures++;
+  }
+  remove_print_files(data_dir);
+  r47_services_run();
+
+  const uint16_t models[] = {PRINTER_MARTEL, PRINTER_HP};
+  for (size_t i = 0; i < sizeof(models) / sizeof(models[0]); i++) {
+    fnSetPrinter(models[i]);
+    fnP_PrinterOnOff(PRON);
+    bytesSent = 0;
+    reallyRunFunction(ITM_PRINTERLCD, NOPARAM);
+    const long sent = bytesSent;
+    fnP_PrinterOnOff(PROFF);
+    if (sent < SCREEN_WIDTH * SCREEN_HEIGHT / 8 || stat(capture, &info) == 0 ||
+        lastErrorCode != ERROR_NONE) {
+      fprintf(stderr,
+              "FAIL: printing the LCD on model %u sent %ld bytes, error %u, "
+              "capture %s\n",
+              models[i], sent, lastErrorCode,
+              stat(capture, &info) == 0 ? "taken" : "none");
+      failures++;
+    }
+  }
+  if (failures == 0) {
+    fprintf(stderr, "OK: the print LCD key takes a SNAP with printing off, and "
+                    "sends the screen with it on\n");
+  }
+  return failures;
+}
+
 // hal/gui.c's own clipboard path, which the link wraps so the harness sees it.
 static int setClipboardCalls = 0;
 static char setClipboardSeen[64];
@@ -1073,6 +1131,7 @@ int main(void) {
   int failures = check_statistical_sum_rows();
   failures += check_paste_number();
   failures += check_snap(runtime_dir);
+  failures += check_print_lcd(runtime_dir);
   failures += check_file_answer_with_no_request();
   failures += check_file_answer_name();
   failures += check_file_named_in_x(runtime_dir);

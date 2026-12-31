@@ -505,7 +505,7 @@ another lane.
 | `run_workload_regressions_sanitized.sh` | the same fixtures under AddressSanitizer, the gate, and UndefinedBehaviorSanitizer, reported; each must end, so a timeout fails it | |
 | `run_workload_regressions_tsan.sh` | the same fixtures under ThreadSanitizer, the worker running each as the calculator thread; each must end, so a timeout fails it | |
 | `build_graph_crash_harness.sh` | the graph re-solve a fast pan drives leaks no free-memory region | |
-| `build_clipboard_overflow_harness.sh` | the Copy menu's text whole, and paste, SNAP, and the file a program names, on the live core | |
+| `build_clipboard_overflow_harness.sh` | the Copy menu's text whole, and paste, SNAP, the print LCD key, and the file a program names, on the live core | |
 | `build_bridge_tsan_harness.sh` | the UI's threads against the calculator thread under ThreadSanitizer | |
 | `run_keypad_generation_contract.sh` | six contracts of `hal/lcd.c`, linked alone, from the keypad re-read to the packed wire format | a staged-tree step |
 | `run_softkey_parity_contract.sh` | the keypad's softkeys and the softkey capture to what upstream's softkey code draws | a staged-tree step |
