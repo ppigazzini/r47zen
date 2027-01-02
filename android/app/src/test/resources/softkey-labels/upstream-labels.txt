@@ -1201,6 +1201,7 @@ REAL
 REALS
 RECT
 REG
+REG1L
 REGR
 REGS
 REM
@@ -3144,6 +3145,7 @@ z⇄
 ⎙r
 ⎙x
 ⎙xy
+⎙xyz
 ⎙Σ
 ⎙α
 ⎙ ₈₂₂₄₀
